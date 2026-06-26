@@ -142,6 +142,7 @@ const RoomGuestSelector = ({
                         </h4>
                         {index > 0 && (
                           <button
+                            type="button"
                             onClick={() => removeRoom(index)}
                             className="text-red-500 hover:text-red-600 text-xs font-semibold uppercase tracking-wider bg-red-50 px-2 py-1 rounded"
                           >
@@ -159,6 +160,7 @@ const RoomGuestSelector = ({
                           </div>
                           <div className="flex items-center gap-2">
                             <button
+                              type="button"
                               onClick={() => updateRoom(index, 'Adults', room.Adults - 1)}
                               disabled={room.Adults <= 1}
                               className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -169,6 +171,7 @@ const RoomGuestSelector = ({
                               {room.Adults}
                             </span>
                             <button
+                              type="button"
                               onClick={() => updateRoom(index, 'Adults', room.Adults + 1)}
                               className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
                             >
@@ -186,6 +189,7 @@ const RoomGuestSelector = ({
                             </div>
                             <div className="flex items-center gap-2">
                               <button
+                                type="button"
                                 onClick={() => updateRoom(index, 'Children', room.Children - 1)}
                                 disabled={room.Children <= 0}
                                 className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -196,6 +200,7 @@ const RoomGuestSelector = ({
                                 {room.Children}
                               </span>
                               <button
+                                type="button"
                                 onClick={() => updateRoom(index, 'Children', room.Children + 1)}
                                 className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
                               >
@@ -245,6 +250,7 @@ const RoomGuestSelector = ({
             <div className="pt-4 mt-4 border-t border-gray-100 flex flex-col gap-3 shrink-0">
               {rooms.length < maxRooms && (
                 <button
+                  type="button"
                   onClick={addRoom}
                   className="w-full py-2 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-lg font-bold text-sm transition-all"
                 >
@@ -253,6 +259,7 @@ const RoomGuestSelector = ({
               )}
 
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white py-2.5 rounded-lg font-bold shadow-md hover:shadow-lg transition-all text-sm"
               >

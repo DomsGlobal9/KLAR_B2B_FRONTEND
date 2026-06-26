@@ -11,12 +11,13 @@ import LuxurySection from './LuxurySection';
 import JoinSection from './JoinSection';
 import BottomNav from './BottomNav';
 import { useNavigate } from 'react-router-dom';
+import { Building2 } from 'lucide-react';
 
 const Hero: React.FC = () => {
     const navigate = useNavigate();
     const services = [
         { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
-        { icon: HotelLogo, label: 'HOTELS', path: '/' },
+        { icon: Building2, label: 'HOTELS', path: '/mobile-hotel-search', isComponent: true },
         { icon: CabLogo, label: 'CABS', path: '/' },
         { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
         { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
@@ -89,24 +90,31 @@ const Hero: React.FC = () => {
 
                     <div className="mt-8 md:mt-12 ml-0 md:ml-8 lg:ml-16">
                         <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-6 sm:gap-8 max-w-3xl">
-                            {services.map((service, index) => (
+                            {services.map((service, index) => {
+                                const IconComponent = service.isComponent ? (service.icon as React.ElementType) : null;
+                                return (
                                 <div
                                     key={index}
                                     onClick={() => handleServiceClick(service.path)}
                                     className="flex flex-col items-center gap-2 cursor-pointer group"
                                 >
                                     <div className="flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-transparent rounded-full hover:bg-white transition border-2 border-white hover:border-[#4E0004] group-hover:scale-110 transition-transform duration-300">
-                                        <img
-                                            src={service.icon}
-                                            alt={service.label}
-                                            className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain brightness-0 invert group-hover:brightness-100 group-hover:invert-0"
-                                        />
+                                        {service.isComponent && IconComponent ? (
+                                            <IconComponent className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-white group-hover:text-[#4E0004] transition-colors duration-300" />
+                                        ) : (
+                                            <img
+                                                src={service.icon as string}
+                                                alt={service.label}
+                                                className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain brightness-0 invert group-hover:brightness-100 group-hover:invert-0"
+                                            />
+                                        )}
                                     </div>
                                     <span className="text-[10px] sm:text-xs font-semibold text-white/90 text-center tracking-wider group-hover:text-[#4E0004]">
                                         {service.label}
                                     </span>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 </div>

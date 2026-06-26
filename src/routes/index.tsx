@@ -26,6 +26,7 @@ import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePag
 // Add this import
 import ResponsiveRedirect from '../components/ResponsiveRedirect';
 import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
+import MobileHotelSearch from '../components/MobileResponsive/HotelSearchSection/HotelSearchPage';
 
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
@@ -85,6 +86,7 @@ const HotelSearchPage = lazy(() => import('../pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('../pages/Hotels/HotelDetailPage'));
 const HotelReviewBooking = lazy(() => import('../pages/Hotels/HotelReviewBooking'));
 const HotelBookingConfirmed = lazy(() => import('../pages/Hotels/HotelBookingConfirmed'));
+const BlogDetailPage = lazy(() => import('../pages/BlogDetailPage'));
 
 // Tour & Package Pages
 const PackagesPage = lazy(() => import('../pages/Packages/PackagesPage'));
@@ -161,14 +163,17 @@ export const AppRouter = () => {
                 <Route path={ROUTES.CAB_REVIEW} element={<CabReviewPage />} />
               </Route>
 
-              {/* Public Pages */}
-              <Route element={<HotelLayout />}>
-                <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
-                <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
-                <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
-                <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+              {/* Hotel Pages — require authentication */}
+              <Route element={<ProtectedRoute />}>
+                <Route element={<HotelLayout />}>
+                  <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
+                  <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
+                  <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
+                  <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+                </Route>
               </Route>
               <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
+              <Route path="/blog/:slug" element={<BlogDetailPage />} />
               <Route path={ROUTES.ABOUT_US} element={<AboutUS />} />
               <Route path={ROUTES.TERMS_AND_CONDITIONS} element={<TermsAndConditions />} />
               <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
@@ -195,6 +200,7 @@ export const AppRouter = () => {
               {/*Mobile Responsive routes*/}
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
               <Route path={ROUTES.MOBILE_FLIGHT_SEARCH} element={<MobileFlightSearch />} />
+              <Route path={ROUTES.MOBILE_HOTEL_SEARCH} element={<MobileHotelSearch />} />
               <Route path={ROUTES.ONEWAY_FLIGHT_CARD} element={<OnewayFlightcard />} />
               <Route path={ROUTES.RETURN_FLIGHT_CARD} element={<ReturnTripFlightcard />} />
               <Route path={ROUTES.MULTICITY_FLIGHT_CARD} element={<MultiCityFlightcard />} />

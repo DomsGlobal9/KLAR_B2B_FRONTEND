@@ -3,7 +3,7 @@ import React from 'react';
 const Footer: React.FC = () => {
   return (
     <footer className="bg-[#FFFFFF] border-t border-[#EAE4DA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-6">
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           {/* Left side - Text */}
           <div className="text-center md:text-left">

@@ -12,6 +12,7 @@ interface CabResultCardProps {
     seats: number;
     bags: number;
     price: number;
+    originalPrice?: number;
     tax?: number;
     image: string;
     features: string[];
@@ -101,8 +102,8 @@ export default function CabResultCard({ cab, onSelect }: CabResultCardProps) {
                 </p>
                 <div className="flex items-baseline gap-2">
                    <span className="text-2xl font-black text-gray-900">₹{cab.price.toLocaleString()}</span>
-                   {cab.tax && cab.tax > 0 && (
-                       <span className="text-xs font-medium text-gray-400 line-through">₹{(cab.price + cab.tax).toLocaleString()}</span>
+                   {cab.originalPrice && cab.originalPrice > cab.price && (
+                       <span className="text-xs font-medium text-gray-400 line-through">₹{cab.originalPrice.toLocaleString()}</span>
                    )}
                 </div>
              </div>

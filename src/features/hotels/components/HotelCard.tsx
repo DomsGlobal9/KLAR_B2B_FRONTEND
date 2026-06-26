@@ -85,19 +85,19 @@ const HotelCard: React.FC<HotelCardProps> = ({
   const effectiveTaxesIncluded = taxesIncluded ?? (effectiveTaxAmount === 0);
 
   const perNightBasePrice = React.useMemo(() => {
-    const n = nights || 1;
-    return Math.round(effectiveBasePrice / n);
+    if (!nights) return null; // Bug 1.4 fix: no nights = no per-night price
+    return Math.round(effectiveBasePrice / nights);
   }, [effectiveBasePrice, nights]);
 
   // total per night (base + tax) for showing "total incl. taxes" line
   const perNightTotal = React.useMemo(() => {
-    const n = nights || 1;
-    return Math.round(price / n);
+    if (!nights) return null;
+    return Math.round(price / nights);
   }, [price, nights]);
 
   const perNightTaxAmount = React.useMemo(() => {
-    const n = nights || 1;
-    return Math.round(effectiveTaxAmount / n);
+    if (!nights) return null;
+    return Math.round(effectiveTaxAmount / nights);
   }, [effectiveTaxAmount, nights]);
 
   // Legacy — kept for backward compat with altDeal calculation
@@ -144,8 +144,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
   // ... (keeping other handlers like saveToRecent)
   const saveToRecent = (hotelData: any, searchParams: any) => {
+    let recentHotels: any[] = [];
     try {
-      const recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+      recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
+    } catch (e) {
+      console.error('Error parsing recentHotels:', e);
+      localStorage.removeItem('recentHotels');
+    }
+    
+    try {
       const newEntry = {
         id: hotelData.id,
         name: hotelData.name,
@@ -287,18 +294,35 @@ const HotelCard: React.FC<HotelCardProps> = ({
       {/* ── Main content column ── */}
       <div className="flex-1 min-w-0 flex flex-col p-4">
 
-        {/* Hotel Name + Source Badge */}
-        <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate">
-          <span className="truncate">{name}</span>
-          {showSourceBadge && source && (
-            <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
-                ? 'bg-orange-50 text-orange-600 border-orange-100'
-                : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-              }`}>
-              {source === 'RG' ? 'RG' : 'TJ'}
+        {/* Hotel Name + Source Badge + Mobile Price */}
+        <div className="flex justify-between items-start gap-2">
+          <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate min-w-0">
+            <span className="truncate">{name}</span>
+            {showSourceBadge && source && (
+              <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
+                  ? 'bg-orange-50 text-orange-600 border-orange-100'
+                  : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                }`}>
+                {source === 'RG' ? 'RG' : 'TJ'}
+              </span>
+            )}
+          </h3>
+          {/* Mobile Only: Price next to label */}
+          <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
+            <span className="text-[17px] font-black text-gray-900 leading-none">
+              ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
             </span>
-          )}
-        </h3>
+            {perNightBasePrice != null ? (
+              perNightTaxAmount != null && perNightTaxAmount > 0 ? (
+                <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">+₹{perNightTaxAmount} tax/night</span>
+              ) : (
+                <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">Incl. taxes</span>
+              )
+            ) : (
+              <span className="text-[8px] text-gray-400 whitespace-nowrap">Total price</span>
+            )}
+          </div>
+        </div>
 
         {/* Star Rating */}
         {rating > 0 && (
@@ -336,58 +360,32 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {/* Spacer */}
         <div className="flex-1" />
 
-        {/* Facilities Bottom Bar */}
-        <div className="mt-3 flex items-center border-[0.61px] border-slate-300 rounded-[9.71px] py-[9.11px] px-[8px] bg-slate-50 shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] overflow-hidden">
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] px-1 min-w-0">
-            <span className="shrink-0">📋</span>
-            <span className="truncate">Flexible Booking</span>
-          </div>
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 border-r-[0.61px] border-[#E5E7EB] px-1 min-w-0">
-            <span className="shrink-0">📶</span>
-            <span className="truncate">Free Wi-Fi</span>
-          </div>
-          <div className="flex-1 flex items-center justify-center gap-1 text-[10px] font-bold text-slate-600 px-1 min-w-0">
-            <span className="shrink-0">💳</span>
-            <span className="truncate">Secure Payments</span>
-          </div>
-        </div>
+
       </div>
 
       {/* ── Right pricing column ── */}
       <div className="flex-shrink-0 flex flex-col items-end p-4 border-t md:border-t-0 md:border-l border-[#1A1F4D33] md:w-[160px]">
 
-        {/* Review rating box */}
-        {hasReviews && (
-          <div className="flex items-center gap-2 justify-end w-full">
-            <div className="text-right">
-              <div className="text-gray-900 font-extrabold text-[14px] leading-tight">{reviewLabel || getReviewLabel(reviewScore)}</div>
-              {reviews > 0 && <div className="text-gray-400 text-[11px] mt-0.5">{reviews.toLocaleString()} reviews</div>}
-            </div>
-            <div className="border border-[#1e1e6e] text-[#1e1e6e] font-bold text-[15px] w-[38px] h-[38px] flex items-center justify-center rounded-lg bg-blue-50/20 flex-shrink-0">
-              {reviewScore}
-            </div>
-          </div>
-        )}
+        {/* Review rating box - Removed per user request */}
 
         {/* Spacer */}
         <div className="flex-1" />
 
         {/* Pricing Block */}
-        <div className="flex flex-col items-end text-right w-full">
-          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">Avg price per night</span>
+        <div className="hidden md:flex flex-col items-end text-right w-full">
+          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">
+            {nights && nights > 0 ? 'Avg price per night' : 'Total stay price'}
+          </span>
           <div className="flex items-baseline gap-1 justify-end flex-wrap">
-            {perNightOriginalPrice && perNightOriginalPrice > perNightBasePrice && (
+            {perNightOriginalPrice && perNightBasePrice && perNightOriginalPrice > perNightBasePrice && (
               <span className="text-gray-400 text-[12px] line-through font-medium">₹{perNightOriginalPrice.toLocaleString()}</span>
             )}
-            <span className="text-[23.8px] font-black text-gray-900 leading-none">₹ {perNightBasePrice.toLocaleString()}</span>
+            <span className="text-[23.8px] font-black text-gray-900 leading-none">
+              ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
+            </span>
           </div>
-          <div className="mt-1.5 flex items-center justify-end gap-1 text-emerald-600 font-bold text-xs uppercase tracking-wider">
-            <span className="w-4 h-4 rounded-full bg-emerald-100 flex items-center justify-center text-[8px] text-emerald-700 font-extrabold">✓</span>
-            <span>Best Price</span>
-          </div>
-          {nights > 1 && (
-            <span className="text-blue-600 text-[11px] font-bold mt-1 block">Total ₹{price.toLocaleString()} for {nights} nights</span>
-          )}
+
+          {/* Total stay price - Removed per user request */}
         </div>
 
         {/* Compare Deals */}
@@ -400,7 +398,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
         {/* Select Button */}
         <button
-          onClick={(e) => { e.stopPropagation(); handleClick(); }}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleClick(); }}
           className="mt-3 w-full h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-[0.98] text-white rounded-[5px] transition-all duration-150 shadow-sm flex items-center justify-center"
         >
           <span className="font-sans font-semibold text-[20px] leading-[24px] text-white">Select</span>

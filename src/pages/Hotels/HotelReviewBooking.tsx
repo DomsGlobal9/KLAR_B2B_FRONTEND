@@ -1,3 +1,5 @@
+import { logger } from '@/utils/logger';
+import DOMPurify from 'dompurify';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -11,7 +13,8 @@ import {
   FaUserCircle,
   FaLock,
   FaEdit,
-  FaChevronRight
+  FaChevronRight,
+  FaTrash
 } from 'react-icons/fa';
 import { CheckCircle2, X, Clock, Calendar, Users, Bed, MapPin, Building, Wifi, Check, ArrowLeft } from 'lucide-react';
 
@@ -31,29 +34,11 @@ import { formatRateComments, calculateNights, formatBedConfig } from '@/utils/ho
 import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
-import { getMyMarkups } from '@/api/markup.api';
 
-const convertToINR = (amount: number, currency: string = 'INR'): number => {
-  const rates: { [key: string]: number } = {
-    'INR': 1,
-    'USD': 83,
-    'EUR': 90,
-    'GBP': 105,
-    'AED': 22,
-    'THB': 2.3,
-  };
-  const rate = rates[currency.toUpperCase()] || 1;
-  return amount * rate;
-};
-
-// Helper: truncate (not round) to 2 decimal places for UI display only
-const truncateToTwoDecimals = (num: number): string => {
-  if (isNaN(num) || num === null || num === undefined) return '0';
-  const [integerPart, decimalPart] = num.toString().split('.');
-  if (!decimalPart) return integerPart;
-  const truncatedDecimal = decimalPart.slice(0, 2);
-  const paddedDecimal = truncatedDecimal.padEnd(2, '0');
-  return `${integerPart}.${paddedDecimal}`;
+// Format a number for display to 2 decimal places
+const formatPrice = (num: number | undefined | null): string => {
+  if (num === null || num === undefined || isNaN(Number(num))) return '0.00';
+  return Number(num).toFixed(2);
 };
 
 const formatDateWithDay = (dateString: string) => {
@@ -66,6 +51,8 @@ const formatDateWithDay = (dateString: string) => {
     year: 'numeric'
   });
 };
+
+const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
@@ -135,74 +122,24 @@ const HotelReviewBooking = () => {
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [bookingStep, setBookingStep] = useState('');
 
-  const baseFare = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      const netInINR = room?.netPriceInINR !== undefined
-        ? room.netPriceInINR
-        : convertToINR(Number(room?.price || 0) - Number(room?.taxes || 0), hotelData?.currency || 'INR');
-      const discInINR = room?.discountAmountInINR || 0;
-      return sum + netInINR + discInINR;
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
+  // ── Pricing: read pre-computed values from backend with robust fallbacks ──
+  const r = roomsToBook[0] || {};
+  const backendPricing = r.pricing || r.pricingBreakdown || r.priceBreakup || {};
 
-  const taxesFees = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      if (room?.taxesAmountInINR !== undefined) return sum + room.taxesAmountInINR;
-      if (room?.taxesInfo?.taxes) {
-        let excludedTaxes = 0;
-        room.taxesInfo.taxes.forEach((t: any) => {
-          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
-          if (!isIncluded) {
-            excludedTaxes += convertToINR(Number(t.amount), t.currency || 'INR');
-          }
-        });
-        return sum + excludedTaxes;
-      }
-      return sum + (room?.taxes || 0);
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
+  const supplierTotalPrice = Number(backendPricing.supplierTotalPrice ?? backendPricing.totalPrice ?? backendPricing.price ?? r.price ?? r.net ?? r.totalPrice ?? 0);
+  const providerTaxes      = Number(backendPricing.taxes ?? r.taxes ?? r.taxAmount ?? 0);
+  const providerMF         = Number(backendPricing.mf  ?? 0);
+  const providerMFT        = Number(backendPricing.mft ?? 0);
 
-  const includedTaxes = useMemo(() => {
-    return roomsToBook.reduce((sum, room) => {
-      if (room?.taxesInfo?.taxes) {
-        let included = 0;
-        room.taxesInfo.taxes.forEach((t: any) => {
-          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
-          if (isIncluded) {
-            included += convertToINR(Number(t.amount), t.currency || 'INR');
-          }
-        });
-        return sum + included;
-      }
-      return 0;
-    }, 0);
-  }, [roomsToBook, hotelData]);
+  const basePrice          = Number(backendPricing.basePrice ?? backendPricing.basefare ?? r.netPrice ?? r.netPriceInINR ?? Math.max(0, supplierTotalPrice - providerTaxes - providerMF - providerMFT));
+  const markupAmount       = Number(backendPricing.markupAmount ?? r.markupAmount ?? 0);
+  const perNightPrice      = Number(backendPricing.perNightPrice ?? (supplierTotalPrice / Math.max(nights, 1)));
+  const finalTotalPrice    = Number(backendPricing.finalTotalPrice ?? supplierTotalPrice);
+  const isTaxesIncluded    = Boolean(backendPricing.taxesIncluded ?? (providerTaxes + providerMF + providerMFT === 0));
 
-  const [markups, setMarkups] = useState<any[]>([]);
-  const adminMarkupInfo = useMemo(() => {
-    // Robustly handle backend response which could be an array or an object with a 'services' property
-    const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
-    // Check for both 'HOTELS' and 'HOTEL' for backward/forward compatibility
-    const item = services.find((m: any) => m.serviceType === 'HOTELS' || m.serviceType === 'HOTEL');
-
-    if (!item) return { amount: 0, display: '₹0' };
-
-    const base = Number(baseFare) || 0;
-    if (item.percentageMarkup) {
-      const amount = base * item.percentageMarkup / 100;
-      return { amount, display: `${item.percentageMarkup}%` };
-    }
-
-    const amount = Number(item.fixedMarkup) || 0;
-    return { amount, display: `₹${amount}` };
-  }, [markups, baseFare]);
-
-  const adminMarkup = adminMarkupInfo.amount;
   const agentCommission = useMemo(() => {
     const r = roomsToBook[0];
-    return Number(r?.commissionAmt || r?.commission || r?.pricing?.commission || r?.pricing?.commissionAmt || 0);
+    return Number(r?.commissionAmt || r?.commission || r?.pricing?.commission || r?.pricing?.commissionAmt || r?.pricingBreakdown?.commission || r?.pricingBreakdown?.commissionAmt || 0);
   }, [roomsToBook]);
   const [commissionTDS] = useState(0);
   const [additionalMarkup, setAdditionalMarkup] = useState(0);
@@ -346,7 +283,7 @@ const HotelReviewBooking = () => {
       const fromHotel = hotelData?.rateComments || hotelData?.RateComments;
       const result = fromRoom || fromRoomsComments || fromHotel || '';
       if (result) {
-        console.log('[DEBUG] Syncing rateComments:', result);
+        logger.info('[DEBUG] Syncing rateComments:', result);
         setDynamicRateComments(result);
       }
     }
@@ -354,20 +291,20 @@ const HotelReviewBooking = () => {
 
   // Main Effect
   useEffect(() => {
-    console.log('--- ENTERING BOOKING REVIEW FLOW ---');
-    console.log('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom, onHoldAllowed });
-    console.log('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
-    console.log('Hotel Description:', hotelData?.description?.substring(0, 50) || 'No description');
+    logger.info('--- ENTERING BOOKING REVIEW FLOW ---');
+    logger.info('Received State Data:', { hotelData, searchParams, roomsToBook, isMultiRoom, onHoldAllowed });
+    logger.info('URL Search Params:', Object.fromEntries(searchParamsUrl.entries()));
+    logger.info('Hotel Description:', hotelData?.description?.substring(0, 50) || 'No description');
 
     if (!hotelData || roomsToBook.length === 0) {
       if (!isHydrating) {
-        console.warn('Missing critical booking data, redirecting back...');
+        logger.warn('Missing critical booking data, redirecting back...');
         navigate('/hotels/search');
       }
       return;
     }
 
-    console.log('[DEBUG] Timings received:', {
+    logger.info('[DEBUG] Timings received:', {
       hotelCheckIn: hotelData.checkInTime,
       hotelCheckOut: hotelData.checkOutTime,
       roomCheckIn: selectedRoom?.checkInTime,
@@ -376,84 +313,17 @@ const HotelReviewBooking = () => {
 
     fetchSpecialRequests();
     fetchWalletInfo();
-    fetchMarkups();
   }, [hotelData, selectedRoom, isHydrating, onHoldAllowed]); // Added dependencies for safety
 
-  const totalDiscount = useMemo(() => {
-    const total = roomsToBook.reduce((sum, room) => {
-      return sum + (room.offers || []).reduce((oSum: number, o: any) => {
-        const val = Math.abs(parseFloat(o.value || o.amount || '0'));
-        return oSum + convertToINR(val, hotelData?.currency || 'INR');
-      }, 0);
-    }, 0);
-    return total;
-  }, [roomsToBook, hotelData]);
+  const totalDiscount = 0; // Discounts are applied server-side in finalTotalPrice
 
-  // PROVIDER TOTAL: The original price quoted by the provider (without Klar's markups)
-  const providerTotal = useMemo(() => {
-    // Priority: 1. Dynamic Net from Precheck, 2. Passed netPriceInINR, 3. Calculated fallback
-    if (freshTotalNet) return Number(freshTotalNet);
+  // totalAmount = backend finalTotalPrice + optional agent additional markup entered via UI
+  // additionalMarkup is forwarded to commit — NOT added to display total here to avoid double-counting
+  const totalAmount = couponCode === import.meta.env.VITE_SECRET_COUPON
+    ? finalTotalPrice * 0.65
+    : finalTotalPrice + additionalMarkup - additionalDiscount - commissionTDS;
 
-    if (hotelData?.id?.startsWith('TJ:')) {
-      return Number(roomsToBook[0]?.price || 0);
-    }
 
-    const rawNet = roomsToBook.reduce((sum, room) => {
-      return sum + (room?.netPriceInINR || (Number(room?.price || 0) - Number(room?.taxes || 0)));
-    }, 0);
-    return rawNet - (totalDiscount || 0);
-  }, [roomsToBook, totalDiscount, freshTotalNet, hotelData]);
-
-  // Pricing Helpers
-  const isTJ = useMemo(() => Boolean(hotelData?.id?.startsWith('TJ:')), [hotelData]);
-
-  const isTaxesIncluded = useMemo(() => {
-    if (isTJ) return false;
-    return Boolean(roomsToBook[0]?.taxesIncluded ?? (taxesFees === 0));
-  }, [isTJ, roomsToBook, taxesFees]);
-
-  const providerTaxes = useMemo(() => {
-    if (isTJ) {
-      if (freshPricingBreakdown) {
-        return Number(freshPricingBreakdown.taxes ?? freshPricingBreakdown.tax ?? 0);
-      }
-      return Number(roomsToBook[0]?.taxAmount || roomsToBook[0]?.taxes || 0);
-    } else {
-      return isTaxesIncluded ? 0 : taxesFees;
-    }
-  }, [isTJ, freshPricingBreakdown, roomsToBook, isTaxesIncluded, taxesFees]);
-
-  const providerMF = useMemo(() => {
-    if (!isTJ) return 0;
-    return Number(freshPricingBreakdown?.mf || roomsToBook[0]?.pricing?.mf || 0);
-  }, [isTJ, freshPricingBreakdown, roomsToBook]);
-
-  const providerMFT = useMemo(() => {
-    if (!isTJ) return 0;
-    return Number(freshPricingBreakdown?.mft || roomsToBook[0]?.pricing?.mft || 0);
-  }, [isTJ, freshPricingBreakdown, roomsToBook]);
-
-  const providerBasePrice = useMemo(() => {
-    if (isTJ) {
-      return providerTotal - providerTaxes - providerMF - providerMFT;
-    }
-    return providerTotal;
-  }, [isTJ, providerTotal, providerTaxes, providerMF, providerMFT]);
-
-  const netPayableBeforeMarkup = useMemo(() => {
-    return isTJ || isTaxesIncluded ? providerTotal : (providerTotal + taxesFees);
-  }, [isTJ, isTaxesIncluded, providerTotal, taxesFees]);
-
-  const totalAmount = useMemo(() => {
-    if (couponCode === import.meta.env.VITE_SECRET_COUPON) {
-      return Number(netPayableBeforeMarkup) * 0.65; // 35% Adjustment
-    }
-    return Number(netPayableBeforeMarkup) +
-      Number(adminMarkup) +
-      Number(additionalMarkup) -
-      Number(additionalDiscount) -
-      Number(commissionTDS);
-  }, [netPayableBeforeMarkup, adminMarkup, additionalMarkup, additionalDiscount, commissionTDS, couponCode]);
 
   // Hydration Effect
   useEffect(() => {
@@ -575,7 +445,7 @@ const HotelReviewBooking = () => {
           setSelectedRoom(finalRoom);
         }
       } catch (err) {
-        console.error('Failed to hydrate review page:', err);
+        logger.error('Failed to hydrate review page:', err);
       } finally {
         setIsHydrating(false);
       }
@@ -771,17 +641,6 @@ const HotelReviewBooking = () => {
     return `${datePart}, ${timePart}`;
   };
 
-  const fetchMarkups = async () => {
-    try {
-      const response = await getMyMarkups('HOTELS');
-      if (response.data.success) {
-        setMarkups(response.data.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch markups:', error);
-    }
-  };
-
   const fetchWalletInfo = async () => {
     try {
       const response = await walletService.getWallet();
@@ -789,7 +648,8 @@ const HotelReviewBooking = () => {
         setWalletBalance(response.balance);
       }
     } catch (error) {
-      console.error('Failed to fetch wallet info:', error);
+      logger.error('Failed to fetch wallet info:', error);
+      setBookingError('Failed to fetch wallet information. Please check your connection.');
     }
   };
 
@@ -799,7 +659,8 @@ const HotelReviewBooking = () => {
       const requests = await getSpecialRequests();
       setSpecialRequests(requests);
     } catch (error: any) {
-      console.error('Failed to fetch special requests:', error.message);
+      logger.error('Failed to fetch special requests:', error.message);
+      setBookingError('Failed to fetch special requests. Please try again.');
     } finally {
       setIsLoadingRequests(false);
     }
@@ -826,7 +687,7 @@ const HotelReviewBooking = () => {
       const sessionId = `klar-session-${Date.now()}`;
       const timestamp = new Date().toISOString();
 
-      console.log('Rooms to book:', roomsToBook);
+      logger.info('Rooms to book:', roomsToBook);
 
       // Credit Card is not needed in B2B flow (wallet used)
 
@@ -854,7 +715,7 @@ const HotelReviewBooking = () => {
           BookingRate: Number(
             roomsToBook.reduce((s: any, r: any) => s + Number(r.netPrice || r.price || 0), 0).toFixed(2)
           ),
-          sellingRate: Number(providerTotal.toFixed(2)),
+          sellingRate: Number(finalTotalPrice.toFixed(2)),
           Session: sessionId,
           RoomSelection: roomsToBook.map((room, roomIdx) => {
             const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
@@ -883,7 +744,7 @@ const HotelReviewBooking = () => {
               ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
               RoomSelectionKey: roomRateKey,
               // RateGain spec (Page 29/38) requires RoomRate as "Price per room per night"
-              RoomRate: Number((Number(room.netPrice || room.price || 0) / Math.max(nights, 1)).toFixed(2)),
+              RoomRate: Number(room.pricing?.perNightPrice || room.pricingBreakdown?.perNightPrice || (Number(room.netPrice || room.price || 0) / Math.max(nights, 1)).toFixed(2)),
               BoardName: room.boardName || hotelData.boardName || '',
               Guest: [
                 {
@@ -912,23 +773,23 @@ const HotelReviewBooking = () => {
         };
 
       if (hotelData?.id?.startsWith('TJ:')) {
-        console.log('--- TRIPJACK DEBUG ---');
-        console.log('roomsToBook[0] metadata:', {
+        logger.info('--- TRIPJACK DEBUG ---');
+        logger.info('roomsToBook[0] metadata:', {
           reviewHash: roomsToBook[0]?.reviewHash,
           correlationId: roomsToBook[0]?.correlationId,
           hid: roomsToBook[0]?.hid,
           rateKey: roomsToBook[0]?.rateKey,
         });
-        console.log('--- END TRIPJACK DEBUG ---');
+        logger.info('--- END TRIPJACK DEBUG ---');
       }
 
-      console.log('--- START BOOKING FLOW ---');
-      console.log('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
+      logger.info('--- START BOOKING FLOW ---');
+      logger.info('Booking Type:', isMultiRoom ? 'MULTIPLE ROOMS' : 'SINGLE ROOM');
 
       let precheckResponse: any = precheckResponseData;
 
       if (!precheckResponse) {
-        console.log('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
+        logger.info('Phase 1: Precheck Payload:', JSON.stringify(bookingPayload, null, 2));
         if (hotelData?.id?.startsWith('TJ:')) {
           // --- TRIPJACK V3 FLOW ---
           const tjPrecheckPayload = {
@@ -941,23 +802,23 @@ const HotelReviewBooking = () => {
 
           try {
             precheckResponse = await precheckTJ(tjPrecheckPayload);
-            console.log('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
+            logger.info('Phase 1 (TJ): Precheck Response SUCCESS:', JSON.stringify(precheckResponse, null, 2));
 
             const originalOptionId = tjPrecheckPayload.optionId;
             if (precheckResponse?.body?.option?.optionId) {
               precheckResponse.body.option.optionId = originalOptionId;
             }
           } catch (err: any) {
-            console.error('Phase 1 (TJ): Precheck Request FAILED', err);
+            logger.error('Phase 1 (TJ): Precheck Request FAILED', err);
             throw err;
           }
         } else {
           // --- RATEGAIN FLOW ---
-          console.log('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
+          logger.info('Phase 1 (RG): Precheck Request:', JSON.stringify(bookingPayload, null, 2));
           precheckResponse = await precheckBooking(bookingPayload);
         }
       } else {
-        console.log('Phase 1: Using pre-fetched Precheck Response');
+        logger.info('Phase 1: Using pre-fetched Precheck Response');
       }
 
       // --- DYNAMIC COMPLIANCE CHECK (TJ ONLY) ---
@@ -977,7 +838,7 @@ const HotelReviewBooking = () => {
         const isGstPanUsed = showGSTForm && gstDetails.gstNumber?.trim().length === 15;
         const isPanMissing = needsPanLocal && !panNumber && !isGstPanUsed;
         if (isPanMissing || (needsPassportLocal && !passportNumber)) {
-          console.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
+          logger.warn('[TJ-COMPLIANCE] Missing mandatory data. Pausing booking.');
           setIsBooking(false);
           setShowTravelerForm(true);
           setBookingError(`This property requires ${needsPanLocal ? 'PAN' : ''}${needsPanLocal && needsPassportLocal ? ' and ' : ''}${needsPassportLocal ? 'Passport' : ''} details to continue.`);
@@ -990,7 +851,7 @@ const HotelReviewBooking = () => {
         }
       }
 
-      console.log('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));
+      logger.info('Phase 1: Precheck Response:', JSON.stringify(precheckResponse, null, 2));
 
       if (
         precheckResponse.status === 'success' ||
@@ -998,7 +859,7 @@ const HotelReviewBooking = () => {
         precheckResponse.statusCode === 200
       ) {
         setBookingStep('Securing price and processing wallet payment...');
-        console.log('Phase 2: Commit (Backend will handle Payment and Markups)');
+        logger.info('Phase 2: Commit (Backend will handle Payment and Markups)');
 
         const preCheckData = hotelData?.id?.startsWith('TJ:')
           ? precheckResponse.body
@@ -1031,12 +892,12 @@ const HotelReviewBooking = () => {
           selectedRoom?.rateComments || '';
 
         if (freshComments) {
-          console.log('Capture fresh Tariff Notes from Precheck:', freshComments);
+          logger.info('Capture fresh Tariff Notes from Precheck:', freshComments);
           setDynamicRateComments(freshComments);
         }
 
         // --- UNIFIED PAYLOAD MAPPING ---
-        const finalNetPrice = Number(freshNet || netPayableBeforeMarkup);
+        const finalNetPrice = Number(freshNet || supplierTotalPrice);
         const precheckBookingId = precheckResponse.bookingId || preCheckData?.bookingId;
 
         const bookingFormData = {
@@ -1135,7 +996,7 @@ const HotelReviewBooking = () => {
           ipm: needsPassportLocal
         };
 
-        console.log('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
+        logger.info('[Unified Commit] Sending Agnostic Payload to Orchestrator:', JSON.stringify({ bookingFormData, providerContext }, null, 2));
 
         const selectedOptionPrice =
           roomsToBook[0]?.pricing?.totalPrice ||
@@ -1159,7 +1020,7 @@ const HotelReviewBooking = () => {
 
         if (isSuccessful) {
           setBookingStep('Booking confirmed! Redirecting...');
-          console.log('--- BOOKING FLOW COMPLETE ---');
+          logger.info('--- BOOKING FLOW COMPLETE ---');
 
           const commitData = commitResponse.body;
           // Capture fresh rate comments from the final reservation commit
@@ -1171,7 +1032,7 @@ const HotelReviewBooking = () => {
             commitData?.booking?.rateComments;
 
           if (commitComments) {
-            console.log('Capture fresh Tariff Notes from Commit:', commitComments);
+            logger.info('Capture fresh Tariff Notes from Commit:', commitComments);
             setDynamicRateComments(commitComments);
           }
 
@@ -1186,7 +1047,7 @@ const HotelReviewBooking = () => {
           const roomLevelComments = roomsToBook.find((r: any) => r?.rateComments || r?.RateComments);
           const finalComments = commitComments || freshComments || dynamicRateComments ||
             roomLevelComments?.rateComments || roomLevelComments?.RateComments || '';
-          console.log('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
+          logger.info('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
 
           const bId = commitData?.ReservationId || commitData?.bookingId || commitData?.ConfirmationNumber;
           navigate(`/hotels/booking-confirmed?bookingId=${bId}`, {
@@ -1207,12 +1068,14 @@ const HotelReviewBooking = () => {
                 nationality, gstDetails: showGSTForm ? gstDetails : null
               },
               pricingBreakdown: {
-                baseFare,
-                taxesFees,
-                adminMarkup,
+                basePrice,
+                markupAmount,
+                perNightPrice,
+                supplierTotalPrice,
+                finalTotalPrice,
+                taxesIncluded: isTaxesIncluded,
                 additionalMarkup,
                 additionalDiscount,
-                totalDiscount,
                 totalAmount
               },
               selectedRequests,
@@ -1222,11 +1085,11 @@ const HotelReviewBooking = () => {
             replace: true
           });
         } else {
-          console.error('Commit failed:', commitResponse);
+          logger.error('Commit failed:', commitResponse);
 
           // AUTO-REFUND ON FAILED COMMIT
           // if (paymentProcessed) {
-          //   console.log('--- TRIGGERING AUTO-REFUND DUE TO COMMIT FAILURE ---');
+          //   logger.info('--- TRIGGERING AUTO-REFUND DUE TO COMMIT FAILURE ---');
           //   try {
           //     await refundWalletBalance({
           //       amount: totalToPay,
@@ -1236,7 +1099,7 @@ const HotelReviewBooking = () => {
           //     });
           //     setBookingError((commitResponse.message || 'Booking failed') + ' | Your wallet balance has been restored.');
           //   } catch (refundErr) {
-          //     console.error('CRITICAL: Refund failed after booking failure:', refundErr);
+          //     logger.error('CRITICAL: Refund failed after booking failure:', refundErr);
           //     setBookingError((commitResponse.message || 'Booking failed') + ' | Please contact support for wallet refund.');
           //   }
           // } else {
@@ -1244,14 +1107,14 @@ const HotelReviewBooking = () => {
           // }
         }
       } else {
-        console.error('Precheck failed:', precheckResponse);
+        logger.error('Precheck failed:', precheckResponse);
         setBookingError(
           precheckResponse.message ||
           'RateGain could not verify this room availability. Please try another room.',
         );
       }
     } catch (err: any) {
-      console.error('CRITICAL BOOKING ERROR:', err);
+      logger.error('CRITICAL BOOKING ERROR:', err);
 
       // Extract error message from various possible formats
       let errorMessage = err.response?.data?.description ||
@@ -1267,7 +1130,7 @@ const HotelReviewBooking = () => {
 
       // AUTO-REFUND ON CRITICAL ERROR
       // if (typeof paymentProcessed !== 'undefined' && paymentProcessed) {
-      //   console.log('--- TRIGGERING AUTO-REFUND DUE TO EXCEPTION ---');
+      //   logger.info('--- TRIGGERING AUTO-REFUND DUE TO EXCEPTION ---');
       //   try {
       //     await refundWalletBalance({
       //       amount: totalToPay,
@@ -1277,7 +1140,7 @@ const HotelReviewBooking = () => {
       //     });
       //     errorMessage += ' | Your wallet balance has been restored.';
       //   } catch (refundErr) {
-      //     console.error('CRITICAL: Refund failed after exception:', refundErr);
+      //     logger.error('CRITICAL: Refund failed after exception:', refundErr);
       //     errorMessage += ' | Please contact support for wallet refund.';
       //   }
       // }
@@ -1308,15 +1171,32 @@ const HotelReviewBooking = () => {
             <span className="text-sm font-bold text-gray-700 flex items-center gap-2">
               <FaUserCircle className="text-gray-400" /> {label}
             </span>
-            {showTravelerForm && (
-              <button
-                type="button"
-                onClick={() => setExpandedGuestId(guestId)}
-                className="text-gray-400 hover:text-blue-600 transition-colors"
-              >
-                <FaEdit size={14} />
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {!isPrimary && showTravelerForm && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (window.confirm("Guest count is tied to your room selection. To reduce the number of travelers, you must update your search. Do you want to go back to the search page?")) {
+                      navigate(-1);
+                    }
+                  }}
+                  className="text-red-400 hover:text-red-600 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+                  title="Remove Guest"
+                >
+                  <FaTrash size={12} /> Remove
+                </button>
+              )}
+              {showTravelerForm && (
+                <button
+                  type="button"
+                  onClick={() => setExpandedGuestId(guestId)}
+                  className="text-gray-400 hover:text-blue-600 transition-colors"
+                >
+                  <FaEdit size={14} />
+                </button>
+              )}
+            </div>
           </div>
           <div
             onClick={() => showTravelerForm && setExpandedGuestId(guestId)}
@@ -1330,17 +1210,34 @@ const HotelReviewBooking = () => {
 
     return (
       <div className="border border-blue-100 bg-blue-50/20 p-4 rounded-xl space-y-4" key={guestId}>
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center mb-2">
           <span className="text-sm font-bold text-blue-900 flex items-center gap-2">
             <FaUserCircle className="text-blue-500" /> {label} (Editing)
           </span>
-          <button
-            type="button"
-            onClick={() => setExpandedGuestId(null)}
-            className="text-xs text-blue-600 font-semibold hover:underline"
-          >
-            Collapse
-          </button>
+          <div className="flex items-center gap-4">
+            {!isPrimary && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (window.confirm("Guest count is tied to your room selection. To reduce the number of travelers, you must update your search. Do you want to go back to the search page?")) {
+                    navigate(-1);
+                  }
+                }}
+                className="text-red-500 hover:text-red-700 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                title="Remove Guest"
+              >
+                <FaTrash size={12} /> Remove
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setExpandedGuestId(null)}
+              className="text-xs text-blue-600 font-semibold hover:underline"
+            >
+              Collapse
+            </button>
+          </div>
         </div>
 
         {isPrimary ? (
@@ -1675,48 +1572,47 @@ const HotelReviewBooking = () => {
 
       <div className="flex-grow">
         {/* Breadcrumb */}
-        <div className="bg-white border-b border-gray-200 py-4 px-6">
-          <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex items-center gap-0 font-sans">
+        <div className="bg-white border-b border-gray-200 py-3 md:py-4">
+          <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex flex-wrap items-center gap-y-1 font-sans text-sm md:text-base">
             <span
               onClick={() => navigate('/dashboard')}
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none"
             >
               Home
             </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50 w-2 h-2.5 md:w-3 md:h-3 shrink-0" />
             <span
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none"
               onClick={() => navigate('/hotels/search')}
             >
               Hotels in {hotelData.city || ''}
             </span>
-            <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} />
+            <FaChevronRight className="mx-2 text-[#1A1F4D]/50 w-2 h-2.5 md:w-3 md:h-3 shrink-0" />
             <span
-              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal text-base leading-none truncate max-w-[150px] sm:max-w-[300px]"
+              className="cursor-pointer hover:underline text-[#1A1F4D] font-normal leading-none truncate max-w-[120px] sm:max-w-[200px] md:max-w-[300px]"
               onClick={() => navigate(-1)}
               title={hotelData.name}
             >
               {hotelData.name || 'Hotel Details'}
             </span>
-            {/* <FaChevronRight className="mx-2 text-[#1A1F4D]/50" style={{ width: '6.75px', height: '10.34px' }} /> */}
-            {/* <span className="text-[#000000] font-semibold text-base leading-none">
-              Review Your Booking
-            </span> */}
           </div>
         </div>
 
         {/* Full-width Blue Header */}
-        <div className="bg-[#1e1e6e] text-white px-6 py-4 flex items-center justify-between shadow-md">
+        <div className="bg-[#1e1e6e] text-white py-3 md:py-4 shadow-md">
           <div className="w-full max-w-[1600px] mx-auto px-4 md:px-8 xl:px-12 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button onClick={() => navigate(-1)} className="hover:opacity-80 transition-opacity flex items-center">
-                <ArrowLeft className="w-5 h-5 text-white" />
+            <div className="flex items-center gap-2 md:gap-3">
+              <button onClick={() => navigate(-1)} className="hover:opacity-80 transition-opacity flex items-center shrink-0">
+                <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 text-white" />
               </button>
-              <h1 className="text-lg font-medium tracking-tight">Review your booking</h1>
+              <h1 className="text-base md:text-lg lg:text-xl font-medium tracking-tight whitespace-nowrap">Review your booking</h1>
             </div>
-            <div className="flex items-center gap-2 font-medium">
-              <Clock className={`w-4 h-4 ${timeLeft < 120 ? 'text-red-300 animate-pulse' : 'text-white'}`} />
-              <span className="text-sm">Time Left : {formatTime(timeLeft)}</span>
+            <div className="flex items-center gap-1.5 md:gap-2 font-medium shrink-0">
+              <Clock className={`w-3.5 h-3.5 md:w-4 md:h-4 ${timeLeft < 120 ? 'text-red-300 animate-pulse' : 'text-white'}`} />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1 text-xs md:text-sm">
+                <span className="opacity-90">Time Left:</span>
+                <span className="font-bold">{formatTime(timeLeft)}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -2209,7 +2105,7 @@ const HotelReviewBooking = () => {
                         <div className="flex items-center gap-2 mb-2 text-orange-800 font-bold uppercase text-[10px] tracking-wider">
                           <FaInfoCircle size={12} /> Check-In Instructions
                         </div>
-                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: hotelData.checkInInstructions }} />
+                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hotelData.checkInInstructions) }} />
                       </div>
                     )}
                     {hotelData?.specialInstructions && (
@@ -2217,7 +2113,7 @@ const HotelReviewBooking = () => {
                         <div className="flex items-center gap-2 mb-2 text-yellow-800 font-bold uppercase text-[10px] tracking-wider">
                           <FaInfoCircle size={12} /> Special Instructions
                         </div>
-                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: hotelData.specialInstructions }} />
+                        <div className="text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hotelData.specialInstructions) }} />
                       </div>
                     )}
                     {hotelData?.fees && hotelData.fees.length > 0 && (
@@ -2346,7 +2242,15 @@ const HotelReviewBooking = () => {
                 className="p-6 flex flex-col justify-between"
               >
                 <div>
-                  <h3 className="text-lg font-bold text-[#1A2B49] leading-tight">Add Guest Details</h3>
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-bold text-[#1A2B49] leading-tight">Add Guest Details</h3>
+                    <button 
+                      onClick={() => navigate(-1)}
+                      className="text-xs text-blue-600 hover:text-blue-800 font-semibold underline decoration-blue-300 underline-offset-2"
+                    >
+                      Modify guest count
+                    </button>
+                  </div>
                   <p className="text-xs text-gray-400 mt-1 mb-6">Please make sure you add the details as per your ID Proof</p>
 
                   {/* Guest List */}
@@ -2393,21 +2297,7 @@ const HotelReviewBooking = () => {
                     </div>
                   </label>
 
-                  <div className="flex items-center justify-between flex-wrap gap-4 mt-2">
-                    {useSameDetailsForAll ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUseSameDetailsForAll(false);
-                          setExpandedGuestId('0-1');
-                        }}
-                        className="text-blue-600 hover:text-[#1e1e6e] text-sm font-bold flex items-center gap-2 transition-colors"
-                      >
-                        <span className="text-lg">+</span> ADD NEW GUEST
-                      </button>
-                    ) : (
-                      <div />
-                    )}
+                  <div className="flex items-center justify-end flex-wrap gap-4 mt-2">
 
                     {showTravelerForm ? (
                       <button
@@ -2671,198 +2561,227 @@ const HotelReviewBooking = () => {
                       Base Fare
                     </span>
                     <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      INR {truncateToTwoDecimals(providerBasePrice)}
+                      INR {formatPrice(basePrice)}
                     </span>
                   </div>
 
                   {/* Taxes & Fees Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      Taxes & Fees
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      {isTaxesIncluded ? 'Included' : `INR ${truncateToTwoDecimals(providerTaxes + providerMF + providerMFT)}`}
-                    </span>
-                  </div>
-
-                  {/* Markup Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '22px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
-                      Markup
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
-                      INR {truncateToTwoDecimals(adminMarkup)}
-                    </span>
-                  </div>
-
-                  {/* Commission Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      Commission
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      INR -{agentCommission}
-                    </span>
-                  </div>
-
-                  {/* Commission TDS Row */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      Commission TDS
-                    </span>
-                    <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
-                      INR {commissionTDS}
-                    </span>
-                  </div>
-
-                  {/* Additional Markup & Discount Selection and Counter */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    {/* Radio Options */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                      <label
-                        onClick={() => {
-                          setMarkupActive(true);
-                          setAdditionalDiscount(0);
-                        }}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
-                      >
-                        <div
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            border: markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxSizing: 'border-box'
-                          }}
-                        >
-                          {markupActive && (
-                            <div
-                              style={{
-                                width: '10px',
-                                height: '10px',
-                                borderRadius: '50%',
-                                backgroundColor: '#1E3A8A'
-                              }}
-                            />
-                          )}
-                        </div>
-                        <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: markupActive ? '#1E293B' : '#64748B' }}>
-                          Additional Markup
-                        </span>
-                      </label>
-
-                      <label
-                        onClick={() => {
-                          setMarkupActive(false);
-                          setAdditionalMarkup(0);
-                        }}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
-                      >
-                        <div
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            border: !markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxSizing: 'border-box'
-                          }}
-                        >
-                          {!markupActive && (
-                            <div
-                              style={{
-                                width: '10px',
-                                height: '10px',
-                                borderRadius: '50%',
-                                backgroundColor: '#1E3A8A'
-                              }}
-                            />
-                          )}
-                        </div>
-                        <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: !markupActive ? '#1E293B' : '#64748B' }}>
-                          Additional Discount
-                        </span>
-                      </label>
-                    </div>
-
-                    {/* Counter Control */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        border: '1px solid #E2E8F0',
-                        borderRadius: '6px',
-                        padding: '4px 10px',
-                        backgroundColor: '#FFFFFF',
-                        boxSizing: 'border-box'
-                      }}
-                    >
-                      <button
-                        onClick={() => {
-                          if (markupActive) {
-                            setAdditionalMarkup(prev => Math.max(0, prev - 100));
-                          } else {
-                            setAdditionalDiscount(prev => Math.max(0, prev - 100));
-                          }
-                        }}
-                        style={{
-                          fontSize: '16px',
-                          fontWeight: 600,
-                          color: '#3B82F6',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          padding: '0 4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        -
-                      </button>
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontSize: '14px',
-                          fontWeight: 600,
-                          color: '#1E3A8A',
-                          minWidth: '24px',
-                          textAlign: 'center'
-                        }}
-                      >
-                        {markupActive ? additionalMarkup : additionalDiscount}
+                  <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                      <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                        Taxes & Fees
                       </span>
-                      <button
-                        onClick={() => {
-                          if (markupActive) {
-                            setAdditionalMarkup(prev => prev + 100);
-                          } else {
-                            setAdditionalDiscount(prev => prev + 100);
-                          }
-                        }}
-                        style={{
-                          fontSize: '16px',
-                          fontWeight: 600,
-                          color: '#3B82F6',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          padding: '0 4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        +
-                      </button>
+                      <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                        {isTaxesIncluded ? 'Included' : `INR ${formatPrice(providerTaxes + providerMF + providerMFT)}`}
+                      </span>
                     </div>
+                    {/* TJ Tax Breakdown */}
+                    {hotelData?.id?.startsWith('TJ:') && !isTaxesIncluded && (providerTaxes > 0 || providerMF > 0 || providerMFT > 0) && (
+                      <div style={{ paddingLeft: '8px', marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {providerTaxes > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>• Provider Tax</span>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>INR {formatPrice(providerTaxes)}</span>
+                          </div>
+                        )}
+                        {providerMF > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>• Management Fee</span>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>INR {formatPrice(providerMF)}</span>
+                          </div>
+                        )}
+                        {providerMFT > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>• Management Fee Tax</span>
+                            <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '10px', color: '#94A3B8' }}>INR {formatPrice(providerMFT)}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
+
+                  {isLocal && (
+                    <>
+                      {/* Markup Row */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '22px' }}>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
+                          Markup
+                        </span>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '14.72px', lineHeight: '100%', color: '#1E293B' }}>
+                          INR {formatPrice(markupAmount)}
+                        </span>
+                      </div>
+
+                      {/* Commission Row */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          Commission
+                        </span>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          INR -{agentCommission}
+                        </span>
+                      </div>
+
+                      {/* Commission TDS Row */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '21px' }}>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          Commission TDS
+                        </span>
+                        <span style={{ fontFamily: 'Poppins', fontWeight: 400, fontSize: '12px', lineHeight: '100%', color: '#64748B' }}>
+                          INR {commissionTDS}
+                        </span>
+                      </div>
+
+                      {/* Additional Markup & Discount Selection and Counter */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        {/* Radio Options */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                          <label
+                            onClick={() => {
+                              setMarkupActive(true);
+                              setAdditionalDiscount(0);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
+                          >
+                            <div
+                              style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                border: markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              {markupActive && (
+                                <div
+                                  style={{
+                                    width: '10px',
+                                    height: '10px',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#1E3A8A'
+                                  }}
+                                />
+                              )}
+                            </div>
+                            <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: markupActive ? '#1E293B' : '#64748B' }}>
+                              Additional Markup
+                            </span>
+                          </label>
+
+                          <label
+                            onClick={() => {
+                              setMarkupActive(false);
+                              setAdditionalMarkup(0);
+                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' }}
+                          >
+                            <div
+                              style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                border: !markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxSizing: 'border-box'
+                              }}
+                            >
+                              {!markupActive && (
+                                <div
+                                  style={{
+                                    width: '10px',
+                                    height: '10px',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#1E3A8A'
+                                  }}
+                                />
+                              )}
+                            </div>
+                            <span style={{ fontFamily: 'Poppins', fontSize: '12px', fontWeight: 500, color: !markupActive ? '#1E293B' : '#64748B' }}>
+                              Additional Discount
+                            </span>
+                          </label>
+                        </div>
+
+                        {/* Counter Control */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '6px',
+                            padding: '4px 10px',
+                            backgroundColor: '#FFFFFF',
+                            boxSizing: 'border-box'
+                          }}
+                        >
+                          <button
+                            onClick={() => {
+                              if (markupActive) {
+                                setAdditionalMarkup(prev => Math.max(0, prev - 100));
+                              } else {
+                                setAdditionalDiscount(prev => Math.max(0, prev - 100));
+                              }
+                            }}
+                            style={{
+                              fontSize: '16px',
+                              fontWeight: 600,
+                              color: '#3B82F6',
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              padding: '0 4px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            -
+                          </button>
+                          <span
+                            style={{
+                              fontFamily: 'Poppins',
+                              fontSize: '14px',
+                              fontWeight: 600,
+                              color: '#1E3A8A',
+                              minWidth: '24px',
+                              textAlign: 'center'
+                            }}
+                          >
+                            {markupActive ? additionalMarkup : additionalDiscount}
+                          </span>
+                          <button
+                            onClick={() => {
+                              if (markupActive) {
+                                setAdditionalMarkup(prev => prev + 100);
+                              } else {
+                                setAdditionalDiscount(prev => prev + 100);
+                              }
+                            }}
+                            style={{
+                              fontSize: '16px',
+                              fontWeight: 600,
+                              color: '#3B82F6',
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              padding: '0 4px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
 
                   {/* Total Amount Box */}
                   <div
@@ -2881,7 +2800,7 @@ const HotelReviewBooking = () => {
                       Total Amount
                     </span>
                     <span style={{ fontFamily: 'Poppins', fontWeight: 700, fontSize: '16px', color: '#1E3A8A' }}>
-                      INR {truncateToTwoDecimals(totalAmount)}
+                      INR {formatPrice(totalAmount)}
                     </span>
                   </div>
                 </div>
