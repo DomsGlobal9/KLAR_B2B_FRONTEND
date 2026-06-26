@@ -1,7 +1,48 @@
+import { useNavigate } from 'react-router-dom';
+import { encodeRoomsToUrl } from '@/utils/hotelUtils';
+
 const FooterLinks = () => {
+  const navigate = useNavigate();
+
+  const getTomorrowStr = () => {
+      const date = new Date();
+      date.setDate(date.getDate() + 1);
+      return date.toISOString().split('T')[0];
+  };
+
+  const getDayAfterStr = (dateStr: string) => {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return getTomorrowStr();
+      date.setDate(date.getDate() + 1);
+      return date.toISOString().split('T')[0];
+  };
+
+  const handleDestinationClick = (e: React.MouseEvent, destName: string) => {
+    e.preventDefault();
+    const checkIn = getTomorrowStr();
+    const checkOut = getDayAfterStr(checkIn);
+    const rooms = [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
+    const roomsStr = encodeRoomsToUrl(rooms);
+
+    const searchParams = {
+        location: destName,
+        destinationCode: '',
+        checkIn,
+        checkOut,
+        rooms,
+        bookForGroup: false,
+    };
+
+    sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+    sessionStorage.removeItem('hotelSearchResults');
+
+    const searchUrl = `/hotels/search?city=${encodeURIComponent(destName)}&destCode=&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+    navigate(searchUrl, { state: { triggerSearch: true } });
+  };
+
   return (
     <div className="border-b border-gray-200 bg-white">
-      <div className="max-w-7xl mx-auto px-6 py-10 text-[13px] text-gray-600">
+      <div className="w-full px-4 sm:px-6 lg:px-12 py-10 text-[13px] text-gray-600">
         <div className="space-y-8">
 
           {/* KLAR TRAVELS */}
@@ -14,11 +55,7 @@ const FooterLinks = () => {
               <a href="/payment-security" className="hover:text-black">Payment Security</a>
               <a href="/privacy-policy" className="hover:text-black">Privacy Policy</a>
               <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
-              {/* <a href="#" className="hover:text-black">User Agreement</a> */}
               <a href="/terms-and-conditions" className="hover:text-black">Terms of Service</a>
-              {/* <a href="#" className="hover:text-black">Franchise Offices</a> */}
-              {/* <a href="#" className="hover:text-black">Make A Payment</a> */}
-              {/* <a href="#" className="hover:text-black">Work From Home</a> */}
               <a href="/escalation" className="hover:text-black">Escalation Channel</a>
               <a href="/report-security" className="hover:text-black">Report Security Issues</a>
             </div>
@@ -30,16 +67,16 @@ const FooterLinks = () => {
               QUICK LINKS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Delhi Chennai Flights</a>
-              <a href="#" className="hover:text-black">Delhi Mumbai Flights</a>
-              <a href="#" className="hover:text-black">Delhi Goa Flights</a>
-              <a href="#" className="hover:text-black">Chennai Mumbai Flights</a>
-              <a href="#" className="hover:text-black">Mumbai Hyderabad Flights</a>
-              <a href="#" className="hover:text-black">Kolkata to Pune Flights</a>
-              <a href="#" className="hover:text-black">Bengaluru to Guwahati Flights</a>
-              <a href="#" className="hover:text-black">Cheap Flights</a>
-              <a href="#" className="hover:text-black">Hotels in Goa</a>
-              <a href="#" className="hover:text-black">Hotels in Mumbai</a>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Delhi Chennai Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Delhi Mumbai Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Delhi Goa Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Chennai Mumbai Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Mumbai Hyderabad Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Kolkata to Pune Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Bengaluru to Guwahati Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Cheap Flights</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Goa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hotels in Mumbai</span>
             </div>
           </div>
 
@@ -53,10 +90,7 @@ const FooterLinks = () => {
               <a href="/payment-security" className="hover:text-black">Payment Security</a>
               <a href="/privacy-policy" className="hover:text-black">Privacy Policy</a>
               <a href="/cookie-policy" className="hover:text-black">Cookie Policy</a>
-              {/* <a href="#" className="hover:text-black">User Agreement</a> */}
               <a href="/terms-and-conditions" className="hover:text-black">Terms of Service</a>
-              {/* <a href="#" className="hover:text-black">Franchise Offices</a> */}
-              {/* <a href="#" className="hover:text-black">Make A Payment</a> */}
             </div>
           </div>
 
@@ -82,11 +116,11 @@ const FooterLinks = () => {
               CORPORATE TRAVEL
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Business Travel</a>
-              <a href="#" className="hover:text-black">Corporate Travel</a>
-              <a href="#" className="hover:text-black">Corporate Travel Management</a>
-              <a href="#" className="hover:text-black">Corporate Hotel Booking</a>
-              <a href="#" className="hover:text-black">GST on Hotel Rooms</a>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Business Travel</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Corporate Travel</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Corporate Travel Management</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Corporate Hotel Booking</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">GST on Hotel Rooms</span>
             </div>
           </div>
 
@@ -110,12 +144,12 @@ const FooterLinks = () => {
               TOP HOTELS IN INDIA
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Fairmont Jaipur</a>
-              <a href="#" className="hover:text-black">ITC Grand Chola</a>
-              <a href="#" className="hover:text-black">The Oberoi Udaivilas</a>
-              <a href="#" className="hover:text-black">The Leela Palace</a>
-              <a href="#" className="hover:text-black">Taj Bengal</a>
-              <a href="#" className="hover:text-black">The Westin Goa</a>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Fairmont Jaipur</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">ITC Grand Chola</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">The Oberoi Udaivilas</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">The Leela Palace</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Taj Bengal</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">The Westin Goa</span>
             </div>
           </div>
 
@@ -125,11 +159,11 @@ const FooterLinks = () => {
               TOP INTERNATIONAL HOTELS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Marina Bay Sands</a>
-              <a href="#" className="hover:text-black">Burj Al Arab</a>
-              <a href="#" className="hover:text-black">The Palm Dubai</a>
-              <a href="#" className="hover:text-black">Bangkok Palace Hotel</a>
-              <a href="#" className="hover:text-black">Hilton Pattaya</a>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Marina Bay Sands</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Burj Al Arab</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">The Palm Dubai</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Bangkok Palace Hotel</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Hilton Pattaya</span>
             </div>
           </div>
 
@@ -139,13 +173,13 @@ const FooterLinks = () => {
               VISA OFFERING
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Australia Visa</a>
-              <a href="#" className="hover:text-black">Canada Visa</a>
-              <a href="#" className="hover:text-black">Dubai Visa</a>
-              <a href="#" className="hover:text-black">France Visa</a>
-              <a href="#" className="hover:text-black">Germany Visa</a>
-              <a href="#" className="hover:text-black">Singapore Visa</a>
-              <a href="#" className="hover:text-black">UK Visa</a>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Australia Visa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Canada Visa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Dubai Visa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">France Visa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Germany Visa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">Singapore Visa</span>
+              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">UK Visa</span>
             </div>
           </div>
 
@@ -155,12 +189,12 @@ const FooterLinks = () => {
               BOOK HOTELS IN INDIA FROM TOP DESTINATIONS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <a href="#" className="hover:text-black">Hotels in Goa</a>
-              <a href="#" className="hover:text-black">Hotels in Delhi</a>
-              <a href="#" className="hover:text-black">Hotels in Mumbai</a>
-              <a href="#" className="hover:text-black">Hotels in Bangalore</a>
-              <a href="#" className="hover:text-black">Hotels in Hyderabad</a>
-              <a href="#" className="hover:text-black">Hotels in Chennai</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Goa')} className="hover:text-black">Hotels in Goa</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Delhi')} className="hover:text-black">Hotels in Delhi</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Mumbai')} className="hover:text-black">Hotels in Mumbai</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Bangalore')} className="hover:text-black">Hotels in Bangalore</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Hyderabad')} className="hover:text-black">Hotels in Hyderabad</a>
+              <a href="#" onClick={(e) => handleDestinationClick(e, 'Chennai')} className="hover:text-black">Hotels in Chennai</a>
             </div>
           </div>
 

@@ -92,23 +92,24 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
           </div>
         </div>
 
-        {/* Right Action Pill */}
-
-        <div
-          className="flex items-center gap-2 p-1.5 pr-3 bg-gray-50 border border-gray-200 rounded-full cursor-pointer hover:bg-white hover:shadow-md transition-all duration-300 group"
-          onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-        >
-          <div className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors">
-            <User size={18} className="text-white" />
+        {/* Right Action Pill & Dropdown */}
+        <div className="relative flex items-center justify-end flex-shrink-0" ref={dropdownRef}>
+          <div
+            className="flex items-center gap-2 p-1.5 pr-3 bg-gray-50 border border-gray-200 rounded-full cursor-pointer hover:bg-white hover:shadow-md transition-all duration-300 group"
+            onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+          >
+            <div className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors">
+              <User size={18} className="text-white" />
+            </div>
+            <Menu className="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" />
           </div>
-          <Menu className="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" />
+
+          {showProfileDropdown && (
+            <div className="absolute left-50    top-[0] z-[10]">
+              <ProfileDropdown />
+            </div>
+          )}
         </div>
-
-        {showProfileDropdown && (
-          <div className="absolute right-0 top-full mt-4 w-64 animate-in fade-in slide-in-from-top-2 duration-300">
-            <ProfileDropdown />
-          </div>
-        )}
       </div>
 
 

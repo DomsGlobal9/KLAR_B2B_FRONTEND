@@ -9,6 +9,11 @@ const __dirname = path.dirname(__filename);
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: [],
+  },
   plugins: [react(), tailwindcss()],
   // esbuild: {
   //   drop: ['console', 'debugger'],

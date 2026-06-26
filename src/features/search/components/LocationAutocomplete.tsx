@@ -69,7 +69,7 @@ export default function LocationAutocomplete({
       } finally {
         setIsLoading(false);
       }
-    }, 300); // 300ms debounce
+    }, 500); // 500ms debounce
   }, []);
 
   const handleInputChange = (inputValue: string) => {
