@@ -83,7 +83,7 @@ export default function DashboardSearchCard({
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
-        {activeTab === 'tours' && <ToursAndPackagesSearchSection />}
+        {activeTab === "tours" && <ToursAndPackagesSearchSection onToursSearch={undefined} />}
         {activeTab === 'visa' && <VisaSearchSection />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
