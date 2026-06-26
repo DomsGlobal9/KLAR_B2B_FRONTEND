@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface NavItem {
     id: string;
@@ -14,6 +14,7 @@ interface BottomNavProps {
     className?: string;
     activeColor?: string;
     inactiveColor?: string;
+    mobileBreakpoint?: number; // in pixels, default is 768 (tablet breakpoint)
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({
@@ -22,8 +23,23 @@ const BottomNav: React.FC<BottomNavProps> = ({
     className = '',
     activeColor = '#4E0004',
     inactiveColor = '#9CA3AF',
+    mobileBreakpoint = 768,
 }) => {
     const [activeId, setActiveId] = useState('home');
+    const [isMobile, setIsMobile] = useState(window.innerWidth <= mobileBreakpoint);
+
+    useEffect(() => {
+        const handleResize = () => {
+            setIsMobile(window.innerWidth <= mobileBreakpoint);
+        };
+
+        window.addEventListener('resize', handleResize);
+        
+        // Cleanup event listener on component unmount
+        return () => {
+            window.removeEventListener('resize', handleResize);
+        };
+    }, [mobileBreakpoint]);
 
     const defaultItems: NavItem[] = [
         {
@@ -121,6 +137,11 @@ const BottomNav: React.FC<BottomNavProps> = ({
             onItemClick(id);
         }
     };
+
+    // Don't render anything if not on mobile
+    if (!isMobile) {
+        return null;
+    }
 
     return (
         <div className={`fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 ${className}`}>
