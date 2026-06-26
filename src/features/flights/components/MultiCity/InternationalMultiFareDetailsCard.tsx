@@ -49,13 +49,18 @@ const fareStyles = [
 const getFareCardClasses = (index: number, isSelected: boolean) => {
     if (isSelected) {
         return {
-            card: 'border-2 border-blue-500 shadow-lg shadow-blue-100',
-            gradient: 'bg-gradient-to-br from-blue-50 via-indigo-50 to-white',
+            card: 'border-2 border-[#272E7CD9] shadow-lg shadow-gray-100',
+            gradient: 'bg-white',
             badge: 'bg-blue-100 text-blue-800 border border-blue-200',
-            body: 'bg-blue-50/30',
+            body: 'bg-white',
         };
     }
-    return fareStyles[index % fareStyles.length] || fareStyles[0];
+    return {
+        card: 'border border-[#272E7CD9] hover:border-[#272E7CD9] hover:shadow-md',
+        gradient: 'bg-white',
+        badge: 'bg-gray-100 text-gray-800 border border-gray-200',
+        body: 'bg-white',
+    };
 };
 
 const GreenCheck = () => (
@@ -73,14 +78,14 @@ const RedCross = () => (
 );
 
 const FeatureRow = ({ ok, label }: { ok: boolean; label: string }) => (
-    <div className="flex items-start gap-1.5 mb-1.5 text-xs text-gray-700 leading-snug">
+    <div className="flex items-start gap-1.5 mb-1 text-[10px] text-gray-700 leading-snug">
         {ok ? <GreenCheck /> : <RedCross />}
         <span>{label}</span>
     </div>
 );
 
 const SectionLabel = ({ label }: { label: string }) => (
-    <p className="text-[10px] font-bold text-gray-800 uppercase tracking-wide mt-3 mb-1.5">{label}</p>
+    <p className="text-[9px] font-bold text-gray-800 uppercase tracking-wide mt-2 mb-1">{label}</p>
 );
 
 export default function InternationalMultiFareDetailsCard({
@@ -99,6 +104,7 @@ export default function InternationalMultiFareDetailsCard({
     const [fareRuleData, setFareRuleData] = useState<any>(null);
     const [isLoadingFareRule, setIsLoadingFareRule] = useState(false);
     const [fareRuleError, setFareRuleError] = useState<string | null>(null);
+    const [activeCabinClass, setActiveCabinClass] = useState<string>('ECONOMY');
 
     if (!isOpen) return null;
     if (!flightDetails?.data) return null;
@@ -113,6 +119,28 @@ export default function InternationalMultiFareDetailsCard({
         const mins = minutes % 60;
         return `${hours}h ${mins}m`;
     };
+
+    // Get unique cabin classes from fares
+    const getCabinClasses = () => {
+        const cabinSet = new Set<string>();
+        fares.forEach((fare: any) => {
+            const fareData = fare.FareDetails?.AdultFare || fare.passengerBreakup?.AdultFare || fare;
+            const cabin = fareData.CabinClass || 'ECONOMY';
+            cabinSet.add(cabin);
+        });
+        return Array.from(cabinSet);
+    };
+
+    // Get filtered fares by cabin class
+    const getFilteredFares = () => {
+        return fares.filter((fare: any) => {
+            const fareData = fare.FareDetails?.AdultFare || fare.passengerBreakup?.AdultFare || fare;
+            return (fareData.CabinClass || 'ECONOMY') === activeCabinClass;
+        });
+    };
+
+    const cabinClasses = getCabinClasses();
+    const filteredFares = getFilteredFares();
 
     const formatDateTime = (dateTimeString: string) => {
         if (!dateTimeString) return { date: 'N/A', time: 'N/A' };
@@ -315,20 +343,20 @@ export default function InternationalMultiFareDetailsCard({
         return (
             <div
                 onClick={() => !isLoading && handleFareCardClick(fare)}
-                className={`flex-none w-64 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 ${card} ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}
+                className={`flex-none w-60 rounded-xl overflow-hidden cursor-pointer transition-all duration-200 ${card} ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}
             >
-                <div className={`${gradient} px-4 pt-4 pb-3`}>
+                <div className={`${gradient} px-4 pt-3 pb-2.5`}>
                     {isSelected && (
-                        <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full mb-3"
-                            style={{ marginLeft: '-16px', marginRight: '-16px', marginTop: '-16px', width: 'calc(100% + 32px)' }} />
+                        <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full mb-2"
+                            style={{ marginLeft: '-16px', marginRight: '-16px', marginTop: '-12px', width: 'calc(100% + 32px)' }} />
                     )}
 
-                    <div className="flex items-start justify-between mb-1">
+                    <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-2xl font-bold text-gray-900 leading-none tracking-tight">
+                            <p className="text-xl font-bold text-gray-900 leading-none tracking-tight">
                                 {formatCurrency(details.totalFare)}
                             </p>
-                            <p className="text-[10px] text-gray-400 mt-1">
+                            <p className="text-[9px] text-gray-400 mt-1">
                                 Base {formatCurrency(details.baseFare)} + Tax {formatCurrency(details.taxesAndFees)}
                             </p>
                         </div>
@@ -341,19 +369,19 @@ export default function InternationalMultiFareDetailsCard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                        <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${badge}`}>
+                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${badge}`}>
                             {details.fareIdentifier}
                         </span>
-                        <span className={`text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full border ${lowSeat ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
+                        {/* <span className={`text-[9px] font-semibold px-2 py-0.5 rounded-full border ${lowSeat ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
                             {details.seatsRemaining} seats left
-                        </span>
+                        </span> */}
                     </div>
                 </div>
 
-                <div className={`${body} px-4 pb-3 pt-1`}>
+                <div className={`${body} px-4 pb-2.5 pt-1`}>
                     <SectionLabel label="Baggage" />
                     <FeatureRow ok label={`${details.baggage?.ClassCode || '7 Kg'} Cabin Baggage`} />
-                    <FeatureRow ok label={`${details.baggage?.CheckInBaggage || 'Not included'} Check-in Baggage`} />
+                    <FeatureRow ok label={`${details.baggage?.CheckInBaggage || 'N/A'} Check-in Baggage`} />
 
                     <SectionLabel label="Flexibility" />
                     <FeatureRow ok={details.isRefundable} label={details.isRefundable ? 'Refundable' : 'Non-Refundable'} />
@@ -362,8 +390,27 @@ export default function InternationalMultiFareDetailsCard({
                     <FeatureRow ok label={`${details.cabinClass} · Class ${details.bookingClass}`} />
                     <FeatureRow ok={details.mealIncluded} label={details.mealIncluded ? 'Meal Included' : 'Meal Not Included'} />
 
-                    <div className="mt-2 pt-2 border-t border-gray-100 text-[10px] text-gray-400">
+                    <div className="mt-1 pt-1.5 border-t border-gray-100 text-[8px] text-gray-400">
                         Fare Basis: {details.fareBasis}
+                    </div>
+
+                    {/* Book Now Button with Seats Left */}
+                    <div className="mt-2 flex items-center justify-between">
+                        {lowSeat && (
+                            <div className="text-[10px] text-red-600 font-medium bg-red-50 px-2 py-0.5 rounded-full">
+                                Only {details.seatsRemaining} seats left!
+                            </div>
+                        )}
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (!isLoading) handleFareCardClick(fare);
+                            }}
+                            className="px-4 py-1.5 rounded-lg text-white text-xs font-semibold transition-all duration-200 hover:opacity-90 active:scale-95 ml-auto"
+                            style={{ backgroundColor: '#FF0004' }}
+                        >
+                            Book Now
+                        </button>
                     </div>
                 </div>
             </div>
@@ -503,7 +550,7 @@ export default function InternationalMultiFareDetailsCard({
     return (
         <>
             <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[90vh] md:h-[92vh] lg:h-[95vh] overflow-hidden flex flex-col">
                     <div className="px-6 pt-6 pb-2 border-b border-gray-100">
                         <div className="flex items-start justify-between mb-4">
                             <div>
@@ -520,14 +567,52 @@ export default function InternationalMultiFareDetailsCard({
                         <SegmentDisplay />
                     </div>
 
-                    <div className="overflow-y-auto flex-1 px-6 py-5">
-                        <p className="text-sm font-bold text-gray-700 mb-3">
-                            Available Fare Options ({fares.length})
-                        </p>
-                        <div className="flex gap-4 overflow-x-auto pb-2">
-                            {fares.map((fare: any, idx: number) => (
-                                <FareCard key={fare.fareId || fare.id || idx} fare={fare} index={idx} />
-                            ))}
+                    <div className="overflow-y-auto flex-1 px-6 pt-2 pb-5">
+                        {/* Cabin Class Tabs */}
+                        <div className="mb-0">
+                            <div className="flex gap-2 overflow-x-auto pb-0 pt-1">
+                                {cabinClasses.map((cabin) => {
+                                    const isActive = activeCabinClass === cabin;
+                                    const displayName = cabin;
+                                    const count = fares.filter((fare: any) => {
+                                        const fareData = fare.FareDetails?.AdultFare || fare.passengerBreakup?.AdultFare || fare;
+                                        return (fareData.CabinClass || 'ECONOMY') === cabin;
+                                    }).length;
+
+                                    return (
+                                        <button
+                                            key={cabin}
+                                            onClick={() => setActiveCabinClass(cabin)}
+                                            className={`px-4 py-2 text-sm font-medium transition-all duration-200 whitespace-nowrap relative
+                        ${isActive
+                                                    ? 'text-[#27407C] border-t-[3px] border-r-2 border-l-2 border-b-0 border-[#27407C] rounded-t-lg -mb-[1px]'
+                                                    : 'text-gray-600 hover:text-[#27407C]'
+                                                }`}
+                                        >
+                                            {displayName}
+                                            <span className={`ml-2 text-xs px-2 py-0.5 rounded-full
+                        ${isActive ? 'bg-[#27407C] text-white' : 'bg-gray-200 text-gray-500'}
+                    `}>
+                                                {count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {/* Divider between tabs and fare cards */}
+                            <div className="border-t border-[#27407C] mt-0" style={{ borderWidth: '1px' }} />
+                        </div>
+
+                        <div className="flex gap-4 overflow-x-auto pb-2 mt-6">
+                            {filteredFares.length === 0 ? (
+                                <div className="w-full text-center py-8 text-gray-500">
+                                    No fares available for {activeCabinClass} class
+                                </div>
+                            ) : (
+                                filteredFares.map((fare: any, idx: number) => (
+                                    <FareCard key={fare.fareId || fare.id || idx} fare={fare} index={idx} />
+                                ))
+                            )}
                         </div>
 
                         {fareRuleError && (
