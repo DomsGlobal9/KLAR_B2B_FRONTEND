@@ -33,6 +33,8 @@ interface SeatSelectionProps {
   isPassengerComplete?: (index: number) => boolean;
   selectedSeats?: { [key: string]: SelectedSeatItem | null };
   segmentIds?: string[];
+  currentSegmentId?: string;
+  onSegmentChange?: (index: number) => void;
 }
 
 const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
@@ -43,12 +45,15 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   setActivePassenger,
   isPassengerComplete,
   selectedSeats = {},
-  segmentIds = []
+  segmentIds = [],
+  currentSegmentId = segmentIds[0] || '',
+  onSegmentChange 
 }) => {
   const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
-  const [selectedSegmentId, setSelectedSegmentId] = useState<string>(segmentIds[0] || '');
+  // const [selectedSegmentId, setSelectedSegmentId] = useState<string>(segmentIds[0] || '');
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedSeats[currentPassenger] || null;
+  const selectedSegmentId = currentSegmentId;
 
   const getSeatColor = (seat: Seat, segmentId: string) => {
     const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
@@ -72,7 +77,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     }
 
     setSelectedSeat(seat);
-    setSelectedSegmentId(segmentId);
+    // setSelectedSegmentId(segmentId);
   };
 
   const getSeatPrice = (seat: Seat) => {
@@ -186,17 +191,17 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
       {segmentIds.length > 1 && (
         <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
-          {segmentIds.map((segId) => (
+          {segmentIds.map((segId, index) => (
             <button
               key={segId}
-              onClick={() => setSelectedSegmentId(segId)}
+              onClick={() => onSegmentChange?.(index)}
               className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
                 selectedSegmentId === segId
                   ? 'bg-[#001B85] text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              Segment {segId}
+              Segment {index + 1}
             </button>
           ))}
         </div>

@@ -202,7 +202,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
   const [seatList, setSeatList] = useState<{ [segmentId: string]: SeatInfo[] }>({});
   const [segmentMealOptions, setSegmentMealOptions] = useState<{ [segmentId: string]: SSRItem[] }>({});
   const [segmentBaggageOptions, setSegmentBaggageOptions] = useState<{ [segmentId: string]: SSRItem[] }>({});
-  const [currentSegmentIndex, setCurrentSegmentIndex] = useState<number>(0);
+  const [baggageSegmentIndex, setBaggageSegmentIndex] = useState<number>(0);
+  const [mealSegmentIndex, setMealSegmentIndex] = useState<number>(0);
+  const [seatSegmentIndex, setSeatSegmentIndex] = useState<number>(0);
 
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
   const [email, setEmail] = useState('');
@@ -1000,8 +1002,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             setActivePassenger={setActivePassenger}
             isPassengerComplete={isPassengerComplete}
             segmentIds={segmentIds}
-            currentSegmentId={segmentIds[currentSegmentIndex] || segmentIds[0]}
-            onSegmentChange={setCurrentSegmentIndex} 
+            currentSegmentId={segmentIds[baggageSegmentIndex] || segmentIds[0]} 
+            onSegmentChange={setBaggageSegmentIndex}
           />
         </SectionCard>
 
@@ -1026,6 +1028,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             isPassengerComplete={isPassengerComplete}
             selectedSeats={selectedSeats}
             segmentIds={segmentIds}
+            currentSegmentId={segmentIds[seatSegmentIndex] || segmentIds[0]}
+            onSegmentChange={setSeatSegmentIndex}
           />
         </SectionCard>
 
@@ -1049,8 +1053,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             setActivePassenger={setActivePassenger}
             isPassengerComplete={isPassengerComplete}
             segmentIds={segmentIds}
-            currentSegmentId={segmentIds[currentSegmentIndex] || segmentIds[0]}
-            onSegmentChange={setCurrentSegmentIndex} 
+            currentSegmentId={segmentIds[mealSegmentIndex] || segmentIds[0]}
+            onSegmentChange={setMealSegmentIndex}
           />
         </SectionCard>
 
