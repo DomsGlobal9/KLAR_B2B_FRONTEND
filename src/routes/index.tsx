@@ -111,26 +111,36 @@ export const AppRouter = () => {
             <Routes>
               {/* Root redirect or Home */}
               <Route path="/" element={<HomePage />} />
+              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
 
               {/* Public Routes - Auth Container handles both login and signup flows */}
               <Route element={<PublicRoute />}>
-                <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+                {/* <Route path={ROUTES.LOGIN} element={<AuthContainer />} /> */}
                 <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
               </Route>
+
+              <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+              <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+              <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+
+
 
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>
                 {/* Dashboard */}
-                <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+                {/* <Route path={ROUTES.DASHBOARD} element={<HomePage />} /> */}
 
                 {/* Flight Search Routes */}
-                <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+                {/* <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
                 <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
                 <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} /> */}
 
                 {/* Booking Routes */}
-                <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+                {/* <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} /> */}
                 <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
                 <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
                 <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
@@ -155,8 +165,8 @@ export const AppRouter = () => {
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
                 <Route path="/package/booking" element={<PackageBookingScreen />} />
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
-                <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
-                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />
+                <Route path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
+                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen />} />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -183,8 +193,8 @@ export const AppRouter = () => {
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
-              
-              
+
+
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
 

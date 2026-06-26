@@ -13,6 +13,7 @@ import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
 import PriceInfoCard from './TravellerInfo/PriceInfoCard';
 import { FlightSegment } from '@/services/flightSearch';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 
 interface TravellerInfoProps {
   onBack?: () => void;
@@ -75,8 +76,37 @@ interface FlightSegment {
   priceDetails?: any;
 }
 
+// Helper function to get the auth token correctly
+const getAuthToken = (): string | null => {
+  try {
+    // Try multiple sources
+    let token = localStorage.getItem('token') || 
+                sessionStorage.getItem('token') ||
+                localStorage.getItem('token_raw') || 
+                sessionStorage.getItem('token_raw');
+    
+    if (!token) return null;
+    
+    // If token is stored as JSON with value/expiry
+    if (token.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(token);
+        token = parsed.value || parsed.token || token;
+      } catch (e) {
+        // If parsing fails, use it as is
+      }
+    }
+    
+    return token || null;
+  } catch (error) {
+    console.error('Error getting auth token:', error);
+    return null;
+  }
+};
+
 export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
   const navigate = useNavigate();
+  const { isAuthenticated, user, isLoading: isAuthLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('flights');
   const [currentStep] = useState(2);
   const [travelerCounts, setTravelerCounts] = useState({ ADULT: 1, CHILD: 0, INFANT: 0 });
@@ -393,6 +423,109 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     }
   };
 
+  // Function to save current state before redirecting to login
+  const saveCurrentStateForRedirect = () => {
+    const currentState = {
+      travellers: travelers,
+      contactDetails: {
+        email: email,
+        phone: `${countryCode}${mobileNumber}`,
+        countryCode: countryCode
+      },
+      gstInfo: showGST ? gstInfo : null,
+      emergencyContact: emergencyContact,
+      passengerCounts: {
+        adult: travelerCounts.ADULT,
+        child: travelerCounts.CHILD,
+        infant: travelerCounts.INFANT
+      },
+      showGST: showGST,
+      bookingId: bookingId,
+      timestamp: new Date().toISOString()
+    };
+
+    sessionStorage.setItem('pendingTravellerData', JSON.stringify(currentState));
+    sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
+  };
+
+  // Function to restore state after login
+  const restoreStateAfterLogin = () => {
+    try {
+      const pendingData = sessionStorage.getItem('pendingTravellerData');
+      if (pendingData) {
+        const parsedData = JSON.parse(pendingData);
+
+        // Check if data is recent (less than 5 minutes old)
+        const timestamp = new Date(parsedData.timestamp);
+        const now = new Date();
+        const timeDiff = (now.getTime() - timestamp.getTime()) / 1000 / 60;
+
+        if (timeDiff > 5) {
+          sessionStorage.removeItem('pendingTravellerData');
+          return false;
+        }
+
+        // Restore travellers
+        if (parsedData.travellers && parsedData.travellers.length > 0) {
+          setTravelers(parsedData.travellers);
+        }
+
+        // Restore contact details
+        if (parsedData.contactDetails) {
+          setEmail(parsedData.contactDetails.email || '');
+          setCountryCode(parsedData.contactDetails.countryCode || '+91');
+          setMobileNumber(parsedData.contactDetails.phone?.replace(/^\+\d{1,3}/, '') || '');
+        }
+
+        // Restore GST info
+        if (parsedData.gstInfo) {
+          setGstInfo(parsedData.gstInfo);
+          setShowGST(true);
+        }
+
+        // Restore emergency contact
+        if (parsedData.emergencyContact) {
+          setEmergencyContact(parsedData.emergencyContact);
+        }
+
+        // Restore passenger counts
+        if (parsedData.passengerCounts) {
+          setTravelerCounts({
+            ADULT: parsedData.passengerCounts.adult || 1,
+            CHILD: parsedData.passengerCounts.child || 0,
+            INFANT: parsedData.passengerCounts.infant || 0
+          });
+        }
+
+        // Restore booking ID
+        if (parsedData.bookingId) {
+          setBookingId(parsedData.bookingId);
+        }
+
+        // Clear the pending data after restoration
+        sessionStorage.removeItem('pendingTravellerData');
+        sessionStorage.removeItem('redirectAfterLogin');
+
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error restoring state after login:', error);
+      return false;
+    }
+  };
+
+  // Check for pending data after login
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const pendingData = sessionStorage.getItem('pendingTravellerData');
+      if (pendingData) {
+        console.log('Restoring traveller data after login...');
+        restoreStateAfterLogin();
+      }
+    }
+  }, [isAuthenticated, user]);
+
   useEffect(() => {
     const onewayReviewData = sessionStorage.getItem('onewayReviewData');
     const tripTypeFromStorage = sessionStorage.getItem('tripType') || 'oneway';
@@ -402,18 +535,15 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const parsedData = JSON.parse(onewayReviewData);
         const tripInfoArray = parsedData?.TripInformation || parsedData?.mappedData?.TripInformation || [];
 
-        // Get search type from data
         const searchType = parsedData?.mappedData?.searchQuery?.searchType ||
           parsedData?.searchQuery?.searchType ||
           tripTypeFromStorage;
 
         let allSegments: FlightSegment[] = [];
 
-        // Process each trip
         tripInfoArray.forEach((trip: any, tripIndex: number) => {
           const segmentInfoArray = trip?.SegmentInformation || [];
 
-          // Process each segment within the trip
           segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
             const extractedData = extractFlightDetailsFromOnewayReview(
               parsedData,
@@ -422,7 +552,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             );
 
             if (extractedData) {
-              // Determine segment type based on search type and position
               let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
 
               if (searchType === 'RETURN') {
@@ -442,7 +571,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           });
         });
 
-        // Set the trip type
         let finalTripType = 'oneway';
         if (searchType === 'RETURN') {
           finalTripType = 'roundtrip';
@@ -538,6 +666,14 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       } catch (error) {
         console.error('Error parsing price availability response:', error);
       }
+    }
+
+    // Check for stored traveller data first
+    const pendingData = sessionStorage.getItem('pendingTravellerData');
+    if (pendingData && isAuthenticated) {
+      console.log('Loading stored traveller data...');
+      restoreStateAfterLogin();
+      return;
     }
 
     const flightSearchParams = sessionStorage.getItem('flightSearchParams');
@@ -639,6 +775,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       return;
     }
 
+    // ===== VALIDATE FORM FIRST =====
     let hasErrors = false;
     const newErrors: { [key: string]: string } = {};
 
@@ -751,79 +888,139 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       return;
     }
 
+    // ===== STORE DATA IN SESSION STORAGE FIRST =====
+    // Prepare the payload
+    const storedBookingId = sessionStorage.getItem('bookingId');
+    const finalBookingId = storedBookingId || bookingId;
+
+    const payload = {
+      bookingId: finalBookingId,
+      email: email.trim().toLowerCase(),
+      phone: `${countryCode}${mobileNumber.replace(/\s/g, '')}`,
+      isHold: false,
+      travellers: travelers.map(traveler => {
+        const hasPassportData = traveler.passportNumber ||
+          traveler.passportIssueDate ||
+          traveler.passportExpiryDate;
+
+        return {
+          title: traveler.title,
+          paxType: traveler.type,
+          firstName: traveler.firstName.trim().replace(/\s+/g, ' '),
+          lastName: traveler.lastName.trim(),
+          dob: traveler.dateOfBirth,
+          ...(hasPassportData && {
+            passportNumber: traveler.passportNumber?.toUpperCase(),
+            passportNationality: traveler.passportNationality || 'IN',
+            passportIssueDate: traveler.passportIssueDate,
+            passportExpiryDate: traveler.passportExpiryDate
+          }),
+          ssrSeatInfos: [],
+          ssrMealInfos: [],
+          ssrBaggageInfos: []
+        };
+      }),
+      ...(showGST && gstInfo.gstNumber && {
+        gstInfo: {
+          gstNumber: gstInfo.gstNumber,
+          registeredName: gstInfo.registeredName,
+          email: gstInfo.email || email,
+          mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
+          address: gstInfo.address
+        }
+      }),
+      emergencyContact: {
+        name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
+        email: emergencyContact.email || email,
+        phone: emergencyContact.phone || `${countryCode}${mobileNumber}`
+      }
+    };
+
+    // Store all traveller details in a single key
+    const allTravellerDetails = {
+      travellers: payload.travellers,
+      contactDetails: {
+        email: payload.email,
+        phone: payload.phone,
+        countryCode: countryCode
+      },
+      gstInfo: payload.gstInfo || null,
+      emergencyContact: payload.emergencyContact,
+      totalPassengers: travelers.length,
+      passengerCounts: {
+        adult: travelerCounts.ADULT,
+        child: travelerCounts.CHILD,
+        infant: travelerCounts.INFANT
+      },
+      timestamp: new Date().toISOString(),
+      bookingId: finalBookingId
+    };
+
+    // STORE ALL DATA FIRST
+    sessionStorage.setItem('allTravellerDetails', JSON.stringify(allTravellerDetails));
+    sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
+    sessionStorage.setItem('travelerInfo', JSON.stringify(payload.travellers));
+    sessionStorage.setItem('currentContactDetails', JSON.stringify({
+      email: payload.email,
+      phone: payload.phone
+    }));
+    sessionStorage.setItem('travellerInfoValidated', 'true');
+
+    // ===== STORE CURRENT ROUTE BEFORE LOGIN CHECK =====
+    const currentPath = window.location.pathname;
+    sessionStorage.setItem('redirectAfterLogin', currentPath);
+
+    // ===== NOW CHECK FOR LOGIN =====
+    if (!isAuthenticated) {
+      // Save current state for redirect (already saved above, but keep for consistency)
+      saveCurrentStateForRedirect();
+
+      // Redirect to login
+      navigate('/b2b', {
+        state: {
+          from: currentPath,
+          message: 'Please login to continue with your booking'
+        }
+      });
+      return;
+    }
+
+    // ===== CONTINUE WITH BOOKING (User is logged in) =====
     setIsLoading(true);
 
     try {
-      const storedBookingId = sessionStorage.getItem('bookingId');
-      const finalBookingId = storedBookingId || bookingId;
+      // Get the auth token using the helper function
+      const token = getAuthToken();
+      
+      console.log('🔑 Token present?', !!token);
+      if (token) {
+        console.log('🔑 Token preview:', token.substring(0, 30) + '...');
+      } else {
+        console.error('❌ No token found!');
+      }
 
-      const payload = {
-        bookingId: finalBookingId,
-        email: email.trim().toLowerCase(),
-        phone: `${countryCode}${mobileNumber.replace(/\s/g, '')}`,
-        isHold: false,
-        travellers: travelers.map(traveler => {
-          const hasPassportData = traveler.passportNumber ||
-            traveler.passportIssueDate ||
-            traveler.passportExpiryDate;
+      // Call the API with the payload
+      const bookingResponse = await initLocalBooking(payload as any);
 
-          return {
-            title: traveler.title,
-            paxType: traveler.type,
-            firstName: traveler.firstName.trim().replace(/\s+/g, ' '),
-            lastName: traveler.lastName.trim(),
-            dob: traveler.dateOfBirth,
-            ...(hasPassportData && {
-              passportNumber: traveler.passportNumber?.toUpperCase(),
-              passportNationality: traveler.passportNationality || 'IN',
-              passportIssueDate: traveler.passportIssueDate,
-              passportExpiryDate: traveler.passportExpiryDate
-            }),
-            ssrSeatInfos: [],
-            ssrMealInfos: [],
-            ssrBaggageInfos: []
-          };
-        }),
-        ...(showGST && gstInfo.gstNumber && {
-          gstInfo: {
-            gstNumber: gstInfo.gstNumber,
-            registeredName: gstInfo.registeredName,
-            email: gstInfo.email || email,
-            mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
-            address: gstInfo.address
-          }
-        }),
-        emergencyContact: {
-          name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
-          email: emergencyContact.email || email,
-          phone: emergencyContact.phone || `${countryCode}${mobileNumber}`
-        }
-      };
-
-      const bookingResponse = await initLocalBooking(payload);
       if (bookingResponse.success && bookingResponse.data.travellers) {
         const travellerIds = bookingResponse.data.travellers.map((t: any) => t.travellerId);
         sessionStorage.setItem('travellerIds', JSON.stringify(travellerIds));
       }
 
-      sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
       sessionStorage.setItem('bookingInitResponse', JSON.stringify(bookingResponse));
-      sessionStorage.setItem('travelerInfo', JSON.stringify(payload.travellers));
-      sessionStorage.setItem('currentContactDetails', JSON.stringify({
-        email: payload.email,
-        phone: payload.phone
-      }));
-      sessionStorage.setItem('travellerInfoValidated', 'true');
-      sessionStorage.removeItem('bookingTimer');
-      sessionStorage.removeItem('timerStartTime');
 
       const responseBookingId = bookingResponse.data?.bookingId || finalBookingId;
       if (responseBookingId) {
         sessionStorage.setItem('bookingId', responseBookingId);
+        const updatedDetails = {
+          ...allTravellerDetails,
+          bookingId: responseBookingId
+        };
+        sessionStorage.setItem('allTravellerDetails', JSON.stringify(updatedDetails));
       }
 
-      sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
-      sessionStorage.setItem('bookingInitResponse', JSON.stringify(bookingResponse));
+      sessionStorage.removeItem('bookingTimer');
+      sessionStorage.removeItem('timerStartTime');
 
       await new Promise(resolve => setTimeout(resolve, 500));
 
@@ -842,9 +1039,28 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           }
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error in handleContinue:', error);
-      alert('An error occurred while processing your request. Please try again.');
+      
+      // Check if error is due to authentication
+      if (error.response?.status === 401) {
+        alert('Your session has expired. Please login again.');
+        // Clear invalid token
+        localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        localStorage.removeItem('token_raw');
+        sessionStorage.removeItem('token_raw');
+        
+        // Redirect to login
+        navigate('/b2b', {
+          state: {
+            from: window.location.pathname,
+            message: 'Your session has expired. Please login again.'
+          }
+        });
+      } else {
+        alert('An error occurred while processing your request. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -859,7 +1075,6 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   return (
     <div className="min-h-screen bg-gray-50">
       {isLoading && <Loader />}
-      {/* <Header activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} /> */}
       <MainNavbar activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
       <div className="mt-20">
         <ProgressSteps steps={steps} currentStep={currentStep} />
