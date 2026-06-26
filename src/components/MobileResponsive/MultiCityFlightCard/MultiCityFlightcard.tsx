@@ -316,8 +316,7 @@ const MultiCityFlightcard: React.FC = () => {
             cities={cities}
             onBack={handleBack}
             onSelectFlight={handleSelectDomesticFlight}
-            isSelecting={selectingFlight}
-          />
+            isSelecting={selectingFlight} routeStates={[]}          />
         ) : (
           <InternationalMultiCity
             itineraries={internationalData}

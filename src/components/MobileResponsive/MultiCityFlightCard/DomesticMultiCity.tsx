@@ -9,6 +9,15 @@ interface RouteData {
   flights: DomesticFlightSegment[];
 }
 
+interface RouteSelectionState {
+  routeIndex: number;
+  selectedFlight: DomesticFlightSegment | null;
+  selectedFareData: any | null;
+  fareId: string | null;
+  rulesAccepted: boolean;
+  isComplete: boolean;
+}
+
 interface SearchParams {
   tripType: string;
   from?: string;
@@ -37,8 +46,9 @@ interface DomesticMultiCityProps {
   flightsData: RouteData[];
   searchParams: SearchParams | null;
   cities: Array<{ from: string; to: string; date: string }>;
+  routeStates: RouteSelectionState[];
   onBack: () => void;
-  onSelectFlight: (flight: DomesticFlightSegment) => void;
+  onSelectFlight: (flight: DomesticFlightSegment, routeIndex: number) => void;
   isSelecting?: string | null;
 }
 
@@ -46,12 +56,21 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
   flightsData,
   searchParams,
   cities,
+  routeStates = [],
   onBack,
   onSelectFlight,
   isSelecting,
 }) => {
   const [activeTab, setActiveTab] = useState<number>(0);
   const [expandedFlight, setExpandedFlight] = useState<string | null>(null);
+
+  const currentRouteState = routeStates.find(r => r.routeIndex === activeTab);
+
+  const isFlightSelected = (flightKey: string) => {
+    return currentRouteState?.selectedFlight?.flightKey === flightKey;
+  };
+
+  const isRouteComplete = currentRouteState?.isComplete || false;
 
   const getFilteredFlights = () => {
     const route = flightsData.find(r => r.legIndex === activeTab);
@@ -81,6 +100,7 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
       <MultiCityHeader
         cities={cities}
         searchParams={searchParams}
+        routeStates={routeStates}
         onBack={onBack}
       />
 
@@ -88,8 +108,34 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
         cities={cities}
         activeTab={activeTab}
         flightCounts={flightCounts}
+        routeStates={routeStates}
         onTabChange={setActiveTab}
       />
+
+      {/* Route completion status */}
+      <div className="mb-4 flex items-center justify-between bg-white rounded-xl p-3 shadow-sm border border-gray-100">
+        <div className="flex items-center space-x-2">
+          <span className="text-sm font-medium text-gray-700">
+            Route {activeTab + 1}: {cities[activeTab]?.from} → {cities[activeTab]?.to}
+          </span>
+          {isRouteComplete && (
+            <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full flex items-center">
+              <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              Completed
+            </span>
+          )}
+          {currentRouteState?.selectedFlight && !isRouteComplete && (
+            <span className="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full">
+              Flight selected
+            </span>
+          )}
+        </div>
+        <div className="text-xs text-gray-400">
+          {routeStates.filter(s => s.isComplete).length} of {routeStates.length} complete
+        </div>
+      </div>
 
       <div className="space-y-3 sm:space-y-4">
         {currentFlights.length === 0 ? (
@@ -108,9 +154,12 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
                 key={uniqueKey}
                 flight={flight}
                 isExpanded={isExpanded}
+                isSelected={isFlightSelected(flight.flightKey)}
+                isComplete={isRouteComplete}
                 isSelecting={isSelecting === flight.flightKey}
                 onToggleExpand={toggleFlightDetails}
                 onSelect={onSelectFlight}
+                routeIndex={activeTab}
               />
             );
           })

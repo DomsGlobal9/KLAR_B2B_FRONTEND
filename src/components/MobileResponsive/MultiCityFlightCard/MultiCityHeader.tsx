@@ -25,15 +25,26 @@ interface SearchParams {
   }>;
 }
 
+interface RouteSelectionState {
+  routeIndex: number;
+  selectedFlight: any | null;
+  selectedFareData: any | null;
+  fareId: string | null;
+  rulesAccepted: boolean;
+  isComplete: boolean;
+}
+
 interface MultiCityHeaderProps {
   cities: Array<{ from: string; to: string; date: string }>;
   searchParams: SearchParams | null;
+  routeStates?: RouteSelectionState[];
   onBack: () => void;
 }
 
 const MultiCityHeader: React.FC<MultiCityHeaderProps> = ({
   cities,
   searchParams,
+  routeStates = [],
   onBack,
 }) => {
   const getTravellerDisplay = () => {
@@ -59,6 +70,9 @@ const MultiCityHeader: React.FC<MultiCityHeaderProps> = ({
       return dateStr;
     }
   };
+
+  const completedCount = routeStates.filter(r => r.isComplete).length;
+  const totalRoutes = routeStates.length || cities.length;
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4">
@@ -115,6 +129,23 @@ const MultiCityHeader: React.FC<MultiCityHeaderProps> = ({
         </div>
       </div>
 
+      {routeStates.length > 0 && (
+        <div className="mt-3 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs text-gray-500">Route Progress</span>
+            <span className="text-xs font-medium text-gray-700">
+              {completedCount} of {totalRoutes} complete
+            </span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-1.5">
+            <div
+              className="bg-green-500 h-1.5 rounded-full transition-all duration-500"
+              style={{ width: `${(completedCount / totalRoutes) * 100}%` }}
+            ></div>
+          </div>
+        </div>
+      )}
+
       {/* Trip Details */}
       <div className="mt-3 pt-3 border-t border-gray-100">
         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
@@ -124,6 +155,9 @@ const MultiCityHeader: React.FC<MultiCityHeaderProps> = ({
                 {city.from} → {city.to}
               </span>
               <span className="text-gray-400">{formatDate(city.date)}</span>
+              {routeStates[index]?.isComplete && (
+                <span className="text-green-500">✓</span>
+              )}
               {index < cities.length - 1 && (
                 <span className="text-gray-300">•</span>
               )}
