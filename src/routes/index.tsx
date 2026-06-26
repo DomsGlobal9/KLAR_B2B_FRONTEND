@@ -37,6 +37,8 @@ import OnewayFlightcard from '@/components/MobileResponsive/FlightSearchSection/
 import FareSelectionPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareSelectionPage';
 import MobileFareRulesPage from '@/components/MobileResponsive/FlightSearchSection/Oneway/OnewayFareCard/FareRulesPage';
 import MobileAncillaryDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
+import DomesticFareRulesPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareRulesPage';
+import DomesticFareSelectionPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareSelectionPage';
 
 
 // Loading component
@@ -207,6 +209,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.MOBILE_ANCILLARY_FLIGHT_DETAILS} element={<MobileAncillaryDetailsPage />} />
               <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
+              <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
+              <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

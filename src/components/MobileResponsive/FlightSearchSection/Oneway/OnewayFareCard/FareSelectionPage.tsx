@@ -51,6 +51,7 @@ const FareSelectionPage: React.FC = () => {
   const [flightDetails, setFlightDetails] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<string>('ECONOMY');
   const [cabinClasses, setCabinClasses] = useState<string[]>([]);
+  const [isMultiCity, setIsMultiCity] = useState(false);
 
   useEffect(() => {
     const loadFareData = () => {
@@ -153,6 +154,20 @@ const FareSelectionPage: React.FC = () => {
     };
 
     loadFareData();
+  }, []);
+
+  useEffect(() => {
+    // Check if this is a multi-city flow
+    const flowType = sessionStorage.getItem('flowType');
+    const isMulti = flowType === 'multicity' ||
+      sessionStorage.getItem('selectedMultiCityItinerary') !== null;
+    setIsMultiCity(isMulti);
+
+    // If multi-city, modify the header title
+    if (isMulti) {
+      // Optional: Log for debugging
+      console.log('Multi-city flow detected');
+    }
   }, []);
 
   const handleFareSelect = (fareId: string, fareData?: FareData) => {
@@ -285,9 +300,10 @@ const FareSelectionPage: React.FC = () => {
           onClick={handleBack}
         >
           <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
-          <span className="text-lg sm:text-xl font-medium">Select Fare</span>
+          <span className="text-lg sm:text-xl font-medium">
+            {isMultiCity ? 'Select Fare (Multi-City)' : 'Select Fare'}
+          </span>
         </button>
-
         {flightDetails && <FlightHeader key={JSON.stringify(flightDetails)} {...flightDetails} />}
 
         <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">

@@ -63,6 +63,8 @@ export const ROUTES = {
   ONEWAY_FARE_RULE: '/mobile-oneway-fare-rule',
 
   RETURN_FLIGHT_CARD: '/mobile-return-card',
+  RETURN_FLIGHT_FARE_CARD: '/mobile_return_fare_card',
+  RETURN_FLIGHT_FARE_RULE_CARD: '/mobile_return_fare_rule_card',
 
   MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
 

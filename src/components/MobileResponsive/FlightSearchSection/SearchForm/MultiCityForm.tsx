@@ -6,8 +6,10 @@ export interface CitySegment {
     id: number;
     from: string;
     fromCode: string;
+    fromAirportName: string;
     to: string;
     toCode: string;
+    toAirportName: string;
     departureDate: string;
 }
 
@@ -16,6 +18,11 @@ interface MultiCityFormProps {
     onUpdateSegment: (id: number, field: string, value: string) => void;
     onAddSegment: () => void;
     onRemoveSegment: (id: number) => void;
+    // ===== ADDED VALIDATION PROPS =====
+    errors?: { [key: number]: { from?: string; to?: string } };
+    touched?: { [key: string]: boolean };
+    dateErrors?: { [key: number]: string };
+    minDates?: { [key: number]: string };
 }
 
 const MultiCityForm: React.FC<MultiCityFormProps> = ({
@@ -23,6 +30,10 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
     onUpdateSegment,
     onAddSegment,
     onRemoveSegment,
+    errors = {},
+    touched = {},
+    dateErrors = {},
+    minDates = {},
 }) => {
     return (
         <div className="w-full space-y-4">
@@ -40,9 +51,16 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                     placeholder="New Delhi"
                                     location={segment.from}
                                     code={segment.fromCode}
-                                    airportName="Indira Gandhi Int..."
-                                    onLocationChange={(value) => onUpdateSegment(segment.id, 'from', value)}
+                                    airportName={segment.fromAirportName || "Indira Gandhi Int..."}
+                                    onLocationChange={(value, code, airportName) => {
+                                        onUpdateSegment(segment.id, 'from', value);
+                                        onUpdateSegment(segment.id, 'fromCode', code || '');
+                                        onUpdateSegment(segment.id, 'fromAirportName', airportName || '');
+                                    }}
                                     onCodeChange={(value) => onUpdateSegment(segment.id, 'fromCode', value)}
+                                    // ===== ADDED =====
+                                    error={errors[segment.id]?.from}
+                                    touched={touched[`segment_${segment.id}_from`]}
                                 />
                             </div>
 
@@ -58,9 +76,16 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                     placeholder="Dubai"
                                     location={segment.to}
                                     code={segment.toCode}
-                                    airportName="Dubai International..."
-                                    onLocationChange={(value) => onUpdateSegment(segment.id, 'to', value)}
+                                    airportName={segment.toAirportName || "Dubai International..."}
+                                    onLocationChange={(value, code, airportName) => {
+                                        onUpdateSegment(segment.id, 'to', value);
+                                        onUpdateSegment(segment.id, 'toCode', code || '');
+                                        onUpdateSegment(segment.id, 'toAirportName', airportName || '');
+                                    }}
                                     onCodeChange={(value) => onUpdateSegment(segment.id, 'toCode', value)}
+                                    // ===== ADDED =====
+                                    error={errors[segment.id]?.to}
+                                    touched={touched[`segment_${segment.id}_to`]}
                                 />
                             </div>
                         </div>
@@ -70,6 +95,10 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                 label="Departure Date"
                                 value={segment.departureDate}
                                 onChange={(value) => onUpdateSegment(segment.id, 'departureDate', value)}
+                                // ===== ADDED =====
+                                min={minDates[segment.id]}
+                                error={dateErrors[segment.id]}
+                                touched={touched[`segment_${segment.id}_date`]}
                             />
                         </div>
                     </div>

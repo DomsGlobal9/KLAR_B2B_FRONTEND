@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import LandingBg from '../../../../public/images/MobileBg.png';
 import FlightLogo from '../../../../public/logo/Flight2.png';
 import HotelLogo from '../../../../public/logo/Hotel.png';
@@ -24,6 +24,24 @@ const Hero: React.FC = () => {
         { icon: VisaLogo, label: 'VISA', path: '/' },
     ];
 
+    useEffect(() => {
+        const keysToKeep: string[] = [
+
+        ];
+
+        const allKeys = Object.keys(sessionStorage);
+
+        
+        allKeys.forEach(key => {
+            if (!keysToKeep.includes(key)) {
+                sessionStorage.removeItem(key);
+            }
+        });
+
+        console.log('🧹 Session storage cleared on Hero page load');
+        console.log('📦 Remaining keys:', Object.keys(sessionStorage));
+    }, []);
+
     const handleServiceClick = (path: string) => {
         navigate(path);
     };
@@ -45,7 +63,7 @@ const Hero: React.FC = () => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
                     <div className="text-left max-w-2xl ml-0 md:ml-8 lg:ml-16">
                         <div className="inline-block text-white px-4 py-1 rounded-full text-sm font-semibold mb-4">
-                            W E L C O M E , T R A V E L E R ! 👋
+                            W E L C O M E , T R A V E L E R ! 👋 
                         </div>
 
                         <h1
