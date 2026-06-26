@@ -110,8 +110,8 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
 
   // Dynamic Check-in/Check-out Times
   const getHotelTimes = () => {
-    let inTime = '2:00 PM';
-    let outTime = '12:00 PM';
+    let inTime = '';
+    let outTime = '';
 
     try {
       const bAny = booking as any;
@@ -134,16 +134,16 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
         if (tjInfo.hInfo.pt) { // TripJack v2
           let pt = tjInfo.hInfo.pt;
           inTime = pt.includes('|') ? pt.split('|')[0] : pt;
-          outTime = pt.includes('|') ? pt.split('|')[1] : '12:00 PM';
+          outTime = pt.includes('|') ? pt.split('|')[1] : '';
         } else if (tjInfo.hInfo.checkInTime || tjInfo.hInfo.checkOutTime) { // TripJack v3
           const tjIn = tjInfo.hInfo.checkInTime;
           const tjOut = tjInfo.hInfo.checkOutTime;
-          inTime = typeof tjIn === 'object' && tjIn !== null ? (tjIn.beginTime || tjIn.time || '2:00 PM') : tjIn;
-          outTime = typeof tjOut === 'object' && tjOut !== null ? (tjOut.beginTime || tjOut.time || '12:00 PM') : (tjOut || '12:00 PM');
+          inTime = typeof tjIn === 'object' && tjIn !== null ? (tjIn.beginTime || tjIn.time || '') : (tjIn || '');
+          outTime = typeof tjOut === 'object' && tjOut !== null ? (tjOut.beginTime || tjOut.time || '') : (tjOut || '');
         }
       } else if (rgIn || rgOut) { // RateGain
-        inTime = typeof rgIn === 'object' && rgIn !== null ? (rgIn.beginTime || rgIn.time || '2:00 PM') : rgIn;
-        outTime = typeof rgOut === 'object' && rgOut !== null ? (rgOut.beginTime || rgOut.time || '12:00 PM') : (rgOut || '12:00 PM');
+        inTime = typeof rgIn === 'object' && rgIn !== null ? (rgIn.beginTime || rgIn.time || '') : (rgIn || '');
+        outTime = typeof rgOut === 'object' && rgOut !== null ? (rgOut.beginTime || rgOut.time || '') : (rgOut || '');
       } else if (bAny.checkInTime || bAny.checkOutTime) { // DB Top-level fallback
         const dbIn = bAny.checkInTime;
         const dbOut = bAny.checkOutTime;
@@ -165,6 +165,28 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
     return { in: formatTimeStr(inTime), out: formatTimeStr(outTime) };
   };
   const times = getHotelTimes();
+
+  const isCancelDisabled = React.useMemo(() => {
+    if (booking.status !== 'CONFIRMED' && booking.status !== 'HELD') return true;
+    const now = new Date();
+    const checkInDate = new Date(booking.checkIn);
+    
+    let hours = 0; // Default to midnight if no time is provided
+    let minutes = 0;
+    if (times.in) {
+      const clean = times.in.trim().toLowerCase();
+      const match = clean.match(/(\d{1,2}):(\d{2})/);
+      if (match) {
+        hours = parseInt(match[1], 10);
+        minutes = parseInt(match[2], 10);
+        if (clean.includes('pm') && hours < 12) hours += 12;
+        if (clean.includes('am') && hours === 12) hours = 0;
+      }
+    }
+    
+    checkInDate.setHours(hours, minutes, 0, 0);
+    return now >= checkInDate;
+  }, [booking, times.in]);
 
   if (!roomCount || !paxCount) {
     const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
@@ -317,9 +339,10 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
             )}
             {booking.status === 'CONFIRMED' && (
               <button
-                onClick={() => onCancel(booking)}
-                className="flex justify-center items-center p-2.5 text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(220,38,38,0.2)]"
-                title="Cancel Booking"
+                onClick={() => !isCancelDisabled && onCancel(booking)}
+                disabled={isCancelDisabled}
+                className={`flex justify-center items-center p-2.5 rounded-xl transition-all font-medium ${isCancelDisabled ? 'text-gray-400 bg-gray-100 cursor-not-allowed' : 'text-red-600 bg-red-50 hover:bg-red-600 hover:text-white group-hover:shadow-[0_4px_10px_rgba(220,38,38,0.2)]'}`}
+                title={isCancelDisabled ? "Cancellation Disabled (Check-in time passed)" : "Cancel Booking"}
               >
                 <FaTimesCircle size={18} />
               </button>
@@ -365,6 +388,87 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
   const hotelName = (booking as any).hotelName || booking.rateGainResponse?.body?.hotelName || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Property?.Name || (booking as any).tripJackRequest?.hotelName || tjName || `Property ${booking.propertyCode || 'Unknown'}`;
   const rawImage = (booking as any).hotelImage || (booking as any).images?.[0] || booking.rateGainResponse?.body?.hotelImage || booking.rateGainResponse?.body?.imageUrl || booking.rateGainResponse?.body?.imageUrlPath || (booking as any).tripJackRequest?.hotelImage || tjImg;
   const imageUrl = rawImage ? formatHotelImageUrl(rawImage) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80';
+  
+  // Dynamic Check-in/Check-out Times
+  const getHotelTimes = () => {
+    let inTime = '';
+    let outTime = '';
+
+    try {
+      const bAny = booking as any;
+      let tjInfo = bAny.tripJackResponse?.itemInfos?.HOTEL ||
+        bAny.tripJackResponse?.body?.itemInfos?.HOTEL ||
+        bAny.tripJackRequest?.itemInfos?.HOTEL;
+
+      if (!tjInfo && typeof bAny.tripJackResponse === 'string') {
+        try { const p = JSON.parse(bAny.tripJackResponse); tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL; } catch (e) { }
+      }
+
+      let rgIn = bAny.rateGainResponse?.body?.checkInTime;
+      let rgOut = bAny.rateGainResponse?.body?.checkOutTime;
+
+      if (!rgIn && typeof bAny.rateGainResponse === 'string') {
+        try { const p = JSON.parse(bAny.rateGainResponse); rgIn = p?.body?.checkInTime || p?.checkInTime; rgOut = p?.body?.checkOutTime || p?.checkOutTime; } catch (e) { }
+      }
+
+      if (tjInfo?.hInfo) {
+        if (tjInfo.hInfo.pt) { // TripJack v2
+          let pt = tjInfo.hInfo.pt;
+          inTime = pt.includes('|') ? pt.split('|')[0] : pt;
+          outTime = pt.includes('|') ? pt.split('|')[1] : '';
+        } else if (tjInfo.hInfo.checkInTime || tjInfo.hInfo.checkOutTime) { // TripJack v3
+          const tjIn = tjInfo.hInfo.checkInTime;
+          const tjOut = tjInfo.hInfo.checkOutTime;
+          inTime = typeof tjIn === 'object' && tjIn !== null ? (tjIn.beginTime || tjIn.time || '') : (tjIn || '');
+          outTime = typeof tjOut === 'object' && tjOut !== null ? (tjOut.beginTime || tjOut.time || '') : (tjOut || '');
+        }
+      } else if (rgIn || rgOut) { // RateGain
+        inTime = typeof rgIn === 'object' && rgIn !== null ? (rgIn.beginTime || rgIn.time || '') : (rgIn || '');
+        outTime = typeof rgOut === 'object' && rgOut !== null ? (rgOut.beginTime || rgOut.time || '') : (rgOut || '');
+      } else if (bAny.checkInTime || bAny.checkOutTime) { // DB Top-level fallback
+        const dbIn = bAny.checkInTime;
+        const dbOut = bAny.checkOutTime;
+        inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : (dbIn || inTime);
+        outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : (dbOut || outTime);
+      }
+    } catch (e) { }
+
+    const formatTimeStr = (t: string) => {
+      const clean = t.trim();
+      if (/^\d{1,2}:\d{2}$/.test(clean)) {
+        const [h, m] = clean.split(':');
+        const hour = parseInt(h, 10);
+        return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
+      }
+      return clean;
+    };
+
+    return { in: formatTimeStr(inTime), out: formatTimeStr(outTime) };
+  };
+  const times = getHotelTimes();
+
+  const isCancelDisabled = React.useMemo(() => {
+    if (booking.status !== 'CONFIRMED' && booking.status !== 'HELD') return true;
+    const now = new Date();
+    const checkInDate = new Date(booking.checkIn);
+    
+    let hours = 0;
+    let minutes = 0;
+    if (times.in) {
+      const clean = times.in.trim().toLowerCase();
+      const match = clean.match(/(\d{1,2}):(\d{2})/);
+      if (match) {
+        hours = parseInt(match[1], 10);
+        minutes = parseInt(match[2], 10);
+        if (clean.includes('pm') && hours < 12) hours += 12;
+        if (clean.includes('am') && hours === 12) hours = 0;
+      }
+    }
+    
+    checkInDate.setHours(hours, minutes, 0, 0);
+    return now >= checkInDate;
+  }, [booking, times.in]);
+
   // Dynamic Room Extraction for UI
   const displayRooms = React.useMemo(() => {
     if (booking.rooms && booking.rooms.length > 0) {
@@ -820,7 +924,12 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
           <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl transition-all shadow-sm whitespace-nowrap">Close Dashboard</button>
 
           {(booking.status === 'CONFIRMED' || booking.status === 'HELD') && (
-            <button onClick={() => onCancel(booking)} className="flex-1 py-3.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 whitespace-nowrap">
+            <button 
+              onClick={() => !isCancelDisabled && onCancel(booking)} 
+              disabled={isCancelDisabled}
+              title={isCancelDisabled ? "Cancellation Disabled (Check-in time passed)" : "Cancel Reservation"}
+              className={`flex-1 py-3.5 px-4 font-bold rounded-xl transition-all flex items-center justify-center gap-2 whitespace-nowrap ${isCancelDisabled ? 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none' : 'bg-red-600 hover:bg-red-700 text-white shadow-md hover:shadow-lg shadow-red-600/20'}`}
+            >
               <FaTimesCircle /> Cancel {booking.status === 'HELD' ? 'Hold' : 'Reservation'}
             </button>
           )}
@@ -858,7 +967,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
 const MyBookingsPage = () => {
   // State
   const navigate = useNavigate();
-  const [mainTab, setMainTab] = useState('flight');
+  const [mainTab, setMainTab] = useState('hotel');
   const [subTab, setSubTab] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
