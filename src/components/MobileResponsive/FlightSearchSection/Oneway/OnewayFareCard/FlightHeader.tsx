@@ -25,6 +25,8 @@ interface FlightHeaderProps {
   arrivalTerminal?: string;
   segments?: any[];
   departureAirportName?: string;
+  isMultiCity?: boolean;
+  legCount?: number;
 }
 
 const FlightHeader: React.FC<FlightHeaderProps> = ({

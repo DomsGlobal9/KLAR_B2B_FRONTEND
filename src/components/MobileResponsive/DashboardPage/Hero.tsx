@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import LandingBg from '../../../../public/images/MobileBg.png';
 import FlightLogo from '../../../../public/logo/Flight2.png';
 import HotelLogo from '../../../../public/logo/Hotel.png';
@@ -22,6 +22,24 @@ const Hero: React.FC = () => {
         { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
         { icon: VisaLogo, label: 'VISA', path: '/' },
     ];
+
+    useEffect(() => {
+        const keysToKeep: string[] = [
+
+        ];
+
+        const allKeys = Object.keys(sessionStorage);
+
+        
+        allKeys.forEach(key => {
+            if (!keysToKeep.includes(key)) {
+                sessionStorage.removeItem(key);
+            }
+        });
+
+        console.log('🧹 Session storage cleared on Hero page load');
+        console.log('📦 Remaining keys:', Object.keys(sessionStorage));
+    }, []);
 
     const handleServiceClick = (path: string) => {
         navigate(path);

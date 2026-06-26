@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 interface PaymentHeaderProps {
   fromCity?: string;
@@ -31,10 +31,28 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
   cabin = 'Economy',
   isRefundable = true
 }) => {
+  useEffect(() => {
+    console.log('✈️ PaymentHeader component mounted with props:', {
+      fromCity,
+      toCity,
+      date,
+      departureTime,
+      departureDate,
+      arrivalTime,
+      arrivalDate,
+      baggage,
+      checkIn,
+      airline,
+      flightNumber,
+      cabin,
+      isRefundable
+    });
+  }, []);
+
   return (
     <div className="block md:hidden lg:hidden bg-white rounded-xl border border-[#E7E2D9] p-4 sm:p-5 mb-4">
       {/* Flight departs from... with Gradient Background */}
-      <div 
+      <div
         className="flex justify-between items-center -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 p-3 sm:p-4 rounded-t-xl mb-4"
         style={{
           background: 'linear-gradient(90deg, rgba(219, 122, 123, 0.5) 0%, rgba(213, 127, 129, 0.5) 100%)',
@@ -42,7 +60,7 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
         }}
       >
         <div className="text-xs sm:text-sm text-gray-700 font-medium">
-          Flight departs from Kempegowda Int.
+          Flight departs from {fromCity || 'N/A'}
         </div>
         {isRefundable ? (
           <span className="text-[10px] sm:text-xs bg-green-100 text-green-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full font-medium">

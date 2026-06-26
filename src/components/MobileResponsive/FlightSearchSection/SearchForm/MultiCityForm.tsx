@@ -6,8 +6,10 @@ export interface CitySegment {
     id: number;
     from: string;
     fromCode: string;
+    fromAirportName: string;
     to: string;
     toCode: string;
+    toAirportName: string;
     departureDate: string;
 }
 
@@ -49,8 +51,12 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                     placeholder="New Delhi"
                                     location={segment.from}
                                     code={segment.fromCode}
-                                    airportName="Indira Gandhi Int..."
-                                    onLocationChange={(value) => onUpdateSegment(segment.id, 'from', value)}
+                                    airportName={segment.fromAirportName || "Indira Gandhi Int..."}
+                                    onLocationChange={(value, code, airportName) => {
+                                        onUpdateSegment(segment.id, 'from', value);
+                                        onUpdateSegment(segment.id, 'fromCode', code || '');
+                                        onUpdateSegment(segment.id, 'fromAirportName', airportName || '');
+                                    }}
                                     onCodeChange={(value) => onUpdateSegment(segment.id, 'fromCode', value)}
                                     // ===== ADDED =====
                                     error={errors[segment.id]?.from}
@@ -70,8 +76,12 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                                     placeholder="Dubai"
                                     location={segment.to}
                                     code={segment.toCode}
-                                    airportName="Dubai International..."
-                                    onLocationChange={(value) => onUpdateSegment(segment.id, 'to', value)}
+                                    airportName={segment.toAirportName || "Dubai International..."}
+                                    onLocationChange={(value, code, airportName) => {
+                                        onUpdateSegment(segment.id, 'to', value);
+                                        onUpdateSegment(segment.id, 'toCode', code || '');
+                                        onUpdateSegment(segment.id, 'toAirportName', airportName || '');
+                                    }}
                                     onCodeChange={(value) => onUpdateSegment(segment.id, 'toCode', value)}
                                     // ===== ADDED =====
                                     error={errors[segment.id]?.to}
