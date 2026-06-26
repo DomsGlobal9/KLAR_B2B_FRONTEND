@@ -469,14 +469,24 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
                     }
 
                     // Transform baggage for this segment
-                    if (segment.baggage && Array.isArray(segment.baggage)) {
-                      segmentBaggageMap[segmentId] = segment.baggage.map((bag: any) => ({
-                        AirlineCode: bag.code,
-                        amount: bag.price || 0,
-                        Description: bag.description,
-                        iswca: false,
-                        isEmdResynced: false
-                      }));
+                    if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
+                      const hasPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null);
+                      if (hasPrice) {
+                        segmentBaggageMap[segmentId] = segment.baggage.map((bag: any) => ({
+                          AirlineCode: bag.code,
+                          amount: bag.price || 0,
+                          Description: bag.description,
+                          iswca: false,
+                          isEmdResynced: false
+                        }));
+                      } else {
+                        const firstSegmentId = segmentIds[0] || segmentId;
+                        if (segmentBaggageMap[firstSegmentId]) {
+                          segmentBaggageMap[segmentId] = segmentBaggageMap[firstSegmentId];
+                        } else {
+                          segmentBaggageMap[segmentId] = [];
+                        }
+                      }
                     }
                   });
 

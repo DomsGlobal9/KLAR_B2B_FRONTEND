@@ -63,9 +63,9 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
     return (
       <div>
         <h3 className="text-lg font-bold text-gray-800 mb-2">Extra Baggage</h3>
-        <p className="text-sm text-gray-600 mb-4">
+        {/* <p className="text-sm text-gray-600 mb-4">
           Pre-book extra weight and save up to 20% compared to airport rates.
-        </p>
+        </p> */}
         <p className="text-sm text-gray-500 text-center py-4">No baggage options available</p>
       </div>
     );
@@ -140,12 +140,14 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         )}
       </div>
 
-      <p className="text-sm text-gray-600 mb-4">
+      {/* <p className="text-sm text-gray-600 mb-4">
         Pre-book extra weight and save up to 20% compared to airport rates.
-      </p>
+      </p> */}
 
       <div className="space-y-3">
         {currentBaggageOptions.map((option) => {
+          if (option.amount === 0) return null;
+
           const isSelected = currentSelection && currentSelection.code === option.AirlineCode;
           const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
           const isDisabled = hasSelectionForCurrentSegment && !isSelected;
