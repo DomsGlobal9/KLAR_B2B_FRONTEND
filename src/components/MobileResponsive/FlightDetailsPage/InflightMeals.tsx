@@ -18,7 +18,11 @@ interface SelectedItem {
 
 interface InflightMealsProps {
   mealOptions?: SSRItem[];
+
+  segmentMealOptions?: { [segmentId: string]: SSRItem[] };
   selectedMeals?: { [key: string]: SelectedItem | null };
+  onSegmentChange?: (index: number) => void;
+  currentSegmentId?: string;
   onSelect?: (passengerKey: string, mealCode: string, segmentId: string, price: number, description: string) => void;
   onViewMenu?: () => void;
   passengerKeys?: string[];
@@ -34,16 +38,20 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
   selectedMeals = {},
   onSelect,
   onViewMenu,
+  onSegmentChange,
   passengerKeys = [],
+  segmentMealOptions = {},
   activePassenger = 0,
   setActivePassenger,
   isPassengerComplete,
-  price = '₹350',
+  price = '',
+  currentSegmentId = segmentIds[0] || '',
   segmentIds = []
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedMeals[currentPassenger] || null;
-  const currentSegmentId = segmentIds[0] || '';
+  // const currentSegmentId = segmentIds[0] || '';
+  const currentMealOptions = segmentMealOptions[currentSegmentId] || mealOptions;
 
   const handleAddClick = (e: React.MouseEvent, mealCode: string, mealPrice: number, description: string) => {
     e.stopPropagation();
@@ -60,7 +68,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
     onViewMenu?.();
   };
 
-  if (mealOptions.length === 0) {
+  if (currentMealOptions.length === 0) {
     return (
       <div>
         <h3 className="text-lg font-bold text-gray-800 mb-2">In-flight Meals</h3>
@@ -134,7 +142,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
       )}
 
       <div className="space-y-3">
-        {mealOptions.map((meal) => {
+        {currentMealOptions.map((meal) => {
           const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
           const isDisabled = currentSelection !== null && !isSelected;
 

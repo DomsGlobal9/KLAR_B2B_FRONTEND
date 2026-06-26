@@ -200,6 +200,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
   const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [seatList, setSeatList] = useState<{ [segmentId: string]: SeatInfo[] }>({});
+  const [segmentMealOptions, setSegmentMealOptions] = useState<{ [segmentId: string]: SSRItem[] }>({});
+  const [segmentBaggageOptions, setSegmentBaggageOptions] = useState<{ [segmentId: string]: SSRItem[] }>({});
+  const [currentSegmentIndex, setCurrentSegmentIndex] = useState<number>(0);
 
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
   const [email, setEmail] = useState('');
@@ -444,45 +447,65 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
               if (ancillaryResponse?.data && Array.isArray(ancillaryResponse.data) && ancillaryResponse.data.length > 0) {
                 const firstSegmentData = ancillaryResponse.data[0];
 
-                if (firstSegmentData?.segments && Array.isArray(firstSegmentData.segments) && firstSegmentData.segments.length > 0) {
-                  const firstSegment = firstSegmentData.segments[0];
+                if (firstSegmentData?.segments && Array.isArray(firstSegmentData.segments)) {
+                  const segmentMealsMap: { [segmentId: string]: SSRItem[] } = {};
+                  const segmentBaggageMap: { [segmentId: string]: SSRItem[] } = {};
 
-                  console.log('📊 First Segment Data:', firstSegment);
-                  console.log('🍽️ Meals from first segment:', firstSegment.meals);
-                  console.log('🧳 Baggage from first segment:', firstSegment.baggage);
+                  // Process each segment
+                  firstSegmentData.segments.forEach((segment: any) => {
+                    const segmentId = segment.segmentId;
 
-                  if (firstSegment.meals && Array.isArray(firstSegment.meals) && firstSegment.meals.length > 0) {
-                    const transformedMeals: SSRItem[] = firstSegment.meals.map((meal: AncillaryItem) => ({
-                      AirlineCode: meal.code,
-                      amount: meal.price,
-                      Description: meal.description,
-                      iswca: meal.isWCAG || false,
-                      isEmdResynced: false
-                    }));
-                    setMealOptions(transformedMeals);
-                    console.log('✅ Transformed Meals:', transformedMeals);
-                  } else {
-                    console.log('⚠️ No meals found in first segment');
+                    // Transform meals for this segment
+                    if (segment.meals && Array.isArray(segment.meals)) {
+                      segmentMealsMap[segmentId] = segment.meals.map((meal: any) => ({
+                        AirlineCode: meal.code,
+                        amount: meal.price,
+                        Description: meal.description,
+                        iswca: meal.isWCAG || false,
+                        isEmdResynced: false
+                      }));
+                    }
+
+                    // Transform baggage for this segment
+                    if (segment.baggage && Array.isArray(segment.baggage)) {
+                      segmentBaggageMap[segmentId] = segment.baggage.map((bag: any) => ({
+                        AirlineCode: bag.code,
+                        amount: bag.price || 0,
+                        Description: bag.description,
+                        iswca: false,
+                        isEmdResynced: false
+                      }));
+                    }
+                  });
+
+                  setSegmentMealOptions(segmentMealsMap);
+                  setSegmentBaggageOptions(segmentBaggageMap);
+
+                  // Keep existing mealOptions and baggageOptions for backward compatibility
+                  if (firstSegmentData.segments.length > 0) {
+                    const firstSegment = firstSegmentData.segments[0];
+                    if (firstSegment.meals) {
+                      const transformedMeals = firstSegment.meals.map((meal: any) => ({
+                        AirlineCode: meal.code,
+                        amount: meal.price,
+                        Description: meal.description,
+                        iswca: meal.isWCAG || false,
+                        isEmdResynced: false
+                      }));
+                      setMealOptions(transformedMeals);
+                    }
+                    if (firstSegment.baggage) {
+                      const transformedBaggage = firstSegment.baggage.map((bag: any) => ({
+                        AirlineCode: bag.code,
+                        amount: bag.price || 0,
+                        Description: bag.description,
+                        iswca: false,
+                        isEmdResynced: false
+                      }));
+                      setBaggageOptions(transformedBaggage);
+                    }
                   }
-
-                  if (firstSegment.baggage && Array.isArray(firstSegment.baggage) && firstSegment.baggage.length > 0) {
-                    const transformedBaggage: SSRItem[] = firstSegment.baggage.map((bag: AncillaryItem) => ({
-                      AirlineCode: bag.code,
-                      amount: bag.price,
-                      Description: bag.description,
-                      iswca: false,
-                      isEmdResynced: false
-                    }));
-                    setBaggageOptions(transformedBaggage);
-                    console.log('✅ Transformed Baggage:', transformedBaggage);
-                  } else {
-                    console.log('⚠️ No baggage found in first segment');
-                  }
-                } else {
-                  console.log('⚠️ No segments found in first segment data');
                 }
-              } else {
-                console.log('⚠️ No ancillary data found');
               }
 
               if (seatResponse?.data?.tripSeatMap?.tripSeat) {
@@ -897,8 +920,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             {/* Trip Type Indicator */}
             <div className="flex items-center space-x-2 mb-3">
               <span className={`text-xs px-3 py-1 rounded-full font-medium ${tripType === 'oneway' ? 'bg-blue-100 text-blue-700' :
-                  tripType === 'roundtrip' ? 'bg-green-100 text-green-700' :
-                    'bg-purple-100 text-purple-700'
+                tripType === 'roundtrip' ? 'bg-green-100 text-green-700' :
+                  'bg-purple-100 text-purple-700'
                 }`}>
                 {tripType === 'oneway' ? 'One Way' :
                   tripType === 'roundtrip' ? 'Round Trip' :
@@ -969,6 +992,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
         >
           <MobileExtraBaggage
             baggageOptions={baggageOptions}
+            segmentBaggageOptions={segmentBaggageOptions}
             selectedBaggage={selectedBaggage}
             onSelect={handleBaggageSelect}
             passengerKeys={passengerKeys}
@@ -976,6 +1000,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             setActivePassenger={setActivePassenger}
             isPassengerComplete={isPassengerComplete}
             segmentIds={segmentIds}
+            currentSegmentId={segmentIds[currentSegmentIndex] || segmentIds[0]}
+            onSegmentChange={setCurrentSegmentIndex} 
           />
         </SectionCard>
 
@@ -1015,6 +1041,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
         >
           <MobileInflightMeals
             mealOptions={mealOptions}
+            segmentMealOptions={segmentMealOptions}
             selectedMeals={selectedMeals}
             onSelect={handleMealSelect}
             passengerKeys={passengerKeys}
@@ -1022,6 +1049,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             setActivePassenger={setActivePassenger}
             isPassengerComplete={isPassengerComplete}
             segmentIds={segmentIds}
+            currentSegmentId={segmentIds[currentSegmentIndex] || segmentIds[0]}
+            onSegmentChange={setCurrentSegmentIndex} 
           />
         </SectionCard>
 
