@@ -1107,8 +1107,8 @@ const MyBookingsPage = () => {
         ));
       } else {
         setHotelBookings(prev => prev.map(b =>
-          b._id === selectedBooking._id ? { 
-            ...b, 
+          b._id === selectedBooking._id ? {
+            ...b,
             status: 'CANCELLED',
             cancelCharge: res.applicableCharge !== undefined ? res.applicableCharge : (hotelCancelCharges?.applicableCharge !== undefined ? hotelCancelCharges.applicableCharge : b.cancelCharge)
           } : b
