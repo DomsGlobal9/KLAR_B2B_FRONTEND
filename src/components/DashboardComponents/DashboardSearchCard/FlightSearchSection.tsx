@@ -1,14 +1,8 @@
-    import { useState, useRef, useEffect } from 'react';
-    import { Plane, Calendar, Users, Search, Plus, Trash2, AlertCircle, Loader2, Menu, Home, Clock, TrendingUp, DollarSign, Star, User } from 'lucide-react';
-    import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
-    import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
-    import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
-    // import Header from '@/components/MobileResponsive/FlightSearchSection/Header';
-    // import Hero from '@/components/MobileResponsive/DashboardPage/Hero';
-    // import SearchForm from '@/components/MobileResponsive/FlightSearchSection/SearchForm';
-    // import QuickLinks from '@/components/MobileResponsive/FlightSearchSection/QuickLinks';
-    // import PopularDestinations from '@/components/MobileResponsive/FlightSearchSection/PopularDestinations';
-    // import BottomNav from '@/components/MobileResponsive/DashboardPage/BottomNav';
+import { useState, useRef, useEffect } from 'react';
+import { Plane, Calendar, Users, Search, Plus, Trash2, AlertCircle, Loader2, Menu, Home, Clock, TrendingUp, DollarSign, Star, User } from 'lucide-react';
+import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
+import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
+import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
 
     interface FlightSearchSectionProps {
         onFlightSearch: ((params: any) => void) | undefined;
