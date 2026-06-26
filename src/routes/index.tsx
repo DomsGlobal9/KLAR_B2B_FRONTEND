@@ -52,7 +52,6 @@ const PageLoader = () => (
 );
 
 // Common Pages
-// const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
 const ContactInfo = lazy(() => import('../pages/ContactUS/index'));
 const AboutUS = lazy(() => import('../pages/AboutUS/index'));
 
@@ -118,6 +117,10 @@ export const AppRouter = () => {
                 <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
               </Route>
 
+              {/* ✅ VISA ROUTES - PUBLIC (NO LOGIN REQUIRED) */}
+              <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
+              <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
+             
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>
                 {/* Dashboard */}
@@ -134,10 +137,6 @@ export const AppRouter = () => {
                 <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
                 <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
                 <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
-
-                {/* Visa Routes */}
-                <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
-                <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
 
                 {/* Profile & Bookings */}
                 <Route path={ROUTES.PROFILE} element={<ProfilePage />} />

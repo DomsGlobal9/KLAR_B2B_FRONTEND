@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
-import Footer from '@/components/layout/Footer';
-import { ChevronLeft, HelpCircle, Check } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { ChevronLeft, HelpCircle, Check } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import Footer from '@/components/layout/Footer';
+import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -34,6 +35,36 @@ interface FormData {
 }
 
 type Step = 1 | 2 | 3 | 4;
+
+// ─── LOCAL STORAGE HELPERS ──────────────────────────────────────────────────
+
+const STORAGE_KEY = 'visa_draft';
+
+const saveDraft = (data: any) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (error) {
+    console.error('Error saving draft:', error);
+  }
+};
+
+const loadDraft = () => {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch (error) {
+    console.error('Error loading draft:', error);
+    return null;
+  }
+};
+
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.error('Error clearing draft:', error);
+  }
+};
 
 // ─── Shared UI Components ────────────────────────────────────────────────────
 
@@ -500,6 +531,7 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
 const VisaApplicationForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
   const visaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
   const isBusiness = visaType.toLowerCase().includes('business');
   const isStudent = visaType.toLowerCase().includes('student');
@@ -516,6 +548,39 @@ const VisaApplicationForm = () => {
     travelDate: '',
     purpose: '',
   });
+
+  // ─── ✅ CHECK AUTH ON MOUNT ──────────────────────────────────────────────────
+  useEffect(() => {
+    // If user is NOT authenticated, redirect to login
+    if (!isAuthenticated) {
+      console.log('🔴 User not authenticated, redirecting to login');
+      // Save the current URL to return after login
+      localStorage.setItem('visa_return_url', '/visa/form');
+      window.location.href = '/b2b';
+    }
+  }, [isAuthenticated]);
+
+  // ─── AUTO-SAVE DRAFT ON CHANGE ──────────────────────────────────────────────
+  useEffect(() => {
+    if (!submitted) {
+      saveDraft({
+        ...formData,
+        visaType,
+        currentStep,
+      });
+    }
+  }, [formData, visaType, currentStep, submitted]);
+
+  // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
+  useEffect(() => {
+    const saved = loadDraft();
+    if (saved) {
+      setFormData(saved);
+      if (saved.currentStep) {
+        setCurrentStep(saved.currentStep as Step);
+      }
+    }
+  }, []);
 
   const update = (field: keyof FormData, value: string) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -551,7 +616,28 @@ const VisaApplicationForm = () => {
     else navigate('/visa');
   };
 
+  // ─── handleSubmit ──────────────────────────────────────────────────────────
   const handleSubmit = async () => {
+    // Check if user is authenticated
+    if (!isAuthenticated) {
+      console.log('🔴 handleSubmit - User NOT authenticated');
+      
+      saveDraft({
+        ...formData,
+        visaType,
+        currentStep,
+      });
+      
+      // Set return URL
+      localStorage.setItem('visa_return_url', '/visa/form');
+      console.log('🔴 handleSubmit - Set visa_return_url:', localStorage.getItem('visa_return_url'));
+      
+      // Redirect to login
+      window.location.href = '/b2b';
+      return;
+    }
+
+    // If authenticated, proceed with submission
     try {
       const response = await fetch("http://localhost:5014/api/visa/apply", {
         method: "POST",
@@ -568,6 +654,7 @@ const VisaApplicationForm = () => {
 
       if (response.ok) {
         setSubmitted(true);
+        clearDraft();
       } else {
         alert("Failed to submit");
         console.error(data);
@@ -660,7 +747,6 @@ const VisaApplicationForm = () => {
     <>
       <MainNavbar activeService="visa" />
       <div className="min-h-screen bg-[#F7F8FA] font-sans pb-24 lg:pb-20">
-        {/* Header */}
         <div className="w-full bg-[#1F2A6B] h-[72px] flex items-center shadow-sm mt-20">
           <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-10">
             <h1 className="text-white text-[19px] font-bold tracking-wide">
@@ -669,7 +755,6 @@ const VisaApplicationForm = () => {
           </div>
         </div>
 
-        {/* Breadcrumb */}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-10 pt-5 pb-1">
           <div className="flex items-center gap-2 text-sm">
             <ChevronLeft size={16} className="text-gray-400 cursor-pointer" onClick={() => navigate(-1)} />
@@ -689,18 +774,15 @@ const VisaApplicationForm = () => {
           </div>
         </div>
 
-        {/* Stepper */}
         <div className="max-w-[800px] mx-auto px-4 sm:px-6">
           <VisaProcessStepper currentStep={currentStep} visaType={visaType} />
         </div>
 
-        {/* Content - Form with sticky card */}
         <main className="max-w-[1400px] mx-auto px-4 sm:px-10">
           <div className={`relative ${currentStep === 4 ? 'max-w-[720px] mx-auto' : ''}`}>
             
             <div className={`grid gap-8 ${currentStep === 4 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-[1fr_320px]'}`}>
               
-              {/* Form */}
               <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-8">
                 {currentStep === 1 && <Step1 data={formData} update={update} visaType={visaType} />}
                 {currentStep === 2 && <Step2 data={formData} update={update} visaType={visaType} />}
@@ -708,7 +790,6 @@ const VisaApplicationForm = () => {
                 {currentStep === 4 && <Step4 data={formData} visaType={visaType} />}
               </div>
 
-              {/* Desktop: Sticky card */}
               {currentStep !== 4 && (
                 <div className="hidden lg:block">
                   <div className=" top-32">
@@ -720,8 +801,11 @@ const VisaApplicationForm = () => {
                       <p className="text-sm opacity-90 leading-relaxed">
                         Our visa experts are available 24/7 to guide you through the process.
                       </p>
-                      <button className="w-full bg-white text-[#1F2A6B] rounded-lg font-bold text-sm py-2.5 hover:bg-gray-100 transition-colors">
-                        Contact Support
+                     <button 
+                      onClick={() => navigate('/contact-us')}
+                       className="w-full bg-white text-[#1F2A6B] rounded-lg font-bold text-sm py-2.5 hover:bg-gray-100 transition-colors"
+                      >
+                       Contact Support
                       </button>
                     </div>
                   </div>
@@ -729,7 +813,6 @@ const VisaApplicationForm = () => {
               )}
             </div>
 
-            {/* Navigation */}
             <div className={`flex justify-between mt-8 ${currentStep === 4 ? 'max-w-[720px] mx-auto' : ''}`}>
               <button
                 onClick={handleBack}
@@ -766,7 +849,6 @@ const VisaApplicationForm = () => {
         </div>
       </div>
 
-      {/* ✅ Mobile: Fixed bottom bar */}
       {currentStep !== 4 && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#1F2A6B] text-white px-4 py-3 flex items-center justify-between shadow-2xl z-50">
           <div className="flex items-center gap-3">
@@ -776,9 +858,12 @@ const VisaApplicationForm = () => {
               <p className="text-xs opacity-80">Available 24/7</p>
             </div>
           </div>
-          <button className="bg-white text-[#1F2A6B] rounded-lg font-bold text-xs px-4 py-2 hover:bg-gray-100 transition-colors whitespace-nowrap">
-            Contact Support
-          </button>
+         <button 
+          onClick={() => navigate('/contact-us')}
+        className="bg-white text-[#1F2A6B] rounded-lg font-bold text-xs px-4 py-2 hover:bg-gray-100 transition-colors whitespace-nowrap"
+        >
+        Contact Support
+        </button>
         </div>
       )}
     </>
