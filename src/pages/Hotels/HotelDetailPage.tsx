@@ -345,9 +345,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
       taxesInfo.taxes.forEach((t: any) => {
         const amt = t.clientCurrency === 'INR'
           ? Number(t.clientAmount)
-          : 0; // Simplified for this snippet
+          : Number(t.clientAmount || t.amount) || 0;
 
-        const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
+        const isIncluded = t.included === true || t.included === 'true' || t.included === 1 || t.allIncluded === true;
 
         if (isIncluded) {
           included += amt;
@@ -364,6 +364,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
     } else if (typeof taxesInfo === 'number') {
       excluded = taxesInfo;
       breakdown.push({ name: 'Taxes & Fees', amount: excluded, included: false });
+    }
+
+    if (excluded === 0 && pricingBreakdown?.taxes) {
+       excluded = Number(pricingBreakdown.taxes) || 0;
     }
 
     return { included, excluded, breakdown };
@@ -1848,9 +1852,9 @@ const HotelDetailPage: React.FC = () => {
               : (rate.netPrice || rate.net || rate.rate || 0);          // RG: net field
 
             // Taxes on top of base (excluded from baseNetPrice)
-            const taxOnTop = pricingObj
+            const taxOnTop = (pricingObj && pricingObj.taxes != null)
               ? ((pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0))
-              : (rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0);
+              : (rate.taxAmount || rate.tax || rate.totalTax || (Array.isArray(rate.taxes?.taxes) ? rate.taxes.taxes.reduce((sum: number, t: any) => sum + Number(t.clientAmount || t.amount || 0), 0) : typeof rate.taxes === 'number' ? rate.taxes : 0));
 
             // Discount from offers
             const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
@@ -1876,6 +1880,7 @@ const HotelDetailPage: React.FC = () => {
               roomTypeName: room.name || room.roomTypeName || '',
               roomTypeCode: room.roomCode || room.roomTypeCode || '',
               allotment: rate.allotment,
+              paymentType: rate.paymentType || room.paymentType || '',
               rateComments: rate.rateComments || rate.RateComments || room.rateComments || room.RateComments || '',
               cancellationPolicies: rate.cancellationPolicies || room.cancellationPolicies || [],
               offers: rate.offers || room.offers || [],
@@ -1919,6 +1924,7 @@ const HotelDetailPage: React.FC = () => {
             price: room.price || room.rate || 0,
             roomTypeName: room.name || room.roomTypeName || '',
             allotment: room.allotment,
+            paymentType: room.paymentType || '',
             reviewHash: room.reviewHash || room.ReviewHash || room.review_hash || response.body?.reviewHash || '',
             correlationId: room.correlationId || room.CorrelationId || room._correlationId || response.body?.correlationId || '',
             hid: room.hid || room.tjHotelId || response.body?.hid || '',
@@ -2794,7 +2800,7 @@ const HotelDetailPage: React.FC = () => {
                                           cancellationPolicies={room.cancellationPolicies || []}
                                           offers={room.offers || []}
                                           roomInfo={room.roomInfo}
-                                          taxesInfo={room.taxesInfo || null}
+                                          taxesInfo={room.taxesInfo || room.taxes || null}
                                           isMandatory={room.isMandatory || false}
                                           isSelected={selected?.rateKey === room.rateKey && selected?.roomIndex === slotIdx}
                                           onSelect={(roomData) => handleRoomSelect(roomData, slotIdx)}
@@ -2902,7 +2908,7 @@ const HotelDetailPage: React.FC = () => {
                               cancellationPolicies={room.cancellationPolicies || []}
                               offers={room.offers || []}
                               roomInfo={room.roomInfo}
-                              taxesInfo={room.taxesInfo || null}
+                              taxesInfo={room.taxesInfo || room.taxes || null}
                               isMandatory={room.isMandatory || false}
                               isSelected={false}
                               onSelect={() => navigateToBooking(room)}

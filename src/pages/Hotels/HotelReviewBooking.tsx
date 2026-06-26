@@ -127,7 +127,17 @@ const HotelReviewBooking = () => {
   const backendPricing = r.pricing || r.pricingBreakdown || r.priceBreakup || {};
 
   const supplierTotalPrice = Number(backendPricing.supplierTotalPrice ?? backendPricing.totalPrice ?? backendPricing.price ?? r.price ?? r.net ?? r.totalPrice ?? 0);
-  const providerTaxes      = Number(backendPricing.taxes ?? r.taxes ?? r.taxAmount ?? 0);
+  
+  let rawTaxes = backendPricing.taxes ?? r.taxes ?? r.taxAmount ?? 0;
+  if (typeof rawTaxes === 'object' && rawTaxes !== null && !Array.isArray(rawTaxes)) {
+    // If it's an object with a taxes array, sum the clientAmount or amount
+    if (Array.isArray(rawTaxes.taxes)) {
+       rawTaxes = rawTaxes.taxes.reduce((sum: number, t: any) => sum + (Number(t.clientAmount || t.amount) || 0), 0);
+    } else {
+       rawTaxes = 0;
+    }
+  }
+  const providerTaxes = Number(rawTaxes) || 0;
   const providerMF         = Number(backendPricing.mf  ?? 0);
   const providerMFT        = Number(backendPricing.mft ?? 0);
 
@@ -135,7 +145,7 @@ const HotelReviewBooking = () => {
   const markupAmount       = Number(backendPricing.markupAmount ?? r.markupAmount ?? 0);
   const perNightPrice      = Number(backendPricing.perNightPrice ?? (supplierTotalPrice / Math.max(nights, 1)));
   const finalTotalPrice    = Number(backendPricing.finalTotalPrice ?? supplierTotalPrice);
-  const isTaxesIncluded    = Boolean(backendPricing.taxesIncluded ?? (providerTaxes + providerMF + providerMFT === 0));
+  const isTaxesIncluded    = backendPricing.taxesIncluded === true || (providerTaxes + providerMF + providerMFT === 0);
 
   const agentCommission = useMemo(() => {
     const r = roomsToBook[0];
@@ -1049,8 +1059,12 @@ const HotelReviewBooking = () => {
             roomLevelComments?.rateComments || roomLevelComments?.RateComments || '';
           logger.info('[DEBUG] Final comments to navigate:', { commitComments, freshComments, dynamicRateComments, roomLevelComments: roomLevelComments?.rateComments, finalComments });
 
-          const bId = commitData?.ReservationId || commitData?.bookingId || commitData?.ConfirmationNumber;
-          navigate(`/hotels/booking-confirmed?bookingId=${bId}`, {
+          const parsedData = typeof commitData === 'string' ? JSON.parse(commitData) : (commitData || {});
+          const bId = parsedData?.ReservationId || parsedData?.bookingId || parsedData?.ConfirmationNumber || parsedData?.body?.booking?.confirmationNumber || parsedData?.body?.booking?.reservationId || parsedData?.body?.booking?.echotoken || parsedData?.booking?.confirmationNumber || parsedData?.booking?.reservationId || parsedData?.booking?.echotoken || parsedData?.data?.booking?.confirmationNumber || 'ID_NOT_FOUND';
+          
+          logger.info('[DEBUG] Extracted Booking ID:', bId, 'from commitData:', parsedData);
+          
+          navigate(`/hotels/booking-confirmed?bookingId=${encodeURIComponent(bId)}`, {
             state: {
               ...hotelData,
               status: isHoldBooking ? 'HELD' : (hotelData?.id?.startsWith('TJ:') ? 'PENDING' : 'CONFIRMED'),
@@ -2097,6 +2111,20 @@ const HotelReviewBooking = () => {
                       </div>
                     ) : (
                       <p className="text-gray-500 italic">No specific tariff notes provided by the property.</p>
+                    )}
+
+                    {/* Payment Type */}
+                    {roomsToBook[0]?.paymentType && (
+                      <div className="bg-purple-50/50 p-4 rounded-xl border border-purple-200 text-purple-900 shadow-sm mt-3">
+                        <div className="flex items-center gap-2 mb-2 text-purple-800 font-bold uppercase text-[10px] tracking-wider">
+                          <FaInfoCircle size={12} /> Payment Type
+                        </div>
+                        <div className="text-xs leading-relaxed font-bold">
+                          {roomsToBook[0].paymentType === 'AT_WEB' ? 'Pay Online (At Web)' :
+                           roomsToBook[0].paymentType === 'AT_HOTEL' ? 'Pay at Hotel' :
+                           roomsToBook[0].paymentType}
+                        </div>
+                      </div>
                     )}
 
                     {/* Additional Static Details */}

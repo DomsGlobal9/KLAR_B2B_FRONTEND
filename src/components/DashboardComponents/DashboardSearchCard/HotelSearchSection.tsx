@@ -53,7 +53,10 @@ export default function HotelSearchSection() {
     };
 
     const handleHotelSearch = async () => {
-        if (!hotelLocation || !checkIn || !checkOut) return;
+        if (!hotelLocation || !checkIn || !checkOut) {
+            alert("Please fill all required fields (City/Location, Check-in, Check-out).");
+            return;
+        }
         
         setSearching(true);
         const searchParams = {
