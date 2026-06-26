@@ -41,8 +41,8 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
   activePassenger = 0,
   setActivePassenger,
   isPassengerComplete,
-  currentSegmentId = segmentIds[0] || '',
   segmentIds = [],
+  currentSegmentId = segmentIds[0] || '',
 }) => {
   const currentBaggageOptions = segmentBaggageOptions[currentSegmentId] || baggageOptions;
   const currentPassenger = passengerKeys[activePassenger] || 'P1';

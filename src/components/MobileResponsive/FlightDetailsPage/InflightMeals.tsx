@@ -45,8 +45,8 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
   setActivePassenger,
   isPassengerComplete,
   price = '',
+  segmentIds = [],
   currentSegmentId = segmentIds[0] || '',
-  segmentIds = []
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedMeals[currentPassenger] || null;

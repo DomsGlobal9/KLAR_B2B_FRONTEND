@@ -1002,7 +1002,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             setActivePassenger={setActivePassenger}
             isPassengerComplete={isPassengerComplete}
             segmentIds={segmentIds}
-            currentSegmentId={segmentIds[baggageSegmentIndex] || segmentIds[0]} 
+            currentSegmentId={segmentIds[baggageSegmentIndex] || segmentIds[0] || ''}
             onSegmentChange={setBaggageSegmentIndex}
           />
         </SectionCard>
@@ -1028,7 +1028,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             isPassengerComplete={isPassengerComplete}
             selectedSeats={selectedSeats}
             segmentIds={segmentIds}
-            currentSegmentId={segmentIds[seatSegmentIndex] || segmentIds[0]}
+            currentSegmentId={segmentIds[seatSegmentIndex] || segmentIds[0] || ''}
             onSegmentChange={setSeatSegmentIndex}
           />
         </SectionCard>
@@ -1053,7 +1053,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
             setActivePassenger={setActivePassenger}
             isPassengerComplete={isPassengerComplete}
             segmentIds={segmentIds}
-            currentSegmentId={segmentIds[mealSegmentIndex] || segmentIds[0]}
+            currentSegmentId={segmentIds[mealSegmentIndex] || segmentIds[0] || ''}
             onSegmentChange={setMealSegmentIndex}
           />
         </SectionCard>
