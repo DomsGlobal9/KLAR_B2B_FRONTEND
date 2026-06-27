@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import LandingBg from '../../../../public/images/MobileBg.png';
 import FlightLogo from '../../../../public/logo/Flight2.png';
-import HotelLogo from '../../../../public/logo/Hotel.png';
 import CabLogo from '../../../../public/logo/Cab.png';
 import ToursLogo from '../../../../public/logo/Tours.png';
 import InsuranceLogo from '../../../../public/logo/Insurance.png';
