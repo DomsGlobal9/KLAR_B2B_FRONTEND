@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface NavItem {
     id: string;
@@ -14,7 +15,7 @@ interface BottomNavProps {
     className?: string;
     activeColor?: string;
     inactiveColor?: string;
-    mobileBreakpoint?: number; 
+    mobileBreakpoint?: number;
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({
@@ -27,6 +28,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
     const [activeId, setActiveId] = useState('home');
     const [isMobile, setIsMobile] = useState(window.innerWidth <= mobileBreakpoint);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const handleResize = () => {
@@ -34,7 +36,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
         };
 
         window.addEventListener('resize', handleResize);
-        
+
         // Cleanup event listener on component unmount
         return () => {
             window.removeEventListener('resize', handleResize);
@@ -76,7 +78,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
                     <line x1="3" y1="10" x2="21" y2="10" />
                 </svg>
             ),
-            path: '/bookings',
+            path: '/my-bookings',
         },
         {
             id: 'offers',
@@ -125,7 +127,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
                     <circle cx="12" cy="7" r="4" />
                 </svg>
             ),
-            path: '/profile',
+            path: '/settings',
         },
     ];
 
@@ -133,6 +135,13 @@ const BottomNav: React.FC<BottomNavProps> = ({
 
     const handleClick = (id: string) => {
         setActiveId(id);
+
+        // Find the clicked item and navigate to its path
+        const clickedItem = navItems.find(item => item.id === id);
+        if (clickedItem?.path) {
+            navigate(clickedItem.path);
+        }
+
         if (onItemClick) {
             onItemClick(id);
         }
@@ -160,7 +169,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
                             <div style={{ color }}>
                                 {iconToShow}
                             </div>
-                            <span 
+                            <span
                                 className={`text-[10px] font-medium ${isActive ? 'font-semibold' : ''}`}
                                 style={{ color }}
                             >
