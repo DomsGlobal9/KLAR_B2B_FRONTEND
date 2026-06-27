@@ -31,6 +31,9 @@ interface SegmentInfo {
   DepartureTime: string;
   ArrivalTime: string;
   Duration: number;
+  IsRefundableSegment?: boolean;
+  NumberOfStops?: number;
+  TotalPriceList?: any[];
   ssrInfo?: {
     MEAL?: SSRItem[];
     BAGGAGE?: SSRItem[];
@@ -174,9 +177,8 @@ interface SelectedSeatItem extends SelectedItem {
   isExitRow?: boolean;
 }
 
-const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, onContinue }) => {
+const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }) => {
   const navigate = useNavigate();
-  const location = useLocation();
   const [reviewData, setReviewData] = useState<ReviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -345,9 +347,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
 
             setAdultCount(totalCount);
 
-            const baggageObj: { [key: string]: string | null } = {};
-            const mealsObj: { [key: string]: string | null } = {};
-            const seatsObj: { [key: string]: string | null } = {};
+            const baggageObj: { [key: string]: SelectedItem | null } = {};
+            const mealsObj: { [key: string]: SelectedItem | null } = {};
+            const seatsObj: { [key: string]: SelectedSeatItem | null } = {};
             for (let i = 0; i < totalCount; i++) {
               baggageObj[`P${i + 1}`] = null;
               mealsObj[`P${i + 1}`] = null;
@@ -730,7 +732,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
 
       console.log('📤 Booking Init Payload:', JSON.stringify(payload, null, 2));
 
-      const response = await initLocalBooking(payload);
+      const response = await initLocalBooking(payload as any);
 
       console.log('📥 Booking Init Response:', JSON.stringify(response, null, 2));
 
@@ -829,24 +831,35 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack, 
       if (current && current.code === seat.seatNo && current.segmentId === segmentId) {
         return { ...prev, [passengerKey]: null };
       }
+
+      // Create the seat object
+      const seatData: any = {
+        segmentId,
+        code: seat.seatNo,
+        price: seat.amount,
+        seatNo: seat.seatNo,
+        isLegroom: seat.isLegroom,
+        isAisle: seat.isAisle,
+      };
+
+      // Only add isExitRow if it has a value (not undefined)
+      if (seat.isExitRow !== undefined) {
+        seatData.isExitRow = seat.isExitRow;
+      }
+
       return {
         ...prev,
-        [passengerKey]: {
-          segmentId,
-          code: seat.seatNo,
-          price: seat.amount,
-          seatNo: seat.seatNo,
-          isLegroom: seat.isLegroom,
-          isAisle: seat.isAisle,
-          isExitRow: seat.isExitRow
-        }
+        [passengerKey]: seatData
       };
     });
   };
 
   const handleTravelerUpdate = (index: number, field: keyof TravelerFormData, value: string) => {
     const updatedTravelers = [...travelers];
-    updatedTravelers[index] = { ...updatedTravelers[index], [field]: value };
+    updatedTravelers[index] = {
+      ...updatedTravelers[index],
+      [field]: value
+    } as TravelerFormData;
     setTravelers(updatedTravelers);
   };
 
