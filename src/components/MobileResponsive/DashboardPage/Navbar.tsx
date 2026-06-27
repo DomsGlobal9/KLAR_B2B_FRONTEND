@@ -77,10 +77,10 @@ const Navbar: React.FC = () => {
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-gray-200 bg-white rounded-b-lg shadow-lg">
             <div className="flex flex-col space-y-3">
-              <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Home</a>
+              {/* <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Home</a> */}
               <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Destinations</a>
-              <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">About</a>
-              <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Contact</a>
+              <a href="/about-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">About</a>
+              <a href="/contact-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Contact</a>
             </div>
           </div>
         )}
