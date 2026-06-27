@@ -33,7 +33,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
   const isLoading = propIsLoading || localIsLoading;
 
   // Date states
-  const [departDate, setDepartDate] = useState('');
+  const [departDate, setDepartDate] = useState(new Date().toISOString().split('T')[0]);
   const [returnDate, setReturnDate] = useState('');
 
 
@@ -412,6 +412,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
         <DateField
           label="Departure Date"
           value={departDate}
+          min={new Date().toISOString().split('T')[0]}
           onChange={setDepartDate}
         />
         <DateField
