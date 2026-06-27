@@ -47,9 +47,9 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   selectedSeats = {},
   segmentIds = [],
   currentSegmentId = segmentIds[0] || '',
-  onSegmentChange 
+  onSegmentChange
 }) => {
-  const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
+  const [selectedSeat, setSelectedSeat] = useState<{ [segmentId: string]: Seat | null }>({});
   // const [selectedSegmentId, setSelectedSegmentId] = useState<string>(segmentIds[0] || '');
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedSeats[currentPassenger] || null;
@@ -59,7 +59,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
     if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
-    if (selectedSeat?.seatNo === seat.seatNo && selectedSegmentId === segmentId) return 'bg-blue-500 border-blue-500 text-white';
+    if (selectedSeat[segmentId]?.seatNo === seat.seatNo) return 'bg-blue-500 border-blue-500 text-white';
     if (seat.isLegroom || seat.isExitRow) return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
     return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
@@ -67,17 +67,24 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handleSeatClick = (seat: Seat, segmentId: string) => {
     if (seat.isBooked) return;
-    
+
     const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
     if (isAlreadySelected) return;
-
-    if (selectedSeat?.seatNo === seat.seatNo && selectedSegmentId === segmentId) {
-      setSelectedSeat(null);
+    const currentSegmentSelected = selectedSeat[segmentId];
+    if (currentSegmentSelected?.seatNo === seat.seatNo) {
+      // Deselect
+      setSelectedSeat(prev => ({
+        ...prev,
+        [segmentId]: null
+      }));
       return;
     }
 
-    setSelectedSeat(seat);
-    // setSelectedSegmentId(segmentId);
+    // Select this seat for this segment
+    setSelectedSeat(prev => ({
+      ...prev,
+      [segmentId]: seat
+    }));
   };
 
   const getSeatPrice = (seat: Seat) => {
@@ -87,9 +94,13 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handleAddSeat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (selectedSeat) {
-      onSelect?.(currentPassenger, selectedSeat, selectedSegmentId);
-      setSelectedSeat(null);
+    const currentSegmentSeat = selectedSeat[selectedSegmentId];
+    if (currentSegmentSeat) {
+      onSelect?.(currentPassenger, currentSegmentSeat, selectedSegmentId);
+      setSelectedSeat(prev => ({
+        ...prev,
+        [selectedSegmentId]: null
+      }));
 
       const nextIndex = activePassenger + 1;
       if (nextIndex < passengerKeys.length) {
@@ -119,12 +130,14 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handlePassengerClick = (index: number) => {
     setActivePassenger?.(index);
-    setSelectedSeat(null);
   };
 
   const handleRemoveSelectedSeat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSelectedSeat(null);
+    setSelectedSeat(prev => ({
+      ...prev,
+      [selectedSegmentId]: null
+    }));
   };
 
   const hasAnySeats = Object.values(seats).some(seatArray => seatArray && seatArray.length > 0);
@@ -195,11 +208,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
             <button
               key={segId}
               onClick={() => onSegmentChange?.(index)}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
-                selectedSegmentId === segId
-                  ? 'bg-[#001B85] text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${selectedSegmentId === segId
+                ? 'bg-[#001B85] text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
             >
               Segment {index + 1}
             </button>
@@ -252,7 +264,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                               w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
                               ${isAlreadySelected ? 'bg-blue-500 border-blue-500 text-white' : getSeatColor(seat, segmentId)}
                               ${!seat.isBooked && !isDisabled && 'hover:scale-105 hover:shadow-md'}
-                              ${selectedSeat?.seatNo === seat.seatNo && selectedSegmentId === segmentId && 'scale-105 shadow-md'}
+                              ${selectedSeat[segmentId]?.seatNo === seat.seatNo && 'scale-105 shadow-md'}
                               ${isDisabled && 'opacity-60 cursor-not-allowed'}
                             `}
                           >
@@ -295,18 +307,18 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         </div>
       </div>
 
-      {selectedSeat && !currentSelection && (
+      {selectedSeat[selectedSegmentId] && !currentSelection && (
         <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg mb-4">
           <div>
             <span className="text-sm text-gray-600">Selected Seat:</span>
-            <span className="text-lg font-bold text-[#001B85] ml-2">{selectedSeat.seatNo}</span>
+            <span className="text-lg font-bold text-[#001B85] ml-2">{selectedSeat[selectedSegmentId]?.seatNo}</span>
             <span className="text-sm text-gray-500 ml-2">
-              {getSeatPrice(selectedSeat)}
+              {getSeatPrice(selectedSeat[selectedSegmentId]!)}
             </span>
             <span className="text-xs text-gray-400 ml-2">
-              {selectedSeat.isLegroom && '• Extra Legroom'}
-              {selectedSeat.isExitRow && '• Exit Row'}
-              {selectedSeat.isAisle && '• Aisle'}
+              {selectedSeat[selectedSegmentId]?.isLegroom && '• Extra Legroom'}
+              {selectedSeat[selectedSegmentId]?.isExitRow && '• Exit Row'}
+              {selectedSeat[selectedSegmentId]?.isAisle && '• Aisle'}
             </span>
           </div>
           <button
@@ -345,21 +357,21 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         <div>
           <span className="text-sm text-gray-500">Seat Price</span>
           <div className="text-2xl font-bold text-[#EF4444]">
-            {selectedSeat ? getSeatPrice(selectedSeat) : currentSelection ? 'Selected' : 'Select a seat'}
+            {selectedSeat[selectedSegmentId] ? getSeatPrice(selectedSeat[selectedSegmentId]!) : currentSelection ? 'Selected' : 'Select a seat'}
           </div>
         </div>
         <button
           onClick={handleAddSeat}
-          disabled={!selectedSeat || !!currentSelection}
+          disabled={!selectedSeat[selectedSegmentId] || !!currentSelection}
           className={`
             px-6 py-2.5 rounded-lg text-sm font-medium transition-colors
-            ${selectedSeat && !currentSelection
+            ${selectedSeat[selectedSegmentId] && !currentSelection
               ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
               : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }
           `}
         >
-          {currentSelection ? 'Seat Selected' : selectedSeat ? `Select Seat ${selectedSeat.seatNo}` : 'Select Seat'}
+          {currentSelection ? 'Seat Selected' : selectedSeat[selectedSegmentId] ? `Select Seat ${selectedSeat[selectedSegmentId]?.seatNo}` : 'Select Seat'}
         </button>
       </div>
     </div>
