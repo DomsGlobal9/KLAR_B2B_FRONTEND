@@ -59,18 +59,6 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
     }
   };
 
-  if (currentBaggageOptions.length === 0) {
-    return (
-      <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-2">Extra Baggage</h3>
-        {/* <p className="text-sm text-gray-600 mb-4">
-          Pre-book extra weight and save up to 20% compared to airport rates.
-        </p> */}
-        <p className="text-sm text-gray-500 text-center py-4">No baggage options available</p>
-      </div>
-    );
-  }
-
   const selectedCount = Object.values(selectedBaggage).filter(v => v !== null).length;
 
   return (
@@ -82,6 +70,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         </span>
       </div>
 
+      {/* Segment tabs - Always visible */}
       {segmentIds.length > 1 && (
         <div className="mb-4">
           <p className="text-xs text-gray-500 mb-2">Selecting for segment:</p>
@@ -106,6 +95,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         </div>
       )}
 
+      {/* Passenger buttons - Always visible */}
       <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
         {passengerKeys.map((key, index) => {
           const isActive = activePassenger === index;
@@ -129,6 +119,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         })}
       </div>
 
+      {/* Passenger selection info - Always visible */}
       <div className="mb-3">
         <p className="text-sm font-medium text-gray-700">
           Selecting for: <span className="text-[#001B85] font-bold">{currentPassenger}</span>
@@ -140,73 +131,74 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         )}
       </div>
 
-      {/* <p className="text-sm text-gray-600 mb-4">
-        Pre-book extra weight and save up to 20% compared to airport rates.
-      </p> */}
+      {/* Check if baggage options exist */}
+      {currentBaggageOptions.length === 0 || currentBaggageOptions.every(opt => opt.amount === 0) ? (
+        <p className="text-sm text-gray-500 text-center py-4">No baggage options available for this segment</p>
+      ) : (
+        <div className="space-y-3">
+          {currentBaggageOptions.map((option) => {
+            if (option.amount === 0) return null;
 
-      <div className="space-y-3">
-        {currentBaggageOptions.map((option) => {
-          if (option.amount === 0) return null;
+            const isSelected = currentSelection && currentSelection.code === option.AirlineCode;
+            const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
+            const isDisabled = hasSelectionForCurrentSegment && !isSelected;
 
-          const isSelected = currentSelection && currentSelection.code === option.AirlineCode;
-          const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
-          const isDisabled = hasSelectionForCurrentSegment && !isSelected;
-
-          return (
-            <div
-              key={option.AirlineCode}
-              className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${isSelected
-                ? 'border-[#001B85] bg-blue-50'
-                : isDisabled
-                  ? 'border-gray-200 bg-gray-50 opacity-60'
-                  : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
-                }`}
-            >
+            return (
               <div
-                className="flex items-center justify-center w-14 h-14 rounded-lg flex-shrink-0"
-                style={{ background: '#ECBDBD' }}
+                key={option.AirlineCode}
+                className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${isSelected
+                  ? 'border-[#001B85] bg-blue-50'
+                  : isDisabled
+                    ? 'border-gray-200 bg-gray-50 opacity-60'
+                    : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
+                  }`}
               >
-                <img
-                  src={BaggageLogo}
-                  alt="Baggage"
-                  className="w-7 h-7 object-contain"
-                />
-              </div>
-
-              <div className="flex-1 px-4">
-                <span className="text-base font-semibold text-gray-800">
-                  {option.Description}
-                </span>
-              </div>
-
-              <div className="flex items-center space-x-4">
-                <span className="text-sm font-bold text-gray-800">
-                  INR {option.amount}
-                </span>
-                <button
-                  onClick={(e) => {
-                    if (isSelected) {
-                      e.stopPropagation();
-                      onSelect?.(currentPassenger, option.AirlineCode, currentSegmentId, option.amount, option.Description);
-                    } else {
-                      handleAddClick(e, option.AirlineCode, option.amount, option.Description);
-                    }
-                  }}
-                  disabled={isDisabled}
-                  className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors border ${isSelected
-                    ? 'border-[#ECBDBD] text-[#7F0909] bg-white'
-                    : isDisabled
-                      ? 'border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed'
-                      : 'border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
-                    }`}
+                <div
+                  className="flex items-center justify-center w-14 h-14 rounded-lg flex-shrink-0"
+                  style={{ background: '#ECBDBD' }}
                 >
-                  {isSelected ? 'REMOVE' : '+ ADD'}
-                </button>
+                  <img
+                    src={BaggageLogo}
+                    alt="Baggage"
+                    className="w-7 h-7 object-contain"
+                  />
+                </div>
+
+                <div className="flex-1 px-4">
+                  <span className="text-base font-semibold text-gray-800">
+                    {option.Description}
+                  </span>
+                </div>
+
+                <div className="flex items-center space-x-4">
+                  <span className="text-sm font-bold text-gray-800">
+                    INR {option.amount}
+                  </span>
+                  <button
+                    onClick={(e) => {
+                      if (isSelected) {
+                        e.stopPropagation();
+                        onSelect?.(currentPassenger, option.AirlineCode, currentSegmentId, option.amount, option.Description);
+                      } else {
+                        handleAddClick(e, option.AirlineCode, option.amount, option.Description);
+                      }
+                    }}
+                    disabled={isDisabled}
+                    className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors border ${isSelected
+                      ? 'border-[#ECBDBD] text-[#7F0909] bg-white'
+                      : isDisabled
+                        ? 'border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed'
+                        : 'border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                      }`}
+                  >
+                    {isSelected ? 'REMOVE' : '+ ADD'}
+                  </button>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {selectedBaggage && Object.values(selectedBaggage).some(v => v !== null) && (
         <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">

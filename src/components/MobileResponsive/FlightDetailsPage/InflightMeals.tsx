@@ -68,18 +68,6 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
     onViewMenu?.();
   };
 
-  if (currentMealOptions.length === 0) {
-    return (
-      <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-2">In-flight Meals</h3>
-        <p className="text-sm text-gray-600 mb-4">
-          Gourmet meals and snacks prepared by our curated kitchen.
-        </p>
-        <p className="text-sm text-gray-500 text-center py-4">No meal options available</p>
-      </div>
-    );
-  }
-
   const selectedCount = Object.values(selectedMeals).filter(v => v !== null).length;
 
   return (
@@ -91,6 +79,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         </span>
       </div>
 
+      {/* Segment tabs - Always visible */}
       {segmentIds.length > 1 && (
         <div className="mb-4">
           <p className="text-xs text-gray-500 mb-2">Selecting for segment:</p>
@@ -115,6 +104,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         </div>
       )}
 
+      {/* Passenger buttons - Always visible */}
       <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
         {passengerKeys.map((key, index) => {
           const isActive = activePassenger === index;
@@ -138,6 +128,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         })}
       </div>
 
+      {/* Passenger selection info - Always visible */}
       <div className="mb-3">
         <p className="text-sm font-medium text-gray-700">
           Selecting for: <span className="text-[#001B85] font-bold">{currentPassenger}</span>
@@ -149,85 +140,97 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
         )}
       </div>
 
-      <p className="text-sm text-gray-600 mb-4">
-        Gourmet meals and snacks prepared by our curated kitchen.
-      </p>
-
-      {onViewMenu && (
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-2xl font-bold text-[#EF4444]">From {price}</span>
-          <button
-            onClick={handleViewMenuClick}
-            className="bg-[#001B85] hover:bg-blue-900 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors"
-          >
-            View Menu
-          </button>
+      {/* Check if meal options exist */}
+      {currentMealOptions.length === 0 ? (
+        <div>
+          <p className="text-sm text-gray-600 mb-4">
+            Gourmet meals and snacks prepared by our curated kitchen.
+          </p>
+          <p className="text-sm text-gray-500 text-center py-4">No meal options available</p>
         </div>
-      )}
+      ) : (
+        <>
+          <p className="text-sm text-gray-600 mb-4">
+            Gourmet meals and snacks prepared by our curated kitchen.
+          </p>
 
-      <div className="space-y-3">
-        {currentMealOptions.map((meal) => {
-          const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
-          const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
-          const isDisabled = hasSelectionForCurrentSegment && !isSelected;
+          {onViewMenu && (
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-2xl font-bold text-[#EF4444]">From {price}</span>
+              <button
+                onClick={handleViewMenuClick}
+                className="bg-[#001B85] hover:bg-blue-900 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                View Menu
+              </button>
+            </div>
+          )}
 
-          return (
-            <div
-              key={meal.AirlineCode}
-              className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${isSelected
-                ? 'border-[#001B85] bg-blue-50'
-                : isDisabled
-                  ? 'border-gray-200 bg-gray-50 opacity-60'
-                  : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
-                }`}
-            >
-              <span className="text-base font-semibold text-gray-800">
-                {meal.Description}
-              </span>
-              <div className="flex items-center space-x-4">
-                <span className="text-sm font-bold text-gray-800">
-                  INR {meal.amount}
-                </span>
-                <button
-                  onClick={(e) => {
-                    if (isSelected) {
-                      e.stopPropagation();
-                      onSelect?.(currentPassenger, meal.AirlineCode, currentSegmentId, meal.amount, meal.Description);
-                    } else {
-                      handleAddClick(e, meal.AirlineCode, meal.amount, meal.Description);
-                    }
-                  }}
-                  disabled={isDisabled}
-                  className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${isSelected
-                    ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
+          <div className="space-y-3">
+            {currentMealOptions.map((meal) => {
+              const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
+              const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
+              const isDisabled = hasSelectionForCurrentSegment && !isSelected;
+
+              return (
+                <div
+                  key={meal.AirlineCode}
+                  className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${isSelected
+                    ? 'border-[#001B85] bg-blue-50'
                     : isDisabled
-                      ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
-                      : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                      ? 'border-gray-200 bg-gray-50 opacity-60'
+                      : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
                     }`}
                 >
-                  {isSelected ? 'REMOVE' : '+ ADD'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {selectedMeals && Object.values(selectedMeals).some(v => v !== null) && (
-        <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-          <p className="text-sm font-medium text-green-700 mb-2">Selected Meals:</p>
-          <div className="space-y-1">
-            {Object.entries(selectedMeals).map(([key, value]) => {
-              if (!value) return null;
-              return (
-                <div key={key} className="flex justify-between text-xs">
-                  <span className="text-gray-700">{key}:</span>
-                  <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
+                  <span className="text-base font-semibold text-gray-800">
+                    {meal.Description}
+                  </span>
+                  <div className="flex items-center space-x-4">
+                    <span className="text-sm font-bold text-gray-800">
+                      INR {meal.amount}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        if (isSelected) {
+                          e.stopPropagation();
+                          onSelect?.(currentPassenger, meal.AirlineCode, currentSegmentId, meal.amount, meal.Description);
+                        } else {
+                          handleAddClick(e, meal.AirlineCode, meal.amount, meal.Description);
+                        }
+                      }}
+                      disabled={isDisabled}
+                      className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${isSelected
+                        ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
+                        : isDisabled
+                          ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                          : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                        }`}
+                    >
+                      {isSelected ? 'REMOVE' : '+ ADD'}
+                    </button>
+                  </div>
                 </div>
               );
             })}
           </div>
-        </div>
+
+          {selectedMeals && Object.values(selectedMeals).some(v => v !== null) && (
+            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <p className="text-sm font-medium text-green-700 mb-2">Selected Meals:</p>
+              <div className="space-y-1">
+                {Object.entries(selectedMeals).map(([key, value]) => {
+                  if (!value) return null;
+                  return (
+                    <div key={key} className="flex justify-between text-xs">
+                      <span className="text-gray-700">{key}:</span>
+                      <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
