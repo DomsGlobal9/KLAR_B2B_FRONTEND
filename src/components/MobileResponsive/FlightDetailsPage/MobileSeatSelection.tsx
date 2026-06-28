@@ -49,17 +49,25 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   currentSegmentId = segmentIds[0] || '',
   onSegmentChange
 }) => {
-  const [selectedSeat, setSelectedSeat] = useState<{ [segmentId: string]: Seat | null }>({});
-  // const [selectedSegmentId, setSelectedSegmentId] = useState<string>(segmentIds[0] || '');
+  // Store temporary seat selections per passenger
+  const [tempSelections, setTempSelections] = useState<{ 
+    [passengerKey: string]: { [segmentId: string]: Seat | null } 
+  }>({});
+
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentSelection = selectedSeats[currentPassenger] || null;
   const selectedSegmentId = currentSegmentId;
 
+  // Get the temporary selection for the current passenger and segment
+  const currentTempSelection = tempSelections[currentPassenger]?.[selectedSegmentId] || null;
+
   const getSeatColor = (seat: Seat, segmentId: string) => {
     const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
+    const isTempSelected = tempSelections[currentPassenger]?.[segmentId]?.seatNo === seat.seatNo;
+    
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
     if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
-    if (selectedSeat[segmentId]?.seatNo === seat.seatNo) return 'bg-blue-500 border-blue-500 text-white';
+    if (isTempSelected) return 'bg-blue-500 border-blue-500 text-white';
     if (seat.isLegroom || seat.isExitRow) return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
     return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
@@ -70,20 +78,28 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
     const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
     if (isAlreadySelected) return;
-    const currentSegmentSelected = selectedSeat[segmentId];
-    if (currentSegmentSelected?.seatNo === seat.seatNo) {
+    
+    // Check if this seat is already temp selected for this passenger and segment
+    const currentTempForPassenger = tempSelections[currentPassenger]?.[segmentId];
+    if (currentTempForPassenger?.seatNo === seat.seatNo) {
       // Deselect
-      setSelectedSeat(prev => ({
+      setTempSelections(prev => ({
         ...prev,
-        [segmentId]: null
+        [currentPassenger]: {
+          ...prev[currentPassenger],
+          [segmentId]: null
+        }
       }));
       return;
     }
 
-    // Select this seat for this segment
-    setSelectedSeat(prev => ({
+    // Select this seat for this passenger and segment
+    setTempSelections(prev => ({
       ...prev,
-      [segmentId]: seat
+      [currentPassenger]: {
+        ...prev[currentPassenger],
+        [segmentId]: seat
+      }
     }));
   };
 
@@ -94,14 +110,20 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handleAddSeat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const currentSegmentSeat = selectedSeat[selectedSegmentId];
+    const currentSegmentSeat = tempSelections[currentPassenger]?.[selectedSegmentId];
     if (currentSegmentSeat) {
       onSelect?.(currentPassenger, currentSegmentSeat, selectedSegmentId);
-      setSelectedSeat(prev => ({
+      
+      // Clear the temp selection for this passenger and segment after adding
+      setTempSelections(prev => ({
         ...prev,
-        [selectedSegmentId]: null
+        [currentPassenger]: {
+          ...prev[currentPassenger],
+          [selectedSegmentId]: null
+        }
       }));
 
+      // Move to next passenger if available
       const nextIndex = activePassenger + 1;
       if (nextIndex < passengerKeys.length) {
         setActivePassenger?.(nextIndex);
@@ -134,9 +156,12 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handleRemoveSelectedSeat = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSelectedSeat(prev => ({
+    setTempSelections(prev => ({
       ...prev,
-      [selectedSegmentId]: null
+      [currentPassenger]: {
+        ...prev[currentPassenger],
+        [selectedSegmentId]: null
+      }
     }));
   };
 
@@ -200,6 +225,11 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
             ✓ Selected: Seat {currentSelection.seatNo} (Segment {currentSelection.segmentId})
           </p>
         )}
+        {currentTempSelection && !currentSelection && (
+          <p className="text-xs text-blue-600 mt-1">
+            ⚡ Temporarily selected: Seat {currentTempSelection.seatNo} (Click "Select Seat" to confirm)
+          </p>
+        )}
       </div>
 
       {segmentIds.length > 1 && (
@@ -250,6 +280,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                     <div key={row} className="grid grid-cols-6 gap-2 mb-2">
                       {sortedSeats.map(seat => {
                         const isAlreadySelected = currentSelection && currentSelection.segmentId === segmentId && currentSelection.code === seat.seatNo;
+                        const isTempSelected = tempSelections[currentPassenger]?.[segmentId]?.seatNo === seat.seatNo;
                         const isDisabled = currentSelection !== null && !isAlreadySelected;
 
                         return (
@@ -264,13 +295,13 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                               w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
                               ${isAlreadySelected ? 'bg-blue-500 border-blue-500 text-white' : getSeatColor(seat, segmentId)}
                               ${!seat.isBooked && !isDisabled && 'hover:scale-105 hover:shadow-md'}
-                              ${selectedSeat[segmentId]?.seatNo === seat.seatNo && 'scale-105 shadow-md'}
+                              ${isTempSelected && !isAlreadySelected && 'scale-105 shadow-md border-blue-500'}
                               ${isDisabled && 'opacity-60 cursor-not-allowed'}
                             `}
                           >
                             <span>{seat.seatNo}</span>
                             {seat.amount > 0 && !seat.isBooked && (
-                              <span className="text-[8px] font-normal">{isAlreadySelected ? '✓' : `₹${seat.amount}`}</span>
+                              <span className="text-[8px] font-normal">{isAlreadySelected ? '✓' : isTempSelected ? '⏳' : `₹${seat.amount}`}</span>
                             )}
                           </button>
                         );
@@ -307,18 +338,18 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         </div>
       </div>
 
-      {selectedSeat[selectedSegmentId] && !currentSelection && (
+      {currentTempSelection && !currentSelection && (
         <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg mb-4">
           <div>
-            <span className="text-sm text-gray-600">Selected Seat:</span>
-            <span className="text-lg font-bold text-[#001B85] ml-2">{selectedSeat[selectedSegmentId]?.seatNo}</span>
+            <span className="text-sm text-gray-600">Temporary Selection:</span>
+            <span className="text-lg font-bold text-[#001B85] ml-2">{currentTempSelection.seatNo}</span>
             <span className="text-sm text-gray-500 ml-2">
-              {getSeatPrice(selectedSeat[selectedSegmentId]!)}
+              {getSeatPrice(currentTempSelection)}
             </span>
             <span className="text-xs text-gray-400 ml-2">
-              {selectedSeat[selectedSegmentId]?.isLegroom && '• Extra Legroom'}
-              {selectedSeat[selectedSegmentId]?.isExitRow && '• Exit Row'}
-              {selectedSeat[selectedSegmentId]?.isAisle && '• Aisle'}
+              {currentTempSelection.isLegroom && '• Extra Legroom'}
+              {currentTempSelection.isExitRow && '• Exit Row'}
+              {currentTempSelection.isAisle && '• Aisle'}
             </span>
           </div>
           <button
@@ -357,21 +388,21 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         <div>
           <span className="text-sm text-gray-500">Seat Price</span>
           <div className="text-2xl font-bold text-[#EF4444]">
-            {selectedSeat[selectedSegmentId] ? getSeatPrice(selectedSeat[selectedSegmentId]!) : currentSelection ? 'Selected' : 'Select a seat'}
+            {currentTempSelection ? getSeatPrice(currentTempSelection) : currentSelection ? 'Selected' : 'Select a seat'}
           </div>
         </div>
         <button
           onClick={handleAddSeat}
-          disabled={!selectedSeat[selectedSegmentId] || !!currentSelection}
+          disabled={!currentTempSelection || !!currentSelection}
           className={`
             px-6 py-2.5 rounded-lg text-sm font-medium transition-colors
-            ${selectedSeat[selectedSegmentId] && !currentSelection
+            ${currentTempSelection && !currentSelection
               ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
               : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }
           `}
         >
-          {currentSelection ? 'Seat Selected' : selectedSeat[selectedSegmentId] ? `Select Seat ${selectedSeat[selectedSegmentId]?.seatNo}` : 'Select Seat'}
+          {currentSelection ? 'Seat Selected' : currentTempSelection ? `Select Seat ${currentTempSelection.seatNo}` : 'Select Seat'}
         </button>
       </div>
     </div>
