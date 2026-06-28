@@ -177,6 +177,12 @@ interface SelectedSeatItem extends SelectedItem {
   isExitRow?: boolean;
 }
 
+type SelectedSeatsMap = {
+  [passengerKey: string]: {
+    [segmentId: string]: SelectedSeatItem | null;
+  };
+};
+
 const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }) => {
   const navigate = useNavigate();
   const [reviewData, setReviewData] = useState<ReviewData | null>(null);
@@ -194,7 +200,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
   const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: SelectedItem | null }>({});
   const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: SelectedItem | null }>({});
-  const [selectedSeats, setSelectedSeats] = useState<{ [key: string]: SelectedSeatItem | null }>({});
+  const [selectedSeats, setSelectedSeats] = useState<SelectedSeatsMap>({});
   const [activePassenger, setActivePassenger] = useState<number>(0);
 
   const [seatData, setSeatData] = useState<SeatResponse | null>(null);
@@ -257,27 +263,18 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           const bookingIdFromStorage = data?.data?.mappedData?.bookingId;
           setBookingId(bookingIdFromStorage);
 
-          console.log('📦 Review Data Loaded:', data);
-          console.log('🔑 Session ID:', sessionId);
-          console.log('🎫 Booking ID:', bookingIdFromStorage);
-
-          // Get ALL TripInformation (not just first)
           const tripInfoArray = data?.data?.mappedData?.TripInformation || [];
           const segmentIdsArray: string[] = [];
           const allSegments: any[] = [];
 
-          // Determine trip type
           let tripTypeDetected: 'oneway' | 'roundtrip' | 'multicity' = 'oneway';
 
-          // Process all trips and their segments
           tripInfoArray.forEach((trip: any, tripIndex: number) => {
             const segmentInfoArray = trip.SegmentInformation || [];
 
-            // Detect trip type based on number of trips/segments
             if (tripInfoArray.length > 1) {
               tripTypeDetected = 'multicity';
             } else if (segmentInfoArray.length > 1) {
-              // Check if it's a round trip (returning to origin)
               const firstSeg = segmentInfoArray[0];
               const lastSeg = segmentInfoArray[segmentInfoArray.length - 1];
               const origin = firstSeg.DepartureAirport?.city;
@@ -293,7 +290,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               const segId = segmentInfo.SegmentID || `SEG${tripIndex}_${index + 1}`;
               segmentIdsArray.push(segId);
 
-              // Create segment object
               const segment = {
                 id: segId,
                 fromCity: segmentInfo.DepartureAirport?.city || 'N/A',
@@ -340,20 +336,15 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
               allSegments.push(segment);
 
-              // Keep first segment for backward compatibility
               if (tripIndex === 0 && index === 0) {
                 setFlightDetails(segment);
               }
             });
           });
 
-          // Store all segments and trip type
           setFlightSegments(allSegments);
           setTripType(tripTypeDetected);
           setSegmentIds(segmentIdsArray);
-
-          console.log('🛫 All Segments:', allSegments);
-          console.log('📊 Trip Type:', tripTypeDetected);
 
           const searchQuery = data?.data?.mappedData?.searchQuery;
           if (searchQuery?.paxInfo) {
@@ -366,18 +357,21 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
             const baggageObj: { [key: string]: SelectedItem | null } = {};
             const mealsObj: { [key: string]: SelectedItem | null } = {};
-            const seatsObj: { [key: string]: SelectedSeatItem | null } = {};
+            const seatsObj: SelectedSeatsMap = {};
             for (let i = 0; i < totalCount; i++) {
-              baggageObj[`P${i + 1}`] = null;
-              mealsObj[`P${i + 1}`] = null;
-              seatsObj[`P${i + 1}`] = null;
+              const passengerKey = `P${i + 1}`;
+              baggageObj[passengerKey] = null;
+              mealsObj[passengerKey] = null;
+              seatsObj[passengerKey] = {};
+              segmentIdsArray.forEach(segId => {
+                seatsObj[passengerKey][segId] = null;
+              });
             }
             setSelectedBaggage(baggageObj);
             setSelectedMeals(mealsObj);
             setSelectedSeats(seatsObj);
 
             const initialTravelers: TravelerFormData[] = [];
-            // Add adults
             for (let i = 0; i < adultCount; i++) {
               initialTravelers.push({
                 type: 'ADULT',
@@ -391,7 +385,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 passportExpiryDate: ''
               });
             }
-            // Add children
             for (let i = 0; i < childCount; i++) {
               initialTravelers.push({
                 type: 'CHILD',
@@ -405,7 +398,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 passportExpiryDate: ''
               });
             }
-            // Add infants
             for (let i = 0; i < infantCount; i++) {
               initialTravelers.push({
                 type: 'INFANT',
@@ -441,26 +433,10 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             setApiError(null);
 
             try {
-              console.log('🚀 Calling APIs in parallel...');
-              console.log('📤 Payload for getSeatDetails:', { bookingId: bookingIdFromStorage });
-              console.log('📤 Payload for getMealsAndBaggages:', sessionId);
-
               const [seatResponse, ancillaryResponse] = await Promise.all([
                 getSeatDetails({ bookingId: bookingIdFromStorage }),
                 getMealsAndBaggages(sessionId)
               ]);
-
-              console.log('========================================');
-              console.log('💺 SEAT API FULL RESPONSE:');
-              console.log('========================================');
-              console.log(JSON.stringify(seatResponse, null, 2));
-              console.log('========================================');
-
-              console.log('========================================');
-              console.log('🍽️ ANCILLARY API FULL RESPONSE:');
-              console.log('========================================');
-              console.log(JSON.stringify(ancillaryResponse, null, 2));
-              console.log('========================================');
 
               setSeatData(seatResponse);
               setAncillaryData(ancillaryResponse);
@@ -469,11 +445,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 const segmentMealsMap: { [segmentId: string]: SSRItem[] } = {};
                 const segmentBaggageMap: { [segmentId: string]: SSRItem[] } = {};
 
-                // ✅ LOOP THROUGH ALL TRIPS (works for Oneway, Roundtrip, Multicity)
                 ancillaryResponse.data.forEach((tripData: any, tripIndex: number) => {
                   if (tripData?.segments && Array.isArray(tripData.segments)) {
-
-                    // ---- PROCESS MEALS (Always segment-wise) ----
                     tripData.segments.forEach((segment: any) => {
                       const segmentId = segment.segmentId;
                       if (segment.meals && Array.isArray(segment.meals)) {
@@ -501,16 +474,13 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                     });
 
                     if (hasAnySegmentWithPrice) {
-                      // Process each segment
                       tripData.segments.forEach((segment: any) => {
                         const segmentId = segment.segmentId;
 
                         if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
-                          // Check if this segment has its own baggage with price
                           const hasOwnPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0);
 
                           if (hasOwnPrice) {
-                            // This segment has its own baggage with price - use it
                             const baggageWithPrice = segment.baggage.filter(
                               (bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0
                             );
@@ -524,7 +494,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                               }));
                             }
                           } else if (firstSegmentWithPrice && firstSegmentWithPrice !== segmentId) {
-                            // This segment has baggage but NO price - INHERIT from first segment with price
                             const sourceSegment = tripData.segments.find((seg: any) => seg.segmentId === firstSegmentWithPrice);
                             if (sourceSegment && sourceSegment.baggage) {
                               const inheritedBaggage = sourceSegment.baggage
@@ -544,8 +513,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                         }
                       });
                     } else {
-                      // Case: No segment has baggage with price (all journey-wide)
-                      // Use first segment's baggage for ALL segments
                       const firstSegmentBaggage = tripData.segments[0]?.baggage || [];
                       if (firstSegmentBaggage.length > 0) {
                         const transformedBaggage = firstSegmentBaggage.map((bag: any) => ({
@@ -564,12 +531,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                   }
                 });
 
-                // Set the state with all processed data
                 setSegmentMealOptions(segmentMealsMap);
                 setSegmentBaggageOptions(segmentBaggageMap);
 
-                // Also set mealOptions and baggageOptions for backward compatibility
-                // (Use first segment of first trip)
                 if (ancillaryResponse.data.length > 0) {
                   const firstTripSegments = ancillaryResponse.data[0]?.segments || [];
                   if (firstTripSegments.length > 0) {
@@ -596,9 +560,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                     }
                   }
                 }
-
-                console.log('✅ Processed Meals Map:', segmentMealsMap);
-                console.log('✅ Processed Baggage Map:', segmentBaggageMap);
               }
 
               if (seatResponse?.data?.tripSeatMap?.tripSeat) {
@@ -606,19 +567,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 const seatSegmentIds = Object.keys(tripSeat);
                 const seatMap: { [segmentId: string]: SeatInfo[] } = {};
 
-                console.log('💺 Seat Data for segments:', seatSegmentIds);
-
                 seatSegmentIds.forEach(segmentId => {
                   const segmentSeats = tripSeat[segmentId];
-                  console.log(`💺 Segment ${segmentId} Seat Info:`, segmentSeats.sInfo);
-                  console.log(`💺 Segment ${segmentId} Seat Data:`, segmentSeats.sData);
-
-                  const totalSeats = segmentSeats.sInfo?.length || 0;
-                  const bookedSeats = segmentSeats.sInfo?.filter((seat: SeatInfo) => seat.isBooked).length || 0;
-                  const availableSeats = totalSeats - bookedSeats;
-
-                  console.log(`📊 Segment ${segmentId}: Total: ${totalSeats}, Booked: ${bookedSeats}, Available: ${availableSeats}`);
-
                   if (segmentSeats.sInfo && segmentSeats.sInfo.length > 0) {
                     seatMap[segmentId] = segmentSeats.sInfo;
                   }
@@ -626,22 +576,12 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 setSeatList(seatMap);
               }
 
-              console.log('✅ Both APIs completed successfully!');
-
             } catch (error: any) {
-              console.error('❌ Error calling APIs:', error);
+              console.error('Error calling APIs:', error);
               setApiError(error?.message || 'Failed to fetch ancillary data');
-
-              if (error?.response) {
-                console.error('Error Response:', error.response);
-                console.error('Error Status:', error.response.status);
-                console.error('Error Data:', error.response.data);
-              }
             } finally {
               setApiLoading(false);
             }
-          } else {
-            console.warn('⚠️ Missing sessionId or bookingId:', { sessionId, bookingId: bookingIdFromStorage });
           }
         }
       } catch (error) {
@@ -764,6 +704,19 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             traveler.passportIssueDate ||
             traveler.passportExpiryDate;
 
+          const passengerSeatInfos = [];
+          const passengerSeats = selectedSeats[passengerKey] || {};
+          for (const segmentId of segmentIds) {
+            const seat = passengerSeats[segmentId];
+            if (seat) {
+              passengerSeatInfos.push({
+                segmentId: seat.segmentId,
+                code: seat.code,
+                price: seat.price
+              });
+            }
+          }
+
           return {
             title: traveler.title,
             paxType: traveler.type,
@@ -776,11 +729,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               passportIssueDate: traveler.passportIssueDate,
               passportExpiryDate: traveler.passportExpiryDate
             }),
-            ssrSeatInfos: selectedSeats[passengerKey] ? [{
-              segmentId: selectedSeats[passengerKey]!.segmentId,
-              code: selectedSeats[passengerKey]!.code,
-              price: selectedSeats[passengerKey]!.price
-            }] : [],
+            ssrSeatInfos: passengerSeatInfos,
             ssrMealInfos: selectedMeals[passengerKey] ? [{
               segmentId: selectedMeals[passengerKey]!.segmentId,
               code: selectedMeals[passengerKey]!.code,
@@ -809,11 +758,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         }
       };
 
-      console.log('📤 Booking Init Payload:', JSON.stringify(payload, null, 2));
-
       const response = await initLocalBooking(payload as any);
-
-      console.log('📥 Booking Init Response:', JSON.stringify(response, null, 2));
 
       if (response.success && response.data) {
         sessionStorage.setItem('bookingInitResponse', JSON.stringify(response));
@@ -836,11 +781,10 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
         navigate('/mobile-review-page');
       } else {
-        console.error('Booking init failed:', response);
         alert('Failed to initialize booking. Please try again.');
       }
     } catch (error: any) {
-      console.error('❌ Error in handleContinue:', error);
+      console.error('Error in handleContinue:', error);
 
       if (error?.response?.status === 201 || error?.response?.data?.success) {
         const responseData = error?.response?.data || error?.data;
@@ -906,13 +850,20 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
   const handleSeatSelect = (passengerKey: string, seat: SeatInfo, segmentId: string) => {
     setSelectedSeats(prev => {
-      const current = prev[passengerKey];
-      if (current && current.code === seat.seatNo && current.segmentId === segmentId) {
-        return { ...prev, [passengerKey]: null };
+      const passengerSeats = prev[passengerKey] || {};
+      const current = passengerSeats[segmentId];
+
+      if (current && current.code === seat.seatNo) {
+        return {
+          ...prev,
+          [passengerKey]: {
+            ...passengerSeats,
+            [segmentId]: null
+          }
+        };
       }
 
-      // Create the seat object
-      const seatData: any = {
+      const seatData: SelectedSeatItem = {
         segmentId,
         code: seat.seatNo,
         price: seat.amount,
@@ -921,14 +872,16 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         isAisle: seat.isAisle,
       };
 
-      // Only add isExitRow if it has a value (not undefined)
       if (seat.isExitRow !== undefined) {
         seatData.isExitRow = seat.isExitRow;
       }
 
       return {
         ...prev,
-        [passengerKey]: seatData
+        [passengerKey]: {
+          ...passengerSeats,
+          [segmentId]: seatData
+        }
       };
     });
   };
@@ -945,8 +898,15 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const isPassengerComplete = (index: number) => {
     const key = `P${index + 1}`;
     const hasBaggage = selectedBaggage[key] !== null;
-    const hasSeat = selectedSeats[key] !== null;
-    return hasBaggage && hasSeat;
+    const passengerSeats = selectedSeats[key] || {};
+    let hasAllSeats = true;
+    for (const segId of segmentIds) {
+      if (!passengerSeats[segId]) {
+        hasAllSeats = false;
+        break;
+      }
+    }
+    return hasBaggage && hasAllSeats;
   };
 
   const isTravelerComplete = (index: number) => {
@@ -1005,7 +965,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
         {apiError && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-700">⚠️ Error: {apiError}</p>
+            <p className="text-sm text-red-700">Error: {apiError}</p>
           </div>
         )}
 
@@ -1019,9 +979,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             </svg>
           }
         >
-          {/* Display all segments */}
           <div className="space-y-4">
-            {/* Trip Type Indicator */}
             <div className="flex items-center space-x-2 mb-3">
               <span className={`text-xs px-3 py-1 rounded-full font-medium ${tripType === 'oneway' ? 'bg-blue-100 text-blue-700' :
                 tripType === 'roundtrip' ? 'bg-green-100 text-green-700' :
@@ -1036,10 +994,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               )}
             </div>
 
-            {/* Show all segments */}
             {flightSegments.map((segment, index) => (
               <div key={segment.id}>
-                {/* Segment label for multi-city */}
                 {tripType === 'multicity' && (
                   <div className="flex items-center mb-2">
                     <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-3 py-1 rounded-full">
@@ -1051,7 +1007,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                   </div>
                 )}
 
-                {/* Connection info between segments (for multi-city) */}
                 {tripType === 'multicity' && index > 0 && (
                   <div className="mb-3 p-2 bg-gray-50 rounded-lg border border-gray-100">
                     <div className="flex items-center text-xs text-gray-500">
@@ -1063,18 +1018,15 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                   </div>
                 )}
 
-                {/* Round Trip labels */}
                 {tripType === 'roundtrip' && index === 0 && (
-                  <div className="mb-2 text-xs font-semibold text-blue-600">✈️ Departure</div>
+                  <div className="mb-2 text-xs font-semibold text-blue-600">Departure</div>
                 )}
                 {tripType === 'roundtrip' && index === 1 && (
-                  <div className="mb-2 text-xs font-semibold text-green-600">🛬 Return</div>
+                  <div className="mb-2 text-xs font-semibold text-green-600">Return</div>
                 )}
 
-                {/* Render the flight header for this segment */}
                 <MobileFlightHeader {...segment} />
 
-                {/* Separator between segments */}
                 {index < flightSegments.length - 1 && (
                   <div className={`my-4 border-t-2 border-dashed ${tripType === 'multicity' ? 'border-purple-200' : 'border-gray-200'
                     }`}></div>
