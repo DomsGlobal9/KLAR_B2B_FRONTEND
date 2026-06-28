@@ -229,6 +229,23 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const [bookingId, setBookingId] = useState<string>('');
 
   useEffect(() => {
+  const sectionsToKeepOpen = ['baggage', 'seat', 'meals'];
+  const updatedSections = [...openSections];
+  let hasChanges = false;
+  
+  sectionsToKeepOpen.forEach(section => {
+    if (!updatedSections.includes(section)) {
+      updatedSections.push(section);
+      hasChanges = true;
+    }
+  });
+  
+  if (hasChanges) {
+    setOpenSections(updatedSections);
+  }
+}, [activePassenger]);
+
+  useEffect(() => {
     const loadData = async () => {
       try {
         const reviewDataStr = sessionStorage.getItem('reviewData');
