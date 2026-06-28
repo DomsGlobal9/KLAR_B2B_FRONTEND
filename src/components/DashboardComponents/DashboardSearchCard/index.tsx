@@ -5,6 +5,7 @@ import VisaSearchSection from './VisaSearchSection';
 import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
 import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
+import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -60,13 +61,20 @@ export default function DashboardSearchCard({
             <button
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
-              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                  ? 'bg-[#A83A3A] text-white shadow-md transform scale-105'
+              className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${
+                isActive
+                  ? 'bg-white text-[#8B1A1A] border-2 border-[#8B1A1A] shadow-md transform scale-105'
                   : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
-                }`}
+              }`}
             >
-              <Icon className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isActive ? 'text-white' : 'text-black'}`} />
-              <span>{tab.label}</span>
+              <Icon 
+                className={`w-3.5 h-3.5 md:w-4 md:h-4 ${
+                  isActive ? 'text-[#8B1A1A]' : 'text-black'
+                }`} 
+              />
+              <span className={isActive ? 'text-[#8B1A1A]' : 'text-black'}>
+                {tab.label}
+              </span>
             </button>
           );
         })}
@@ -76,8 +84,8 @@ export default function DashboardSearchCard({
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
-        {['visa'].includes(activeTab) && <VisaSearchSection activeTab={activeTab} />}
-        {activeTab === "tours" && <ToursAndPackagesSearchSection />}
+        {activeTab === "tours" && <ToursAndPackagesSearchSection onToursSearch={undefined} />}
+        {activeTab === 'visa' && <VisaSearchSection />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
     </div>
