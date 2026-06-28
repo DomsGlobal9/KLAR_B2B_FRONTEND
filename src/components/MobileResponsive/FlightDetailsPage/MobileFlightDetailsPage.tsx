@@ -229,21 +229,21 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const [bookingId, setBookingId] = useState<string>('');
 
   useEffect(() => {
-  const sectionsToKeepOpen = ['baggage', 'seat', 'meals'];
-  const updatedSections = [...openSections];
-  let hasChanges = false;
-  
-  sectionsToKeepOpen.forEach(section => {
-    if (!updatedSections.includes(section)) {
-      updatedSections.push(section);
-      hasChanges = true;
+    const sectionsToKeepOpen = ['baggage', 'seat', 'meals'];
+    const updatedSections = [...openSections];
+    let hasChanges = false;
+
+    sectionsToKeepOpen.forEach(section => {
+      if (!updatedSections.includes(section)) {
+        updatedSections.push(section);
+        hasChanges = true;
+      }
+    });
+
+    if (hasChanges) {
+      setOpenSections(updatedSections);
     }
-  });
-  
-  if (hasChanges) {
-    setOpenSections(updatedSections);
-  }
-}, [activePassenger]);
+  }, [activePassenger]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -466,55 +466,114 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               setAncillaryData(ancillaryResponse);
 
               if (ancillaryResponse?.data && Array.isArray(ancillaryResponse.data) && ancillaryResponse.data.length > 0) {
-                const firstSegmentData = ancillaryResponse.data[0];
+                const segmentMealsMap: { [segmentId: string]: SSRItem[] } = {};
+                const segmentBaggageMap: { [segmentId: string]: SSRItem[] } = {};
 
-                if (firstSegmentData?.segments && Array.isArray(firstSegmentData.segments)) {
-                  const segmentMealsMap: { [segmentId: string]: SSRItem[] } = {};
-                  const segmentBaggageMap: { [segmentId: string]: SSRItem[] } = {};
+                // ✅ LOOP THROUGH ALL TRIPS (works for Oneway, Roundtrip, Multicity)
+                ancillaryResponse.data.forEach((tripData: any, tripIndex: number) => {
+                  if (tripData?.segments && Array.isArray(tripData.segments)) {
 
-                  // Process each segment
-                  firstSegmentData.segments.forEach((segment: any) => {
-                    const segmentId = segment.segmentId;
+                    // ---- PROCESS MEALS (Always segment-wise) ----
+                    tripData.segments.forEach((segment: any) => {
+                      const segmentId = segment.segmentId;
+                      if (segment.meals && Array.isArray(segment.meals)) {
+                        segmentMealsMap[segmentId] = segment.meals.map((meal: any) => ({
+                          AirlineCode: meal.code,
+                          amount: meal.price,
+                          Description: meal.description,
+                          iswca: meal.isWCAG || false,
+                          isEmdResynced: false
+                        }));
+                      }
+                    });
 
-                    // Transform meals for this segment
-                    if (segment.meals && Array.isArray(segment.meals)) {
-                      segmentMealsMap[segmentId] = segment.meals.map((meal: any) => ({
-                        AirlineCode: meal.code,
-                        amount: meal.price,
-                        Description: meal.description,
-                        iswca: meal.isWCAG || false,
-                        isEmdResynced: false
-                      }));
-                    }
+                    let firstSegmentWithPrice: string | null = null;
+                    let hasAnySegmentWithPrice = false;
 
-                    // Transform baggage for this segment
-                    if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
-                      const hasPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null);
-                      if (hasPrice) {
-                        segmentBaggageMap[segmentId] = segment.baggage.map((bag: any) => ({
+                    tripData.segments.forEach((segment: any) => {
+                      if (segment.baggage && Array.isArray(segment.baggage)) {
+                        const hasPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0);
+                        if (hasPrice && !firstSegmentWithPrice) {
+                          firstSegmentWithPrice = segment.segmentId;
+                          hasAnySegmentWithPrice = true;
+                        }
+                      }
+                    });
+
+                    if (hasAnySegmentWithPrice) {
+                      // Process each segment
+                      tripData.segments.forEach((segment: any) => {
+                        const segmentId = segment.segmentId;
+
+                        if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
+                          // Check if this segment has its own baggage with price
+                          const hasOwnPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0);
+
+                          if (hasOwnPrice) {
+                            // This segment has its own baggage with price - use it
+                            const baggageWithPrice = segment.baggage.filter(
+                              (bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0
+                            );
+                            if (baggageWithPrice.length > 0) {
+                              segmentBaggageMap[segmentId] = baggageWithPrice.map((bag: any) => ({
+                                AirlineCode: bag.code,
+                                amount: bag.price,
+                                Description: bag.description,
+                                iswca: false,
+                                isEmdResynced: false
+                              }));
+                            }
+                          } else if (firstSegmentWithPrice && firstSegmentWithPrice !== segmentId) {
+                            // This segment has baggage but NO price - INHERIT from first segment with price
+                            const sourceSegment = tripData.segments.find((seg: any) => seg.segmentId === firstSegmentWithPrice);
+                            if (sourceSegment && sourceSegment.baggage) {
+                              const inheritedBaggage = sourceSegment.baggage
+                                .filter((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0)
+                                .map((bag: any) => ({
+                                  AirlineCode: bag.code,
+                                  amount: bag.price,
+                                  Description: bag.description,
+                                  iswca: false,
+                                  isEmdResynced: false
+                                }));
+                              if (inheritedBaggage.length > 0) {
+                                segmentBaggageMap[segmentId] = inheritedBaggage;
+                              }
+                            }
+                          }
+                        }
+                      });
+                    } else {
+                      // Case: No segment has baggage with price (all journey-wide)
+                      // Use first segment's baggage for ALL segments
+                      const firstSegmentBaggage = tripData.segments[0]?.baggage || [];
+                      if (firstSegmentBaggage.length > 0) {
+                        const transformedBaggage = firstSegmentBaggage.map((bag: any) => ({
                           AirlineCode: bag.code,
                           amount: bag.price || 0,
                           Description: bag.description,
                           iswca: false,
                           isEmdResynced: false
                         }));
-                      } else {
-                        const firstSegmentId = segmentIds[0] || segmentId;
-                        if (segmentBaggageMap[firstSegmentId]) {
-                          segmentBaggageMap[segmentId] = segmentBaggageMap[firstSegmentId];
-                        } else {
-                          segmentBaggageMap[segmentId] = [];
-                        }
+
+                        tripData.segments.forEach((segment: any) => {
+                          segmentBaggageMap[segment.segmentId] = transformedBaggage;
+                        });
                       }
                     }
-                  });
+                  }
+                });
 
-                  setSegmentMealOptions(segmentMealsMap);
-                  setSegmentBaggageOptions(segmentBaggageMap);
+                // Set the state with all processed data
+                setSegmentMealOptions(segmentMealsMap);
+                setSegmentBaggageOptions(segmentBaggageMap);
 
-                  // Keep existing mealOptions and baggageOptions for backward compatibility
-                  if (firstSegmentData.segments.length > 0) {
-                    const firstSegment = firstSegmentData.segments[0];
+                // Also set mealOptions and baggageOptions for backward compatibility
+                // (Use first segment of first trip)
+                if (ancillaryResponse.data.length > 0) {
+                  const firstTripSegments = ancillaryResponse.data[0]?.segments || [];
+                  if (firstTripSegments.length > 0) {
+                    const firstSegment = firstTripSegments[0];
                     if (firstSegment.meals) {
                       const transformedMeals = firstSegment.meals.map((meal: any) => ({
                         AirlineCode: meal.code,
@@ -537,6 +596,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                     }
                   }
                 }
+
+                console.log('✅ Processed Meals Map:', segmentMealsMap);
+                console.log('✅ Processed Baggage Map:', segmentBaggageMap);
               }
 
               if (seatResponse?.data?.tripSeatMap?.tripSeat) {
