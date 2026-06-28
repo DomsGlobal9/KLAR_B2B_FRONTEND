@@ -1,4 +1,3 @@
-// MultiCityFareRulesPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -115,48 +114,32 @@ const MultiCityFareRulesPage: React.FC = () => {
   useEffect(() => {
     const loadFareRuleData = () => {
       try {
-        console.log('🔍 Loading fare rules...');
-        
         const state = location.state as { routeIndex?: number } | null;
         const index = state?.routeIndex ?? 0;
         setRouteIndex(index);
 
-        // ✅ Try multiple storage keys
         let fareRuleDataStr = sessionStorage.getItem('multiCityFareRules');
-        
         if (!fareRuleDataStr) {
           fareRuleDataStr = sessionStorage.getItem('fareRuleData');
-          console.log('📦 Using fareRuleData fallback');
         }
-
-        console.log('📦 Raw data from storage:', fareRuleDataStr);
 
         if (fareRuleDataStr) {
           const data = JSON.parse(fareRuleDataStr);
-          console.log('✅ Parsed data:', data);
           setFareRuleData(data);
-          
           if (data?.fareRule) {
             const keys = Object.keys(data.fareRule);
-            console.log('🔑 Route keys:', keys);
             if (keys.length > 0) {
               setRouteKey(keys[0]);
-              console.log('✅ Using route key:', keys[0]);
             }
-          } else {
-            console.warn('⚠️ No fareRule in data');
           }
-        } else {
-          console.warn('⚠️ No data found in sessionStorage');
         }
 
         const selectedFareStr = sessionStorage.getItem('multiCitySelectedFare');
         if (selectedFareStr) {
           setSelectedFare(JSON.parse(selectedFareStr));
-          console.log('✅ Selected fare loaded');
         }
       } catch (error) {
-        console.error('❌ Error loading data:', error);
+        console.error('Error loading data:', error);
       } finally {
         setLoading(false);
       }
@@ -193,25 +176,32 @@ const MultiCityFareRulesPage: React.FC = () => {
             isComplete: true
           };
           sessionStorage.setItem('multiCityRouteStates', JSON.stringify(routeStates));
+          navigate('/mobile-multicity-card', {
+            state: { 
+              fromFareRules: true, 
+              routeIndex,
+              timestamp: Date.now()
+            }
+          });
+          return;
         }
       }
+      navigate('/mobile-multicity-card', {
+        state: { fromFareRules: true, routeIndex }
+      });
     } catch (error) {
       console.error('Error updating route state:', error);
+      navigate('/mobile-multicity-card', {
+        state: { fromFareRules: true, routeIndex }
+      });
     }
-
-    navigate('/multi-city-flight-card', {
-      state: { fromFareRules: true, routeIndex }
-    });
   };
 
   const getRulesForRoute = () => {
     if (!fareRuleData?.fareRule || !routeKey) {
-      console.log('⚠️ No rules found:', { fareRuleData, routeKey });
       return null;
     }
-    const rules = fareRuleData.fareRule[routeKey];
-    console.log('📋 Rules for route:', rules);
-    return rules;
+    return fareRuleData.fareRule[routeKey];
   };
 
   const rules = getRulesForRoute();

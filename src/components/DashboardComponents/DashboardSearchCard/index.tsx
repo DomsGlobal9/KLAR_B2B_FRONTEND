@@ -5,7 +5,7 @@ import VisaSearchSection from './VisaSearchSection';
 import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
 import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
-import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
+
 
 interface DashboardSearchCardProps {
   activeTab: string;
