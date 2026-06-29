@@ -1141,7 +1141,7 @@ const HotelSearchPage = () => {
         <SearchLoader location={searchParams?.location || 'Selected Location'} />
       )}
 
-      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0 overflow-x-hidden">
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0">
         {/* Mobile Compact Header */}
         <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
@@ -1425,7 +1425,7 @@ const HotelSearchPage = () => {
 
           <div className="flex flex-col lg:flex-row gap-6 items-start">
             {/* Sidebar - Hidden on mobile */}
-            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4">
+            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4 max-h-[calc(100vh-140px)] overflow-y-auto no-scrollbar">
               <HotelFilters
                 hotels={allHotels}
                 isLoading={isLoading}
