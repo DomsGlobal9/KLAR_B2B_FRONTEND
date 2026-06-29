@@ -71,8 +71,8 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                   key={item.id}
                   to={item.path}
                   className={`flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-500 font-semibold group ${active
-                      ? 'text-white shadow-lg scale-105'
-                      : 'text-gray-500 hover:text-[#1A1F4D] hover:bg-[#1A1F4D]/10'
+                    ? 'text-white shadow-lg scale-105'
+                    : 'text-gray-500 hover:text-[#1A1F4D] hover:bg-[#1A1F4D]/10'
                     }`}
                   style={{
                     backgroundColor: active ? '#1A1F4D' : 'transparent',

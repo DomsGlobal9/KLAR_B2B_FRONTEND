@@ -319,8 +319,8 @@ export default function CabSearchResultsPage() {
                 {typeof searchParams?.to === 'string'
                   ? searchParams.to.split(',')[0]
                   : (searchParams?.to as any)?.city ||
-                    (searchParams?.to as any)?.address?.city ||
-                    'Destination'}
+                  (searchParams?.to as any)?.address?.city ||
+                  'Destination'}
                 <span className="text-sm font-bold px-3 py-1 bg-blue-50 text-blue-600 rounded-full">
                   {filteredCabs.length} Options Found
                 </span>
@@ -479,11 +479,10 @@ export default function CabSearchResultsPage() {
                             setFilteredCabs(cabs.filter((c) => (c.seats || 4) >= paxCount));
                           }
                         }}
-                        className={`py-1.5 px-0.5 rounded-lg border text-[11px] font-semibold transition-all duration-200 text-center w-full ${
-                          activePax === option.id
+                        className={`py-1.5 px-0.5 rounded-lg border text-[11px] font-semibold transition-all duration-200 text-center w-full ${activePax === option.id
                             ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100'
                             : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
-                        }`}
+                          }`}
                       >
                         {option.label}
                       </button>
@@ -511,11 +510,10 @@ export default function CabSearchResultsPage() {
                       <button
                         key={option.id}
                         onClick={() => applyFilter(option.id as any)}
-                        className={`py-2.5 px-1 rounded-xl border text-[13px] font-semibold transition-all duration-200 text-center break-words leading-tight min-h-[44px] flex items-center justify-center ${
-                          activeFilter === option.id
+                        className={`py-2.5 px-1 rounded-xl border text-[13px] font-semibold transition-all duration-200 text-center break-words leading-tight min-h-[44px] flex items-center justify-center ${activeFilter === option.id
                             ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100'
                             : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
-                        }`}
+                          }`}
                       >
                         {option.label}
                       </button>
