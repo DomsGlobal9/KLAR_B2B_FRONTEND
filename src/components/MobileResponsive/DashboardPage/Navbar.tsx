@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import KlarLogo from "../../../../public/klar-logo.png";
 import Profile from "../../../../public/logo/Profile.png";
 import KlarLogoDark from "../../../../public/logo/KLARBlue.png";
@@ -6,7 +6,23 @@ import { useNavigate } from 'react-router-dom';
 
 const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    const userData = localStorage.getItem('userData') || sessionStorage.getItem('userData');
+    setIsLoggedIn(!!(token || userData));
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    sessionStorage.removeItem('token');
+    localStorage.removeItem('userData');
+    sessionStorage.removeItem('userData');
+    setIsLoggedIn(false);
+    navigate('/b2b');
+  };
 
   return (
     <nav className={`bg-transparent backdrop-blur-sm shadow-none fixed w-full z-50 transition-colors duration-300 ${isMenuOpen ? 'bg-white !important' : ''
@@ -83,6 +99,15 @@ const Navbar: React.FC = () => {
               <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Destinations</a>
               <a href="/about-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">About</a>
               <a href="/contact-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Contact</a>
+
+              {isLoggedIn && (
+                <button
+                  onClick={handleLogout}
+                  className="text-left px-2 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 transition font-medium border-t border-gray-200 mt-2 pt-3"
+                >
+                  Logout
+                </button>
+              )}
             </div>
           </div>
         )}

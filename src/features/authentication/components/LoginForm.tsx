@@ -68,11 +68,15 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   // Function to get redirect path after login
   const getRedirectPath = (): string => {
     console.log('=== getRedirectPath called ===');
-    
+
+    // Check if it's mobile screen (width < 768px)
+    const isMobile = window.innerWidth < 768;
+    console.log('7. Is mobile screen?', isMobile);
+
     // Check sessionStorage for redirect path
     const storedRedirect = sessionStorage.getItem('redirectAfterLogin');
     console.log('1. Checking sessionStorage for redirectAfterLogin:', storedRedirect);
-    
+
     if (storedRedirect && storedRedirect !== '/b2b' && storedRedirect !== '/login') {
       console.log('2. Found valid redirect path in sessionStorage:', storedRedirect);
       return storedRedirect;
@@ -90,9 +94,15 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       }
     }
 
-    // Default to dashboard
-    console.log('6. No valid redirect path found, going to dashboard');
-    return '/dashboard';
+    // Default redirect based on screen size
+    console.log('6. No valid redirect path found');
+    if (isMobile) {
+      console.log('7. Mobile screen detected, redirecting to: /');
+      return '/';
+    } else {
+      console.log('7. Desktop screen detected, redirecting to: /dashboard');
+      return '/dashboard';
+    }
   };
 
   // Handle successful login and redirect
@@ -102,10 +112,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       console.log('Login successful - User:', user);
       console.log('Login successful - Token:', token);
       console.log('disableRedirect:', disableRedirect);
-      
+
       // Sync token to localStorage for hotel/flight API interceptors
       setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
-      
+
       // First, handle user status for any specific flows
       handleUserStatus(user);
 
@@ -118,11 +128,11 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           console.log('=== FINAL REDIRECT ===');
           console.log('Redirecting to:', redirectPath);
           console.log('Full redirect URL:', window.location.origin + redirectPath);
-          
+
           // Clear the stored redirect to prevent unexpected redirects
           sessionStorage.removeItem('redirectAfterLogin');
           console.log('Cleared redirectAfterLogin from sessionStorage');
-          
+
           // Navigate to the original page or dashboard
           navigate(redirectPath, { replace: true });
         }, 1500);

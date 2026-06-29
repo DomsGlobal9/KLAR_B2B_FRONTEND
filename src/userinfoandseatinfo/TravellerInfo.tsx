@@ -199,7 +199,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
     const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
 
-    let from = 'BOM', to = 'DEL', departureDate = '2025-05-12';
+    let from = '', to = '', departureDate = '';
 
     if (flightSearchParams) {
       try {
