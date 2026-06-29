@@ -1,5 +1,4 @@
-import React from 'react';
-import { Plane, Clock, Luggage } from 'lucide-react';
+
 
 interface TravellerInfoCardProps {
   flightSegments?: Array<{
@@ -42,7 +41,6 @@ export default function TravellerInfoCard({
   flightSegments,
   tripType = 'oneway',
   passengerCount,
-  onContinue,
 }: TravellerInfoCardProps) {
   if (!flightSegments || flightSegments.length === 0) {
     return null;
