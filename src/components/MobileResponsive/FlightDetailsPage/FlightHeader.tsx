@@ -18,17 +18,17 @@ interface FlightHeaderProps {
 }
 
 const MobileFlightHeader: React.FC<FlightHeaderProps> = ({
-  fromCity = 'Bengaluru',
-  toCity = 'Goa',
-  date = '8th May 2026',
-  departureTime = '02:45 PM',
-  departureDate = 'Fri, 05-12-2025',
-  arrivalTime = '04:45 PM',
-  arrivalDate = 'Fri, 05-12-2025',
-  baggage = 'Adult 20 Kg',
-  checkIn = '20 Kg',
-  flightNumber = 'BE-6045',
-  airline = 'Indigo',
+  fromCity = '',
+  toCity = '',
+  date = '',
+  departureTime = '',
+  departureDate = '',
+  arrivalTime = '',
+  arrivalDate = '',
+  baggage = '',
+  checkIn = '',
+  flightNumber = '',
+  airline = '',
   cabin = 'Economy',
   isRefundable = true,
 }) => {
