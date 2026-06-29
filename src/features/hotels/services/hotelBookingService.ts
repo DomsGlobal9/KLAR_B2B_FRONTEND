@@ -19,14 +19,14 @@ console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.bas
 
 // Attach auth token to every request via tokenStore (set by AuthContext on login/rehydration)
 api.interceptors.request.use(
-    (config) => {
-        const token = tokenStore.getToken();
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
+  (config) => {
+    const token = tokenStore.getToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error),
 );
 
 /**
@@ -40,21 +40,22 @@ const generateRequestId = (): string => {
  * Determine if an API error is a transient network or server error that should be retried.
  */
 const isRetryable = (error): boolean =>
-  axios.isAxiosError(error) && (
-    error.code === 'ERR_NETWORK' ||
+  axios.isAxiosError(error) &&
+  (error.code === 'ERR_NETWORK' ||
     error.response?.status === 503 ||
-    error.response?.status === 504
-  );
+    error.response?.status === 504);
 
 /**
  * RateGain error code → user-friendly message map
  */
 const RATEGAIN_ERROR_MESSAGES: Record<string, string> = {
   '1999': 'The room rate has expired or is no longer available. Please go back and search again.',
-  '1001': 'Invalid request sent to the hotel supplier. Please try a different room or contact support.',
+  '1001':
+    'Invalid request sent to the hotel supplier. Please try a different room or contact support.',
   '1002': 'Authentication failed with the hotel supplier. Please contact support.',
   '1003': 'The requested room type is no longer available. Please select a different room.',
-  '1004': 'Rate mismatch detected. The room price has changed. Please search again for updated rates.',
+  '1004':
+    'Rate mismatch detected. The room price has changed. Please search again for updated rates.',
   '1005': 'The hotel is fully booked for your selected dates. Please try different dates.',
 };
 
@@ -80,7 +81,10 @@ const extractErrorMessage = (error): string => {
 
     // Log the full response for debugging
     if (axiosError.response?.data) {
-      console.error('🔍 Full backend error response:', JSON.stringify(axiosError.response.data, null, 2));
+      console.error(
+        '🔍 Full backend error response:',
+        JSON.stringify(axiosError.response.data, null, 2),
+      );
     }
 
     // Check for response data with error message
@@ -139,8 +143,12 @@ export const getSpecialRequests = async () => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -174,14 +182,20 @@ export const precheckBooking = async (bookingData: any, retries = 2): Promise<Pr
   } catch (error) {
     // Retry on transient 503/504 or network errors
     if (retries > 0 && isRetryable(error)) {
-      console.warn(`[${requestId}] PRECHECK transient error, retrying in 1s... (${retries} retries left)`);
-      await new Promise(r => setTimeout(r, 1000));
+      console.warn(
+        `[${requestId}] PRECHECK transient error, retrying in 1s... (${retries} retries left)`,
+      );
+      await new Promise((r) => setTimeout(r, 1000));
       return precheckBooking(bookingData, retries - 1);
     }
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -215,14 +229,20 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
   } catch (error) {
     // Retry on transient 503/504 or network errors
     if (retries > 0 && isRetryable(error)) {
-      console.warn(`[${requestId}] COMMIT transient error, retrying in 1s... (${retries} retries left)`);
-      await new Promise(r => setTimeout(r, 1000));
+      console.warn(
+        `[${requestId}] COMMIT transient error, retrying in 1s... (${retries} retries left)`,
+      );
+      await new Promise((r) => setTimeout(r, 1000));
       return commitBooking(bookingData, retries - 1);
     }
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -231,7 +251,10 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
 /**
  * Finalize the booking commitment using the unified agnostic payload (MMT-Style)
  */
-export const commitUnifiedBooking = async (payload: { bookingFormData: any, providerContext: any, meta: any }, retries = 2): Promise<CommitResponse> => {
+export const commitUnifiedBooking = async (
+  payload: { bookingFormData: any; providerContext: any; meta: any },
+  retries = 2,
+): Promise<CommitResponse> => {
   const requestId = generateRequestId();
 
   try {
@@ -252,8 +275,12 @@ export const commitUnifiedBooking = async (payload: { bookingFormData: any, prov
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -262,7 +289,7 @@ export const commitUnifiedBooking = async (payload: { bookingFormData: any, prov
 /**
  * Confirm a held booking
  */
-export const confirmBooking = async (payload: { bookingId: string, paymentInfos?: any[] }) => {
+export const confirmBooking = async (payload: { bookingId: string; paymentInfos?: any[] }) => {
   const requestId = generateRequestId();
 
   try {
@@ -278,8 +305,12 @@ export const confirmBooking = async (payload: { bookingId: string, paymentInfos?
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -304,8 +335,12 @@ export const getBookings = async (status?: string) => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -327,8 +362,12 @@ export const cancelBooking = async (cancelData: any) => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -343,7 +382,7 @@ export const getCancelCharges = async (bookingId: string) => {
   try {
     console.log(`[${requestId}] Fetching cancellation charges for:`, bookingId);
     const response = await api.get(BOOKING_API_ENDPOINTS.CANCEL_CHARGES, {
-      params: { bookingId }
+      params: { bookingId },
     });
 
     console.log(`[${requestId}] Cancellation charges fetched successfully:`, response.data);
@@ -351,8 +390,12 @@ export const getCancelCharges = async (bookingId: string) => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -376,8 +419,12 @@ export const getHotelBookings = async () => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -398,8 +445,12 @@ export const getHotelBookingDetails = async (id: string) => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
@@ -413,7 +464,7 @@ export const getModificationPolicy = async (confirmationNumber: string) => {
   try {
     console.log(`[${requestId}] Fetching modification policy for:`, confirmationNumber);
     const response = await api.get(BOOKING_API_ENDPOINTS.AMEND_POLICY, {
-      params: { confirmationNumber }
+      params: { confirmationNumber },
     });
 
     console.log(`[${requestId}] Modification policy fetched successfully:`, response.data);
@@ -421,8 +472,12 @@ export const getModificationPolicy = async (confirmationNumber: string) => {
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
-      const fieldErrors = error.response.data.errors.map((e: any) => e.message || e.field + ': ' + e.error).join(', ');
-      throw new Error(fieldErrors || error.response?.data?.message || error.message || 'An error occurred');
+      const fieldErrors = error.response.data.errors
+        .map((e: any) => e.message || e.field + ': ' + e.error)
+        .join(', ');
+      throw new Error(
+        fieldErrors || error.response?.data?.message || error.message || 'An error occurred',
+      );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }

@@ -51,10 +51,7 @@ describe('Bug 1.1 — Stale closure in HotelFilters.applyChanges', () => {
     const emittedFilters: Array<{ starRatings: number[]; amenities: string[] }> = [];
 
     // applyChanges reads from outer-scope closures for fields NOT in `updates`
-    const applyChanges = (updates: {
-      stars?: number[];
-      amenities?: string[];
-    }) => {
+    const applyChanges = (updates: { stars?: number[]; amenities?: string[] }) => {
       // BUG: reads closed-over `selectedStars` / `selectedAmenities`
       // which still hold PRE-TOGGLE values when second handler fires in same batch
       const starRatings = updates.stars ?? selectedStars;
@@ -71,7 +68,7 @@ describe('Bug 1.1 — Stale closure in HotelFilters.applyChanges', () => {
     const handleStarToggle = (star: number) => {
       // Reads from closure (stale — initial snapshot, not reflecting amenity changes)
       const next = selectedStars.includes(star)
-        ? selectedStars.filter(s => s !== star)
+        ? selectedStars.filter((s) => s !== star)
         : [...selectedStars, star];
       applyChanges({ stars: next });
       // NOTE: In real React, setState here defers the update — selectedStars
@@ -82,7 +79,7 @@ describe('Bug 1.1 — Stale closure in HotelFilters.applyChanges', () => {
     const handleAmenityToggle = (amenity: string) => {
       // Reads from closure — selectedStars is STILL [] (stale, star not committed yet)
       const next = selectedAmenities.includes(amenity)
-        ? selectedAmenities.filter(a => a !== amenity)
+        ? selectedAmenities.filter((a) => a !== amenity)
         : [...selectedAmenities, amenity];
       applyChanges({ amenities: next });
       // State commit deferred similarly
@@ -115,10 +112,11 @@ describe('Bug 1.1 — Stale closure in HotelFilters.applyChanges', () => {
         fc.integer({ min: 1, max: 5 }),
         fc.constantFrom('Pool', 'Gym', 'Spa', 'WiFi', 'Parking'),
         (star, amenity) => {
-          const { handleStarToggle, handleAmenityToggle, emittedFilters, commitBatch } = buildFilterComponent();
+          const { handleStarToggle, handleAmenityToggle, emittedFilters, commitBatch } =
+            buildFilterComponent();
 
           // Simulate React batch: both handlers fire against same state snapshot
-          handleStarToggle(star);       // does NOT commit state update
+          handleStarToggle(star); // does NOT commit state update
           handleAmenityToggle(amenity); // reads stale selectedStars = []
           // Batch commits AFTER both handlers
           commitBatch([star], [amenity]);
@@ -143,7 +141,8 @@ describe('Bug 1.1 — Stale closure in HotelFilters.applyChanges', () => {
      *   handleAmenityToggle('Pool'): reads selectedStars=[] (stale!) → emits { stars:[], amenities:['Pool'] }
      *   Last emit = { starRatings:[], amenities:['Pool'] }  ← star=3 dropped
      */
-    const { handleStarToggle, handleAmenityToggle, emittedFilters, commitBatch } = buildFilterComponent();
+    const { handleStarToggle, handleAmenityToggle, emittedFilters, commitBatch } =
+      buildFilterComponent();
 
     handleStarToggle(3);
     handleAmenityToggle('Pool');
@@ -152,7 +151,10 @@ describe('Bug 1.1 — Stale closure in HotelFilters.applyChanges', () => {
     const lastEmit = emittedFilters[emittedFilters.length - 1];
     // On unfixed code: { starRatings: [], amenities: ['Pool'] } — star dropped
     // Expected:        { starRatings: [3], amenities: ['Pool'] }
-    expect(lastEmit.starRatings, 'starRatings should contain 3, but stale closure loses it').toContain(3);
+    expect(
+      lastEmit.starRatings,
+      'starRatings should contain 3, but stale closure loses it',
+    ).toContain(3);
     expect(lastEmit.amenities, 'amenities should contain Pool').toContain('Pool');
   });
 });
@@ -229,9 +231,7 @@ describe('Bug 1.28 — Math.random() ratings change on every render', () => {
    */
   function mapCab(rawQuote: { quotationId?: string; model?: string }, index: number) {
     return {
-      cabId: rawQuote.quotationId
-        ? `${rawQuote.quotationId}-${index}`
-        : `cab-${index}`,
+      cabId: rawQuote.quotationId ? `${rawQuote.quotationId}-${index}` : `cab-${index}`,
       vehicleName: rawQuote.model ?? 'Sedan',
       // THIS IS THE UNFIXED COMPUTATION
       rating: 4.5 + Math.random() * 0.5,
@@ -278,7 +278,10 @@ describe('Bug 1.28 — Math.random() ratings change on every render', () => {
     const cab2 = mapCab(rawQuote, index);
 
     // On unfixed code these will differ (Math.random() differs each call)
-    expect(cab1.rating, `rating on render 1: ${cab1.rating}, render 2: ${cab2.rating} — must be equal`).toBe(cab2.rating);
+    expect(
+      cab1.rating,
+      `rating on render 1: ${cab1.rating}, render 2: ${cab2.rating} — must be equal`,
+    ).toBe(cab2.rating);
   });
 });
 
@@ -306,7 +309,7 @@ describe('Bug 1.34 — agentMarkup: 0 hardcoded in booking payload', () => {
       addonsPrice: '0.00',
       tjTaxAmount: opts.taxAmount.toFixed(2),
       tjManagementFee: '0.00',
-      agentMarkup: 0,          // BUG: should be opts.cabMarkupAmount
+      agentMarkup: 0, // BUG: should be opts.cabMarkupAmount
       agentMarkupSplitup: {
         onwardJourneyMarkup: 0, // BUG: should be opts.cabMarkupAmount
         returnJourneyMarkup: 0,
@@ -454,7 +457,7 @@ describe('Bug 1.52 — handleBooking proceeds with empty traveller fields', () =
      * Exact counterexample: empty firstName with otherwise valid booking context.
      */
     const travellerForm: TravellerForm = {
-      firstName: '',       // EMPTY — required field
+      firstName: '', // EMPTY — required field
       lastName: 'Sharma',
       email: 'test@example.com',
       phone: '9876543210',
@@ -496,6 +499,8 @@ describe('Bug 1.52 — handleBooking proceeds with empty traveller fields', () =
       totalAmount: 500,
     });
 
-    expect(called, 'createCabBooking MUST NOT be called when all required fields are empty').toBe(false);
+    expect(called, 'createCabBooking MUST NOT be called when all required fields are empty').toBe(
+      false,
+    );
   });
 });

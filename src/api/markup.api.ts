@@ -12,5 +12,7 @@ export interface MarkupResponse {
 }
 
 export const getMyMarkups = (serviceType?: string) => {
-  return API.get<MarkupResponse>(`/user/markup/my-markup${serviceType ? `?serviceType=${serviceType}` : ''}`);
+  return API.get<MarkupResponse>(
+    `/user/markup/my-markup${serviceType ? `?serviceType=${serviceType}` : ''}`,
+  );
 };

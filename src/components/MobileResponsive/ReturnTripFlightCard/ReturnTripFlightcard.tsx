@@ -3,9 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import BottomNav from '../DashboardPage/BottomNav';
 import FlightCard from './FlightCard';
 import TripHeader from './TripHeader';
-import { FlightPair, FlightType, InternationalFlightPair, TripDetails, Flight, SelectedFlight } from '@/types/returnMobileFlight.type';
+import {
+  FlightPair,
+  FlightType,
+  InternationalFlightPair,
+  TripDetails,
+  Flight,
+  SelectedFlight,
+} from '@/types/returnMobileFlight.type';
 import InternationalFlightCard from './InternationalFlightCard';
-import { getReturnFareDetails, getReviewDetails, getSeatDetails, getMealsAndBaggages } from '@/api/flightService.api';
+import {
+  getReturnFareDetails,
+  getReviewDetails,
+  getSeatDetails,
+  getMealsAndBaggages,
+} from '@/api/flightService.api';
 
 const ReturnTripFlightcard: React.FC = () => {
   const navigate = useNavigate();
@@ -19,7 +31,8 @@ const ReturnTripFlightcard: React.FC = () => {
 
   const [selectedDeparture, setSelectedDeparture] = useState<SelectedFlight | null>(null);
   const [selectedReturn, setSelectedReturn] = useState<SelectedFlight | null>(null);
-  const [selectedInternational, setSelectedInternational] = useState<InternationalFlightPair | null>(null);
+  const [selectedInternational, setSelectedInternational] =
+    useState<InternationalFlightPair | null>(null);
 
   const headerRef = useRef<HTMLDivElement>(null);
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -30,9 +43,9 @@ const ReturnTripFlightcard: React.FC = () => {
     travellers: [
       { type: 'adult' as const, count: 2 },
       { type: 'child' as const, count: 0 },
-      { type: 'infant' as const, count: 0 }
+      { type: 'infant' as const, count: 0 },
     ],
-    class: 'Economy'
+    class: 'Economy',
   });
   const [tempDetails, setTempDetails] = useState<TripDetails>({
     date: '',
@@ -40,9 +53,9 @@ const ReturnTripFlightcard: React.FC = () => {
     travellers: [
       { type: 'adult' as const, count: 2 },
       { type: 'child' as const, count: 0 },
-      { type: 'infant' as const, count: 0 }
+      { type: 'infant' as const, count: 0 },
     ],
-    class: 'Economy'
+    class: 'Economy',
   });
 
   useEffect(() => {
@@ -107,38 +120,48 @@ const ReturnTripFlightcard: React.FC = () => {
           if (parsedData.onward && parsedData.return) {
             flightsData = parsedData;
             setFlightType('domestic');
-          }
-          else if (parsedData.flights && parsedData.flights.onward && parsedData.flights.return) {
+          } else if (parsedData.flights && parsedData.flights.onward && parsedData.flights.return) {
             flightsData = parsedData.flights;
             setFlightType('domestic');
-          }
-          else if (parsedData.data && parsedData.data.flights &&
-            parsedData.data.flights.onward && parsedData.data.flights.return) {
+          } else if (
+            parsedData.data &&
+            parsedData.data.flights &&
+            parsedData.data.flights.onward &&
+            parsedData.data.flights.return
+          ) {
             flightsData = parsedData.data.flights;
             setFlightType('domestic');
-          }
-          else if (parsedData.success && parsedData.data &&
-            parsedData.data.flights && parsedData.data.flights.onward && parsedData.data.flights.return) {
+          } else if (
+            parsedData.success &&
+            parsedData.data &&
+            parsedData.data.flights &&
+            parsedData.data.flights.onward &&
+            parsedData.data.flights.return
+          ) {
             flightsData = parsedData.data.flights;
             setFlightType('domestic');
-          }
-          else if (parsedData.roundTrips) {
+          } else if (parsedData.roundTrips) {
             flightsData = parsedData;
             setFlightType('international');
             isInternational = true;
-          }
-          else if (parsedData.flights && parsedData.flights.roundTrips) {
+          } else if (parsedData.flights && parsedData.flights.roundTrips) {
             flightsData = parsedData.flights;
             setFlightType('international');
             isInternational = true;
-          }
-          else if (parsedData.data && parsedData.data.flights && parsedData.data.flights.roundTrips) {
+          } else if (
+            parsedData.data &&
+            parsedData.data.flights &&
+            parsedData.data.flights.roundTrips
+          ) {
             flightsData = parsedData.data.flights;
             setFlightType('international');
             isInternational = true;
-          }
-          else if (parsedData.success && parsedData.data &&
-            parsedData.data.flights && parsedData.data.flights.roundTrips) {
+          } else if (
+            parsedData.success &&
+            parsedData.data &&
+            parsedData.data.flights &&
+            parsedData.data.flights.roundTrips
+          ) {
             flightsData = parsedData.data.flights;
             setFlightType('international');
             isInternational = true;
@@ -161,7 +184,7 @@ const ReturnTripFlightcard: React.FC = () => {
 
                 pairs.push({
                   departure: onwardFlights[onwardIndex],
-                  return: returnFlights[returnIndex]
+                  return: returnFlights[returnIndex],
                 });
               }
 
@@ -173,27 +196,31 @@ const ReturnTripFlightcard: React.FC = () => {
         const searchParams = sessionStorage.getItem('flightSearchParams');
         if (searchParams) {
           const params = JSON.parse(searchParams);
-          setTripDetails(prev => ({
+          setTripDetails((prev) => ({
             ...prev,
             date: params.departureDate || '',
             returnDate: params.returnDate || '',
-            travellers: params.travelerDetails ? [
-              { type: 'adult' as const, count: params.travelerDetails.adults || 2 },
-              { type: 'child' as const, count: params.travelerDetails.children || 0 },
-              { type: 'infant' as const, count: params.travelerDetails.infants || 0 }
-            ] : prev.travellers,
-            class: params.class || 'Economy'
+            travellers: params.travelerDetails
+              ? [
+                  { type: 'adult' as const, count: params.travelerDetails.adults || 2 },
+                  { type: 'child' as const, count: params.travelerDetails.children || 0 },
+                  { type: 'infant' as const, count: params.travelerDetails.infants || 0 },
+                ]
+              : prev.travellers,
+            class: params.class || 'Economy',
           }));
-          setTempDetails(prev => ({
+          setTempDetails((prev) => ({
             ...prev,
             date: params.departureDate || '',
             returnDate: params.returnDate || '',
-            travellers: params.travelerDetails ? [
-              { type: 'adult' as const, count: params.travelerDetails.adults || 2 },
-              { type: 'child' as const, count: params.travelerDetails.children || 0 },
-              { type: 'infant' as const, count: params.travelerDetails.infants || 0 }
-            ] : prev.travellers,
-            class: params.class || 'Economy'
+            travellers: params.travelerDetails
+              ? [
+                  { type: 'adult' as const, count: params.travelerDetails.adults || 2 },
+                  { type: 'child' as const, count: params.travelerDetails.children || 0 },
+                  { type: 'infant' as const, count: params.travelerDetails.infants || 0 },
+                ]
+              : prev.travellers,
+            class: params.class || 'Economy',
           }));
         }
       } catch (error) {
@@ -244,7 +271,7 @@ const ReturnTripFlightcard: React.FC = () => {
       const payload = {
         sessionId: sessionId,
         flightKey: flight.flightKey,
-        segment: segment
+        segment: segment,
       };
 
       const response = await getReturnFareDetails(payload);
@@ -255,7 +282,7 @@ const ReturnTripFlightcard: React.FC = () => {
           fareData: response.data,
           price: flight.price || 0,
           segment: label.toLowerCase() === 'departure' ? 'departure' : 'return',
-          flightKey: flight.flightKey
+          flightKey: flight.flightKey,
         };
 
         if (label.toLowerCase() === 'departure') {
@@ -299,7 +326,7 @@ const ReturnTripFlightcard: React.FC = () => {
       const payload = {
         sessionId: sessionId,
         flightKey: onward.flightKey,
-        segment: 'ONWARD'
+        segment: 'ONWARD',
       };
 
       const response = await getReturnFareDetails(payload);
@@ -308,7 +335,7 @@ const ReturnTripFlightcard: React.FC = () => {
         const selectedInternationalData: InternationalFlightPair = {
           onward: onward,
           return: returnFlight,
-          totalPrice: (onward.price || 0) + (returnFlight.price || 0)
+          totalPrice: (onward.price || 0) + (returnFlight.price || 0),
         };
 
         setSelectedInternational(selectedInternationalData);
@@ -344,7 +371,7 @@ const ReturnTripFlightcard: React.FC = () => {
               const fareIdEntries = JSON.parse(fareIdsStr);
               if (Array.isArray(fareIdEntries)) {
                 // Extract just the fare IDs from the array
-                priceIds = fareIdEntries.map(entry => entry.fareId).filter(Boolean);
+                priceIds = fareIdEntries.map((entry) => entry.fareId).filter(Boolean);
               }
             } catch (e) {
               console.error('Error parsing fare IDs:', e);
@@ -408,7 +435,8 @@ const ReturnTripFlightcard: React.FC = () => {
             sessionStorage.setItem('reviewData', JSON.stringify(reviewResponse));
 
             // Get booking ID from review response
-            const bookingId = reviewResponse.data?.bookingId ||
+            const bookingId =
+              reviewResponse.data?.bookingId ||
               reviewResponse.data?.booking_id ||
               reviewResponse.bookingId ||
               reviewResponse.booking_id;
@@ -421,32 +449,32 @@ const ReturnTripFlightcard: React.FC = () => {
             if (bookingId) {
               apiCalls.push(
                 getSeatDetails({ bookingId })
-                  .then(response => {
+                  .then((response) => {
                     if (response?.success) {
                       sessionStorage.setItem('seatData', JSON.stringify(response));
                     }
                     return response;
                   })
-                  .catch(error => {
+                  .catch((error) => {
                     console.error('Error fetching seat details:', error);
                     return null;
-                  })
+                  }),
               );
             }
 
             if (sessionId) {
               apiCalls.push(
                 getMealsAndBaggages(sessionId)
-                  .then(response => {
+                  .then((response) => {
                     if (response?.success) {
                       sessionStorage.setItem('ancillaryData', JSON.stringify(response));
                     }
                     return response;
                   })
-                  .catch(error => {
+                  .catch((error) => {
                     console.error('Error fetching ancillary details:', error);
                     return null;
-                  })
+                  }),
               );
             }
 
@@ -486,7 +514,7 @@ const ReturnTripFlightcard: React.FC = () => {
             try {
               const fareIdEntries = JSON.parse(fareIdsStr);
               if (Array.isArray(fareIdEntries)) {
-                priceIds = fareIdEntries.map(entry => entry.fareId).filter(Boolean);
+                priceIds = fareIdEntries.map((entry) => entry.fareId).filter(Boolean);
               }
             } catch (e) {
               console.error('Error parsing fare IDs:', e);
@@ -533,7 +561,8 @@ const ReturnTripFlightcard: React.FC = () => {
           if (reviewResponse?.success) {
             sessionStorage.setItem('reviewData', JSON.stringify(reviewResponse));
 
-            const bookingId = reviewResponse.data?.bookingId ||
+            const bookingId =
+              reviewResponse.data?.bookingId ||
               reviewResponse.data?.booking_id ||
               reviewResponse.bookingId ||
               reviewResponse.booking_id;
@@ -545,32 +574,32 @@ const ReturnTripFlightcard: React.FC = () => {
             if (bookingId) {
               apiCalls.push(
                 getSeatDetails({ bookingId })
-                  .then(response => {
+                  .then((response) => {
                     if (response?.success) {
                       sessionStorage.setItem('seatData', JSON.stringify(response));
                     }
                     return response;
                   })
-                  .catch(error => {
+                  .catch((error) => {
                     console.error('Error fetching seat details:', error);
                     return null;
-                  })
+                  }),
               );
             }
 
             if (sessionId) {
               apiCalls.push(
                 getMealsAndBaggages(sessionId)
-                  .then(response => {
+                  .then((response) => {
                     if (response?.success) {
                       sessionStorage.setItem('ancillaryData', JSON.stringify(response));
                     }
                     return response;
                   })
-                  .catch(error => {
+                  .catch((error) => {
                     console.error('Error fetching ancillary details:', error);
                     return null;
-                  })
+                  }),
               );
             }
 
@@ -610,37 +639,36 @@ const ReturnTripFlightcard: React.FC = () => {
   };
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTripDetails(prev => ({
+    setTripDetails((prev) => ({
       ...prev,
-      date: e.target.value
+      date: e.target.value,
     }));
   };
 
   const handleReturnDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTripDetails(prev => ({
+    setTripDetails((prev) => ({
       ...prev,
-      returnDate: e.target.value
+      returnDate: e.target.value,
     }));
   };
 
   const handleTravellerChange = (type: 'adult' | 'child' | 'infant', value: number) => {
-    setTripDetails(prev => ({
+    setTripDetails((prev) => ({
       ...prev,
-      travellers: prev.travellers.map(t =>
-        t.type === type ? { ...t, count: value } : t
-      )
+      travellers: prev.travellers.map((t) => (t.type === type ? { ...t, count: value } : t)),
     }));
   };
 
   const handleClassChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setTripDetails(prev => ({
+    setTripDetails((prev) => ({
       ...prev,
-      class: e.target.value
+      class: e.target.value,
     }));
   };
 
   // const isDomesticBothSelected = flightType === 'domestic' && selectedDeparture && selectedReturn;
-  const isDomesticBothSelected = flightType === 'domestic' && !!(selectedDeparture && selectedReturn);
+  const isDomesticBothSelected =
+    flightType === 'domestic' && !!(selectedDeparture && selectedReturn);
   // const isInternationalSelected = flightType === 'international' && selectedInternational;
   const isInternationalSelected = flightType === 'international' && !!selectedInternational;
 
@@ -679,7 +707,9 @@ const ReturnTripFlightcard: React.FC = () => {
       <div className="block md:hidden lg:hidden min-h-screen bg-gray-100 p-3 sm:p-4 pb-24">
         <div className="max-w-6xl mx-auto">
           <div className="bg-white rounded-xl p-8 text-center">
-            <p className="text-gray-600">No international flights found. Please try searching again.</p>
+            <p className="text-gray-600">
+              No international flights found. Please try searching again.
+            </p>
             <button
               onClick={() => navigate(-1)}
               className="mt-4 bg-[#7F0909] text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
@@ -696,11 +726,7 @@ const ReturnTripFlightcard: React.FC = () => {
   return (
     <div className="block md:hidden lg:hidden min-h-screen bg-gray-100 pb-24">
       <div className="max-w-6xl mx-auto">
-        <div
-          ref={headerRef}
-          className="sticky top-0 z-50 bg-gray-100"
-          style={{ top: 0 }}
-        >
+        <div ref={headerRef} className="sticky top-0 z-50 bg-gray-100" style={{ top: 0 }}>
           <TripHeader
             flightPairs={flightPairs}
             internationalPairs={internationalPairs}
@@ -735,7 +761,7 @@ const ReturnTripFlightcard: React.FC = () => {
                 className="flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                   scrollbarWidth: 'none',
-                  msOverflowStyle: 'none'
+                  msOverflowStyle: 'none',
                 }}
               >
                 <div className="space-y-2 sm:space-y-3 pr-1">
@@ -759,7 +785,7 @@ const ReturnTripFlightcard: React.FC = () => {
                 className="flex-1 overflow-y-auto scrollbar-hide"
                 style={{
                   scrollbarWidth: 'none',
-                  msOverflowStyle: 'none'
+                  msOverflowStyle: 'none',
                 }}
               >
                 <div className="space-y-2 sm:space-y-3 pl-1">
@@ -780,10 +806,11 @@ const ReturnTripFlightcard: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="h-full overflow-y-auto scrollbar-hide"
+            <div
+              className="h-full overflow-y-auto scrollbar-hide"
               style={{
                 scrollbarWidth: 'none',
-                msOverflowStyle: 'none'
+                msOverflowStyle: 'none',
               }}
             >
               <div className="space-y-3 sm:space-y-4">
@@ -793,7 +820,9 @@ const ReturnTripFlightcard: React.FC = () => {
                       onward={pair.onward}
                       return={pair.return}
                       totalPrice={pair.totalPrice}
-                      isSelected={selectedInternational?.onward?.flightKey === pair.onward.flightKey}
+                      isSelected={
+                        selectedInternational?.onward?.flightKey === pair.onward.flightKey
+                      }
                       onSelect={handleInternationalFlightSelect}
                     />
                   </div>

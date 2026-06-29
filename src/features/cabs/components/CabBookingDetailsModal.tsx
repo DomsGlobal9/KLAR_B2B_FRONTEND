@@ -6,7 +6,11 @@ interface CabBookingDetailsModalProps {
   onCancel: (bookingId: string) => void;
 }
 
-export const CabBookingDetailsModal: React.FC<CabBookingDetailsModalProps> = ({ booking, onClose, onCancel }) => {
+export const CabBookingDetailsModal: React.FC<CabBookingDetailsModalProps> = ({
+  booking,
+  onClose,
+  onCancel,
+}) => {
   if (!booking) return null;
 
   return (
@@ -14,7 +18,9 @@ export const CabBookingDetailsModal: React.FC<CabBookingDetailsModalProps> = ({ 
       <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center border-b pb-4 mb-4">
           <h2 className="text-2xl font-bold">Booking Details</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-black">&times;</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-black">
+            &times;
+          </button>
         </div>
 
         <div className="grid grid-cols-2 gap-4 mb-6">
@@ -54,17 +60,21 @@ export const CabBookingDetailsModal: React.FC<CabBookingDetailsModalProps> = ({ 
 
         <div className="border-t pt-4 mb-6">
           <h4 className="font-bold mb-2">Cancellation Policy</h4>
-          <p className="text-sm text-gray-600">Free cancellation up to 24 hours before pickup time.</p>
+          <p className="text-sm text-gray-600">
+            Free cancellation up to 24 hours before pickup time.
+          </p>
         </div>
 
         <div className="flex justify-end gap-4 mt-6 border-t pt-4">
-          <button 
+          <button
             className="border border-gray-300 px-4 py-2 rounded text-gray-700 hover:bg-gray-50"
-            onClick={() => {/* Implement download voucher */}}
+            onClick={() => {
+              /* Implement download voucher */
+            }}
           >
             Download Voucher
           </button>
-          <button 
+          <button
             className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
             onClick={() => onCancel(booking.bookingId)}
           >

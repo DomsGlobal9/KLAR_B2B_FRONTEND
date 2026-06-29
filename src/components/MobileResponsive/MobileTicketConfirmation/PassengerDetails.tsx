@@ -8,7 +8,7 @@ interface PassengerDetailsProps {
 
 const PassengerDetails: React.FC<PassengerDetailsProps> = ({
   passengerName = 'Michael Chen',
-  agent = 'Agent'
+  agent = 'Agent',
 }) => {
   return (
     <div className="block md:hidden lg:hidden bg-white rounded-xl border border-[#E7E2D9] p-5 mb-4">

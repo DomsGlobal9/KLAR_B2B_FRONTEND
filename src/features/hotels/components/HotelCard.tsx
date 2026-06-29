@@ -1,6 +1,15 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Star, Clock, Tag, ShieldCheck, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  MapPin,
+  Star,
+  Clock,
+  Tag,
+  ShieldCheck,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
@@ -11,10 +20,10 @@ interface HotelCardProps {
   reviews: number;
   reviewScore: string;
   reviewLabel: string;
-  price: number;              // Total stay price
-  basePrice?: number;         // Base net price excl. taxes — use for per-night display
-  taxAmount?: number;         // Taxes on top of base (0 if included)
-  taxesIncluded?: boolean;    // true = all taxes included in price
+  price: number; // Total stay price
+  basePrice?: number; // Base net price excl. taxes — use for per-night display
+  taxAmount?: number; // Taxes on top of base (0 if included)
+  taxesIncluded?: boolean; // true = all taxes included in price
   apiPrice?: number;
   originalPrice?: number | null;
   discount?: string | null;
@@ -28,7 +37,7 @@ interface HotelCardProps {
   allotment?: number | null;
   cancellationPolicy?: string | null;
   description?: string | null;
-  source?: "RG" | "TJ" | undefined;
+  source?: 'RG' | 'TJ' | undefined;
   isRefundable?: boolean;
   checkInTime?: string | null;
   checkOutTime?: string | null;
@@ -38,7 +47,7 @@ interface HotelCardProps {
   altDeal?: { source: string; price: number };
   correlationId?: string;
   rawPayload?: any;
-  showSourceBadge?: boolean;  // B2B = true (default), B2C = false
+  showSourceBadge?: boolean; // B2B = true (default), B2C = false
 }
 
 const getReviewLabel = (score: string | number): string => {
@@ -52,12 +61,41 @@ const getReviewLabel = (score: string | number): string => {
 };
 
 const HotelCard: React.FC<HotelCardProps> = ({
-  id, name, location, distance, rating, reviews, reviewScore, reviewLabel,
-  price, basePrice, taxAmount = 0, taxesIncluded,
-  apiPrice, originalPrice, discount, image, images = [], propertyCode, brandCode,
-  city, address, amenities, allotment, cancellationPolicy, description,
-  checkInTime, checkOutTime, rateComments, hotelBoards = [], hotelSegments = [],
-  source, isRefundable, altDeal, correlationId, rawPayload,
+  id,
+  name,
+  location,
+  distance,
+  rating,
+  reviews,
+  reviewScore,
+  reviewLabel,
+  price,
+  basePrice,
+  taxAmount = 0,
+  taxesIncluded,
+  apiPrice,
+  originalPrice,
+  discount,
+  image,
+  images = [],
+  propertyCode,
+  brandCode,
+  city,
+  address,
+  amenities,
+  allotment,
+  cancellationPolicy,
+  description,
+  checkInTime,
+  checkOutTime,
+  rateComments,
+  hotelBoards = [],
+  hotelSegments = [],
+  source,
+  isRefundable,
+  altDeal,
+  correlationId,
+  rawPayload,
   showSourceBadge = true, // default true for B2B
 }) => {
   const navigate = useNavigate();
@@ -82,7 +120,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   // exactly like MMT which shows base rate and adds taxes separately.
   const effectiveBasePrice = basePrice ?? price; // fall back to total if no breakdown
   const effectiveTaxAmount = taxAmount ?? 0;
-  const effectiveTaxesIncluded = taxesIncluded ?? (effectiveTaxAmount === 0);
+  const effectiveTaxesIncluded = taxesIncluded ?? effectiveTaxAmount === 0;
 
   const perNightBasePrice = React.useMemo(() => {
     if (!nights) return null; // Bug 1.4 fix: no nights = no per-night price
@@ -109,7 +147,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
   }, [originalPrice, nights]);
 
   const allImages = React.useMemo(() => {
-    const fallbackList = ['https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'];
+    const fallbackList = [
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
+    ];
     if (images && images.length > 0) return images;
     if (image) return [image];
     return fallbackList;
@@ -151,7 +191,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
       console.error('Error parsing recentHotels:', e);
       localStorage.removeItem('recentHotels');
     }
-    
+
     try {
       const newEntry = {
         id: hotelData.id,
@@ -160,9 +200,12 @@ const HotelCard: React.FC<HotelCardProps> = ({
         rating: hotelData.rating || hotelData.starRating || 0,
         reviews: hotelData.reviewCount || hotelData.reviews || 0,
         price: hotelData.minPrice || hotelData.price || 0,
-        image: (hotelData.images && hotelData.images[0]) || hotelData.image || 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg',
+        image:
+          (hotelData.images && hotelData.images[0]) ||
+          hotelData.image ||
+          'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg',
         searchParams: searchParams,
-        hotel: hotelData
+        hotel: hotelData,
       };
       const filtered = recentHotels.filter((h: any) => h.id !== hotelData.id);
       const updated = [newEntry, ...filtered].slice(0, 10);
@@ -176,10 +219,31 @@ const HotelCard: React.FC<HotelCardProps> = ({
     const searchParamsStr = sessionStorage.getItem('hotelSearchParams');
     const params = searchParamsStr ? JSON.parse(searchParamsStr) : null;
     const hotel = {
-      id, name, location, city, address, rating, images, amenities,
-      propertyCode, brandCode, price, reviewScore, reviewLabel, reviews,
-      allotment, cancellationPolicy, description, checkInTime, checkOutTime, rateComments,
-      hotelBoards, hotelSegments, source, isRefundable, altDeal,
+      id,
+      name,
+      location,
+      city,
+      address,
+      rating,
+      images,
+      amenities,
+      propertyCode,
+      brandCode,
+      price,
+      reviewScore,
+      reviewLabel,
+      reviews,
+      allotment,
+      cancellationPolicy,
+      description,
+      checkInTime,
+      checkOutTime,
+      rateComments,
+      hotelBoards,
+      hotelSegments,
+      source,
+      isRefundable,
+      altDeal,
       // TripJack session fields required for the Detail/Pricing request
       correlationId: correlationId || '',
       rawPayload: rawPayload || null,
@@ -199,12 +263,13 @@ const HotelCard: React.FC<HotelCardProps> = ({
   };
 
   // Determine if cancellation is free or non-refundable
-  const isNonRefundable = cancellationPolicy?.toUpperCase().includes('NFR') ||
+  const isNonRefundable =
+    cancellationPolicy?.toUpperCase().includes('NFR') ||
     cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
 
   // Combine RateGain Meal Plans & Segments into dynamic UI Tags
-  const offerTags: string[] = [...hotelBoards].filter(b => typeof b === 'string');
-  hotelSegments.forEach(seg => {
+  const offerTags: string[] = [...hotelBoards].filter((b) => typeof b === 'string');
+  hotelSegments.forEach((seg) => {
     if (typeof seg === 'string' && seg.toLowerCase() !== 'hotel' && !offerTags.includes(seg)) {
       offerTags.push(seg);
     }
@@ -213,9 +278,10 @@ const HotelCard: React.FC<HotelCardProps> = ({
   // Display BOTH meal plans/offer tags AND amenities so we always show rich dynamic content
   const tagsToDisplay = Array.from(new Set([...offerTags, ...(amenities || [])]));
 
-  const discountAmount = originalPrice && originalPrice > price
-    ? Math.round(((originalPrice - price) / originalPrice) * 100)
-    : null;
+  const discountAmount =
+    originalPrice && originalPrice > price
+      ? Math.round(((originalPrice - price) / originalPrice) * 100)
+      : null;
 
   const displayDiscount = discount || (discountAmount ? `${discountAmount}%` : null);
 
@@ -237,12 +303,13 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 key={idx}
                 src={formatHotelImageUrl(imgUrl)}
                 alt={`${name} - view ${idx + 1}`}
-                loading={idx === 0 ? "eager" : "lazy"}
+                loading={idx === 0 ? 'eager' : 'lazy'}
                 decoding="async"
                 onError={(e) => {
                   const t = e.currentTarget;
                   if (!t.src.includes('unsplash')) {
-                    t.src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60';
+                    t.src =
+                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60';
                   }
                 }}
                 className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}
@@ -250,17 +317,28 @@ const HotelCard: React.FC<HotelCardProps> = ({
             ))}
             {allImages.length > 1 && (
               <>
-                <button onClick={handlePrevImage} className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
+                <button
+                  onClick={handlePrevImage}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20"
+                >
                   <ChevronLeft size={18} />
                 </button>
-                <button onClick={handleNextImage} className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
+                <button
+                  onClick={handleNextImage}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20"
+                >
                   <ChevronRight size={18} />
                 </button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 opacity-100 md:opacity-0 md:group-hover/carousel:opacity-100 transition-opacity z-20">
                   {allImages.slice(0, 5).map((_, idx) => (
-                    <div key={idx} className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'}`} />
+                    <div
+                      key={idx}
+                      className={`h-1.5 rounded-full transition-all shadow-sm z-30 ${idx === currentImageIndex ? 'w-3 bg-white' : 'w-1.5 bg-white/60'}`}
+                    />
                   ))}
-                  {allImages.length > 5 && <div className="w-1.5 h-1.5 rounded-full bg-white/60 shadow-sm z-30" />}
+                  {allImages.length > 5 && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-white/60 shadow-sm z-30" />
+                  )}
                 </div>
               </>
             )}
@@ -268,8 +346,18 @@ const HotelCard: React.FC<HotelCardProps> = ({
         ) : (
           <div className="w-full h-full min-h-[200px] bg-gradient-to-br from-gray-50 to-gray-200 flex items-center justify-center relative z-0">
             <div className="flex flex-col items-center opacity-30">
-              <svg className="w-12 h-12 mb-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              <svg
+                className="w-12 h-12 mb-2 text-gray-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                />
               </svg>
             </div>
           </div>
@@ -293,16 +381,18 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
       {/* ── Main content column ── */}
       <div className="flex-1 min-w-0 flex flex-col p-4">
-
         {/* Hotel Name + Source Badge + Mobile Price */}
         <div className="flex justify-between items-start gap-2">
           <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate min-w-0">
             <span className="truncate">{name}</span>
             {showSourceBadge && source && (
-              <span className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${source === 'RG'
-                  ? 'bg-orange-50 text-orange-600 border-orange-100'
-                  : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-                }`}>
+              <span
+                className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${
+                  source === 'RG'
+                    ? 'bg-orange-50 text-orange-600 border-orange-100'
+                    : 'bg-indigo-50 text-indigo-600 border-indigo-100'
+                }`}
+              >
                 {source === 'RG' ? 'RG' : 'TJ'}
               </span>
             )}
@@ -310,13 +400,20 @@ const HotelCard: React.FC<HotelCardProps> = ({
           {/* Mobile Only: Price next to label */}
           <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
             <span className="text-[17px] font-black text-gray-900 leading-none">
-              ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
+              ₹{' '}
+              {perNightBasePrice != null
+                ? perNightBasePrice.toLocaleString()
+                : price.toLocaleString()}
             </span>
             {perNightBasePrice != null ? (
               perNightTaxAmount != null && perNightTaxAmount > 0 ? (
-                <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">+₹{perNightTaxAmount} tax/night</span>
+                <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">
+                  +₹{perNightTaxAmount} tax/night
+                </span>
               ) : (
-                <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">Incl. taxes</span>
+                <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">
+                  Incl. taxes
+                </span>
               )
             ) : (
               <span className="text-[8px] text-gray-400 whitespace-nowrap">Total price</span>
@@ -328,7 +425,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {rating > 0 && (
           <div className="flex items-center gap-0.5 mt-1">
             {Array.from({ length: 5 }).map((_, i) => (
-              <svg key={i} className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-red-500 fill-current' : 'text-gray-200 fill-current'}`} viewBox="0 0 24 24">
+              <svg
+                key={i}
+                className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-red-500 fill-current' : 'text-gray-200 fill-current'}`}
+                viewBox="0 0 24 24"
+              >
                 <path d="M12 .587l3.668 7.431 8.2 1.191-5.934 5.787 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.209l8.2-1.191L12 .587z" />
               </svg>
             ))}
@@ -349,23 +450,27 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {tagsToDisplay.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
             {tagsToDisplay.slice(0, 3).map((tag, i) => (
-              <span key={i} className="bg-white border border-gray-200 text-gray-700 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">{tag}</span>
+              <span
+                key={i}
+                className="bg-white border border-gray-200 text-gray-700 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none"
+              >
+                {tag}
+              </span>
             ))}
             {tagsToDisplay.length > 3 && (
-              <span className="bg-white border border-gray-200 text-gray-500 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">+{tagsToDisplay.length - 3}</span>
+              <span className="bg-white border border-gray-200 text-gray-500 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">
+                +{tagsToDisplay.length - 3}
+              </span>
             )}
           </div>
         )}
 
         {/* Spacer */}
         <div className="flex-1" />
-
-
       </div>
 
       {/* ── Right pricing column ── */}
       <div className="flex-shrink-0 flex flex-col items-end p-4 border-t md:border-t-0 md:border-l border-[#1A1F4D33] md:w-[160px]">
-
         {/* Review rating box - Removed per user request */}
 
         {/* Spacer */}
@@ -377,11 +482,18 @@ const HotelCard: React.FC<HotelCardProps> = ({
             {nights && nights > 0 ? 'Avg price per night' : 'Total stay price'}
           </span>
           <div className="flex items-baseline gap-1 justify-end flex-wrap">
-            {perNightOriginalPrice && perNightBasePrice && perNightOriginalPrice > perNightBasePrice && (
-              <span className="text-gray-400 text-[12px] line-through font-medium">₹{perNightOriginalPrice.toLocaleString()}</span>
-            )}
+            {perNightOriginalPrice &&
+              perNightBasePrice &&
+              perNightOriginalPrice > perNightBasePrice && (
+                <span className="text-gray-400 text-[12px] line-through font-medium">
+                  ₹{perNightOriginalPrice.toLocaleString()}
+                </span>
+              )}
             <span className="text-[23.8px] font-black text-gray-900 leading-none">
-              ₹ {perNightBasePrice != null ? perNightBasePrice.toLocaleString() : price.toLocaleString()}
+              ₹{' '}
+              {perNightBasePrice != null
+                ? perNightBasePrice.toLocaleString()
+                : price.toLocaleString()}
             </span>
           </div>
 
@@ -391,20 +503,29 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {/* Compare Deals */}
         {altDeal && (
           <div className="mt-2 w-full bg-indigo-50/80 border border-indigo-200 rounded-xl p-2 flex items-center justify-between shadow-sm">
-            <span className="text-[10px] text-indigo-700 font-bold">{altDeal.source === 'RG' ? 'RG' : 'TJ'} Alt Deal</span>
-            <span className="text-[12px] font-black text-indigo-700">₹{Math.round(altDeal.price / (nights || 1)).toLocaleString()}/n</span>
+            <span className="text-[10px] text-indigo-700 font-bold">
+              {altDeal.source === 'RG' ? 'RG' : 'TJ'} Alt Deal
+            </span>
+            <span className="text-[12px] font-black text-indigo-700">
+              ₹{Math.round(altDeal.price / (nights || 1)).toLocaleString()}/n
+            </span>
           </div>
         )}
 
         {/* Select Button */}
         <button
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleClick(); }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleClick();
+          }}
           className="mt-3 w-full h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-[0.98] text-white rounded-[5px] transition-all duration-150 shadow-sm flex items-center justify-center"
         >
-          <span className="font-sans font-semibold text-[20px] leading-[24px] text-white">Select</span>
+          <span className="font-sans font-semibold text-[20px] leading-[24px] text-white">
+            Select
+          </span>
         </button>
       </div>
-
     </div>
   );
 };

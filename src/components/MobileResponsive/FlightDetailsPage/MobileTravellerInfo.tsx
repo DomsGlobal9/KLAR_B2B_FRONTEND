@@ -78,7 +78,7 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
   onEmergencyContactChange,
 
   nameErrors = {},
-  onNameErrorsChange
+  onNameErrorsChange,
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const currentTraveler = travelers[activePassenger] || null;
@@ -87,7 +87,7 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
   const titleOptions = {
     ADULT: ['Mr', 'Mrs', 'Ms', 'Dr', 'Capt'],
     CHILD: ['Master', 'Miss'],
-    INFANT: ['Master', 'Miss']
+    INFANT: ['Master', 'Miss'],
   };
 
   const getTitleForType = (type: string): string => {
@@ -142,10 +142,14 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
     if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) age--;
 
     switch (type) {
-      case 'ADULT': return age >= 12;
-      case 'CHILD': return age >= 2 && age < 12;
-      case 'INFANT': return age >= 0 && age < 2;
-      default: return false;
+      case 'ADULT':
+        return age >= 12;
+      case 'CHILD':
+        return age >= 2 && age < 12;
+      case 'INFANT':
+        return age >= 0 && age < 2;
+      default:
+        return false;
     }
   };
 
@@ -157,7 +161,11 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
     return cleaned;
   };
 
-  const handleTravelerFieldChange = (index: number, field: keyof TravelerFormData, value: string) => {
+  const handleTravelerFieldChange = (
+    index: number,
+    field: keyof TravelerFormData,
+    value: string,
+  ) => {
     onTravelerUpdate?.(index, field, value);
     if (onNameErrorsChange) {
       const newErrors = { ...nameErrors };
@@ -193,7 +201,7 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
     );
   }
 
-  const completedCount = travelers.filter(t => t.firstName && t.lastName && t.dateOfBirth).length;
+  const completedCount = travelers.filter((t) => t.firstName && t.lastName && t.dateOfBirth).length;
 
   return (
     <div onClick={(e) => e.stopPropagation()}>
@@ -213,12 +221,13 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
             <button
               key={key}
               onClick={() => setActivePassenger?.(index)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
+                isActive
                   ? 'bg-[#001B85] text-white shadow-md'
                   : isComplete
                     ? 'bg-green-100 text-green-700 border border-green-300'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+              }`}
             >
               {key}
               {isComplete && <CheckCircle className="w-3 h-3" />}
@@ -245,11 +254,15 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               <label className="block text-xs font-semibold text-gray-500 mb-1">TITLE</label>
               <select
                 value={currentTraveler.title}
-                onChange={(e) => handleTravelerFieldChange(activePassenger, 'title', e.target.value)}
+                onChange={(e) =>
+                  handleTravelerFieldChange(activePassenger, 'title', e.target.value)
+                }
                 className="w-full px-4 py-2.5 border border-[#C5C5D7] rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 bg-white"
               >
                 {titleOptions[currentTraveler.type as keyof typeof titleOptions]?.map((option) => (
-                  <option key={option} value={option}>{option}</option>
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
                 ))}
               </select>
             </div>
@@ -265,19 +278,32 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                 }}
                 onBlur={(e) => {
                   if (!e.target.value.trim() && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`firstName_${activePassenger}`]: 'First name is required' };
+                    const newErrors = {
+                      ...nameErrors,
+                      [`firstName_${activePassenger}`]: 'First name is required',
+                    };
                     onNameErrorsChange(newErrors);
-                  } else if (e.target.value.length < 2 && e.target.value.length > 0 && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`firstName_${activePassenger}`]: 'Name must be at least 2 characters' };
+                  } else if (
+                    e.target.value.length < 2 &&
+                    e.target.value.length > 0 &&
+                    onNameErrorsChange
+                  ) {
+                    const newErrors = {
+                      ...nameErrors,
+                      [`firstName_${activePassenger}`]: 'Name must be at least 2 characters',
+                    };
                     onNameErrorsChange(newErrors);
                   }
                 }}
                 placeholder="Enter first name"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors[`firstName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                  nameErrors[`firstName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
               />
               {nameErrors[`firstName_${activePassenger}`] && (
-                <p className="text-xs text-red-500 mt-1">{nameErrors[`firstName_${activePassenger}`]}</p>
+                <p className="text-xs text-red-500 mt-1">
+                  {nameErrors[`firstName_${activePassenger}`]}
+                </p>
               )}
             </div>
 
@@ -292,44 +318,75 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                 }}
                 onBlur={(e) => {
                   if (!e.target.value.trim() && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`lastName_${activePassenger}`]: 'Last name is required' };
+                    const newErrors = {
+                      ...nameErrors,
+                      [`lastName_${activePassenger}`]: 'Last name is required',
+                    };
                     onNameErrorsChange(newErrors);
-                  } else if (e.target.value.length < 2 && e.target.value.length > 0 && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`lastName_${activePassenger}`]: 'Name must be at least 2 characters' };
+                  } else if (
+                    e.target.value.length < 2 &&
+                    e.target.value.length > 0 &&
+                    onNameErrorsChange
+                  ) {
+                    const newErrors = {
+                      ...nameErrors,
+                      [`lastName_${activePassenger}`]: 'Name must be at least 2 characters',
+                    };
                     onNameErrorsChange(newErrors);
                   } else if (/\s/.test(e.target.value) && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`lastName_${activePassenger}`]: 'Last name cannot contain spaces' };
+                    const newErrors = {
+                      ...nameErrors,
+                      [`lastName_${activePassenger}`]: 'Last name cannot contain spaces',
+                    };
                     onNameErrorsChange(newErrors);
                   }
                 }}
                 placeholder="Enter last name"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors[`lastName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                  nameErrors[`lastName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
               />
               {nameErrors[`lastName_${activePassenger}`] && (
-                <p className="text-xs text-red-500 mt-1">{nameErrors[`lastName_${activePassenger}`]}</p>
+                <p className="text-xs text-red-500 mt-1">
+                  {nameErrors[`lastName_${activePassenger}`]}
+                </p>
               )}
             </div>
 
             <div className="mb-4">
-              <label className="block text-xs font-semibold text-gray-500 mb-1">DATE OF BIRTH</label>
+              <label className="block text-xs font-semibold text-gray-500 mb-1">
+                DATE OF BIRTH
+              </label>
               <input
                 type="date"
                 value={currentTraveler.dateOfBirth}
                 min={getDateRangeForType(currentTraveler.type).min}
                 max={getDateRangeForType(currentTraveler.type).max}
-                onChange={(e) => handleTravelerFieldChange(activePassenger, 'dateOfBirth', e.target.value)}
+                onChange={(e) =>
+                  handleTravelerFieldChange(activePassenger, 'dateOfBirth', e.target.value)
+                }
                 onBlur={(e) => {
                   if (!e.target.value && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`dob_${activePassenger}`]: 'Date of birth is required' };
+                    const newErrors = {
+                      ...nameErrors,
+                      [`dob_${activePassenger}`]: 'Date of birth is required',
+                    };
                     onNameErrorsChange(newErrors);
-                  } else if (e.target.value && !isDateValidForType(e.target.value, currentTraveler.type) && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, [`dob_${activePassenger}`]: `Invalid date of birth for ${currentTraveler.type.toLowerCase()}` };
+                  } else if (
+                    e.target.value &&
+                    !isDateValidForType(e.target.value, currentTraveler.type) &&
+                    onNameErrorsChange
+                  ) {
+                    const newErrors = {
+                      ...nameErrors,
+                      [`dob_${activePassenger}`]: `Invalid date of birth for ${currentTraveler.type.toLowerCase()}`,
+                    };
                     onNameErrorsChange(newErrors);
                   }
                 }}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 ${nameErrors[`dob_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 ${
+                  nameErrors[`dob_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
               />
               {nameErrors[`dob_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${activePassenger}`]}</p>
@@ -342,10 +399,15 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   type="checkbox"
                   id={`passport_${activePassenger}`}
                   checked={showPassport[currentPassenger] || false}
-                  onChange={(e) => setShowPassport(prev => ({ ...prev, [currentPassenger]: e.target.checked }))}
+                  onChange={(e) =>
+                    setShowPassport((prev) => ({ ...prev, [currentPassenger]: e.target.checked }))
+                  }
                   className="w-4 h-4 text-[#001B85] rounded border-gray-300 focus:ring-[#001B85]"
                 />
-                <label htmlFor={`passport_${activePassenger}`} className="text-sm font-medium text-gray-700">
+                <label
+                  htmlFor={`passport_${activePassenger}`}
+                  className="text-sm font-medium text-gray-700"
+                >
                   Add Passport Details
                 </label>
               </div>
@@ -353,12 +415,17 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               {showPassport[currentPassenger] && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">PASSPORT NUMBER</label>
+                    <label className="block text-xs font-semibold text-gray-500 mb-1">
+                      PASSPORT NUMBER
+                    </label>
                     <input
                       type="text"
                       value={currentTraveler.passportNumber || ''}
                       onChange={(e) => {
-                        const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
+                        const value = e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]/g, '')
+                          .slice(0, 9);
                         handleTravelerFieldChange(activePassenger, 'passportNumber', value);
                       }}
                       placeholder="Enter passport number"
@@ -368,11 +435,19 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">NATIONALITY</label>
+                    <label className="block text-xs font-semibold text-gray-500 mb-1">
+                      NATIONALITY
+                    </label>
                     <input
                       type="text"
                       value={currentTraveler.passportNationality || ''}
-                      onChange={(e) => handleTravelerFieldChange(activePassenger, 'passportNationality', e.target.value.toUpperCase())}
+                      onChange={(e) =>
+                        handleTravelerFieldChange(
+                          activePassenger,
+                          'passportNationality',
+                          e.target.value.toUpperCase(),
+                        )
+                      }
                       placeholder="IN"
                       className="w-full px-4 py-2.5 border border-[#C5C5D7] rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400"
                       maxLength={2}
@@ -380,21 +455,37 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">ISSUE DATE</label>
+                    <label className="block text-xs font-semibold text-gray-500 mb-1">
+                      ISSUE DATE
+                    </label>
                     <input
                       type="date"
                       value={currentTraveler.passportIssueDate || ''}
-                      onChange={(e) => handleTravelerFieldChange(activePassenger, 'passportIssueDate', e.target.value)}
+                      onChange={(e) =>
+                        handleTravelerFieldChange(
+                          activePassenger,
+                          'passportIssueDate',
+                          e.target.value,
+                        )
+                      }
                       className="w-full px-4 py-2.5 border border-[#C5C5D7] rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1">EXPIRY DATE</label>
+                    <label className="block text-xs font-semibold text-gray-500 mb-1">
+                      EXPIRY DATE
+                    </label>
                     <input
                       type="date"
                       value={currentTraveler.passportExpiryDate || ''}
-                      onChange={(e) => handleTravelerFieldChange(activePassenger, 'passportExpiryDate', e.target.value)}
+                      onChange={(e) =>
+                        handleTravelerFieldChange(
+                          activePassenger,
+                          'passportExpiryDate',
+                          e.target.value,
+                        )
+                      }
                       className="w-full px-4 py-2.5 border border-[#C5C5D7] rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800"
                     />
                   </div>
@@ -419,14 +510,19 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                 if (!e.target.value && onNameErrorsChange) {
                   const newErrors = { ...nameErrors, email: 'Email is required' };
                   onNameErrorsChange(newErrors);
-                } else if (e.target.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value) && onNameErrorsChange) {
+                } else if (
+                  e.target.value &&
+                  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value) &&
+                  onNameErrorsChange
+                ) {
                   const newErrors = { ...nameErrors, email: 'Please enter a valid email address' };
                   onNameErrorsChange(newErrors);
                 }
               }}
               placeholder="Enter email address"
-              className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['email'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+              className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                nameErrors['email'] ? 'border-red-500' : 'border-[#C5C5D7]'
+              }`}
             />
             {nameErrors['email'] && (
               <p className="text-xs text-red-500 mt-1">{nameErrors['email']}</p>
@@ -446,19 +542,29 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               <input
                 type="tel"
                 value={mobileNumber}
-                onChange={(e) => onMobileNumberChange?.(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                onChange={(e) =>
+                  onMobileNumberChange?.(e.target.value.replace(/\D/g, '').slice(0, 10))
+                }
                 onBlur={(e) => {
                   if (!e.target.value && onNameErrorsChange) {
                     const newErrors = { ...nameErrors, mobileNumber: 'Mobile number is required' };
                     onNameErrorsChange(newErrors);
-                  } else if (e.target.value && !/^\d{10}$/.test(e.target.value) && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, mobileNumber: 'Please enter a valid 10-digit mobile number' };
+                  } else if (
+                    e.target.value &&
+                    !/^\d{10}$/.test(e.target.value) &&
+                    onNameErrorsChange
+                  ) {
+                    const newErrors = {
+                      ...nameErrors,
+                      mobileNumber: 'Please enter a valid 10-digit mobile number',
+                    };
                     onNameErrorsChange(newErrors);
                   }
                 }}
                 placeholder="Enter mobile number"
-                className={`flex-1 px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                className={`flex-1 px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                  nameErrors['mobileNumber'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
                 maxLength={10}
               />
             </div>
@@ -494,14 +600,22 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   onChange={(e) => updateGSTField('gstNumber', e.target.value.toUpperCase())}
                   onBlur={(e) => {
                     const value = e.target.value;
-                    if (value && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(value) && onNameErrorsChange) {
-                      const newErrors = { ...nameErrors, gst_number: 'Please enter a valid GST number' };
+                    if (
+                      value &&
+                      !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(value) &&
+                      onNameErrorsChange
+                    ) {
+                      const newErrors = {
+                        ...nameErrors,
+                        gst_number: 'Please enter a valid GST number',
+                      };
                       onNameErrorsChange(newErrors);
                     }
                   }}
                   placeholder="Enter GST number"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['gst_number'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                    }`}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                    nameErrors['gst_number'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
                 />
                 {nameErrors['gst_number'] && (
                   <p className="text-xs text-red-500 mt-1">{nameErrors['gst_number']}</p>
@@ -509,14 +623,17 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-500 mb-1">REGISTERED NAME</label>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">
+                  REGISTERED NAME
+                </label>
                 <input
                   type="text"
                   value={gstInfo.registeredName}
                   onChange={(e) => updateGSTField('registeredName', e.target.value)}
                   placeholder="Enter registered business name"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['gst_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                    }`}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                    nameErrors['gst_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
                 />
                 {nameErrors['gst_name'] && (
                   <p className="text-xs text-red-500 mt-1">{nameErrors['gst_name']}</p>
@@ -524,7 +641,9 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-500 mb-1">EMAIL (optional)</label>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">
+                  EMAIL (optional)
+                </label>
                 <input
                   type="email"
                   value={gstInfo.email}
@@ -535,11 +654,15 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-500 mb-1">MOBILE (optional)</label>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">
+                  MOBILE (optional)
+                </label>
                 <input
                   type="tel"
                   value={gstInfo.mobile}
-                  onChange={(e) => updateGSTField('mobile', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  onChange={(e) =>
+                    updateGSTField('mobile', e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
                   placeholder="GST mobile number"
                   className="w-full px-4 py-2.5 border border-[#C5C5D7] rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400"
                   maxLength={10}
@@ -547,7 +670,9 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-500 mb-1">ADDRESS (optional)</label>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">
+                  ADDRESS (optional)
+                </label>
                 <textarea
                   value={gstInfo.address}
                   onChange={(e) => updateGSTField('address', e.target.value)}
@@ -586,13 +711,17 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                 onBlur={(e) => {
                   const value = e.target.value;
                   if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, emergency_email: 'Please enter a valid email address' };
+                    const newErrors = {
+                      ...nameErrors,
+                      emergency_email: 'Please enter a valid email address',
+                    };
                     onNameErrorsChange(newErrors);
                   }
                 }}
                 placeholder="Emergency contact email"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                  nameErrors['emergency_email'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
               />
               {nameErrors['emergency_email'] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_email']}</p>
@@ -604,17 +733,23 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
               <input
                 type="tel"
                 value={emergencyContact.phone}
-                onChange={(e) => updateEmergencyField('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                onChange={(e) =>
+                  updateEmergencyField('phone', e.target.value.replace(/\D/g, '').slice(0, 10))
+                }
                 onBlur={(e) => {
                   const value = e.target.value;
                   if (value && !/^\d{10}$/.test(value) && onNameErrorsChange) {
-                    const newErrors = { ...nameErrors, emergency_phone: 'Please enter a valid 10-digit number' };
+                    const newErrors = {
+                      ...nameErrors,
+                      emergency_phone: 'Please enter a valid 10-digit number',
+                    };
                     onNameErrorsChange(newErrors);
                   }
                 }}
                 placeholder="Emergency contact number"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
+                  nameErrors['emergency_phone'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
                 maxLength={10}
               />
               {nameErrors['emergency_phone'] && (

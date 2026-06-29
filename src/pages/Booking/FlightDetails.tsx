@@ -70,7 +70,9 @@ export default function FlightDetails({ flight, baggage }: FlightDetailsProps) {
           <div>
             <p className="text-xs text-gray-500">Stops</p>
             <p className="text-sm font-semibold">
-              {flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
+              {flight.stops === 0
+                ? 'Non-stop'
+                : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`}
             </p>
             <p className="text-xs text-gray-500">{flight.duration}</p>
           </div>
@@ -92,9 +94,7 @@ export default function FlightDetails({ flight, baggage }: FlightDetailsProps) {
           <div>
             <p className="text-xs text-gray-500">Baggage</p>
             <p className="text-sm font-semibold">Adult</p>
-            <p className="text-xs text-gray-500">
-              Check in {baggage.checkIn}
-            </p>
+            <p className="text-xs text-gray-500">Check in {baggage.checkIn}</p>
           </div>
         </div>
       </div>

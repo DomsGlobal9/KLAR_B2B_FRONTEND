@@ -8,11 +8,19 @@ interface BaggageSelectionComponentProps {
   setCurrentSegmentIdForBaggage: (segmentId: string) => void;
   selectedTravelerForBaggage: number;
   setSelectedTravelerForBaggage: (index: number) => void;
-  selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } };
-  setSelectedBaggagePerTravelerPerSegment: React.Dispatch<React.SetStateAction<{ [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }>>;
+  selectedBaggagePerTravelerPerSegment: {
+    [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } };
+  };
+  setSelectedBaggagePerTravelerPerSegment: React.Dispatch<
+    React.SetStateAction<{
+      [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } };
+    }>
+  >;
   showBaggageLimitWarning: boolean;
   setShowBaggageLimitWarning: (show: boolean) => void;
-  getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string; departure: string; arrival: string } | null;
+  getFlightInfoBySegmentId: (
+    segmentId: string,
+  ) => { flightNumber: string; departure: string; arrival: string } | null;
   baggageBySegment?: { [segmentId: string]: any[] };
   isRoundTrip?: boolean;
   isConnectingFlight?: boolean;
@@ -37,14 +45,14 @@ const getIncludedBaggageFromAPI = (segmentId: string): any[] => {
             baggageList.push({
               type: 'Check-in Baggage',
               weight: fareDetails.BaggageInfo.CheckInBaggage,
-              isIncluded: true
+              isIncluded: true,
             });
           }
           if (fareDetails.BaggageInfo.CabinBaggage) {
             baggageList.push({
               type: 'Cabin Baggage',
               weight: fareDetails.BaggageInfo.CabinBaggage,
-              isIncluded: true
+              isIncluded: true,
             });
           }
           return baggageList;
@@ -61,7 +69,9 @@ const getIncludedBaggageFromAPI = (segmentId: string): any[] => {
 
 const getAllBaggageOptions = (): { [segmentId: string]: any[] } => {
   try {
-    const mealsAndBaggagesResponse = JSON.parse(sessionStorage.getItem('mealsAndBaggagesResponse') || '{}');
+    const mealsAndBaggagesResponse = JSON.parse(
+      sessionStorage.getItem('mealsAndBaggagesResponse') || '{}',
+    );
     const baggageBySegment: { [segmentId: string]: any[] } = {};
 
     const stored = sessionStorage.getItem('baggageBySegment');
@@ -77,13 +87,18 @@ const getAllBaggageOptions = (): { [segmentId: string]: any[] } => {
         if (itinerary.segments && Array.isArray(itinerary.segments)) {
           itinerary.segments.forEach((segment: any) => {
             const segmentId = segment.segmentId || segment.id;
-            if (segmentId && segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
+            if (
+              segmentId &&
+              segment.baggage &&
+              Array.isArray(segment.baggage) &&
+              segment.baggage.length > 0
+            ) {
               baggageBySegment[segmentId] = segment.baggage.map((baggage: any, idx: number) => ({
                 ...baggage,
                 id: `baggage_${segmentId}_${idx}`,
                 code: baggage.code || baggage.AirlineCode,
-                price: baggage.price !== undefined ? baggage.price : (baggage.amount || 0),
-                description: baggage.description || baggage.desc || baggage.name || 'Extra Baggage'
+                price: baggage.price !== undefined ? baggage.price : baggage.amount || 0,
+                description: baggage.description || baggage.desc || baggage.name || 'Extra Baggage',
               }));
             }
           });
@@ -114,19 +129,19 @@ export default function BaggageSelectionComponent({
   isRoundTrip: isRoundTripProp,
   isConnectingFlight: isConnectingFlightProp,
   isMultiCity: isMultiCityProp,
-  segmentsList: segmentsListProp
+  segmentsList: segmentsListProp,
 }: BaggageSelectionComponentProps) {
-
-  const allBaggageOptions = baggageBySegmentProp && Object.keys(baggageBySegmentProp).length > 0
-    ? baggageBySegmentProp
-    : getAllBaggageOptions();
+  const allBaggageOptions =
+    baggageBySegmentProp && Object.keys(baggageBySegmentProp).length > 0
+      ? baggageBySegmentProp
+      : getAllBaggageOptions();
 
   const baggageSegments = Object.keys(allBaggageOptions);
   const segmentsToDisplay = availableSegments.length > 0 ? availableSegments : baggageSegments;
 
   useEffect(() => {
     if (travelerCount > 0 && segmentsToDisplay.length > 0) {
-      setSelectedBaggagePerTravelerPerSegment(prev => {
+      setSelectedBaggagePerTravelerPerSegment((prev) => {
         const updated = { ...prev };
 
         for (let i = 0; i < travelerCount; i++) {
@@ -134,7 +149,7 @@ export default function BaggageSelectionComponent({
             updated[i] = {};
           }
 
-          segmentsToDisplay.forEach(segmentId => {
+          segmentsToDisplay.forEach((segmentId) => {
             if (!updated[i][segmentId]) {
               updated[i][segmentId] = {};
             }
@@ -152,8 +167,13 @@ export default function BaggageSelectionComponent({
     }
   }, [segmentsToDisplay, currentSegmentIdForBaggage, setCurrentSegmentIdForBaggage]);
 
-  const updateBaggageCount = (baggageId: string, increment: boolean, segmentId: string, travelerIndex: number) => {
-    setSelectedBaggagePerTravelerPerSegment(prev => {
+  const updateBaggageCount = (
+    baggageId: string,
+    increment: boolean,
+    segmentId: string,
+    travelerIndex: number,
+  ) => {
+    setSelectedBaggagePerTravelerPerSegment((prev) => {
       const newSelections = JSON.parse(JSON.stringify(prev));
 
       if (!newSelections[travelerIndex]) {
@@ -167,7 +187,10 @@ export default function BaggageSelectionComponent({
       const currentCount = newSelections[travelerIndex][segmentId][baggageId] || 0;
 
       if (increment) {
-        const travelerTotal = Object.values(newSelections[travelerIndex][segmentId]).reduce((sum: number, count: any) => sum + count, 0);
+        const travelerTotal = Object.values(newSelections[travelerIndex][segmentId]).reduce(
+          (sum: number, count: any) => sum + count,
+          0,
+        );
         if (travelerTotal >= 1) {
           setShowBaggageLimitWarning(true);
           setTimeout(() => setShowBaggageLimitWarning(false), 3000);
@@ -178,7 +201,9 @@ export default function BaggageSelectionComponent({
         const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
         let baggageOptionsData = allBaggageOptions[segmentId] || [];
 
-        const baggageOption = baggageOptionsData.find((_: any, idx: number) => `baggage_${segmentId}_${idx}` === baggageId);
+        const baggageOption = baggageOptionsData.find(
+          (_: any, idx: number) => `baggage_${segmentId}_${idx}` === baggageId,
+        );
         if (baggageOption) {
           baggageCodeMapping[baggageId] = baggageOption.code || baggageOption.AirlineCode;
           sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
@@ -201,14 +226,23 @@ export default function BaggageSelectionComponent({
     });
   };
 
-  const allFlights = segmentsListProp || JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+  const allFlights =
+    segmentsListProp ||
+    JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights ||
+    [];
 
-  const isRoundTrip = isRoundTripProp !== undefined ? isRoundTripProp : (allFlights.length === 2 &&
-    allFlights[0]?.departure?.airportCode === allFlights[1]?.arrival?.airportCode &&
-    allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode);
+  const isRoundTrip =
+    isRoundTripProp !== undefined
+      ? isRoundTripProp
+      : allFlights.length === 2 &&
+        allFlights[0]?.departure?.airportCode === allFlights[1]?.arrival?.airportCode &&
+        allFlights[0]?.arrival?.airportCode === allFlights[1]?.departure?.airportCode;
 
-  const isConnectingFlight = isConnectingFlightProp !== undefined ? isConnectingFlightProp : (allFlights.length > 1 && !isRoundTrip && allFlights.length <= 2);
-  const isMultiCity = isMultiCityProp !== undefined ? isMultiCityProp : (allFlights.length > 2);
+  const isConnectingFlight =
+    isConnectingFlightProp !== undefined
+      ? isConnectingFlightProp
+      : allFlights.length > 1 && !isRoundTrip && allFlights.length <= 2;
+  const isMultiCity = isMultiCityProp !== undefined ? isMultiCityProp : allFlights.length > 2;
 
   const currentSegmentBaggageOptions = allBaggageOptions[currentSegmentIdForBaggage] || [];
   const isBaggageAvailableFromAPI = currentSegmentBaggageOptions.length > 0;
@@ -225,7 +259,10 @@ export default function BaggageSelectionComponent({
         <div className="space-y-3">
           {includedBaggage.length > 0 ? (
             includedBaggage.map((baggage, idx) => (
-              <div key={idx} className="flex items-center justify-between p-4 bg-white rounded-lg border border-green-100">
+              <div
+                key={idx}
+                className="flex items-center justify-between p-4 bg-white rounded-lg border border-green-100"
+              >
                 <div>
                   <p className="font-bold text-gray-900">{baggage.type}</p>
                   <p className="text-sm text-gray-600">Included in your fare</p>
@@ -260,18 +297,24 @@ export default function BaggageSelectionComponent({
       <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
         <p className="text-sm text-blue-700 flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
           </svg>
           <span className="font-medium">Tripjack Baggage Policy:</span>
           {isConnectingFlight && (
-            <span>For connecting flights, baggage selected on first segment applies to all connecting segments.</span>
+            <span>
+              For connecting flights, baggage selected on first segment applies to all connecting
+              segments.
+            </span>
           )}
           {isRoundTrip && (
             <span>You can select different baggage for onward and return journeys.</span>
           )}
-          {isMultiCity && (
-            <span>Each flight segment can have independent baggage selection.</span>
-          )}
+          {isMultiCity && <span>Each flight segment can have independent baggage selection.</span>}
           {!isConnectingFlight && !isRoundTrip && !isMultiCity && allFlights.length === 1 && (
             <span>Select baggage for your direct flight.</span>
           )}
@@ -295,10 +338,11 @@ export default function BaggageSelectionComponent({
                 <button
                   key={segmentId}
                   onClick={() => hasBaggage && setCurrentSegmentIdForBaggage(segmentId)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all text-sm ${!hasBaggage ? 'opacity-50 cursor-not-allowed' : ''} ${currentSegmentIdForBaggage === segmentId
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all text-sm ${!hasBaggage ? 'opacity-50 cursor-not-allowed' : ''} ${
+                    currentSegmentIdForBaggage === segmentId
+                      ? 'bg-blue-600 text-white shadow-md'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
                   disabled={!hasBaggage}
                 >
                   {flightInfo?.flightNumber || `Flight ${index + 1}`}
@@ -306,10 +350,14 @@ export default function BaggageSelectionComponent({
                     {flightInfo?.departure} → {flightInfo?.arrival}
                   </span>
                   {isOnward && isRoundTrip && (
-                    <span className="ml-2 text-xs bg-green-200 text-green-800 px-1 rounded">Onward</span>
+                    <span className="ml-2 text-xs bg-green-200 text-green-800 px-1 rounded">
+                      Onward
+                    </span>
                   )}
                   {isReturn && isRoundTrip && (
-                    <span className="ml-2 text-xs bg-orange-200 text-orange-800 px-1 rounded">Return</span>
+                    <span className="ml-2 text-xs bg-orange-200 text-orange-800 px-1 rounded">
+                      Return
+                    </span>
                   )}
                 </button>
               );
@@ -325,10 +373,11 @@ export default function BaggageSelectionComponent({
             <button
               key={i}
               onClick={() => setSelectedTravelerForBaggage(i)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-all whitespace-nowrap ${selectedTravelerForBaggage === i
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+              className={`px-4 py-2 rounded-lg font-medium text-sm transition-all whitespace-nowrap ${
+                selectedTravelerForBaggage === i
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
             >
               Traveler {i + 1}
             </button>
@@ -341,7 +390,12 @@ export default function BaggageSelectionComponent({
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg animate-pulse">
           <p className="text-sm text-red-600 flex items-center gap-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             Maximum 1 baggage item per traveler per flight segment.
           </p>
@@ -357,13 +411,18 @@ export default function BaggageSelectionComponent({
               {getFlightInfoBySegmentId(currentSegmentIdForBaggage)?.flightNumber || 'Flight'}
             </p>
             <p className="text-xs text-gray-500">
-              {getFlightInfoBySegmentId(currentSegmentIdForBaggage)?.departure} → {getFlightInfoBySegmentId(currentSegmentIdForBaggage)?.arrival}
+              {getFlightInfoBySegmentId(currentSegmentIdForBaggage)?.departure} →{' '}
+              {getFlightInfoBySegmentId(currentSegmentIdForBaggage)?.arrival}
             </p>
           </div>
           <div className="text-right">
             <p className="text-sm text-gray-600">Traveler {selectedTravelerForBaggage + 1}</p>
             <p className="text-lg font-bold text-blue-600">
-              {Object.values(selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage] || {}).reduce((sum, count) => sum + count, 0)}
+              {Object.values(
+                selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[
+                  currentSegmentIdForBaggage
+                ] || {},
+              ).reduce((sum, count) => sum + count, 0)}
             </p>
             <p className="text-xs text-gray-500">/ 1 item max</p>
           </div>
@@ -376,38 +435,68 @@ export default function BaggageSelectionComponent({
           {currentSegmentBaggageOptions.map((baggage: any, index: number) => {
             const baggageId = `baggage_${currentSegmentIdForBaggage}_${index}`;
             const airlineCode = baggage.code || baggage.AirlineCode;
-            const quantity = currentSegmentIdForBaggage && selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage]?.[baggageId] || 0;
+            const quantity =
+              (currentSegmentIdForBaggage &&
+                selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[
+                  currentSegmentIdForBaggage
+                ]?.[baggageId]) ||
+              0;
             const pricePerItem = baggage.price || baggage.amount || 0;
             const isSelected = quantity > 0;
 
             const travelerHasReachedLimit = currentSegmentIdForBaggage
-              ? Object.values(selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[currentSegmentIdForBaggage] || {}).reduce((sum, count) => sum + count, 0) >= 1
+              ? Object.values(
+                  selectedBaggagePerTravelerPerSegment[selectedTravelerForBaggage]?.[
+                    currentSegmentIdForBaggage
+                  ] || {},
+                ).reduce((sum, count) => sum + count, 0) >= 1
               : false;
 
             const handleAddBaggage = () => {
-              const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
+              const baggageCodeMapping = JSON.parse(
+                sessionStorage.getItem('baggageCodeMapping') || '{}',
+              );
               baggageCodeMapping[baggageId] = airlineCode;
               sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
-              updateBaggageCount(baggageId, true, currentSegmentIdForBaggage, selectedTravelerForBaggage);
+              updateBaggageCount(
+                baggageId,
+                true,
+                currentSegmentIdForBaggage,
+                selectedTravelerForBaggage,
+              );
             };
 
             const handleRemoveBaggage = () => {
               if (quantity === 1) {
-                const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
+                const baggageCodeMapping = JSON.parse(
+                  sessionStorage.getItem('baggageCodeMapping') || '{}',
+                );
                 delete baggageCodeMapping[baggageId];
                 sessionStorage.setItem('baggageCodeMapping', JSON.stringify(baggageCodeMapping));
               }
-              updateBaggageCount(baggageId, false, currentSegmentIdForBaggage, selectedTravelerForBaggage);
+              updateBaggageCount(
+                baggageId,
+                false,
+                currentSegmentIdForBaggage,
+                selectedTravelerForBaggage,
+              );
             };
 
-            const displayWeight = baggage.weight || baggage.weightKg || baggage.Description || baggage.description || '5KG';
-            const displayPrice = isSelected && quantity > 0 ? pricePerItem * quantity : pricePerItem;
+            const displayWeight =
+              baggage.weight ||
+              baggage.weightKg ||
+              baggage.Description ||
+              baggage.description ||
+              '5KG';
+            const displayPrice =
+              isSelected && quantity > 0 ? pricePerItem * quantity : pricePerItem;
 
             return (
               <div
                 key={baggageId}
-                className={`flex items-center justify-between px-4 py-3 transition-colors ${isSelected ? 'bg-blue-100' : 'bg-transparent hover:bg-blue-100/50'
-                  }`}
+                className={`flex items-center justify-between px-4 py-3 transition-colors ${
+                  isSelected ? 'bg-blue-100' : 'bg-transparent hover:bg-blue-100/50'
+                }`}
               >
                 <div className="flex items-center gap-3">
                   <img
@@ -417,7 +506,9 @@ export default function BaggageSelectionComponent({
                   />
                   <div>
                     <span className="font-medium text-gray-900">{displayWeight}</span>
-                    <span className="ml-3 text-sm text-gray-600">INR {displayPrice.toFixed(2)}</span>
+                    <span className="ml-3 text-sm text-gray-600">
+                      INR {displayPrice.toFixed(2)}
+                    </span>
                   </div>
                 </div>
 
@@ -439,10 +530,11 @@ export default function BaggageSelectionComponent({
                     <button
                       onClick={handleAddBaggage}
                       disabled={travelerHasReachedLimit}
-                      className={`px-4 py-2 rounded-sm flex items-center gap-1 transition-colors text-sm font-medium bg-white border border-gray-200 shadow-sm ${travelerHasReachedLimit
+                      className={`px-4 py-2 rounded-sm flex items-center gap-1 transition-colors text-sm font-medium bg-white border border-gray-200 shadow-sm ${
+                        travelerHasReachedLimit
                           ? 'text-gray-400 cursor-not-allowed opacity-60'
                           : 'text-blue-600 hover:bg-blue-50'
-                        }`}
+                      }`}
                     >
                       <Plus className="w-6 h-4" />
                       <span>ADD</span>
@@ -461,14 +553,19 @@ export default function BaggageSelectionComponent({
           <h4 className="font-semibold text-gray-900 mb-3">Summary</h4>
           <div className="space-y-2">
             {Array.from({ length: travelerCount }, (_, i) => {
-              const totalItems = Object.values(selectedBaggagePerTravelerPerSegment[i] || {}).reduce(
-                (sum, segmentSelections) => sum + Object.values(segmentSelections).reduce((s, count) => s + count, 0),
-                0
+              const totalItems = Object.values(
+                selectedBaggagePerTravelerPerSegment[i] || {},
+              ).reduce(
+                (sum, segmentSelections) =>
+                  sum + Object.values(segmentSelections).reduce((s, count) => s + count, 0),
+                0,
               );
               return (
                 <div key={i} className="flex items-center justify-between text-sm">
                   <span className="text-gray-600">Traveler {i + 1}</span>
-                  <span className={`font-medium ${totalItems > 0 ? 'text-blue-600' : 'text-gray-400'}`}>
+                  <span
+                    className={`font-medium ${totalItems > 0 ? 'text-blue-600' : 'text-gray-400'}`}
+                  >
                     {totalItems} item{totalItems !== 1 ? 's' : ''}
                   </span>
                 </div>

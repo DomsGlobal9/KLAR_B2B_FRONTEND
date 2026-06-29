@@ -33,7 +33,7 @@ export const createOrder = async (orderData: {
         paymentSessionId: response.data.data.paymentSessionId,
         amount: response.data.data.amount,
         currency: response.data.data.currency,
-        status: response.data.data.status
+        status: response.data.data.status,
       });
     }
 

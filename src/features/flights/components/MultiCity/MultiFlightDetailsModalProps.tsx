@@ -1,20 +1,32 @@
 import { useState } from 'react';
-import { 
-  X, Clock, Plane, MapPin, Luggage, User, CreditCard, 
-  Shield, ChevronDown, ChevronUp, Calendar, ArrowRight,
-  Info, Briefcase, Package
+import {
+  X,
+  Clock,
+  Plane,
+  MapPin,
+  Luggage,
+  User,
+  CreditCard,
+  Shield,
+  ChevronDown,
+  ChevronUp,
+  Calendar,
+  ArrowRight,
+  Info,
+  Briefcase,
+  Package,
 } from 'lucide-react';
 
 interface MultiFlightDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  flightDetails: any; 
+  flightDetails: any;
 }
 
 export default function MultiFlightDetailsModal({
   isOpen,
   onClose,
-  flightDetails
+  flightDetails,
 }: MultiFlightDetailsModalProps) {
   const [expandedSegments, setExpandedSegments] = useState<number[]>([]);
   const [selectedFareIndex, setSelectedFareIndex] = useState<number>(0);
@@ -37,17 +49,15 @@ export default function MultiFlightDetailsModal({
     fareOptions,
     tripInfo,
     flightNumbers,
-    flightId
+    flightId,
   } = data;
 
   /**
    * Toggle segment expansion
    */
   const toggleSegment = (index: number) => {
-    setExpandedSegments(prev =>
-      prev.includes(index)
-        ? prev.filter(i => i !== index)
-        : [...prev, index]
+    setExpandedSegments((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
     );
   };
 
@@ -56,12 +66,12 @@ export default function MultiFlightDetailsModal({
    */
   const getFareDisplayName = (fareIdentifier: string) => {
     const fareMap: Record<string, string> = {
-      'UPFRONT': 'Upfront Fare',
-      'PUBLISHED': 'Published Fare',
-      'SME': 'SME Fare',
-      'FLEXI_PLUS': 'Flexi Plus',
-      'REGULAR': 'Regular Fare',
-      'PREMIUM': 'Premium Fare'
+      UPFRONT: 'Upfront Fare',
+      PUBLISHED: 'Published Fare',
+      SME: 'SME Fare',
+      FLEXI_PLUS: 'Flexi Plus',
+      REGULAR: 'Regular Fare',
+      PREMIUM: 'Premium Fare',
     };
     return fareMap[fareIdentifier] || fareIdentifier;
   };
@@ -78,7 +88,7 @@ export default function MultiFlightDetailsModal({
       return date.toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
-        hour12: true
+        hour12: true,
       });
     }
 
@@ -103,22 +113,22 @@ export default function MultiFlightDetailsModal({
         weekday: 'short',
         day: '2-digit',
         month: 'short',
-        year: 'numeric'
+        year: 'numeric',
       });
     }
 
     // Handle "27/2/2026" format – safe split with fallbacks
     if (dateString.includes('/')) {
       const parts = dateString.split('/');
-      const day   = parts[0] ?? '1';
+      const day = parts[0] ?? '1';
       const month = parts[1] ?? '1';
-      const year  = parts[2] ?? '2000';
+      const year = parts[2] ?? '2000';
       const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
       return date.toLocaleDateString('en-US', {
         weekday: 'short',
         day: '2-digit',
         month: 'short',
-        year: 'numeric'
+        year: 'numeric',
       });
     }
 
@@ -129,17 +139,18 @@ export default function MultiFlightDetailsModal({
    * Extract fare details from the complex fare structure
    */
   const extractFareDetails = (fare: any) => {
-    if (!fare) return { 
-      baseFare: 0, 
-      taxesAndFees: 0, 
-      totalFare: 0, 
-      baggage: null, 
-      cabinClass: '', 
-      fareBasis: 'N/A',
-      isRefundable: false,
-      bookingClass: 'N/A',
-      penalties: null
-    };
+    if (!fare)
+      return {
+        baseFare: 0,
+        taxesAndFees: 0,
+        totalFare: 0,
+        baggage: null,
+        cabinClass: '',
+        fareBasis: 'N/A',
+        isRefundable: false,
+        bookingClass: 'N/A',
+        penalties: null,
+      };
 
     // Try to get from fd.ADULT.fC structure
     if (fare.fd?.ADULT?.fC) {
@@ -147,13 +158,13 @@ export default function MultiFlightDetailsModal({
       return {
         baseFare: fC.BF || 0,
         taxesAndFees: fC.TAF || 0,
-        totalFare: fC.TF || (fC.BF + fC.TAF) || 0,
+        totalFare: fC.TF || fC.BF + fC.TAF || 0,
         baggage: fare.fd.ADULT.bI || null,
         cabinClass: fare.fd.ADULT.cc || '',
         fareBasis: fare.fd.ADULT.fB || 'N/A',
         isRefundable: fare.fd.ADULT.rT === 1,
         bookingClass: fare.fd.ADULT.cB || 'N/A',
-        penalties: fare.fd.ADULT.penalties || null
+        penalties: fare.fd.ADULT.penalties || null,
       };
     }
 
@@ -168,20 +179,20 @@ export default function MultiFlightDetailsModal({
         fareBasis: fare.fd.ADULT.fareBasis || fare.fd.ADULT.fB || 'N/A',
         isRefundable: fare.fd.ADULT.isRefundable || fare.fd.ADULT.rT === 1,
         bookingClass: fare.fd.ADULT.bookingClass || fare.fd.ADULT.cB || 'N/A',
-        penalties: fare.fd.ADULT.penalties || null
+        penalties: fare.fd.ADULT.penalties || null,
       };
     }
 
-    return { 
-      baseFare: 0, 
-      taxesAndFees: 0, 
-      totalFare: 0, 
-      baggage: null, 
-      cabinClass: '', 
-      fareBasis: 'N/A', 
-      isRefundable: false, 
+    return {
+      baseFare: 0,
+      taxesAndFees: 0,
+      totalFare: 0,
+      baggage: null,
+      cabinClass: '',
+      fareBasis: 'N/A',
+      isRefundable: false,
       bookingClass: 'N/A',
-      penalties: null
+      penalties: null,
     };
   };
 
@@ -251,7 +262,9 @@ export default function MultiFlightDetailsModal({
                   <div className="flex items-center justify-center gap-2 mt-4">
                     <Plane className="w-4 h-4 opacity-75" />
                     <span className="text-sm font-medium">
-                      {totalStops === 0 ? 'Non-stop' : `${totalStops} Stop${totalStops > 1 ? 's' : ''}`}
+                      {totalStops === 0
+                        ? 'Non-stop'
+                        : `${totalStops} Stop${totalStops > 1 ? 's' : ''}`}
                     </span>
                   </div>
                   {flightNumbers && flightNumbers.length > 0 && (
@@ -326,7 +339,10 @@ export default function MultiFlightDetailsModal({
                   const arrivalCity = segment.aa?.city || segment.arrival?.city || '';
 
                   return (
-                    <div key={segment.id || index} className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div
+                      key={segment.id || index}
+                      className="border border-gray-200 rounded-lg overflow-hidden"
+                    >
                       {/* Segment Header */}
                       <div
                         className={`bg-gray-50 px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-100 transition-colors`}
@@ -337,14 +353,19 @@ export default function MultiFlightDetailsModal({
                             Segment {index + 1}
                           </span>
                           <span className="text-sm font-medium text-gray-900">
-                            {departureCode} <ArrowRight className="w-3 h-3 inline mx-1" /> {arrivalCode}
+                            {departureCode} <ArrowRight className="w-3 h-3 inline mx-1" />{' '}
+                            {arrivalCode}
                           </span>
                           <span className="text-xs text-gray-500">
                             {formatDuration(segment.duration || 0)}
                           </span>
                         </div>
                         <button className="text-gray-500">
-                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
                         </button>
                       </div>
 
@@ -357,7 +378,9 @@ export default function MultiFlightDetailsModal({
                               <p className="text-xs text-gray-500 mb-1">Departure</p>
                               <p className="font-semibold text-gray-900 text-lg">{departureCode}</p>
                               <p className="text-sm text-gray-600">{departureCity}</p>
-                              <p className="text-sm font-medium text-gray-800 mt-2">{formatTime(departureTime)}</p>
+                              <p className="text-sm font-medium text-gray-800 mt-2">
+                                {formatTime(departureTime)}
+                              </p>
                               <p className="text-xs text-gray-500">{formatDate(departureTime)}</p>
                               {segment.da?.terminal && (
                                 <p className="text-xs font-medium text-blue-600 mt-1">
@@ -376,7 +399,9 @@ export default function MultiFlightDetailsModal({
                                 <Plane className="w-4 h-4 text-blue-600 absolute -top-1 left-1/2 transform -translate-x-1/2" />
                               </div>
                               <p className="text-xs font-medium text-gray-600">
-                                {segment.stops === 0 ? 'Direct Flight' : `${segment.stops} Stop${segment.stops > 1 ? 's' : ''}`}
+                                {segment.stops === 0
+                                  ? 'Direct Flight'
+                                  : `${segment.stops} Stop${segment.stops > 1 ? 's' : ''}`}
                               </p>
                             </div>
 
@@ -384,7 +409,9 @@ export default function MultiFlightDetailsModal({
                               <p className="text-xs text-gray-500 mb-1">Arrival</p>
                               <p className="font-semibold text-gray-900 text-lg">{arrivalCode}</p>
                               <p className="text-sm text-gray-600">{arrivalCity}</p>
-                              <p className="text-sm font-medium text-gray-800 mt-2">{formatTime(arrivalTime)}</p>
+                              <p className="text-sm font-medium text-gray-800 mt-2">
+                                {formatTime(arrivalTime)}
+                              </p>
                               <p className="text-xs text-gray-500">{formatDate(arrivalTime)}</p>
                               {segment.aa?.terminal && (
                                 <p className="text-xs font-medium text-green-600 mt-1">
@@ -404,21 +431,29 @@ export default function MultiFlightDetailsModal({
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                 <div>
                                   <p className="text-xs text-gray-500">Flight Number</p>
-                                  <p className="font-medium text-gray-900">{segment.fN || segment.fD.fN || 'N/A'}</p>
+                                  <p className="font-medium text-gray-900">
+                                    {segment.fN || segment.fD.fN || 'N/A'}
+                                  </p>
                                 </div>
                                 <div>
                                   <p className="text-xs text-gray-500">Aircraft</p>
-                                  <p className="font-medium text-gray-900">{segment.fD.eT || 'N/A'}</p>
+                                  <p className="font-medium text-gray-900">
+                                    {segment.fD.eT || 'N/A'}
+                                  </p>
                                 </div>
                                 {segment.fD.aI && (
                                   <>
                                     <div>
                                       <p className="text-xs text-gray-500">Airline</p>
-                                      <p className="font-medium text-gray-900">{segment.fD.aI.name}</p>
+                                      <p className="font-medium text-gray-900">
+                                        {segment.fD.aI.name}
+                                      </p>
                                     </div>
                                     <div>
                                       <p className="text-xs text-gray-500">Airline Code</p>
-                                      <p className="font-medium text-gray-900">{segment.fD.aI.code}</p>
+                                      <p className="font-medium text-gray-900">
+                                        {segment.fD.aI.code}
+                                      </p>
                                     </div>
                                   </>
                                 )}
@@ -429,7 +464,9 @@ export default function MultiFlightDetailsModal({
                           {/* Stopover Information (if applicable) */}
                           {segment.stops > 0 && segment.so && segment.so.length > 0 && (
                             <div className="mt-3 bg-yellow-50 rounded-lg p-3">
-                              <p className="text-xs font-medium text-yellow-800 mb-2">Stopover Information</p>
+                              <p className="text-xs font-medium text-yellow-800 mb-2">
+                                Stopover Information
+                              </p>
                               {segment.so.map((stop: any, idx: number) => (
                                 <div key={idx} className="text-xs text-yellow-700">
                                   {stop.city} ({stop.airportCode}) - {stop.duration} minutes stop
@@ -453,7 +490,7 @@ export default function MultiFlightDetailsModal({
                 <CreditCard className="w-5 h-5 text-blue-600" />
                 Fare Options
               </h3>
-              
+
               {/* Fare Type Tabs */}
               <div className="flex flex-wrap gap-2 mb-4">
                 {fareOptions.map((fare: any, index: number) => {
@@ -470,9 +507,11 @@ export default function MultiFlightDetailsModal({
                       }`}
                     >
                       {getFareDisplayName(fare.fareIdentifier)}
-                      <span className={`ml-2 text-xs font-normal ${
-                        isActive ? 'text-blue-100' : 'text-gray-400'
-                      }`}>
+                      <span
+                        className={`ml-2 text-xs font-normal ${
+                          isActive ? 'text-blue-100' : 'text-gray-400'
+                        }`}
+                      >
                         ₹{fareDetails.totalFare?.toFixed(0)}
                       </span>
                     </button>
@@ -496,12 +535,17 @@ export default function MultiFlightDetailsModal({
                               <h4 className="text-lg font-bold text-blue-900">
                                 {getFareDisplayName(fare.fareIdentifier)}
                               </h4>
-                              <p className="text-sm text-blue-700">Fare Basis: {fareDetails.fareBasis}</p>
+                              <p className="text-sm text-blue-700">
+                                Fare Basis: {fareDetails.fareBasis}
+                              </p>
                             </div>
                             <div className="text-right">
                               <p className="text-sm text-blue-700">Total Fare</p>
                               <p className="text-3xl font-bold text-blue-900">
-                                ₹{fareDetails.totalFare?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                ₹
+                                {fareDetails.totalFare?.toLocaleString('en-IN', {
+                                  maximumFractionDigits: 0,
+                                })}
                               </p>
                             </div>
                           </div>
@@ -514,13 +558,19 @@ export default function MultiFlightDetailsModal({
                             <div className="bg-gray-50 rounded-lg p-4">
                               <p className="text-sm text-gray-500 mb-1">Base Fare</p>
                               <p className="text-2xl font-bold text-gray-900">
-                                ₹{fareDetails.baseFare?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                ₹
+                                {fareDetails.baseFare?.toLocaleString('en-IN', {
+                                  maximumFractionDigits: 0,
+                                })}
                               </p>
                             </div>
                             <div className="bg-gray-50 rounded-lg p-4">
                               <p className="text-sm text-gray-500 mb-1">Taxes & Fees</p>
                               <p className="text-2xl font-bold text-gray-900">
-                                ₹{fareDetails.taxesAndFees?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                                ₹
+                                {fareDetails.taxesAndFees?.toLocaleString('en-IN', {
+                                  maximumFractionDigits: 0,
+                                })}
                               </p>
                             </div>
                           </div>
@@ -537,8 +587,12 @@ export default function MultiFlightDetailsModal({
                                   <div className="flex items-start gap-3 p-3 border border-gray-200 rounded-lg">
                                     <Briefcase className="w-5 h-5 text-gray-500 flex-shrink-0" />
                                     <div>
-                                      <p className="text-sm font-medium text-gray-700">Check-in Baggage</p>
-                                      <p className="text-lg font-bold text-gray-900">{fareDetails.baggage.iB}</p>
+                                      <p className="text-sm font-medium text-gray-700">
+                                        Check-in Baggage
+                                      </p>
+                                      <p className="text-lg font-bold text-gray-900">
+                                        {fareDetails.baggage.iB}
+                                      </p>
                                     </div>
                                   </div>
                                 )}
@@ -546,8 +600,12 @@ export default function MultiFlightDetailsModal({
                                   <div className="flex items-start gap-3 p-3 border border-gray-200 rounded-lg">
                                     <Luggage className="w-5 h-5 text-gray-500 flex-shrink-0" />
                                     <div>
-                                      <p className="text-sm font-medium text-gray-700">Cabin Baggage</p>
-                                      <p className="text-lg font-bold text-gray-900">{fareDetails.baggage.cB}</p>
+                                      <p className="text-sm font-medium text-gray-700">
+                                        Cabin Baggage
+                                      </p>
+                                      <p className="text-lg font-bold text-gray-900">
+                                        {fareDetails.baggage.cB}
+                                      </p>
                                     </div>
                                   </div>
                                 )}
@@ -559,30 +617,38 @@ export default function MultiFlightDetailsModal({
 
                           {/* Fare Rules */}
                           <div className="grid grid-cols-2 gap-4 mb-4">
-                            <div className={`p-3 rounded-lg ${
-                              fareDetails.isRefundable ? 'bg-green-50' : 'bg-red-50'
-                            }`}>
-                              <p className={`text-sm font-medium ${
-                                fareDetails.isRefundable ? 'text-green-700' : 'text-red-700'
-                              }`}>
+                            <div
+                              className={`p-3 rounded-lg ${
+                                fareDetails.isRefundable ? 'bg-green-50' : 'bg-red-50'
+                              }`}
+                            >
+                              <p
+                                className={`text-sm font-medium ${
+                                  fareDetails.isRefundable ? 'text-green-700' : 'text-red-700'
+                                }`}
+                              >
                                 {fareDetails.isRefundable ? 'Refundable' : 'Non-refundable'}
                               </p>
                               <p className="text-xs text-gray-600 mt-1">
-                                {fareDetails.isRefundable 
-                                  ? 'Free cancellation within 24 hours' 
+                                {fareDetails.isRefundable
+                                  ? 'Free cancellation within 24 hours'
                                   : 'No refunds after booking'}
                               </p>
                             </div>
                             <div className="bg-gray-50 p-3 rounded-lg">
                               <p className="text-sm font-medium text-gray-700">Booking Class</p>
-                              <p className="text-lg font-bold text-gray-900">{fareDetails.bookingClass}</p>
+                              <p className="text-lg font-bold text-gray-900">
+                                {fareDetails.bookingClass}
+                              </p>
                             </div>
                           </div>
 
                           {/* Cabin Class */}
                           <div className="bg-purple-50 p-3 rounded-lg">
                             <p className="text-sm font-medium text-purple-700">Cabin Class</p>
-                            <p className="text-lg font-bold text-purple-900">{fareDetails.cabinClass}</p>
+                            <p className="text-lg font-bold text-purple-900">
+                              {fareDetails.cabinClass}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -604,7 +670,7 @@ export default function MultiFlightDetailsModal({
                 <div className="divide-y divide-gray-200">
                   {tripInfo.totalPriceList.map((price: any, index: number) => {
                     const fareDetails = extractFareDetails(price);
-                    
+
                     return (
                       <div key={index} className="p-4 hover:bg-gray-100 transition-colors">
                         <div className="flex items-center justify-between">
@@ -617,13 +683,28 @@ export default function MultiFlightDetailsModal({
                             </span>
                           </div>
                           <span className="font-bold text-lg text-blue-600">
-                            ₹{fareDetails.totalFare?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                            ₹
+                            {fareDetails.totalFare?.toLocaleString('en-IN', {
+                              maximumFractionDigits: 0,
+                            })}
                           </span>
                         </div>
                         <div className="flex items-center justify-between text-xs text-gray-500 mt-1">
-                          <span>Base: ₹{fareDetails.baseFare?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                          <span>Taxes: ₹{fareDetails.taxesAndFees?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                          <span className={fareDetails.isRefundable ? 'text-green-600' : 'text-red-600'}>
+                          <span>
+                            Base: ₹
+                            {fareDetails.baseFare?.toLocaleString('en-IN', {
+                              maximumFractionDigits: 0,
+                            })}
+                          </span>
+                          <span>
+                            Taxes: ₹
+                            {fareDetails.taxesAndFees?.toLocaleString('en-IN', {
+                              maximumFractionDigits: 0,
+                            })}
+                          </span>
+                          <span
+                            className={fareDetails.isRefundable ? 'text-green-600' : 'text-red-600'}
+                          >
                             {fareDetails.isRefundable ? 'Refundable' : 'Non-refundable'}
                           </span>
                         </div>
@@ -652,4 +733,4 @@ export default function MultiFlightDetailsModal({
       </div>
     </div>
   );
-} 
+}

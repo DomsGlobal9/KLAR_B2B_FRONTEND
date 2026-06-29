@@ -6,7 +6,11 @@ interface CabSearchBarProps {
   variant?: 'full' | 'compact';
 }
 
-export const CabSearchBar: React.FC<CabSearchBarProps> = ({ defaultValues, onSearch, variant = 'full' }) => {
+export const CabSearchBar: React.FC<CabSearchBarProps> = ({
+  defaultValues,
+  onSearch,
+  variant = 'full',
+}) => {
   return (
     <div className={`cab-search-bar ${variant} bg-white p-4 rounded shadow-sm`}>
       {/* 
@@ -24,11 +28,15 @@ export const CabSearchBar: React.FC<CabSearchBarProps> = ({ defaultValues, onSea
             <input type="radio" name="tripType" value="round-trip" /> Round-trip
           </label>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">From</label>
-            <input type="text" placeholder="Pickup Location" className="w-full border rounded p-2" />
+            <input
+              type="text"
+              placeholder="Pickup Location"
+              className="w-full border rounded p-2"
+            />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">To</label>

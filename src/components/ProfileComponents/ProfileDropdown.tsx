@@ -41,20 +41,22 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
       sessionStorage.clear();
 
       // Clear all cookies - more comprehensive approach
-      document.cookie.split(";").forEach(function (c) {
+      document.cookie.split(';').forEach(function (c) {
         document.cookie = c
-          .replace(/^ +/, "")
-          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+          .replace(/^ +/, '')
+          .replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
 
         // Also clear with domain
         document.cookie = c
-          .replace(/^ +/, "")
-          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/;domain=" + window.location.hostname);
+          .replace(/^ +/, '')
+          .replace(
+            /=.*/,
+            '=;expires=' + new Date().toUTCString() + ';path=/;domain=' + window.location.hostname,
+          );
       });
 
       // Force redirect to /b2b (not login)
       window.location.href = '/b2b';
-
     } catch (error) {
       console.error('Logout failed:', error);
 
@@ -63,10 +65,10 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
       localStorage.clear();
       sessionStorage.clear();
 
-      document.cookie.split(";").forEach(function (c) {
+      document.cookie.split(';').forEach(function (c) {
         document.cookie = c
-          .replace(/^ +/, "")
-          .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+          .replace(/^ +/, '')
+          .replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
       });
 
       // Force redirect to /b2b
@@ -102,9 +104,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
     <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
       {/* User Header */}
       <div className="p-5 border-b border-gray-100 bg-gray-50/50">
-        <h3 className="text-lg font-bold text-gray-900">
-          {getUserDisplayName()}
-        </h3>
+        <h3 className="text-lg font-bold text-gray-900">{getUserDisplayName()}</h3>
         <p className="text-sm text-gray-500">{user?.email || 'No email'}</p>
       </div>
 
@@ -116,10 +116,11 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
             <Link
               key={item.name}
               to={item.path}
-              className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${isActive
-                ? 'bg-blue-50 text-blue-600'
-                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-                }`}
+              className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-blue-50 text-blue-600'
+                  : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+              }`}
             >
               <span className="flex-1">{item.name}</span>
               {isActive && (

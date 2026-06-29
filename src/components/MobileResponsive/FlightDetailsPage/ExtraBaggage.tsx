@@ -23,7 +23,13 @@ interface ExtraBaggageProps {
   segmentBaggageOptions?: { [segmentId: string]: SSRItem[] };
   onSegmentChange?: (index: number) => void;
   currentSegmentId?: string;
-  onSelect?: (passengerKey: string, baggageCode: string, segmentId: string, price: number, description: string) => void;
+  onSelect?: (
+    passengerKey: string,
+    baggageCode: string,
+    segmentId: string,
+    price: number,
+    description: string,
+  ) => void;
   passengerKeys?: string[];
   activePassenger?: number;
   setActivePassenger?: (index: number) => void;
@@ -49,7 +55,12 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
   const currentSelection = selectedBaggage[currentPassenger] || null;
   // const currentSegmentId = segmentIds[0] || '';
 
-  const handleAddClick = (e: React.MouseEvent, baggageCode: string, price: number, description: string) => {
+  const handleAddClick = (
+    e: React.MouseEvent,
+    baggageCode: string,
+    price: number,
+    description: string,
+  ) => {
     e.stopPropagation();
     onSelect?.(currentPassenger, baggageCode, currentSegmentId, price, description);
 
@@ -59,7 +70,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
     }
   };
 
-  const selectedCount = Object.values(selectedBaggage).filter(v => v !== null).length;
+  const selectedCount = Object.values(selectedBaggage).filter((v) => v !== null).length;
 
   return (
     <div>
@@ -84,8 +95,11 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
                     e.stopPropagation();
                     onSegmentChange?.(index);
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${isActive ? 'bg-[#001B85] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${
+                    isActive
+                      ? 'bg-[#001B85] text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
                 >
                   Segment {index + 1}
                 </button>
@@ -105,12 +119,13 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
             <button
               key={key}
               onClick={() => setActivePassenger?.(index)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                ? 'bg-[#001B85] text-white shadow-md'
-                : isComplete
-                  ? 'bg-green-100 text-green-700 border border-green-300'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
+                isActive
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
             >
               {key}
               {isComplete && <CheckCircle className="w-3 h-3" />}
@@ -132,36 +147,37 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
       </div>
 
       {/* Check if baggage options exist */}
-      {currentBaggageOptions.length === 0 || currentBaggageOptions.every(opt => opt.amount === 0) ? (
-        <p className="text-sm text-gray-500 text-center py-4">No baggage options available for this segment</p>
+      {currentBaggageOptions.length === 0 ||
+      currentBaggageOptions.every((opt) => opt.amount === 0) ? (
+        <p className="text-sm text-gray-500 text-center py-4">
+          No baggage options available for this segment
+        </p>
       ) : (
         <div className="space-y-3">
           {currentBaggageOptions.map((option) => {
             if (option.amount === 0) return null;
 
             const isSelected = currentSelection && currentSelection.code === option.AirlineCode;
-            const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
+            const hasSelectionForCurrentSegment =
+              currentSelection !== null && currentSelection.segmentId === currentSegmentId;
             const isDisabled = hasSelectionForCurrentSegment && !isSelected;
 
             return (
               <div
                 key={option.AirlineCode}
-                className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${isSelected
-                  ? 'border-[#001B85] bg-blue-50'
-                  : isDisabled
-                    ? 'border-gray-200 bg-gray-50 opacity-60'
-                    : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
-                  }`}
+                className={`flex items-center justify-between p-3 rounded-xl border transition-all duration-200 ${
+                  isSelected
+                    ? 'border-[#001B85] bg-blue-50'
+                    : isDisabled
+                      ? 'border-gray-200 bg-gray-50 opacity-60'
+                      : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
+                }`}
               >
                 <div
                   className="flex items-center justify-center w-14 h-14 rounded-lg flex-shrink-0"
                   style={{ background: '#ECBDBD' }}
                 >
-                  <img
-                    src={BaggageLogo}
-                    alt="Baggage"
-                    className="w-7 h-7 object-contain"
-                  />
+                  <img src={BaggageLogo} alt="Baggage" className="w-7 h-7 object-contain" />
                 </div>
 
                 <div className="flex-1 px-4">
@@ -171,25 +187,30 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
                 </div>
 
                 <div className="flex items-center space-x-4">
-                  <span className="text-sm font-bold text-gray-800">
-                    INR {option.amount}
-                  </span>
+                  <span className="text-sm font-bold text-gray-800">INR {option.amount}</span>
                   <button
                     onClick={(e) => {
                       if (isSelected) {
                         e.stopPropagation();
-                        onSelect?.(currentPassenger, option.AirlineCode, currentSegmentId, option.amount, option.Description);
+                        onSelect?.(
+                          currentPassenger,
+                          option.AirlineCode,
+                          currentSegmentId,
+                          option.amount,
+                          option.Description,
+                        );
                       } else {
                         handleAddClick(e, option.AirlineCode, option.amount, option.Description);
                       }
                     }}
                     disabled={isDisabled}
-                    className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors border ${isSelected
-                      ? 'border-[#ECBDBD] text-[#7F0909] bg-white'
-                      : isDisabled
-                        ? 'border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed'
-                        : 'border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
-                      }`}
+                    className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors border ${
+                      isSelected
+                        ? 'border-[#ECBDBD] text-[#7F0909] bg-white'
+                        : isDisabled
+                          ? 'border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed'
+                          : 'border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                    }`}
                   >
                     {isSelected ? 'REMOVE' : '+ ADD'}
                   </button>
@@ -200,7 +221,7 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
         </div>
       )}
 
-      {selectedBaggage && Object.values(selectedBaggage).some(v => v !== null) && (
+      {selectedBaggage && Object.values(selectedBaggage).some((v) => v !== null) && (
         <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
           <p className="text-sm font-medium text-green-700 mb-2">Selected Baggage:</p>
           <div className="space-y-1">
@@ -209,7 +230,9 @@ const MobileExtraBaggage: React.FC<ExtraBaggageProps> = ({
               return (
                 <div key={key} className="flex justify-between text-xs">
                   <span className="text-gray-700">{key}:</span>
-                  <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
+                  <span className="text-gray-800 font-medium">
+                    {value.description || value.code} (INR {value.price})
+                  </span>
                 </div>
               );
             })}

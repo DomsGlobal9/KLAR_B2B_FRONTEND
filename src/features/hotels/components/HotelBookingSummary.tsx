@@ -8,11 +8,17 @@ interface HotelBookingSummaryProps {
   finalPrice: number;
 }
 
-export const HotelBookingSummary: React.FC<HotelBookingSummaryProps> = ({ hotel, room, searchParams, markup, finalPrice }) => {
+export const HotelBookingSummary: React.FC<HotelBookingSummaryProps> = ({
+  hotel,
+  room,
+  searchParams,
+  markup,
+  finalPrice,
+}) => {
   return (
     <div className="hotel-booking-summary bg-white border rounded shadow-sm p-4 sticky top-4">
       <h3 className="text-xl font-bold border-b pb-2 mb-4">Booking Summary</h3>
-      
+
       <div className="flex flex-col gap-2 mb-4">
         <h4 className="font-semibold text-lg">{hotel?.name || 'Hotel Name'}</h4>
         <p className="text-sm text-gray-600">{room?.name || 'Room Name'}</p>

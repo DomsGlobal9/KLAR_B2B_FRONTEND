@@ -1,15 +1,15 @@
 import { setItemWithTTL } from '@/utils/localStorageWithTTL';
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
 import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
 import { RootState } from '../../../app/store';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
-import ForgotPassword from "./ForgotPassword";
-import LoginBackground from "../../../../public/images/login_background.png";
-import OverlayImage from "../../../../public/images/OverlayImage.jpg";
-import KlarLogo from "../../../../public/logo/KLARBlue.png";
+import ForgotPassword from './ForgotPassword';
+import LoginBackground from '../../../../public/images/login_background.png';
+import OverlayImage from '../../../../public/images/OverlayImage.jpg';
+import KlarLogo from '../../../../public/logo/KLARBlue.png';
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -28,7 +28,11 @@ interface LoginProps {
   disableRedirect?: boolean;
 }
 
-export default function Login({ onNavigateToSignup, onLoginResult, disableRedirect = false }: LoginProps) {
+export default function Login({
+  onNavigateToSignup,
+  onLoginResult,
+  disableRedirect = false,
+}: LoginProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useAppDispatch();
@@ -77,6 +81,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     const storedRedirect = sessionStorage.getItem('redirectAfterLogin');
     console.log('1. Checking sessionStorage for redirectAfterLogin:', storedRedirect);
 
+
     if (storedRedirect && storedRedirect !== '/b2b' && storedRedirect !== '/login') {
       console.log('2. Found valid redirect path in sessionStorage:', storedRedirect);
       return storedRedirect;
@@ -113,8 +118,10 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       console.log('Login successful - Token:', token);
       console.log('disableRedirect:', disableRedirect);
 
+
       // Sync token to localStorage for hotel/flight API interceptors
       setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
+
 
       // First, handle user status for any specific flows
       handleUserStatus(user);
@@ -129,9 +136,11 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           console.log('Redirecting to:', redirectPath);
           console.log('Full redirect URL:', window.location.origin + redirectPath);
 
+
           // Clear the stored redirect to prevent unexpected redirects
           sessionStorage.removeItem('redirectAfterLogin');
           console.log('Cleared redirectAfterLogin from sessionStorage');
+
 
           // Navigate to the original page or dashboard
           navigate(redirectPath, { replace: true });
@@ -368,11 +377,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           </div>
           <div className="absolute inset-0 flex items-center justify-center p-4">
             <div className="w-[70%] h-[65%] rounded-3xl overflow-hidden">
-              <img
-                src={OverlayImage}
-                alt="Boarding Pass"
-                className="w-full h-full object-cover"
-              />
+              <img src={OverlayImage} alt="Boarding Pass" className="w-full h-full object-cover" />
             </div>
           </div>
         </div>
@@ -564,9 +569,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
             {/* Success Message with Redirect */}
             {isSuccess && user && token && !showOtpInput && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
-                <p className="text-sm text-green-700">
-                  Login successful! Redirecting...
-                </p>
+                <p className="text-sm text-green-700">Login successful! Redirecting...</p>
               </div>
             )}
 

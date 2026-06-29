@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { MapPin, FileText, Globe } from 'lucide-react';
 import { SignupStep1Data } from '../types/signup.types';
 import { b2bSignup } from '../../../api/auth.api';
-import LoginBackground from "../../../../public/images/login_background.png";
-import OverlayImage from "../../../../public/images/OverlayImage.jpg";
-
+import LoginBackground from '../../../../public/images/login_background.png';
+import OverlayImage from '../../../../public/images/OverlayImage.jpg';
 
 interface SignupStep2Props {
   step1Data: SignupStep1Data;
@@ -86,7 +85,6 @@ export default function SignupStep2({ step1Data, onSuccess }: SignupStep2Props) 
           />
         </div>
       </div>
-
 
       <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="max-w-md w-full">

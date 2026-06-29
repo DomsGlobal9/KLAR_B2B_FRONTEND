@@ -30,7 +30,7 @@ const PackageDetailPage = () => {
   const [activeTab, setActiveTab] = useState('Overview');
 
   const tabs = ['Overview', 'Journey Plan', 'Stay', 'Reviews'];
-  
+
   const bestForItems = [
     { id: 1, label: 'OCEAN LOVERS', icon: <Waves className="w-5 h-5 text-sky-500" /> },
     { id: 2, label: 'COUPLES', icon: <Heart className="w-5 h-5 text-rose-400" /> },
@@ -188,11 +188,10 @@ const PackageDetailPage = () => {
                 <hr className="w-full max-w-[140px] my-4 border-gray-100" />
 
                 <Link to="/package/booking">
-                 <button className="w-full max-w-[180px] bg-[#1a1f43] hover:bg-[#121633] text-white font-semibold text-sm tracking-wide py-3 px-6 rounded-xl shadow-md transition-all duration-200 active:scale-[0.98]">
-                  Reserve Now
-                </button>
+                  <button className="w-full max-w-[180px] bg-[#1a1f43] hover:bg-[#121633] text-white font-semibold text-sm tracking-wide py-3 px-6 rounded-xl shadow-md transition-all duration-200 active:scale-[0.98]">
+                    Reserve Now
+                  </button>
                 </Link>
-               
               </div>
             </div>
           </div>
@@ -226,7 +225,6 @@ const PackageDetailPage = () => {
 
       {/* Master Layout Base Grid Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-14 bg-white flex flex-col gap-10 md:gap-14">
-        
         {/* Overview & Best For Block */}
         <section className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 lg:gap-16 items-start pb-4">
           {/* Left Side: Overview Text Content */}
@@ -235,10 +233,10 @@ const PackageDetailPage = () => {
               Overview
             </h2>
             <p className="text-[#4b5c72] font-normal text-sm sm:text-[15px] md:text-[16px] leading-[1.75] tracking-wide">
-              Embark on an unforgettable journey through the stunning landscapes of Andamans.
-              From pristine beaches to ancient temples, this carefully curated tour blends
-              relaxation, adventure and culture in perfect harmony. Every detail is handled by our
-              experts so you can focus on making memories.
+              Embark on an unforgettable journey through the stunning landscapes of Andamans. From
+              pristine beaches to ancient temples, this carefully curated tour blends relaxation,
+              adventure and culture in perfect harmony. Every detail is handled by our experts so
+              you can focus on making memories.
             </p>
           </div>
 
@@ -274,7 +272,10 @@ const PackageDetailPage = () => {
             {/* Left Side: Timeline */}
             <div className="lg:col-span-5 flex flex-col relative space-y-1">
               {timelineData.map((step, index) => (
-                <div key={step.dayNum} className="flex gap-4 sm:gap-6 group relative pb-6 md:pb-8 last:pb-0 text-left">
+                <div
+                  key={step.dayNum}
+                  className="flex gap-4 sm:gap-6 group relative pb-6 md:pb-8 last:pb-0 text-left"
+                >
                   {index !== timelineData.length - 1 && (
                     <div className="absolute left-[13px] top-8 bottom-0 w-[1.5px] bg-gray-100 group-hover:bg-amber-400 transition-colors duration-300 z-0">
                       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-gray-200"></div>
@@ -401,7 +402,9 @@ const PackageDetailPage = () => {
 
         {/* Reviews Block */}
         <section className="pt-2 text-left">
-          <h2 className="text-[#0f1e36] font-bold text-xl sm:text-[24px] tracking-tight mb-4 sm:mb-6">Reviews</h2>
+          <h2 className="text-[#0f1e36] font-bold text-xl sm:text-[24px] tracking-tight mb-4 sm:mb-6">
+            Reviews
+          </h2>
 
           <div className="flex flex-col w-full">
             {reviews.map((review, index) => (
@@ -457,7 +460,10 @@ const PackageDetailPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-3.5 sm:gap-y-4">
               {whatsIncluded.map((item, index) => (
                 <div key={index} className="flex items-start gap-3">
-                  <Check className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px] text-[#10b981] shrink-0 mt-0.5" strokeWidth={2.5} />
+                  <Check
+                    className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px] text-[#10b981] shrink-0 mt-0.5"
+                    strokeWidth={2.5}
+                  />
                   <span className="text-[#4b5c72] text-xs sm:text-[15px] md:text-[16px] font-medium leading-normal">
                     {item}
                   </span>
@@ -474,7 +480,10 @@ const PackageDetailPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-3.5 sm:gap-y-4">
               {notIncluded.map((item, index) => (
                 <div key={index} className="flex items-start gap-3">
-                  <Circle className="w-[14px] h-[14px] sm:w-[16px] sm:h-[16px] text-[#ff4d4d] shrink-0 mt-1" strokeWidth={3} />
+                  <Circle
+                    className="w-[14px] h-[14px] sm:w-[16px] sm:h-[16px] text-[#ff4d4d] shrink-0 mt-1"
+                    strokeWidth={3}
+                  />
                   <span className="text-[#4b5c72] text-xs sm:text-[15px] md:text-[16px] font-medium leading-normal">
                     {item}
                   </span>
@@ -502,7 +511,6 @@ const PackageDetailPage = () => {
             </div>
           </div>
         </section>
-
       </main>
     </div>
   );

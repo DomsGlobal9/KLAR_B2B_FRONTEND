@@ -14,12 +14,20 @@ import { useNavigate } from 'react-router-dom';
 import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
 import BaggageSelectionComponent from './SeatSelection/BaggageSelectionComponent';
 import MealSelectionComponent from './SeatSelection/MealSelectionComponent';
-import { calculateBaggageTotal, calculateMealTotal, calculateSeatTotal } from '@/utils/extracter.helper';
+import {
+  calculateBaggageTotal,
+  calculateMealTotal,
+  calculateSeatTotal,
+} from '@/utils/extracter.helper';
 import PriceInformation from './SeatSelection/PriceInformation';
-import { getMealsAndBaggages, getSeatDetails, updateAndBook, updateBooking } from '@/api/flightService.api';
+import {
+  getMealsAndBaggages,
+  getSeatDetails,
+  updateAndBook,
+  updateBooking,
+} from '@/api/flightService.api';
 import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
-
 
 interface SeatSelectionProps {
   onBack?: () => void;
@@ -70,21 +78,29 @@ export default function SeatSelection({
   const [travelerCount, setTravelerCount] = useState(0);
   const [maxSelections, setMaxSelections] = useState(0);
   const [showSeatLimitWarning, setShowSeatLimitWarning] = useState(false);
-  const [selectedSeatPrices, setSelectedSeatPrices] = useState<{ seatId: string, price: number, segmentId?: string, seatNumber?: string, uniqueKey?: string }[]>([]);
+  const [selectedSeatPrices, setSelectedSeatPrices] = useState<
+    { seatId: string; price: number; segmentId?: string; seatNumber?: string; uniqueKey?: string }[]
+  >([]);
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [bookingError, setBookingError] = useState<string | React.ReactNode | null>(null);
 
   const [showBaggageLimitWarning, setShowBaggageLimitWarning] = useState(false);
   const [selectedTravelerForBaggage, setSelectedTravelerForBaggage] = useState(0);
-  const [selectedBaggagePerTraveler, setSelectedBaggagePerTraveler] = useState<Array<{ [key: string]: number }>>([]);
-  const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<Array<{ [key: string]: number }>>([]);
+  const [selectedBaggagePerTraveler, setSelectedBaggagePerTraveler] = useState<
+    Array<{ [key: string]: number }>
+  >([]);
+  const [selectedMealsPerTraveler, setSelectedMealsPerTraveler] = useState<
+    Array<{ [key: string]: number }>
+  >([]);
   const [showTimerExpiredModal, setShowTimerExpiredModal] = useState(false);
   const [showSeatDisclaimer, setShowSeatDisclaimer] = useState(false);
   const [makedPrice, setMakedPrice] = useState<any>(null);
   const [selectedSeatsPerTraveler, setSelectedSeatsPerTraveler] = useState<Array<string[]>>([]);
   const [selectedTravelerForSeat, setSelectedTravelerForSeat] = useState(0);
-  const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>({});
+  const [allSegmentsSeatMaps, setAllSegmentsSeatMaps] = useState<{ [segmentId: string]: Seat[] }>(
+    {},
+  );
   const [availableSegments, setAvailableSegments] = useState<string[]>([]);
   const [currentSegmentId, setCurrentSegmentId] = useState<string>('');
   const [mealsBySegment, setMealsBySegment] = useState<{ [segmentId: string]: any[] }>({});
@@ -96,13 +112,18 @@ export default function SeatSelection({
   const [mealOnlySegments, setMealOnlySegments] = useState<string[]>([]);
   const [baggageOnlySegments, setBaggageOnlySegments] = useState<string[]>([]);
 
-  const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: string } }>({});
+  const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{
+    [travelerIndex: number]: { [segmentId: string]: string };
+  }>({});
 
   const [currentSegmentIdForMeals, setCurrentSegmentIdForMeals] = useState<string>('');
   const [currentSegmentIdForBaggage, setCurrentSegmentIdForBaggage] = useState<string>('');
-  const [selectedMealsPerTravelerPerSegment, setSelectedMealsPerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } }>({});
-  const [selectedBaggagePerTravelerPerSegment, setSelectedBaggagePerTravelerPerSegment] = useState<{ [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }>({});
-
+  const [selectedMealsPerTravelerPerSegment, setSelectedMealsPerTravelerPerSegment] = useState<{
+    [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } };
+  }>({});
+  const [selectedBaggagePerTravelerPerSegment, setSelectedBaggagePerTravelerPerSegment] = useState<{
+    [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } };
+  }>({});
 
   const [timeLeft, setTimeLeft] = useState(10 * 60);
   const [reviewData, setReviewData] = useState<any>(null);
@@ -110,7 +131,10 @@ export default function SeatSelection({
   const [seatApiError, setSeatApiError] = useState(false);
   const [holdBooking, setHoldBooking] = useState(false);
   const [isRoundTrip, setIsRoundTrip] = useState(false);
-  const [toastMessage, setToastMessage] = useState<{ type: 'error' | 'success' | 'warning', message: string } | null>(null);
+  const [toastMessage, setToastMessage] = useState<{
+    type: 'error' | 'success' | 'warning';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (toastMessage) {
@@ -147,7 +171,8 @@ export default function SeatSelection({
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
     const allFlightsData = priceData?.data?.flights || [];
 
-    const roundTrip = allFlightsData.length === 2 &&
+    const roundTrip =
+      allFlightsData.length === 2 &&
       allFlightsData[0]?.departure?.airportCode === allFlightsData[1]?.arrival?.airportCode &&
       allFlightsData[0]?.arrival?.airportCode === allFlightsData[1]?.departure?.airportCode;
     setIsRoundTrip(roundTrip);
@@ -158,13 +183,19 @@ export default function SeatSelection({
     const multiCity = allFlightsData.length > 2;
     setIsMultiCity(multiCity);
 
-    console.log('Flight type:', { roundTrip, connecting, multiCity, flightCount: allFlightsData.length });
+    console.log('Flight type:', {
+      roundTrip,
+      connecting,
+      multiCity,
+      flightCount: allFlightsData.length,
+    });
   }, []);
 
   useEffect(() => {
     const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
     const allFlightsData = priceData?.data?.flights || [];
-    const isRoundTripValue = allFlightsData.length === 2 &&
+    const isRoundTripValue =
+      allFlightsData.length === 2 &&
       allFlightsData[0]?.departure?.airportCode === allFlightsData[1]?.arrival?.airportCode &&
       allFlightsData[0]?.arrival?.airportCode === allFlightsData[1]?.departure?.airportCode;
     setIsRoundTrip(isRoundTripValue);
@@ -175,13 +206,12 @@ export default function SeatSelection({
       try {
         const response = await getMarkupByServiceName('FLIGHTS');
         if (response.data.success === true) {
-          console.log("The response @#@#@#@!#@!#@#", response.data.data);
+          console.log('The response @#@#@#@!#@!#@#', response.data.data);
         }
         const markupData = response.data.data;
         setMakedPrice(markupData);
-      }
-      catch (error: any) {
-        console.log("Something went wrong ....");
+      } catch (error: any) {
+        console.log('Something went wrong ....');
         return;
       }
     };
@@ -216,7 +246,7 @@ export default function SeatSelection({
     setCurrentSegmentIdForMeals(segmentIds[0]);
     setCurrentSegmentIdForBaggage(segmentIds[0]);
 
-    setAvailableSegments(prev => {
+    setAvailableSegments((prev) => {
       if (prev.length === 0) {
         console.log('Setting availableSegments from price data (fallback):', segmentIds);
         return segmentIds;
@@ -241,26 +271,26 @@ export default function SeatSelection({
         if (parsedInfo.travelers && Array.isArray(parsedInfo.travelers)) {
           totalTravelers = parsedInfo.travelers.length;
           console.log('Found travelers array, count:', totalTravelers);
-        }
-        else if (parsedInfo.passengers && Array.isArray(parsedInfo.passengers)) {
-          totalTravelers = parsedInfo.passengers.filter((p: any) =>
-            p.type === 'adult' || p.type === 'child' || p.age >= 2
+        } else if (parsedInfo.passengers && Array.isArray(parsedInfo.passengers)) {
+          totalTravelers = parsedInfo.passengers.filter(
+            (p: any) => p.type === 'adult' || p.type === 'child' || p.age >= 2,
           ).length;
           console.log('Found passengers array, count:', totalTravelers);
-        }
-        else if (parsedInfo.travelers && typeof parsedInfo.travelers === 'object' && 'adults' in parsedInfo.travelers) {
+        } else if (
+          parsedInfo.travelers &&
+          typeof parsedInfo.travelers === 'object' &&
+          'adults' in parsedInfo.travelers
+        ) {
           const adults = parseInt(parsedInfo.travelers.adults) || 0;
           const children = parseInt(parsedInfo.travelers.children) || 0;
           totalTravelers = adults + children;
           console.log('Found travelers object with adults/children:', totalTravelers);
-        }
-        else if (('adults' in parsedInfo || 'children' in parsedInfo) && !parsedInfo.travelers) {
+        } else if (('adults' in parsedInfo || 'children' in parsedInfo) && !parsedInfo.travelers) {
           const adults = parseInt(parsedInfo.adults) || 0;
           const children = parseInt(parsedInfo.children) || 0;
           totalTravelers = adults + children;
           console.log('Found adults/children in root:', totalTravelers);
-        }
-        else {
+        } else {
           let adultCount = 0;
           let childCount = 0;
 
@@ -275,7 +305,14 @@ export default function SeatSelection({
 
           if (adultCount > 0 || childCount > 0) {
             totalTravelers = adultCount + childCount;
-            console.log('Found individual traveler fields - adults:', adultCount, 'children:', childCount, 'total:', totalTravelers);
+            console.log(
+              'Found individual traveler fields - adults:',
+              adultCount,
+              'children:',
+              childCount,
+              'total:',
+              totalTravelers,
+            );
           }
         }
 
@@ -292,7 +329,6 @@ export default function SeatSelection({
         console.log('Setting travelerCount to:', totalTravelers);
         setTravelerCount(totalTravelers);
         setMaxSelections(totalTravelers);
-
       } catch (error) {
         console.error('Error parsing travelerInfo:', error);
         setTravelerCount(1);
@@ -343,13 +379,13 @@ export default function SeatSelection({
       setSelectedSeatsPerTraveler(Array(travelerCount).fill([]));
 
       if (availableSegments.length > 0) {
-        setSelectedSeatsPerTravelerPerSegment(prev => {
+        setSelectedSeatsPerTravelerPerSegment((prev) => {
           const updated = { ...prev };
           for (let i = 0; i < travelerCount; i++) {
             if (!updated[i]) {
               updated[i] = {};
             }
-            availableSegments.forEach(segmentId => {
+            availableSegments.forEach((segmentId) => {
               if (updated[i][segmentId] === undefined) {
                 updated[i][segmentId] = '';
               }
@@ -358,13 +394,13 @@ export default function SeatSelection({
           return updated;
         });
 
-        setSelectedMealsPerTravelerPerSegment(prev => {
+        setSelectedMealsPerTravelerPerSegment((prev) => {
           const updated = { ...prev };
           for (let i = 0; i < travelerCount; i++) {
             if (!updated[i]) {
               updated[i] = {};
             }
-            availableSegments.forEach(segmentId => {
+            availableSegments.forEach((segmentId) => {
               if (!updated[i][segmentId]) {
                 updated[i][segmentId] = {};
               }
@@ -373,13 +409,13 @@ export default function SeatSelection({
           return updated;
         });
 
-        setSelectedBaggagePerTravelerPerSegment(prev => {
+        setSelectedBaggagePerTravelerPerSegment((prev) => {
           const updated = { ...prev };
           for (let i = 0; i < travelerCount; i++) {
             if (!updated[i]) {
               updated[i] = {};
             }
-            availableSegments.forEach(segmentId => {
+            availableSegments.forEach((segmentId) => {
               if (!updated[i][segmentId]) {
                 updated[i][segmentId] = {};
               }
@@ -405,8 +441,10 @@ export default function SeatSelection({
         hasData: !!parsed?.data,
         hasTripSeatMap: !!parsed?.data?.tripSeatMap,
         hasTripSeat: !!parsed?.data?.tripSeatMap?.tripSeat,
-        tripSeatKeys: parsed?.data?.tripSeatMap?.tripSeat ? Object.keys(parsed.data.tripSeatMap.tripSeat) : [],
-        fullData: parsed
+        tripSeatKeys: parsed?.data?.tripSeatMap?.tripSeat
+          ? Object.keys(parsed.data.tripSeatMap.tripSeat)
+          : [],
+        fullData: parsed,
       });
     }
 
@@ -434,8 +472,8 @@ export default function SeatSelection({
 
   useEffect(() => {
     const overallMeals: { [key: string]: number } = {};
-    Object.values(selectedMealsPerTravelerPerSegment).forEach(travelerSelections => {
-      Object.values(travelerSelections).forEach(segmentSelections => {
+    Object.values(selectedMealsPerTravelerPerSegment).forEach((travelerSelections) => {
+      Object.values(travelerSelections).forEach((segmentSelections) => {
         Object.entries(segmentSelections).forEach(([mealId, quantity]) => {
           overallMeals[mealId] = (overallMeals[mealId] || 0) + quantity;
         });
@@ -446,8 +484,8 @@ export default function SeatSelection({
 
   useEffect(() => {
     const overallBaggage: { [key: string]: number } = {};
-    Object.values(selectedBaggagePerTravelerPerSegment).forEach(travelerSelections => {
-      Object.values(travelerSelections).forEach(segmentSelections => {
+    Object.values(selectedBaggagePerTravelerPerSegment).forEach((travelerSelections) => {
+      Object.values(travelerSelections).forEach((segmentSelections) => {
         Object.entries(segmentSelections).forEach(([baggageId, quantity]) => {
           overallBaggage[baggageId] = (overallBaggage[baggageId] || 0) + quantity;
         });
@@ -502,8 +540,8 @@ export default function SeatSelection({
   }, []);
 
   useEffect(() => {
-    const hasAvailableSeats = seats.some(seat =>
-      seat.status === 'available' || seat.status === 'free'
+    const hasAvailableSeats = seats.some(
+      (seat) => seat.status === 'available' || seat.status === 'free',
     );
 
     if (seats.length > 0 && !hasAvailableSeats) {
@@ -518,9 +556,9 @@ export default function SeatSelection({
 
     const segmentSeatMap = allSegmentsSeatMaps[currentSegmentId];
 
-    const updatedSeats = segmentSeatMap.map(seat => {
+    const updatedSeats = segmentSeatMap.map((seat) => {
       const isSelected = Object.values(selectedSeatsPerTravelerPerSegment).some(
-        travelerSelection => travelerSelection?.[currentSegmentId] === seat.id
+        (travelerSelection) => travelerSelection?.[currentSegmentId] === seat.id,
       );
 
       if (isSelected) {
@@ -537,7 +575,7 @@ export default function SeatSelection({
 
       return {
         ...seat,
-        status: seat.price === 0 ? 'free' : 'available'
+        status: seat.price === 0 ? 'free' : 'available',
       };
     });
 
@@ -584,19 +622,19 @@ export default function SeatSelection({
 
   const loadMealsAndBaggage = async () => {
     try {
-      const ancillarySessionId = sessionStorage.getItem("ancillarySessionId");
-      console.log("🔍 [Meals&Baggages] ancillarySessionId:", ancillarySessionId);
+      const ancillarySessionId = sessionStorage.getItem('ancillarySessionId');
+      console.log('🔍 [Meals&Baggages] ancillarySessionId:', ancillarySessionId);
 
       if (!ancillarySessionId) {
-        console.warn("⚠️ No ancillarySessionId found - cannot fetch meals and baggage");
+        console.warn('⚠️ No ancillarySessionId found - cannot fetch meals and baggage');
         setIsMealAvailable(false);
         setIsBaggageAvailable(false);
         return;
       }
 
-      console.log("📞 [Meals&Baggages] Calling API with ancillarySessionId:", ancillarySessionId);
+      console.log('📞 [Meals&Baggages] Calling API with ancillarySessionId:', ancillarySessionId);
       const response = await getMealsAndBaggages(ancillarySessionId);
-      console.log("✅ [Meals&Baggages] Full API Response:", JSON.stringify(response, null, 2));
+      console.log('✅ [Meals&Baggages] Full API Response:', JSON.stringify(response, null, 2));
 
       if (response && response.success === true && response.data) {
         const mealsMapLocal: { [segmentId: string]: any[] } = {};
@@ -623,41 +661,55 @@ export default function SeatSelection({
               return;
             }
 
-            console.log(`  📍 Itinerary ${itineraryIndex + 1} has ${itinerarySegments.length} segment(s)`);
+            console.log(
+              `  📍 Itinerary ${itineraryIndex + 1} has ${itinerarySegments.length} segment(s)`,
+            );
 
             itinerarySegments.forEach((segment: any, segmentIndex: number) => {
-              const segmentId = segment.segmentId || segment.id || segment.segment_code || segment.segmentCode;
+              const segmentId =
+                segment.segmentId || segment.id || segment.segment_code || segment.segmentCode;
 
               if (!segmentId) {
-                console.warn(`  ⚠️ Segment ${segmentIndex + 1} in itinerary ${itineraryIndex + 1} has no ID:`, segment);
+                console.warn(
+                  `  ⚠️ Segment ${segmentIndex + 1} in itinerary ${itineraryIndex + 1} has no ID:`,
+                  segment,
+                );
                 return;
               }
 
-              console.log(`    ✈️ Segment ${segmentIndex + 1}: ID=${segmentId}, Flight=${segment.flightNumber || 'N/A'}`);
+              console.log(
+                `    ✈️ Segment ${segmentIndex + 1}: ID=${segmentId}, Flight=${segment.flightNumber || 'N/A'}`,
+              );
               allSegmentIdsFromAPI.push(segmentId);
 
               if (segment.meals && Array.isArray(segment.meals) && segment.meals.length > 0) {
-                console.log(`      🍽️ Found ${segment.meals.length} meal(s) for segment ${segmentId}`);
+                console.log(
+                  `      🍽️ Found ${segment.meals.length} meal(s) for segment ${segmentId}`,
+                );
                 mealsMapLocal[segmentId] = segment.meals.map((meal: any, idx: number) => ({
                   ...meal,
                   id: `meal_${segmentId}_${idx}`,
                   code: meal.code || meal.AirlineCode || meal.mealCode,
-                  price: meal.price !== undefined ? meal.price : (meal.amount || 0),
-                  description: meal.description || meal.desc || meal.name || meal.Description || 'Meal',
-                  isWCAG: meal.isWCAG || false
+                  price: meal.price !== undefined ? meal.price : meal.amount || 0,
+                  description:
+                    meal.description || meal.desc || meal.name || meal.Description || 'Meal',
+                  isWCAG: meal.isWCAG || false,
                 }));
               } else {
                 console.log(`      🍽️ No meals found for segment ${segmentId}`);
               }
 
               if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
-                console.log(`      🧳 Found ${segment.baggage.length} baggage option(s) for segment ${segmentId}`);
+                console.log(
+                  `      🧳 Found ${segment.baggage.length} baggage option(s) for segment ${segmentId}`,
+                );
                 baggageMapLocal[segmentId] = segment.baggage.map((baggage: any, idx: number) => ({
                   ...baggage,
                   id: `baggage_${segmentId}_${idx}`,
                   code: baggage.code || baggage.AirlineCode || baggage.baggageCode,
-                  price: baggage.price !== undefined ? baggage.price : (baggage.amount || 0),
-                  description: baggage.description || baggage.desc || baggage.name || 'Extra Baggage'
+                  price: baggage.price !== undefined ? baggage.price : baggage.amount || 0,
+                  description:
+                    baggage.description || baggage.desc || baggage.name || 'Extra Baggage',
                 }));
               } else {
                 console.log(`      🧳 No baggage found for segment ${segmentId}`);
@@ -665,7 +717,7 @@ export default function SeatSelection({
             });
           });
         } else if (response.data.segments && Array.isArray(response.data.segments)) {
-          console.log("📦 Processing response.data.segments directly");
+          console.log('📦 Processing response.data.segments directly');
           response.data.segments.forEach((segment: any, idx: number) => {
             const segmentId = segment.segmentId || segment.id;
             if (segmentId) {
@@ -675,14 +727,14 @@ export default function SeatSelection({
             }
           });
         } else {
-          console.warn("⚠️ Unexpected response.data format:", response.data);
+          console.warn('⚠️ Unexpected response.data format:', response.data);
         }
 
         const uniqueSegmentIds = [...new Set(allSegmentIdsFromAPI)];
-        console.log("📊 FINAL EXTRACTED DATA:");
-        console.log("  - Unique segment IDs:", uniqueSegmentIds);
-        console.log("  - Segments with meals:", Object.keys(mealsMapLocal));
-        console.log("  - Segments with baggage:", Object.keys(baggageMapLocal));
+        console.log('📊 FINAL EXTRACTED DATA:');
+        console.log('  - Unique segment IDs:', uniqueSegmentIds);
+        console.log('  - Segments with meals:', Object.keys(mealsMapLocal));
+        console.log('  - Segments with baggage:', Object.keys(baggageMapLocal));
 
         setMealsBySegment(mealsMapLocal);
         setBaggageBySegment(baggageMapLocal);
@@ -691,7 +743,10 @@ export default function SeatSelection({
         sessionStorage.setItem('baggageBySegment', JSON.stringify(baggageMapLocal));
 
         if (uniqueSegmentIds.length > 0) {
-          console.log("📊 Meal/Baggage segments found (NOT updating availableSegments):", uniqueSegmentIds);
+          console.log(
+            '📊 Meal/Baggage segments found (NOT updating availableSegments):',
+            uniqueSegmentIds,
+          );
         }
 
         const mealSegIds = Object.keys(mealsMapLocal);
@@ -729,11 +784,10 @@ export default function SeatSelection({
         setIsMealAvailable(hasAnyMeals);
         setIsBaggageAvailable(hasAnyBaggage);
 
-        console.log("✅ Meals & Baggage loading complete!");
-        console.log("  - Total segments:", uniqueSegmentIds.length);
-        console.log("  - Segments with meals:", mealSegIds.length);
-        console.log("  - Segments with baggage:", baggageSegIds.length);
-
+        console.log('✅ Meals & Baggage loading complete!');
+        console.log('  - Total segments:', uniqueSegmentIds.length);
+        console.log('  - Segments with meals:', mealSegIds.length);
+        console.log('  - Segments with baggage:', baggageSegIds.length);
       } else {
         console.warn('⚠️ Unexpected response structure from getMealsAndBaggages:', response);
         setIsMealAvailable(false);
@@ -751,21 +805,23 @@ export default function SeatSelection({
   };
 
   useEffect(() => {
-    console.log("🔄 [Meals&Baggages] useEffect triggered - selectedClass:", selectedClass);
+    console.log('🔄 [Meals&Baggages] useEffect triggered - selectedClass:', selectedClass);
     loadMealsAndBaggage();
   }, [selectedClass]);
 
   useEffect(() => {
-    const ancillarySessionId = sessionStorage.getItem("ancillarySessionId");
+    const ancillarySessionId = sessionStorage.getItem('ancillarySessionId');
     if (ancillarySessionId) {
-      console.log("🔄 [Meals&Baggages] ancillarySessionId detected in sessionStorage, loading meals/baggage");
+      console.log(
+        '🔄 [Meals&Baggages] ancillarySessionId detected in sessionStorage, loading meals/baggage',
+      );
       loadMealsAndBaggage();
     }
 
     const interval = setInterval(() => {
-      const sid = sessionStorage.getItem("ancillarySessionId");
-      if (sid && !mealsBySegment || Object.keys(mealsBySegment).length === 0) {
-        console.log("🔄 [Meals&Baggages] ancillarySessionId found via polling, loading...");
+      const sid = sessionStorage.getItem('ancillarySessionId');
+      if ((sid && !mealsBySegment) || Object.keys(mealsBySegment).length === 0) {
+        console.log('🔄 [Meals&Baggages] ancillarySessionId found via polling, loading...');
         loadMealsAndBaggage();
         clearInterval(interval);
       }
@@ -780,7 +836,9 @@ export default function SeatSelection({
     console.log('📊 CURRENT SELECTED SEATS SUMMARY:');
     console.log('Total seats in array:', selectedSeatPrices.length);
     selectedSeatPrices.forEach((seat, index) => {
-      console.log(`  Seat ${index + 1}: ${seat.seatNumber} on segment ${seat.segmentId} - Price: ₹${seat.price} - Key: ${seat.uniqueKey}`);
+      console.log(
+        `  Seat ${index + 1}: ${seat.seatNumber} on segment ${seat.segmentId} - Price: ₹${seat.price} - Key: ${seat.uniqueKey}`,
+      );
     });
   }, [selectedSeatPrices]);
 
@@ -789,7 +847,6 @@ export default function SeatSelection({
       setSelectedBaggagePerTraveler(Array(travelerCount).fill({}));
     }
   }, [travelerCount]);
-
 
   const processSeatMapData = (apiResponse: any) => {
     try {
@@ -838,7 +895,10 @@ export default function SeatSelection({
       }
 
       const seatMapSegmentIds = Object.keys(tripSeatMapData);
-      console.log(`📊 Found ${seatMapSegmentIds.length} segments from seat map API:`, seatMapSegmentIds);
+      console.log(
+        `📊 Found ${seatMapSegmentIds.length} segments from seat map API:`,
+        seatMapSegmentIds,
+      );
 
       const allSeatMaps: { [segmentId: string]: Seat[] } = {};
 
@@ -886,7 +946,7 @@ export default function SeatSelection({
             isLegroom: apiSeat.isLegroom || false,
             isAisle: apiSeat.isAisle || false,
             isWindow: apiSeat.isWindow || false,
-            isExitRow: apiSeat.isExitRow || false
+            isExitRow: apiSeat.isExitRow || false,
           });
         });
 
@@ -927,7 +987,6 @@ export default function SeatSelection({
       } else {
         console.warn('⚠️ No valid first segment found to set as current');
       }
-
     } catch (error) {
       console.error('❌ Failed to process seat map data:', error);
       setSeats([]);
@@ -941,8 +1000,7 @@ export default function SeatSelection({
     seatMapData.forEach((apiSeat: any) => {
       const columnNum = apiSeat.seatPosition?.column || apiSeat.column || 0;
       const columnLetter = String.fromCharCode(64 + columnNum);
-      const seatId = apiSeat.seatNo || apiSeat.seatNumber ||
-        `${apiSeat.row}${columnLetter}`;
+      const seatId = apiSeat.seatNo || apiSeat.seatNumber || `${apiSeat.row}${columnLetter}`;
 
       let status: Seat['status'] = 'available';
       if (apiSeat.isBooked === true) {
@@ -965,7 +1023,7 @@ export default function SeatSelection({
         isLegroom: apiSeat.isLegroom || false,
         isAisle: apiSeat.isAisle || false,
         isWindow: apiSeat.isWindow || false,
-        isExitRow: apiSeat.isExitRow || false
+        isExitRow: apiSeat.isExitRow || false,
       });
     });
 
@@ -992,7 +1050,7 @@ export default function SeatSelection({
         console.log(`Seat ${index + 1}:`, {
           seatNumber: seat.seatId || seat.seatNumber,
           segmentId: seat.segmentId,
-          price: seat.price
+          price: seat.price,
         });
       });
       console.log('Total seats selected:', selectedSeatPrices.length);
@@ -1002,7 +1060,9 @@ export default function SeatSelection({
     }
   }, [selectedSeatPrices]);
 
-  const getFlightInfoBySegmentId = (segmentId: string): { flightNumber: string; departure: string; arrival: string } | null => {
+  const getFlightInfoBySegmentId = (
+    segmentId: string,
+  ): { flightNumber: string; departure: string; arrival: string } | null => {
     try {
       const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
       const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
@@ -1012,16 +1072,18 @@ export default function SeatSelection({
         return {
           flightNumber: flightInPrice.flightNumber || 'N/A',
           departure: flightInPrice.departure?.airportCode || flightInPrice.departure || 'N/A',
-          arrival: flightInPrice.arrival?.airportCode || flightInPrice.arrival || 'N/A'
+          arrival: flightInPrice.arrival?.airportCode || flightInPrice.arrival || 'N/A',
         };
       }
 
-      const flightInSeatMap = seatMapData?.data?.flights?.find((f: any) => f.segmentId === segmentId);
+      const flightInSeatMap = seatMapData?.data?.flights?.find(
+        (f: any) => f.segmentId === segmentId,
+      );
       if (flightInSeatMap) {
         return {
           flightNumber: flightInSeatMap.flightNumber || 'N/A',
           departure: flightInSeatMap.departure?.airportCode || flightInSeatMap.departure || 'N/A',
-          arrival: flightInSeatMap.arrival?.airportCode || flightInSeatMap.arrival || 'N/A'
+          arrival: flightInSeatMap.arrival?.airportCode || flightInSeatMap.arrival || 'N/A',
         };
       }
 
@@ -1060,7 +1122,7 @@ export default function SeatSelection({
         setBookingError(missingSeatMessage);
         setToastMessage({
           type: 'error',
-          message: missingSeatMessage
+          message: missingSeatMessage,
         });
 
         if (missingTravelerIndex >= 0) {
@@ -1080,8 +1142,8 @@ export default function SeatSelection({
         return;
       }
 
-      const hasAnySeat = Object.values(selectedSeatsPerTravelerPerSegment).some(
-        travelerSeats => Object.values(travelerSeats).some(seatId => seatId && seatId !== '')
+      const hasAnySeat = Object.values(selectedSeatsPerTravelerPerSegment).some((travelerSeats) =>
+        Object.values(travelerSeats).some((seatId) => seatId && seatId !== ''),
       );
 
       if (!hasAnySeat) {
@@ -1089,7 +1151,7 @@ export default function SeatSelection({
         setBookingError(errorMsg);
         setToastMessage({
           type: 'error',
-          message: errorMsg
+          message: errorMsg,
         });
         setIsProcessing(false);
         return;
@@ -1105,14 +1167,22 @@ export default function SeatSelection({
       const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
       const travellerIds = JSON.parse(sessionStorage.getItem('travellerIds') || '[]');
 
-      const bookingId = sessionStorage.getItem('bookingId') || seatMapData?.data?.bookingId || priceData?.data?.bookingId || '';
+      const bookingId =
+        sessionStorage.getItem('bookingId') ||
+        seatMapData?.data?.bookingId ||
+        priceData?.data?.bookingId ||
+        '';
 
       const seatTotal = calculateSeatTotal(selectedSeatPrices);
       const mealResult = calculateMealTotal(selectedMealsPerTravelerPerSegment, priceData);
       const baggageResult = calculateBaggageTotal(selectedBaggagePerTravelerPerSegment, priceData);
 
-      const mealsBySegmentFromStorage = JSON.parse(sessionStorage.getItem('mealsBySegment') || '{}');
-      const baggageBySegmentFromStorage = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
+      const mealsBySegmentFromStorage = JSON.parse(
+        sessionStorage.getItem('mealsBySegment') || '{}',
+      );
+      const baggageBySegmentFromStorage = JSON.parse(
+        sessionStorage.getItem('baggageBySegment') || '{}',
+      );
       console.log('=== MEALS BY SEGMENT STORED ===');
       console.log(JSON.stringify(mealsBySegmentFromStorage, null, 2));
       console.log('=== BAGGAGE BY SEGMENT STORED ===');
@@ -1139,11 +1209,11 @@ export default function SeatSelection({
 
       console.log('Baggage Per Traveler Per Segment:', selectedBaggagePerTravelerPerSegment);
 
-      console.log("=== ADD-ONS TOTAL ===");
-      console.log("Seat Total:", seatTotal);
-      console.log("Meal Total:", mealResult.total, `(${mealResult.itemCount} items)`);
-      console.log("Baggage Total:", baggageResult.total, `(${baggageResult.itemCount} items)`);
-      console.log("Total Add-ons:", addonsTotal);
+      console.log('=== ADD-ONS TOTAL ===');
+      console.log('Seat Total:', seatTotal);
+      console.log('Meal Total:', mealResult.total, `(${mealResult.itemCount} items)`);
+      console.log('Baggage Total:', baggageResult.total, `(${baggageResult.itemCount} items)`);
+      console.log('Total Add-ons:', addonsTotal);
 
       let originalTripjackPrice = 0;
 
@@ -1155,8 +1225,11 @@ export default function SeatSelection({
         originalTripjackPrice = priceData.data.flights.reduce((sum: number, flight: any) => {
           return sum + (flight.totalFare || flight.price || flight.fare || 0);
         }, 0);
-      } else if (reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare) {
-        originalTripjackPrice = reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
+      } else if (
+        reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare
+      ) {
+        originalTripjackPrice =
+          reviewData.mappedData.totalPriceInfo.totalFareDetail.FareComponents.TotalFare;
       }
 
       originalTripjackPrice = Number(originalTripjackPrice) || 0;
@@ -1164,9 +1237,18 @@ export default function SeatSelection({
       const tripjackPriceWithAddons = originalTripjackPrice + addonsTotal;
 
       console.log('🔍 DEBUGGING ORIGINAL PRICE SOURCES:');
-      console.log('priceData?.data?.totalPrice?.totalFare:', priceData?.data?.totalPrice?.totalFare);
-      console.log('priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare:', priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare);
-      console.log('reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare:', reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare);
+      console.log(
+        'priceData?.data?.totalPrice?.totalFare:',
+        priceData?.data?.totalPrice?.totalFare,
+      );
+      console.log(
+        'priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare:',
+        priceData?.data?.totalPrice?.totalFareDetail?.FareComponents?.TotalFare,
+      );
+      console.log(
+        'reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare:',
+        reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare,
+      );
       console.log('Selected originalTripjackPrice:', originalTripjackPrice);
 
       console.log('Original Tripjack Price (without addons):', originalTripjackPrice);
@@ -1174,9 +1256,7 @@ export default function SeatSelection({
 
       let markupAmount = 0;
       if (makedPrice && makedPrice?.services?.length) {
-        const flightService = makedPrice.services.find(
-          (s: any) => s.serviceType === "FLIGHTS"
-        );
+        const flightService = makedPrice.services.find((s: any) => s.serviceType === 'FLIGHTS');
         if (flightService) {
           const percentage = flightService.percentageMarkup || 0;
           const fixed = flightService.fixedMarkup || 0;
@@ -1205,25 +1285,25 @@ export default function SeatSelection({
         travelerCount,
         selectedSeatsPerTravelerPerSegment,
         selectedMealsPerTravelerPerSegment,
-        selectedBaggagePerTravelerPerSegment
+        selectedBaggagePerTravelerPerSegment,
       );
 
       const updatePayload = holdBooking
         ? {
-          bookingId,
-          travellers: travellersForUpdate,
-          tripjackPrice: tripjackPriceWithAddons,
-          markupPrice: roundedMarkup,
-          totalPrice: totalPriceValue,
-          isHold: true
-        }
+            bookingId,
+            travellers: travellersForUpdate,
+            tripjackPrice: tripjackPriceWithAddons,
+            markupPrice: roundedMarkup,
+            totalPrice: totalPriceValue,
+            isHold: true,
+          }
         : {
-          bookingId,
-          travellers: travellersForUpdate,
-          tripjackPrice: tripjackPriceWithAddons,
-          markupPrice: roundedMarkup,
-          totalPrice: totalPriceValue
-        };
+            bookingId,
+            travellers: travellersForUpdate,
+            tripjackPrice: tripjackPriceWithAddons,
+            markupPrice: roundedMarkup,
+            totalPrice: totalPriceValue,
+          };
 
       const seatSelectionData = {
         seats: selectedSeats,
@@ -1242,7 +1322,7 @@ export default function SeatSelection({
         bookingId: bookingId,
         markupPrice: roundedMarkup,
         baseFare: originalTripjackPrice,
-        addonsTotal: addonsTotal
+        addonsTotal: addonsTotal,
       };
 
       sessionStorage.setItem('seatSelection', JSON.stringify(seatSelectionData));
@@ -1250,9 +1330,18 @@ export default function SeatSelection({
       sessionStorage.setItem('bookingId', bookingId);
       sessionStorage.setItem('totalAmount', JSON.stringify(totalPriceValue));
       sessionStorage.setItem('selectedSeatPrices', JSON.stringify(selectedSeatPrices));
-      sessionStorage.setItem('selectedMealsPerTravelerPerSegment', JSON.stringify(selectedMealsPerTravelerPerSegment));
-      sessionStorage.setItem('selectedBaggagePerTravelerPerSegment', JSON.stringify(selectedBaggagePerTravelerPerSegment));
-      sessionStorage.setItem('selectedSeatsPerTravelerPerSegment', JSON.stringify(selectedSeatsPerTravelerPerSegment));
+      sessionStorage.setItem(
+        'selectedMealsPerTravelerPerSegment',
+        JSON.stringify(selectedMealsPerTravelerPerSegment),
+      );
+      sessionStorage.setItem(
+        'selectedBaggagePerTravelerPerSegment',
+        JSON.stringify(selectedBaggagePerTravelerPerSegment),
+      );
+      sessionStorage.setItem(
+        'selectedSeatsPerTravelerPerSegment',
+        JSON.stringify(selectedSeatsPerTravelerPerSegment),
+      );
       sessionStorage.setItem('mealOptions', JSON.stringify(mealOptions));
       sessionStorage.setItem('baggageOptions', JSON.stringify(baggageOptions));
       sessionStorage.setItem('travelerCount', JSON.stringify(travelerCount));
@@ -1280,11 +1369,10 @@ export default function SeatSelection({
             baggageOptions: baggageOptions,
             travelerCount: travelerCount,
             baseFare: originalTripjackPrice,
-            addonsTotal: addonsTotal
-          }
+            addonsTotal: addonsTotal,
+          },
         });
       }
-
     } catch (error: any) {
       console.error('Booking failed:', error);
       let errorMessage = 'Unable to complete your booking. Please try again.';
@@ -1298,7 +1386,7 @@ export default function SeatSelection({
       setBookingError(errorMessage);
       setToastMessage({
         type: 'error',
-        message: errorMessage
+        message: errorMessage,
       });
     } finally {
       setIsProcessing(false);
@@ -1309,9 +1397,15 @@ export default function SeatSelection({
     travelerInfo: any,
     travellerIds: string[],
     travelerCount: number,
-    selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } },
-    selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
-    selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
+    selectedSeatsPerTravelerPerSegment: {
+      [travelerIndex: number]: { [segmentId: string]: string };
+    },
+    selectedMealsPerTravelerPerSegment: {
+      [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } };
+    },
+    selectedBaggagePerTravelerPerSegment: {
+      [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } };
+    },
   ): Array<{
     travellerId: string;
     ssrSeatInfos: Array<{ key: string; code: string }>;
@@ -1344,7 +1438,7 @@ export default function SeatSelection({
       console.log(`Building traveler ${travelerIndex + 1} for update:`, {
         hasSeats: !!selectedSeatsPerTravelerPerSegment[travelerIndex],
         hasMeals: !!selectedMealsPerTravelerPerSegment[travelerIndex],
-        hasBaggage: !!selectedBaggagePerTravelerPerSegment[travelerIndex]
+        hasBaggage: !!selectedBaggagePerTravelerPerSegment[travelerIndex],
       });
 
       if (selectedSeatsPerTravelerPerSegment[travelerIndex]) {
@@ -1353,7 +1447,7 @@ export default function SeatSelection({
           if (seatId) {
             ssrSeatInfos.push({
               key: segmentId,
-              code: seatId
+              code: seatId,
             });
             console.log(`  - Seat: ${seatId} on segment ${segmentId}`);
           }
@@ -1377,13 +1471,18 @@ export default function SeatSelection({
               const match = mealId.match(/meal_.*_(\d+)$/);
               if (match && match[1]) {
                 const idx = parseInt(match[1]);
-                if (segmentMeals[idx] && (segmentMeals[idx].code || segmentMeals[idx].AirlineCode)) {
+                if (
+                  segmentMeals[idx] &&
+                  (segmentMeals[idx].code || segmentMeals[idx].AirlineCode)
+                ) {
                   return segmentMeals[idx].code || segmentMeals[idx].AirlineCode;
                 }
               }
             }
 
-            const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
+            const priceData = JSON.parse(
+              sessionStorage.getItem('priceAvailabilityResponse') || '{}',
+            );
             const flights = priceData?.data?.flights || [];
             for (const flight of flights) {
               const mealOptionsData = flight.fareOptions?.[0]?.meals;
@@ -1391,8 +1490,15 @@ export default function SeatSelection({
                 const match = mealId.match(/meal_.*_(\d+)$/);
                 if (match && match[1]) {
                   const idx = parseInt(match[1]);
-                  if (mealOptionsData[segmentId][idx] && (mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode)) {
-                    return mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode;
+                  if (
+                    mealOptionsData[segmentId][idx] &&
+                    (mealOptionsData[segmentId][idx].code ||
+                      mealOptionsData[segmentId][idx].AirlineCode)
+                  ) {
+                    return (
+                      mealOptionsData[segmentId][idx].code ||
+                      mealOptionsData[segmentId][idx].AirlineCode
+                    );
                   }
                 }
               }
@@ -1415,7 +1521,7 @@ export default function SeatSelection({
               for (let i = 0; i < quantity; i++) {
                 ssrMealInfos.push({
                   key: segmentId,
-                  code: mealCode
+                  code: mealCode,
                 });
               }
               console.log(`  - Meal: ${mealCode} (x${quantity}) on segment ${segmentId}`);
@@ -1449,7 +1555,8 @@ export default function SeatSelection({
             }
 
             const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-            const tripSeat = seatMapData?.data?.tripSeatMap?.tripSeat || seatMapData?.tripSeatMap?.tripSeat;
+            const tripSeat =
+              seatMapData?.data?.tripSeatMap?.tripSeat || seatMapData?.tripSeatMap?.tripSeat;
 
             if (tripSeat && tripSeat[segmentId]) {
               const baggageOptions = tripSeat[segmentId]?.ssrInfo?.BAGGAGE || [];
@@ -1504,7 +1611,9 @@ export default function SeatSelection({
           const journeyIndex = segmentToJourney[segmentId];
 
           if (baggageAddedForJourney[journeyIndex]) {
-            console.log(`  - Skipping baggage on segment ${segmentId} (already added for journey ${journeyIndex})`);
+            console.log(
+              `  - Skipping baggage on segment ${segmentId} (already added for journey ${journeyIndex})`,
+            );
             return;
           }
 
@@ -1515,7 +1624,7 @@ export default function SeatSelection({
               for (let i = 0; i < quantity; i++) {
                 ssrBaggageInfos.push({
                   key: segmentId,
-                  code: bagCode
+                  code: bagCode,
                 });
               }
               console.log(`  - Baggage: ${bagCode} (x${quantity}) on segment ${segmentId}`);
@@ -1531,7 +1640,7 @@ export default function SeatSelection({
         travellerId,
         ssrSeatInfos,
         ssrMealInfos,
-        ssrBaggageInfos
+        ssrBaggageInfos,
       });
     }
 
@@ -1570,13 +1679,24 @@ export default function SeatSelection({
 
   const buildTravelersArray = (
     travelerInfo: any,
-    selectedSeatPrices: Array<{ seatId: string, price: number, segmentId?: string, seatNumber?: string }>,
+    selectedSeatPrices: Array<{
+      seatId: string;
+      price: number;
+      segmentId?: string;
+      seatNumber?: string;
+    }>,
     mealOptions: any[],
     baggageOptions: any[],
     travelerCount: number,
-    selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } },
-    selectedMealsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } } },
-    selectedBaggagePerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } } }
+    selectedSeatsPerTravelerPerSegment: {
+      [travelerIndex: number]: { [segmentId: string]: string };
+    },
+    selectedMealsPerTravelerPerSegment: {
+      [travelerIndex: number]: { [segmentId: string]: { [mealId: string]: number } };
+    },
+    selectedBaggagePerTravelerPerSegment: {
+      [travelerIndex: number]: { [segmentId: string]: { [baggageId: string]: number } };
+    },
   ): any[] => {
     const travelers: any[] = [];
 
@@ -1588,7 +1708,7 @@ export default function SeatSelection({
       console.log(`Building traveler ${travelerIndex + 1}:`, {
         hasSeats: !!selectedSeatsPerTravelerPerSegment[travelerIndex],
         hasMeals: !!selectedMealsPerTravelerPerSegment[travelerIndex],
-        hasBaggage: !!selectedBaggagePerTravelerPerSegment[travelerIndex]
+        hasBaggage: !!selectedBaggagePerTravelerPerSegment[travelerIndex],
       });
 
       if (selectedSeatsPerTravelerPerSegment[travelerIndex]) {
@@ -1597,7 +1717,7 @@ export default function SeatSelection({
           if (seatId) {
             ssrSeatInfos.push({
               key: segmentId,
-              code: seatId
+              code: seatId,
             });
             console.log(`  - Seat: ${seatId} on segment ${segmentId}`);
           }
@@ -1621,21 +1741,33 @@ export default function SeatSelection({
               const match = mealId.match(/meal_.*_(\d+)$/);
               if (match && match[1]) {
                 const idx = parseInt(match[1]);
-                if (segmentMeals[idx] && (segmentMeals[idx].code || segmentMeals[idx].AirlineCode)) {
+                if (
+                  segmentMeals[idx] &&
+                  (segmentMeals[idx].code || segmentMeals[idx].AirlineCode)
+                ) {
                   return segmentMeals[idx].code || segmentMeals[idx].AirlineCode;
                 }
               }
             }
 
-            const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+            const flights =
+              JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data
+                ?.flights || [];
             for (const flight of flights) {
               const mealOptionsData = flight.fareOptions?.[0]?.meals;
               if (mealOptionsData && mealOptionsData[segmentId]) {
                 const match = mealId.match(/meal_.*_(\d+)$/);
                 if (match && match[1]) {
                   const idx = parseInt(match[1]);
-                  if (mealOptionsData[segmentId][idx] && (mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode)) {
-                    return mealOptionsData[segmentId][idx].code || mealOptionsData[segmentId][idx].AirlineCode;
+                  if (
+                    mealOptionsData[segmentId][idx] &&
+                    (mealOptionsData[segmentId][idx].code ||
+                      mealOptionsData[segmentId][idx].AirlineCode)
+                  ) {
+                    return (
+                      mealOptionsData[segmentId][idx].code ||
+                      mealOptionsData[segmentId][idx].AirlineCode
+                    );
                   }
                 }
               }
@@ -1654,7 +1786,7 @@ export default function SeatSelection({
               for (let i = 0; i < quantity; i++) {
                 ssrMealInfos.push({
                   key: segmentId,
-                  code: mealCode
+                  code: mealCode,
                 });
               }
               console.log(`  - Meal: ${mealCode} (x${quantity}) on segment ${segmentId}`);
@@ -1666,7 +1798,9 @@ export default function SeatSelection({
       if (selectedBaggagePerTravelerPerSegment[travelerIndex]) {
         const travelerBaggageBySegment = selectedBaggagePerTravelerPerSegment[travelerIndex];
 
-        const flights = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights || [];
+        const flights =
+          JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}')?.data?.flights ||
+          [];
 
         const getBaggageCode = (segmentId: string, baggageId: string): string => {
           try {
@@ -1687,7 +1821,8 @@ export default function SeatSelection({
             }
 
             const seatMapData = JSON.parse(sessionStorage.getItem('seatMapResponse') || '{}');
-            const tripSeat = seatMapData?.data?.tripSeatMap?.tripSeat || seatMapData?.tripSeatMap?.tripSeat;
+            const tripSeat =
+              seatMapData?.data?.tripSeatMap?.tripSeat || seatMapData?.tripSeatMap?.tripSeat;
 
             if (tripSeat && tripSeat[segmentId]) {
               const baggageOptions = tripSeat[segmentId]?.ssrInfo?.BAGGAGE || [];
@@ -1725,7 +1860,9 @@ export default function SeatSelection({
           const journeyIndex = segmentToJourney[segmentId];
 
           if (baggageAddedForJourney[journeyIndex]) {
-            console.log(`  - Skipping baggage on segment ${segmentId} (already added for journey ${journeyIndex})`);
+            console.log(
+              `  - Skipping baggage on segment ${segmentId} (already added for journey ${journeyIndex})`,
+            );
             return;
           }
 
@@ -1736,7 +1873,7 @@ export default function SeatSelection({
               for (let i = 0; i < quantity; i++) {
                 ssrBaggageInfos.push({
                   key: segmentId,
-                  code: bagCode
+                  code: bagCode,
                 });
               }
               console.log(`  - Baggage: ${bagCode} (x${quantity}) on segment ${segmentId}`);
@@ -1756,7 +1893,7 @@ export default function SeatSelection({
         ed: baseData.ed || '',
         pnat: baseData.pnat || baseData.nationality || 'IN',
         pid: baseData.pid || '',
-        di: baseData.di || ''
+        di: baseData.di || '',
       };
 
       if (ssrSeatInfos.length > 0) {
@@ -1782,29 +1919,39 @@ export default function SeatSelection({
       let index = 0;
 
       for (let i = 0; i < adults; i++) {
-        travelers.push(createTraveler({
-          type: 'adult',
-          title: travelerInfo[`adultsTitle${i + 1}`] || 'Mr',
-          firstName: travelerInfo[`adultsFirstName${i + 1}`] || '',
-          lastName: travelerInfo[`adultsLastName${i + 1}`] || '',
-          dateOfBirth: travelerInfo[`adultsDob${i + 1}`] || '',
-          pnum: travelerInfo[`adultsPnum${i + 1}`] || '',
-          ed: travelerInfo[`adultsEd${i + 1}`] || '',
-          pnat: travelerInfo[`adultsNationality${i + 1}`] || 'IN',
-        }, index++));
+        travelers.push(
+          createTraveler(
+            {
+              type: 'adult',
+              title: travelerInfo[`adultsTitle${i + 1}`] || 'Mr',
+              firstName: travelerInfo[`adultsFirstName${i + 1}`] || '',
+              lastName: travelerInfo[`adultsLastName${i + 1}`] || '',
+              dateOfBirth: travelerInfo[`adultsDob${i + 1}`] || '',
+              pnum: travelerInfo[`adultsPnum${i + 1}`] || '',
+              ed: travelerInfo[`adultsEd${i + 1}`] || '',
+              pnat: travelerInfo[`adultsNationality${i + 1}`] || 'IN',
+            },
+            index++,
+          ),
+        );
       }
 
       for (let i = 0; i < children; i++) {
-        travelers.push(createTraveler({
-          type: 'child',
-          title: travelerInfo[`childrenTitle${i + 1}`] || 'Master',
-          firstName: travelerInfo[`childrenFirstName${i + 1}`] || '',
-          lastName: travelerInfo[`childrenLastName${i + 1}`] || '',
-          dateOfBirth: travelerInfo[`childrenDob${i + 1}`] || '',
-          pnum: travelerInfo[`childrenPnum${i + 1}`] || '',
-          ed: travelerInfo[`childrenEd${i + 1}`] || '',
-          pnat: travelerInfo[`childrenNationality${i + 1}`] || 'IN',
-        }, index++));
+        travelers.push(
+          createTraveler(
+            {
+              type: 'child',
+              title: travelerInfo[`childrenTitle${i + 1}`] || 'Master',
+              firstName: travelerInfo[`childrenFirstName${i + 1}`] || '',
+              lastName: travelerInfo[`childrenLastName${i + 1}`] || '',
+              dateOfBirth: travelerInfo[`childrenDob${i + 1}`] || '',
+              pnum: travelerInfo[`childrenPnum${i + 1}`] || '',
+              ed: travelerInfo[`childrenEd${i + 1}`] || '',
+              pnat: travelerInfo[`childrenNationality${i + 1}`] || 'IN',
+            },
+            index++,
+          ),
+        );
       }
     }
 
@@ -1815,7 +1962,7 @@ export default function SeatSelection({
   return (
     <div className="min-h-screen bg-gray-50">
       <MainNavbar navigate={navigate} />
-      
+
       <div className="bg-white border-b border-gray-200 py-6 mt-18">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex items-center justify-between">
@@ -1823,26 +1970,29 @@ export default function SeatSelection({
               <div key={step.id} className="flex items-center flex-1">
                 <div className="flex flex-col items-center flex-1">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${step.id < currentStep
-                      ? 'bg-orange-500 text-white'
-                      : step.id === currentStep
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+                      step.id < currentStep
                         ? 'bg-orange-500 text-white'
-                        : 'bg-gray-200 text-gray-600'
-                      }`}
+                        : step.id === currentStep
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-gray-200 text-gray-600'
+                    }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center ${step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
-                      }`}
+                    className={`text-xs mt-2 text-center ${
+                      step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
+                    }`}
                   >
                     {step.name}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-1 mx-2 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
-                      }`}
+                    className={`flex-1 h-1 mx-2 ${
+                      step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                    }`}
                   />
                 )}
               </div>
@@ -1874,10 +2024,11 @@ export default function SeatSelection({
             <div className="flex items-center gap-6 mb-6">
               <button
                 onClick={() => setActiveSubTab('seat')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors relative ${activeSubTab === 'seat'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600'
-                  }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors relative ${
+                  activeSubTab === 'seat'
+                    ? 'text-blue-600 border-b-2 border-blue-600'
+                    : 'text-gray-600'
+                }`}
               >
                 <SeatIcon className="w-5 h-5" />
                 Seat
@@ -1887,20 +2038,22 @@ export default function SeatSelection({
               </button>
               <button
                 onClick={() => setActiveSubTab('baggage')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'baggage'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600'
-                  }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+                  activeSubTab === 'baggage'
+                    ? 'text-blue-600 border-b-2 border-blue-600'
+                    : 'text-gray-600'
+                }`}
               >
                 <Package className="w-5 h-5" />
                 Baggage
               </button>
               <button
                 onClick={() => setActiveSubTab('meal')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'meal'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600'
-                  }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+                  activeSubTab === 'meal'
+                    ? 'text-blue-600 border-b-2 border-blue-600'
+                    : 'text-gray-600'
+                }`}
               >
                 <Utensils className="w-5 h-5" />
                 Meal
@@ -2001,18 +2154,26 @@ export default function SeatSelection({
           <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 shadow-2xl transform transition-all">
             <div className="text-center">
               <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-yellow-100 mb-4">
-                <svg className="h-10 w-10 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                <svg
+                  className="h-10 w-10 text-yellow-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                  />
                 </svg>
               </div>
 
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                Session Expired
-              </h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Session Expired</h3>
 
               <p className="text-gray-600 mb-6">
-                Your booking session has expired due to inactivity.
-                Please start your booking again to continue.
+                Your booking session has expired due to inactivity. Please start your booking again
+                to continue.
               </p>
 
               <button
@@ -2027,14 +2188,24 @@ export default function SeatSelection({
       )}
 
       {toastMessage && (
-        <div className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-lg shadow-lg max-w-md ${toastMessage.type === 'error' ? 'bg-red-50 border-red-500 border' :
-          toastMessage.type === 'success' ? 'bg-green-50 border-green-500 border' :
-            'bg-yellow-50 border-yellow-500 border'
-          }`}>
-          <p className={`text-sm ${toastMessage.type === 'error' ? 'text-red-700' :
-            toastMessage.type === 'success' ? 'text-green-700' :
-              'text-yellow-700'
-            }`}>
+        <div
+          className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-lg shadow-lg max-w-md ${
+            toastMessage.type === 'error'
+              ? 'bg-red-50 border-red-500 border'
+              : toastMessage.type === 'success'
+                ? 'bg-green-50 border-green-500 border'
+                : 'bg-yellow-50 border-yellow-500 border'
+          }`}
+        >
+          <p
+            className={`text-sm ${
+              toastMessage.type === 'error'
+                ? 'text-red-700'
+                : toastMessage.type === 'success'
+                  ? 'text-green-700'
+                  : 'text-yellow-700'
+            }`}
+          >
             {toastMessage.message}
           </p>
         </div>

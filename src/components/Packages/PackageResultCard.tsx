@@ -81,9 +81,7 @@ const PackageResultCard = ({
         {/* Pricing Layout Block */}
         <div className="mt-auto flex items-baseline gap-1">
           <span className="text-gray-400 text-[13px]">From</span>
-          <span className="text-[#111111] font-extrabold text-[20px]">
-            ₹{price}
-          </span>
+          <span className="text-[#111111] font-extrabold text-[20px]">₹{price}</span>
           <span className="text-gray-400 text-[13px]">/ person</span>
         </div>
       </div>

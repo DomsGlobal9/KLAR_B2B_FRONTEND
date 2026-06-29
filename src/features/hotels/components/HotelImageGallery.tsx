@@ -6,7 +6,11 @@ interface HotelImageGalleryProps {
   initialIndex?: number;
 }
 
-export const HotelImageGallery: React.FC<HotelImageGalleryProps> = ({ images, hotelName, initialIndex = 0 }) => {
+export const HotelImageGallery: React.FC<HotelImageGalleryProps> = ({
+  images,
+  hotelName,
+  initialIndex = 0,
+}) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
 
   return (
@@ -18,17 +22,23 @@ export const HotelImageGallery: React.FC<HotelImageGalleryProps> = ({ images, ho
       */}
       <div className="main-image-container mb-4">
         {images.length > 0 ? (
-          <img src={images[currentIndex]} alt={`${hotelName} - ${currentIndex + 1}`} className="w-full h-auto rounded" />
+          <img
+            src={images[currentIndex]}
+            alt={`${hotelName} - ${currentIndex + 1}`}
+            className="w-full h-auto rounded"
+          />
         ) : (
-          <div className="w-full h-64 bg-gray-200 flex items-center justify-center rounded">No Images Available</div>
+          <div className="w-full h-64 bg-gray-200 flex items-center justify-center rounded">
+            No Images Available
+          </div>
         )}
       </div>
       <div className="thumbnails flex gap-2 overflow-x-auto">
         {images.map((img, idx) => (
-          <img 
-            key={idx} 
-            src={img} 
-            alt={`Thumbnail ${idx + 1}`} 
+          <img
+            key={idx}
+            src={img}
+            alt={`Thumbnail ${idx + 1}`}
             className={`w-20 h-20 object-cover cursor-pointer rounded ${idx === currentIndex ? 'border-2 border-blue-500' : ''}`}
             onClick={() => setCurrentIndex(idx)}
           />
