@@ -1423,7 +1423,7 @@ const HotelSearchPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
             {/* Sidebar - Hidden on mobile */}
             <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4 max-h-[calc(100vh-140px)] overflow-y-auto no-scrollbar">
               <HotelFilters
@@ -1509,16 +1509,16 @@ const HotelSearchPage = () => {
             )}
 
             {/* Main Content */}
-            <div className="flex-grow min-w-0">
+            <div className="flex-grow w-full min-w-0">
               {/* Results Header Row */}
               <div className="flex flex-col gap-3 mb-4">
                 {/* Title + PDF + View Toggle */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex-grow">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full min-w-0">
+                  <div className="flex-grow min-w-0">
                     {isLoading ? (
                       <div className="h-7 w-full max-w-xs bg-gray-200 animate-pulse rounded-lg" />
                     ) : (
-                      <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+                      <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2 min-w-0">
                         <button
                           onClick={() => navigate(-1)}
                           className="p-1.5 hover:bg-gray-100 rounded-full transition-colors shrink-0"
@@ -1526,7 +1526,7 @@ const HotelSearchPage = () => {
                         >
                           <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
-                        <span className="line-clamp-2 leading-tight">
+                        <span className="line-clamp-2 leading-tight flex-grow min-w-0 overflow-hidden text-ellipsis">
                           Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
@@ -1536,14 +1536,14 @@ const HotelSearchPage = () => {
                     )}
                   </div>
                   {!isLoading && (
-                    <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                    <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar pb-1 sm:pb-0 w-full sm:w-auto justify-start sm:justify-end">
                       {/* PDF Download Button */}
                       {allHotels.length > 0 && (
                         <button
                           onClick={handleDownloadPdf}
                           disabled={isPdfGenerating}
                           title={`Download PDF for Page ${currentPage}`}
-                          className="flex items-center gap-1.5 bg-[#2d3a8c] hover:bg-[#1e1e6e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all duration-200 active:scale-95"
+                          className="flex items-center gap-1.5 bg-[#2d3a8c] hover:bg-[#1e1e6e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all duration-200 active:scale-95 shrink-0"
                         >
                           {isPdfGenerating ? (
                             <>
@@ -1578,7 +1578,7 @@ const HotelSearchPage = () => {
                         </button>
                       )}
                       {/* View Toggle */}
-                      <div className="flex border border-gray-200 rounded-md overflow-hidden">
+                      <div className="flex border border-gray-200 rounded-md overflow-hidden shrink-0">
                         <button
                           onClick={() => setViewMode('list')}
                           className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
@@ -1606,13 +1606,13 @@ const HotelSearchPage = () => {
 
                 {/* MMT-style Sort Tabs + Search Bar */}
                 {!isLoading && (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                  <div className="flex flex-col lg:flex-row items-start lg:items-center gap-3 w-full min-w-0">
                     {/* Sort Tabs */}
-                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm flex-shrink-0">
-                      <button className="px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
+                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm w-full lg:w-auto max-w-full min-w-0">
+                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
                         <FaChevronRight className="rotate-180 w-2.5 h-2.5" />
                       </button>
-                      <div className="flex overflow-x-auto no-scrollbar">
+                      <div className="flex overflow-x-auto no-scrollbar w-full min-w-0">
                         {SORT_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
@@ -1627,13 +1627,13 @@ const HotelSearchPage = () => {
                           </button>
                         ))}
                       </div>
-                      <button className="px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
+                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
                         <FaChevronRight className="w-2.5 h-2.5" />
                       </button>
                     </div>
 
                     {/* Search bar */}
-                    <div className="relative flex-grow max-w-xs">
+                    <div className="relative flex-grow w-full lg:max-w-xs shrink-0">
                       <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 w-3.5 h-3.5" />
                       <input
                         type="text"

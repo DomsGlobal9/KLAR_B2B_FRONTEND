@@ -112,7 +112,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
 
       {/* Mobile Navigation - Bottom Bar */}
       <div className="md:hidden fixed bottom-4 left-4 right-4 pointer-events-auto z-50">
-        <div className="bg-white/90 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl flex justify-around items-center h-12 px-1.5">
+        <div className="bg-white/95 backdrop-blur-xl border border-gray-200/60 rounded-[24px] shadow-[0_8px_32px_rgba(0,0,0,0.12)] flex justify-between items-center h-[70px] px-1.5 gap-1">
           {navItems.map((item) => {
             const active = activeService === item.id;
             const Icon = item.icon;
@@ -121,16 +121,14 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
               <Link
                 key={item.id}
                 to={item.path}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-2xl transition-all duration-300 ${active ? 'text-white scale-110' : 'text-gray-400 hover:text-[#1A1F4D]'
-                  }`}
-                style={{
-                  backgroundColor: active ? '#1A1F4D' : 'transparent',
-                }}
+                className={`relative flex flex-col items-center justify-center flex-1 h-[58px] rounded-[18px] transition-all duration-300 ease-out ${
+                  active 
+                    ? 'bg-[#1A1F4D] text-white shadow-lg shadow-[#1A1F4D]/20 transform -translate-y-1' 
+                    : 'text-gray-400 hover:text-gray-600 bg-transparent'
+                }`}
               >
-                <div className={`p-1.5 rounded-lg ${active ? 'bg-white/10' : ''}`}>
-                  <Icon size={18} />
-                </div>
-                <span className="text-[8px] font-semibold mt-0.5 uppercase tracking-wider">
+                <Icon size={active ? 20 : 22} strokeWidth={active ? 2.5 : 2} className="mb-1" />
+                <span className={`text-[8.5px] font-bold uppercase tracking-wider ${active ? 'opacity-100' : 'opacity-80'}`}>
                   {item.name}
                 </span>
               </Link>

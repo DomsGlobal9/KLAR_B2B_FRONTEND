@@ -206,7 +206,7 @@ const HotelList = ({
   const hasMoreToFetch = (unfilteredCount ?? hotels.length) < totalRecords;
 
   return (
-    <div className="w-full">
+    <div className="w-full min-w-0">
       {renderedHotels.map((hotel, index) => (
         <HotelCard key={`${hotel.id}-${index}`} {...mapHotelToCardProps(hotel, index)} />
       ))}
