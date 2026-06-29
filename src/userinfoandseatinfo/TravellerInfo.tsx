@@ -80,8 +80,7 @@ interface FlightSegment {
 const getAuthToken = (): string | null => {
   try {
     // Try multiple sources
-    let token =
-      localStorage.getItem('token') ||
+    let token = localStorage.getItem('token') ||
       sessionStorage.getItem('token') ||
       localStorage.getItem('token_raw') ||
       sessionStorage.getItem('token_raw');

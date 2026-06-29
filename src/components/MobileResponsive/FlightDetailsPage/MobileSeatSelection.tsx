@@ -197,13 +197,12 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                 e.stopPropagation();
                 handlePassengerClick(index);
               }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
-                isActive
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
                   ? 'bg-[#001B85] text-white shadow-md'
                   : isComplete
                     ? 'bg-green-100 text-green-700 border border-green-300'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+                }`}
             >
               {key}
               {completedSegments > 0 && !isComplete && (
@@ -236,20 +235,18 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
       {segmentIds.length > 1 && (
         <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
           {segmentIds.map((segId, index) => {
-            const hasSeatInSegment =
-              passengerSeats[segId] !== null && passengerSeats[segId] !== undefined;
+            const hasSeatInSegment = passengerSeats[segId] !== null && passengerSeats[segId] !== undefined;
 
             return (
               <button
                 key={segId}
                 onClick={() => onSegmentChange?.(index)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${
-                  selectedSegmentId === segId
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${selectedSegmentId === segId
                     ? 'bg-[#001B85] text-white'
                     : hasSeatInSegment
                       ? 'bg-green-100 text-green-700 border border-green-300'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+                  }`}
               >
                 Segment {index + 1}
                 {hasSeatInSegment && <CheckCircle className="w-3 h-3" />}

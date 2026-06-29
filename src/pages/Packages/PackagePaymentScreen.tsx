@@ -115,11 +115,10 @@ const PackagePaymentScreen: React.FC = () => {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full p-4 text-left border-b border-gray-100 transition-all flex items-start gap-3 relative bg-transparent cursor-pointer outline-none ${
-                      isSelected
+                    className={`w-full p-4 text-left border-b border-gray-100 transition-all flex items-start gap-3 relative bg-transparent cursor-pointer outline-none ${isSelected
                         ? 'bg-white border-l-4 border-l-[#2B4CB6] md:-mr-[1px]'
                         : 'hover:bg-gray-50'
-                    }`}
+                      }`}
                   >
                     <div className={`mt-0.5 ${isSelected ? 'text-[#2B4CB6]' : 'text-gray-400'}`}>
                       {tab.icon}
@@ -165,21 +164,19 @@ const PackagePaymentScreen: React.FC = () => {
                   <div className="flex border border-gray-200 rounded-lg overflow-hidden p-0.5 bg-white">
                     <button
                       onClick={() => setCardSubTab('credit')}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer border-0 ${
-                        cardSubTab === 'credit'
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer border-0 ${cardSubTab === 'credit'
                           ? 'bg-[#F0F4FF] text-[#2B4CB6]'
                           : 'bg-transparent text-gray-500 hover:text-gray-800'
-                      }`}
+                        }`}
                     >
                       Credit Card
                     </button>
                     <button
                       onClick={() => setCardSubTab('debit')}
-                      className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer border-0 ${
-                        cardSubTab === 'debit'
+                      className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer border-0 ${cardSubTab === 'debit'
                           ? 'bg-[#F0F4FF] text-[#2B4CB6]'
                           : 'bg-transparent text-gray-500 hover:text-gray-800'
-                      }`}
+                        }`}
                     >
                       Debit Card
                     </button>
@@ -196,11 +193,10 @@ const PackagePaymentScreen: React.FC = () => {
                       return (
                         <label
                           key={card.id}
-                          className={`w-full p-3 border rounded-lg flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                            isCardSelected
+                          className={`w-full p-3 border rounded-lg flex items-center justify-between gap-3 cursor-pointer transition-colors ${isCardSelected
                               ? 'border-gray-200 bg-white'
                               : 'border-gray-100 hover:bg-gray-50'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-center gap-3">
                             <input
@@ -211,9 +207,8 @@ const PackagePaymentScreen: React.FC = () => {
                               className="accent-[#2B4CB6] h-3.5 w-3.5 cursor-pointer"
                             />
                             <div
-                              className={`px-2 py-1 rounded text-[10px] font-bold text-white tracking-wide ${
-                                card.type === 'VISA' ? 'bg-[#1A1F71]' : 'bg-[#FF5F00]'
-                              }`}
+                              className={`px-2 py-1 rounded text-[10px] font-bold text-white tracking-wide ${card.type === 'VISA' ? 'bg-[#1A1F71]' : 'bg-[#FF5F00]'
+                                }`}
                             >
                               {card.type}
                             </div>

@@ -81,7 +81,7 @@ const Hero: React.FC = () => {
 
     const allKeys = Object.keys(sessionStorage);
 
-    allKeys.forEach((key) => {
+    allKeys.forEach(key => {
       if (!keysToKeep.includes(key)) {
         sessionStorage.removeItem(key);
       }
@@ -140,9 +140,7 @@ const Hero: React.FC = () => {
           <div className="mt-8 md:mt-12 ml-0 md:ml-8 lg:ml-16">
             <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-6 sm:gap-8 max-w-3xl">
               {services.map((service, index) => {
-                const IconComponent = service.isComponent
-                  ? (service.icon as React.ElementType)
-                  : null;
+                const IconComponent = service.isComponent ? (service.icon as React.ElementType) : null;
                 return (
                   <div
                     key={index}

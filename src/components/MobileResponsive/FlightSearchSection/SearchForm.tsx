@@ -466,21 +466,19 @@ const SearchForm: React.FC<SearchFormProps> = ({
               console.log('🔄 Tab clicked:', tab.id);
               setTripType(tab.id as TripType);
             }}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${
-              propTripType === tab.id
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${propTripType === tab.id
                 ? 'bg-[#F5E7E7] text-[#7F0909] border border-[#7F0909]'
                 : 'text-gray-400 hover:bg-gray-100'
-            }`}
+              }`}
             style={propTripType === tab.id ? { borderWidth: '0.6px' } : {}}
           >
             <img
               src={tab.icon}
               alt={tab.label}
-              className={`w-4 h-4 object-contain ${
-                propTripType === tab.id
+              className={`w-4 h-4 object-contain ${propTripType === tab.id
                   ? 'filter brightness-0 saturate-100 invert-[20%] sepia-[80%] saturate-[1000%] hue-rotate-[320deg]'
                   : 'filter grayscale opacity-50'
-              }`}
+                }`}
             />
             {tab.label}
           </button>
@@ -518,11 +516,10 @@ const SearchForm: React.FC<SearchFormProps> = ({
       <button
         onClick={handleSearchClick}
         disabled={isLoading}
-        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${
-          isLoading
+        className={`w-full mt-5 py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-100 transition-colors duration-200 flex items-center justify-center gap-3 ${isLoading
             ? 'bg-gray-400 text-white cursor-not-allowed'
             : 'bg-[#7F0909] text-white hover:bg-blue-700'
-        }`}
+          }`}
       >
         {isLoading ? (
           <>

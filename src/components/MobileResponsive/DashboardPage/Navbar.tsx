@@ -7,11 +7,8 @@ const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
-    <nav
-      className={`bg-transparent backdrop-blur-sm shadow-none fixed w-full z-50 transition-colors duration-300 ${
-        isMenuOpen ? 'bg-white !important' : ''
-      }`}
-    >
+    <nav className={`bg-transparent backdrop-blur-sm shadow-none fixed w-full z-50 transition-colors duration-300 ${isMenuOpen ? 'bg-white !important' : ''
+      }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo - NOW SWITCHES BETWEEN LIGHT AND DARK */}
@@ -47,25 +44,22 @@ const Navbar: React.FC = () => {
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-4">
             {/* Profile Icon for Mobile */}
-            <div
-              className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${
-                isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
-              }`}
-            >
-              <img src={Profile} alt="Profile" className="w-5 h-5 object-contain" />
+            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
+              }`}>
+              <img
+                src={Profile}
+                alt="Profile"
+                className="w-5 h-5 object-contain"
+              />
             </div>
 
             {/* Menu Button with Rounded Transparent Background */}
-            <div
-              className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition ${
-                isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
-              }`}
-            >
+            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
+              }`}>
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className={`focus:outline-none flex items-center justify-center ${
-                  isMenuOpen ? 'text-gray-800' : 'text-white'
-                }`}
+                className={`focus:outline-none flex items-center justify-center ${isMenuOpen ? 'text-gray-800' : 'text-white'
+                  }`}
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   {isMenuOpen ? (

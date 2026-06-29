@@ -94,10 +94,8 @@ const InternationalMultiCity: React.FC<InternationalMultiCityProps> = ({
   };
 
   const isItineraryComplete = (itineraryKey: string) => {
-    return (
-      currentRouteState?.isComplete === true &&
-      currentRouteState?.selectedFlight?.itineraryKey === itineraryKey
-    );
+    return currentRouteState?.isComplete === true &&
+      currentRouteState?.selectedFlight?.itineraryKey === itineraryKey;
   };
 
   const isRouteComplete = currentRouteState?.isComplete || false;

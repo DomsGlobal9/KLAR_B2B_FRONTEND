@@ -71,7 +71,9 @@ const GetInTouch: React.FC = () => {
       <div className="w-full max-w-[1052px] flex flex-col lg:flex-row gap-8 lg:gap-12 items-center">
         {/* LEFT — FORM */}
         <div className="w-full lg:flex-1">
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#0D0D2B] mb-6">Get in touch</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold text-[#0D0D2B] mb-6">
+            Get in touch
+          </h2>
 
           <div className="flex flex-col gap-4">
             {/* Name + Experience */}
@@ -101,9 +103,7 @@ const GetInTouch: React.FC = () => {
                   <option value="beach">Beach</option>
                   <option value="cultural">Cultural</option>
                 </select>
-                {errors.destination && (
-                  <p className="text-red-500 text-xs mt-1">{errors.destination}</p>
-                )}
+                {errors.destination && <p className="text-red-500 text-xs mt-1">{errors.destination}</p>}
               </div>
             </div>
 
@@ -168,7 +168,7 @@ const GetInTouch: React.FC = () => {
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
               ) : (
-                'Submit'
+                "Submit"
               )}
             </button>
 

@@ -975,10 +975,7 @@ const VisaApplicationForm = () => {
 
       // Set return URL
       localStorage.setItem('visa_return_url', '/visa/form');
-      console.log(
-        '🔴 handleSubmit - Set visa_return_url:',
-        localStorage.getItem('visa_return_url'),
-      );
+      console.log('🔴 handleSubmit - Set visa_return_url:', localStorage.getItem('visa_return_url'));
 
       // Redirect to login
       window.location.href = '/b2b';
@@ -1179,9 +1176,9 @@ const VisaApplicationForm = () => {
 
         <main className="max-w-[1400px] mx-auto px-4 sm:px-10">
           <div className={`relative ${currentStep === 4 ? 'max-w-[720px] mx-auto' : ''}`}>
-            <div
-              className={`grid gap-8 ${currentStep === 4 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-[1fr_320px]'}`}
-            >
+
+            <div className={`grid gap-8 ${currentStep === 4 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-[1fr_320px]'}`}>
+
               <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-8">
                 {currentStep === 1 && <Step1 data={formData} update={update} visaType={visaType} />}
                 {currentStep === 2 && <Step2 data={formData} update={update} visaType={visaType} />}

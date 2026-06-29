@@ -16,9 +16,9 @@ const AboutUsContent: React.FC = () => {
                 alt="Travel scenery"
                 className="object-cover w-full md:w-auto"
                 style={{
-                  width: 'clamp(100%, 26.9vw, 363.375px)',
-                  height: 'clamp(200px, 22.7vw, 307.125px)',
-                  borderRadius: 'clamp(12px, 1.5vw, 18px)',
+                  width: "clamp(100%, 26.9vw, 363.375px)",
+                  height: "clamp(200px, 22.7vw, 307.125px)",
+                  borderRadius: "clamp(12px, 1.5vw, 18px)",
                 }}
                 loading="lazy"
               />
@@ -31,9 +31,9 @@ const AboutUsContent: React.FC = () => {
                 style={{
                   fontFamily: "'Playfair Display', serif",
                   fontWeight: 700,
-                  fontSize: 'clamp(22px, 3.5vw, 42px)',
+                  fontSize: "clamp(22px, 3.5vw, 42px)",
                   lineHeight: 1.2,
-                  color: '#1B2A6B',
+                  color: "#1B2A6B",
                   margin: 0,
                 }}
               >
@@ -45,15 +45,16 @@ const AboutUsContent: React.FC = () => {
                 style={{
                   fontFamily: "'DM Sans', sans-serif",
                   fontWeight: 400,
-                  fontSize: 'clamp(14px, 1.2vw, 16px)',
-                  lineHeight: '1.75',
-                  color: '#57534D',
+                  fontSize: "clamp(14px, 1.2vw, 16px)",
+                  lineHeight: "1.75",
+                  color: "#57534D",
                   margin: 0,
                 }}
               >
-                At Klar Travels, we combine premium service with attention to detail. Whether it's a
-                private journey tailored just for you, a shared group experience, or a seamless
-                transfer – we take care of everything, so you can enjoy every moment.
+                At Klar Travels, we combine premium service with attention to
+                detail. Whether it's a private journey tailored just for you, a
+                shared group experience, or a seamless transfer – we take care
+                of everything, so you can enjoy every moment.
               </p>
             </div>
           </div>
@@ -61,15 +62,15 @@ const AboutUsContent: React.FC = () => {
           {/* ── Why Choose Us box ── */}
           <div
             className="w-full border border-gray-200 rounded-2xl p-4 sm:p-6 md:p-8 flex flex-col gap-4 md:gap-6"
-            style={{ minHeight: 'clamp(280px, 26.4vw, 357.75px)' }}
+            style={{ minHeight: "clamp(280px, 26.4vw, 357.75px)" }}
           >
             {/* Why Choose Us heading */}
             <h3
               style={{
                 fontFamily: "'Playfair Display', serif",
                 fontWeight: 600,
-                fontSize: 'clamp(20px, 2.5vw, 30px)',
-                color: '#1B2A6B',
+                fontSize: "clamp(20px, 2.5vw, 30px)",
+                color: "#1B2A6B",
                 margin: 0,
               }}
             >
@@ -87,8 +88,8 @@ const AboutUsContent: React.FC = () => {
                     style={{
                       fontFamily: "'DM Sans', sans-serif",
                       fontWeight: 600,
-                      fontSize: 'clamp(15px, 1.2vw, 17px)',
-                      color: '#1B2A6B',
+                      fontSize: "clamp(15px, 1.2vw, 17px)",
+                      color: "#1B2A6B",
                     }}
                   >
                     Professional Team
@@ -117,14 +118,14 @@ const AboutUsContent: React.FC = () => {
                   style={{
                     fontFamily: "'DM Sans', sans-serif",
                     fontWeight: 400,
-                    fontSize: 'clamp(13px, 1vw, 15px)',
-                    lineHeight: '1.6',
-                    color: '#78716C',
+                    fontSize: "clamp(13px, 1vw, 15px)",
+                    lineHeight: "1.6",
+                    color: "#78716C",
                     margin: 0,
                   }}
                 >
-                  With years of experience in travel management, we ensure every booking is handled
-                  with precision and care
+                  With years of experience in travel management, we ensure every
+                  booking is handled with precision and care
                 </p>
               </div>
 
@@ -135,8 +136,8 @@ const AboutUsContent: React.FC = () => {
                     style={{
                       fontFamily: "'DM Sans', sans-serif",
                       fontWeight: 600,
-                      fontSize: 'clamp(15px, 1.2vw, 17px)',
-                      color: '#1B2A6B',
+                      fontSize: "clamp(15px, 1.2vw, 17px)",
+                      color: "#1B2A6B",
                     }}
                   >
                     Flexibility
@@ -161,14 +162,14 @@ const AboutUsContent: React.FC = () => {
                   style={{
                     fontFamily: "'DM Sans', sans-serif",
                     fontWeight: 400,
-                    fontSize: 'clamp(13px, 1vw, 15px)',
-                    lineHeight: '1.6',
-                    color: '#78716C',
+                    fontSize: "clamp(13px, 1vw, 15px)",
+                    lineHeight: "1.6",
+                    color: "#78716C",
                     margin: 0,
                   }}
                 >
-                  From flights and hotels to transfers and connections, we arrange everything you
-                  need—seamlessly.
+                  From flights and hotels to transfers and connections, we
+                  arrange everything you need—seamlessly.
                 </p>
               </div>
             </div>
@@ -182,9 +183,9 @@ const AboutUsContent: React.FC = () => {
             alt="Mountain landscape"
             className="object-cover w-full lg:w-auto"
             style={{
-              width: 'clamp(100%, 26.9vw, 363.375px)',
-              height: 'clamp(300px, 47.2vw, 637.875px)',
-              borderRadius: 'clamp(12px, 1.5vw, 18px)',
+              width: "clamp(100%, 26.9vw, 363.375px)",
+              height: "clamp(300px, 47.2vw, 637.875px)",
+              borderRadius: "clamp(12px, 1.5vw, 18px)",
             }}
             loading="lazy"
           />

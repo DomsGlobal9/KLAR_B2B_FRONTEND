@@ -75,12 +75,12 @@ const ServicesSection: React.FC = () => {
     <section
       className="w-full flex flex-col px-4 sm:px-6 md:px-8 lg:px-[54px]"
       style={{
-        paddingTop: 'clamp(40px, 8vw, 72px)',
-        paddingBottom: 'clamp(40px, 6vw, 80px)',
-        gap: 'clamp(32px, 6vw, 72px)',
-        maxWidth: '100%',
-        boxSizing: 'border-box',
-        margin: '0 auto',
+        paddingTop: "clamp(40px, 8vw, 72px)",
+        paddingBottom: "clamp(40px, 6vw, 80px)",
+        gap: "clamp(32px, 6vw, 72px)",
+        maxWidth: "100%",
+        boxSizing: "border-box",
+        margin: "0 auto",
       }}
     >
       {/* ── Section Header ── */}
@@ -93,10 +93,10 @@ const ServicesSection: React.FC = () => {
             style={{
               fontFamily: "'DM Sans', sans-serif",
               fontWeight: 600,
-              fontSize: 'clamp(11px, 1vw, 12px)',
-              letterSpacing: '2px',
-              color: '#1B2A6B',
-              textTransform: 'uppercase',
+              fontSize: "clamp(11px, 1vw, 12px)",
+              letterSpacing: "2px",
+              color: "#1B2A6B",
+              textTransform: "uppercase",
             }}
           >
             Services
@@ -107,10 +107,10 @@ const ServicesSection: React.FC = () => {
           style={{
             fontFamily: "'Playfair Display', serif",
             fontWeight: 700,
-            fontSize: 'clamp(28px, 5vw, 52px)',
-            color: '#1B2A6B',
+            fontSize: "clamp(28px, 5vw, 52px)",
+            color: "#1B2A6B",
             margin: 0,
-            textAlign: 'center',
+            textAlign: "center",
           }}
         >
           What we offer?
@@ -120,16 +120,16 @@ const ServicesSection: React.FC = () => {
           style={{
             fontFamily: "'DM Sans', sans-serif",
             fontWeight: 400,
-            fontSize: 'clamp(14px, 1.2vw, 16px)',
-            color: '#78716C',
-            textAlign: 'center',
-            maxWidth: 'min(520px, 90%)',
+            fontSize: "clamp(14px, 1.2vw, 16px)",
+            color: "#78716C",
+            textAlign: "center",
+            maxWidth: "min(520px, 90%)",
             lineHeight: 1.7,
-            margin: '0 auto',
+            margin: "0 auto",
           }}
         >
-          From individual business trips to complex, multi-city itineraries, we provide the right
-          booking solution tailored to your travel needs.
+          From individual business trips to complex, multi-city itineraries, we
+          provide the right booking solution tailored to your travel needs.
         </p>
       </div>
 
@@ -137,17 +137,17 @@ const ServicesSection: React.FC = () => {
       <div
         className="flex flex-col lg:flex-row w-full"
         style={{
-          gap: 'clamp(16px, 2vw, 24px)',
+          gap: "clamp(16px, 2vw, 24px)",
         }}
       >
         {/* LEFT — Tab List - Responsive */}
         <div
           className="flex flex-row lg:flex-col shrink-0 rounded-3xl w-full lg:w-[290px]"
           style={{
-            gap: '9px',
-            background: 'linear-gradient(180deg, #272E7C 0%, #0C114A 100%)',
-            padding: 'clamp(12px, 1.5vw, 18px)',
-            overflowX: 'auto',
+            gap: "9px",
+            background: "linear-gradient(180deg, #272E7C 0%, #0C114A 100%)",
+            padding: "clamp(12px, 1.5vw, 18px)",
+            overflowX: "auto",
           }}
         >
           {services.map((s) => (
@@ -158,13 +158,19 @@ const ServicesSection: React.FC = () => {
               style={{
                 fontFamily: "'DM Sans', sans-serif",
                 fontWeight: 600,
-                fontSize: 'clamp(14px, 1.2vw, 16px)',
-                background: active === s.id ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.08)',
-                color: active === s.id ? '#ffffff' : 'rgba(255,255,255,0.5)',
-                border: 'none',
-                cursor: 'pointer',
-                boxShadow: active === s.id ? '0 4px 20px rgba(0,0,0,0.3)' : 'none',
-                minWidth: '80px',
+                fontSize: "clamp(14px, 1.2vw, 16px)",
+                background:
+                  active === s.id
+                    ? "rgba(255,255,255,0.15)"
+                    : "rgba(255,255,255,0.08)",
+                color: active === s.id ? "#ffffff" : "rgba(255,255,255,0.5)",
+                border: "none",
+                cursor: "pointer",
+                boxShadow:
+                  active === s.id
+                    ? "0 4px 20px rgba(0,0,0,0.3)"
+                    : "none",
+                minWidth: "80px",
               }}
             >
               {s.label}
@@ -176,18 +182,18 @@ const ServicesSection: React.FC = () => {
         <div
           className="w-full lg:w-[502px] flex-shrink-0"
           style={{
-            height: 'clamp(200px, 40vw, 562.5px)',
-            borderRadius: 'clamp(16px, 2vw, 27px)',
-            overflow: 'hidden',
+            height: "clamp(200px, 40vw, 562.5px)",
+            borderRadius: "clamp(16px, 2vw, 27px)",
+            overflow: "hidden",
           }}
         >
           <img
             src="/About-US/Service-Middle.jpg"
             alt="Service scenery"
             style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
             }}
             loading="lazy"
           />
@@ -197,17 +203,17 @@ const ServicesSection: React.FC = () => {
         <div
           className="flex-1 flex flex-col justify-center gap-4 sm:gap-5 lg:gap-6 p-4 sm:p-6 md:p-8"
           style={{
-            minHeight: 'clamp(280px, 40vw, 562.5px)',
-            background: '#EEF0F8',
-            borderRadius: 'clamp(16px, 2vw, 27px)',
+            minHeight: "clamp(280px, 40vw, 562.5px)",
+            background: "#EEF0F8",
+            borderRadius: "clamp(16px, 2vw, 27px)",
           }}
         >
           <h3
             style={{
               fontFamily: "'DM Sans', sans-serif",
               fontWeight: 700,
-              fontSize: 'clamp(20px, 2.5vw, 26px)',
-              color: '#1B2A6B',
+              fontSize: "clamp(20px, 2.5vw, 26px)",
+              color: "#1B2A6B",
               lineHeight: 1.35,
               margin: 0,
             }}
@@ -219,8 +225,8 @@ const ServicesSection: React.FC = () => {
             style={{
               fontFamily: "'DM Sans', sans-serif",
               fontWeight: 400,
-              fontSize: 'clamp(14px, 1.1vw, 15px)',
-              color: '#57534D',
+              fontSize: "clamp(14px, 1.1vw, 15px)",
+              color: "#57534D",
               lineHeight: 1.75,
               margin: 0,
             }}
@@ -231,15 +237,15 @@ const ServicesSection: React.FC = () => {
           {/* Badge - Responsive */}
           <div
             className="flex items-start gap-3 rounded-2xl p-3 sm:p-4"
-            style={{ background: 'rgba(255,255,255,0.6)' }}
+            style={{ background: "rgba(255,255,255,0.6)" }}
           >
             <div
               className="shrink-0 flex items-center justify-center rounded-full"
               style={{
-                width: 'clamp(28px, 3vw, 32px)',
-                height: 'clamp(28px, 3vw, 32px)',
-                background: '#1B2A6B',
-                marginTop: '2px',
+                width: "clamp(28px, 3vw, 32px)",
+                height: "clamp(28px, 3vw, 32px)",
+                background: "#1B2A6B",
+                marginTop: "2px",
               }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="#ffffff">
@@ -250,16 +256,16 @@ const ServicesSection: React.FC = () => {
               style={{
                 fontFamily: "'DM Sans', sans-serif",
                 fontWeight: 400,
-                fontSize: 'clamp(13px, 1vw, 14px)',
-                color: '#1B2A6B',
+                fontSize: "clamp(13px, 1vw, 14px)",
+                color: "#1B2A6B",
                 lineHeight: 1.6,
                 margin: 0,
               }}
             >
-              <strong>{current.badge.split(',')[0]},</strong>
-              {current.badge.includes(',')
-                ? current.badge.slice(current.badge.indexOf(',') + 1)
-                : ''}
+              <strong>{current.badge.split(",")[0]},</strong>
+              {current.badge.includes(",")
+                ? current.badge.slice(current.badge.indexOf(",") + 1)
+                : ""}
             </p>
           </div>
         </div>

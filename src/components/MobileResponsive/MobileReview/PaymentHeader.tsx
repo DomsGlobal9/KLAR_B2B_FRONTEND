@@ -254,20 +254,13 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
       <div className="block md:hidden lg:hidden">
         {/* Trip Type Badge */}
         <div className="flex items-center space-x-2 mb-3">
-          <span
-            className={`text-xs px-3 py-1 rounded-full font-medium ${
-              tripType === 'oneway'
-                ? 'bg-blue-100 text-blue-700'
-                : tripType === 'roundtrip'
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-purple-100 text-purple-700'
-            }`}
-          >
-            {tripType === 'oneway'
-              ? 'One Way'
-              : tripType === 'roundtrip'
-                ? 'Round Trip'
-                : 'Multi-City'}
+          <span className={`text-xs px-3 py-1 rounded-full font-medium ${tripType === 'oneway' ? 'bg-blue-100 text-blue-700' :
+              tripType === 'roundtrip' ? 'bg-green-100 text-green-700' :
+                'bg-purple-100 text-purple-700'
+            }`}>
+            {tripType === 'oneway' ? 'One Way' :
+              tripType === 'roundtrip' ? 'Round Trip' :
+                'Multi-City'}
           </span>
           {tripType === 'multicity' && (
             <span className="text-xs text-gray-500">{segments.length} Segments</span>

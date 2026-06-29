@@ -806,11 +806,10 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           <button
             onClick={handleConfirmBooking}
             disabled={isLoading}
-            className={`w-full font-bold py-3 px-4 rounded-lg transition-colors text-center text-lg mt-4 shadow-md hover:shadow-lg ${
-              isLoading
+            className={`w-full font-bold py-3 px-4 rounded-lg transition-colors text-center text-lg mt-4 shadow-md hover:shadow-lg ${isLoading
                 ? 'bg-gray-400 text-white cursor-not-allowed'
                 : 'bg-[#001B85] hover:bg-blue-900 text-white'
-            }`}
+              }`}
           >
             {isLoading ? (
               <span className="flex items-center justify-center">

@@ -73,23 +73,23 @@ const formatDate = (dateString: string | number | Date) => {
 // HOTEL BOOKING CARD COMPONENT
 // ============================================
 const hotelStatusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> =
-  {
-    CONFIRMED: {
-      bg: 'bg-green-50',
-      text: 'text-green-700',
-      dot: 'bg-green-500',
-      label: 'Confirmed',
-    },
-    CANCELLED: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500', label: 'Cancelled' },
-    PENDING: {
-      bg: 'bg-yellow-50',
-      text: 'text-yellow-700',
-      dot: 'bg-yellow-500',
-      label: 'Pending',
-    },
-    HELD: { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500', label: 'On Hold' },
-    FAILED: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Failed' },
-  };
+{
+  CONFIRMED: {
+    bg: 'bg-green-50',
+    text: 'text-green-700',
+    dot: 'bg-green-500',
+    label: 'Confirmed',
+  },
+  CANCELLED: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500', label: 'Cancelled' },
+  PENDING: {
+    bg: 'bg-yellow-50',
+    text: 'text-yellow-700',
+    dot: 'bg-yellow-500',
+    label: 'Pending',
+  },
+  HELD: { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500', label: 'On Hold' },
+  FAILED: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Failed' },
+};
 
 const getEffectiveHotelStatus = (booking: HotelBooking) => {
   const now = new Date();
@@ -148,7 +148,7 @@ const HotelBookingCard = ({
         try {
           const p = JSON.parse(b.tripJackResponse);
           tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL;
-        } catch (e) {}
+        } catch (e) { }
       }
       if (tjInfo?.hInfo) {
         tjName = tjInfo.hInfo.name;
@@ -158,7 +158,7 @@ const HotelBookingCard = ({
           tjInfo.hInfo.images?.[0]?.url ||
           tjInfo.hInfo.images?.[0];
       }
-    } catch (e) {}
+    } catch (e) { }
     return { tjName, tjImg };
   };
 
@@ -208,7 +208,7 @@ const HotelBookingCard = ({
         try {
           const p = JSON.parse(bAny.tripJackResponse);
           tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL;
-        } catch (e) {}
+        } catch (e) { }
       }
 
       let rgIn = bAny.rateGainResponse?.body?.checkInTime;
@@ -219,7 +219,7 @@ const HotelBookingCard = ({
           const p = JSON.parse(bAny.rateGainResponse);
           rgIn = p?.body?.checkInTime || p?.checkInTime;
           rgOut = p?.body?.checkOutTime || p?.checkOutTime;
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (tjInfo?.hInfo) {
@@ -540,7 +540,7 @@ const HotelBookingDetailsModal = ({
         try {
           const p = JSON.parse(b.tripJackResponse);
           tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL;
-        } catch (e) {}
+        } catch (e) { }
       }
       if (tjInfo?.hInfo) {
         tjName = tjInfo.hInfo.name;
@@ -550,7 +550,7 @@ const HotelBookingDetailsModal = ({
           tjInfo.hInfo.images?.[0]?.url ||
           tjInfo.hInfo.images?.[0];
       }
-    } catch (e) {}
+    } catch (e) { }
     return { tjName, tjImg };
   };
 
@@ -590,7 +590,7 @@ const HotelBookingDetailsModal = ({
         try {
           const p = JSON.parse(bAny.tripJackResponse);
           tjInfo = p?.itemInfos?.HOTEL || p?.body?.itemInfos?.HOTEL;
-        } catch (e) {}
+        } catch (e) { }
       }
 
       let rgIn = bAny.rateGainResponse?.body?.checkInTime;
@@ -601,7 +601,7 @@ const HotelBookingDetailsModal = ({
           const p = JSON.parse(bAny.rateGainResponse);
           rgIn = p?.body?.checkInTime || p?.checkInTime;
           rgOut = p?.body?.checkOutTime || p?.checkOutTime;
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (tjInfo?.hInfo) {
@@ -1012,7 +1012,7 @@ const HotelBookingDetailsModal = ({
                     const p = JSON.parse(obj.tripJackResponse);
                     if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL;
                     if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL;
-                  } catch (e) {}
+                  } catch (e) { }
                 }
 
                 // deep search limited levels to avoid infinite loops
@@ -1239,11 +1239,11 @@ const HotelBookingDetailsModal = ({
                                   const sentences =
                                     strVal.length > 150 && strVal.includes('. ')
                                       ? strVal
-                                          .split(/(?<=[a-zA-Z])\.\s+/)
-                                          .filter(Boolean)
-                                          .map(
-                                            (s) => s.trim() + (s.trim().endsWith('.') ? '' : '.'),
-                                          )
+                                        .split(/(?<=[a-zA-Z])\.\s+/)
+                                        .filter(Boolean)
+                                        .map(
+                                          (s) => s.trim() + (s.trim().endsWith('.') ? '' : '.'),
+                                        )
                                       : [strVal];
 
                                   return (
@@ -1620,15 +1620,15 @@ const MyBookingsPage = () => {
           prev.map((b) =>
             b._id === selectedBooking._id
               ? {
-                  ...b,
-                  status: 'CANCELLED',
-                  cancelCharge:
-                    res.applicableCharge !== undefined
-                      ? res.applicableCharge
-                      : hotelCancelCharges?.applicableCharge !== undefined
-                        ? hotelCancelCharges.applicableCharge
-                        : b.cancelCharge,
-                }
+                ...b,
+                status: 'CANCELLED',
+                cancelCharge:
+                  res.applicableCharge !== undefined
+                    ? res.applicableCharge
+                    : hotelCancelCharges?.applicableCharge !== undefined
+                      ? hotelCancelCharges.applicableCharge
+                      : b.cancelCharge,
+              }
               : b,
           ),
         );
@@ -1766,11 +1766,10 @@ const MyBookingsPage = () => {
                 setMainTab(tab.id);
                 setSubTab('all');
               }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${
-                mainTab === tab.id
+              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'text-gray-600 hover:bg-gray-100'
-              }`}
+                }`}
             >
               <span>{tab.icon}</span>
               {tab.label}
@@ -1787,20 +1786,18 @@ const MyBookingsPage = () => {
                   <button
                     key={tab.id}
                     onClick={() => setSubTab(tab.id)}
-                    className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${
-                      subTab === tab.id
+                    className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${subTab === tab.id
                         ? 'border-blue-600 text-blue-600'
                         : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    }`}
+                      }`}
                   >
                     {tab.label}
                     {counts[tab.id as keyof typeof counts] > 0 && (
                       <span
-                        className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
-                          subTab === tab.id
+                        className={`ml-2 py-0.5 px-2 rounded-full text-xs ${subTab === tab.id
                             ? 'bg-blue-100 text-blue-600'
                             : 'bg-gray-100 text-gray-600'
-                        }`}
+                          }`}
                       >
                         {counts[tab.id as keyof typeof counts]}
                       </span>
@@ -1917,11 +1914,10 @@ const MyBookingsPage = () => {
             <nav className="flex items-center gap-2">
               <button
                 disabled={!pagination.hasPrevPage}
-                className={`px-3 py-2 rounded-lg border ${
-                  pagination.hasPrevPage
+                className={`px-3 py-2 rounded-lg border ${pagination.hasPrevPage
                     ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
                     : 'border-gray-200 text-gray-400 cursor-not-allowed'
-                }`}
+                  }`}
               >
                 Previous
               </button>
@@ -1930,11 +1926,10 @@ const MyBookingsPage = () => {
               </span>
               <button
                 disabled={!pagination.hasNextPage}
-                className={`px-3 py-2 rounded-lg border ${
-                  pagination.hasNextPage
+                className={`px-3 py-2 rounded-lg border ${pagination.hasNextPage
                     ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
                     : 'border-gray-200 text-gray-400 cursor-not-allowed'
-                }`}
+                  }`}
               >
                 Next
               </button>
@@ -2034,7 +2029,7 @@ const MyBookingsPage = () => {
                       {selectedBooking.currencyCode}{' '}
                       {Math.max(
                         (selectedBooking.totalAmount || 0) -
-                          (hotelCancelCharges.applicableCharge || 0),
+                        (hotelCancelCharges.applicableCharge || 0),
                         0,
                       ).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </span>

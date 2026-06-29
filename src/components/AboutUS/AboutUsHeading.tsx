@@ -11,14 +11,14 @@ const AboutUsHeading: React.FC = () => {
           style={{
             fontFamily: "'Playfair Display', serif",
             fontWeight: 500,
-            fontSize: 'clamp(36px, 10vw, 108px)',
+            fontSize: "clamp(36px, 10vw, 108px)",
             lineHeight: 0.9,
-            letterSpacing: '-1.5px',
-            textTransform: 'uppercase',
-            background: 'linear-gradient(90deg, #272E7C 0%, #050B4B 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
+            letterSpacing: "-1.5px",
+            textTransform: "uppercase",
+            background: "linear-gradient(90deg, #272E7C 0%, #050B4B 100%)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            backgroundClip: "text",
             margin: 0,
             padding: 0,
           }}
@@ -32,12 +32,12 @@ const AboutUsHeading: React.FC = () => {
           style={{
             fontFamily: "'DM Sans', sans-serif",
             fontWeight: 400,
-            fontSize: 'clamp(13px, 1.8vw, 18px)',
-            lineHeight: '1.6',
-            letterSpacing: '0px',
-            color: '#57534D',
+            fontSize: "clamp(13px, 1.8vw, 18px)",
+            lineHeight: "1.6",
+            letterSpacing: "0px",
+            color: "#57534D",
             margin: 0,
-            maxWidth: '100% sm:max-w-[280px] md:max-w-[320px] lg:max-w-[340px]',
+            maxWidth: "100% sm:max-w-[280px] md:max-w-[320px] lg:max-w-[340px]",
           }}
         >
           A trusted travel partner delivering seamless journeys across the world.
@@ -51,8 +51,8 @@ const AboutUsHeading: React.FC = () => {
           alt="About Us Hero"
           className="w-full object-cover"
           style={{
-            height: 'clamp(180px, 35vw, 562.5px)',
-            borderRadius: 'clamp(12px, 1.5vw, 18px)',
+            height: "clamp(180px, 35vw, 562.5px)",
+            borderRadius: "clamp(12px, 1.5vw, 18px)",
           }}
           loading="lazy"
         />

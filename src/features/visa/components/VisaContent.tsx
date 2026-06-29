@@ -69,9 +69,8 @@ function MobileSearchForm() {
             return (
               <button
                 key={tab.id}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-                  isActive ? 'bg-[#1F2A6B] text-white shadow-md' : 'bg-gray-100 text-gray-700'
-                }`}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${isActive ? 'bg-[#1F2A6B] text-white shadow-md' : 'bg-gray-100 text-gray-700'
+                  }`}
               >
                 <Icon size={15} className={isActive ? 'text-white' : 'text-current'} />
                 <span>{tab.label}</span>
@@ -125,11 +124,8 @@ function MobileSearchForm() {
                       setFormData({ ...formData, visaType: type });
                       setIsVisaTypeOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-3 text-sm hover:bg-gray-50 ${
-                      formData.visaType === type
-                        ? 'bg-[#1F2A6B]/5 text-[#1F2A6B] font-medium'
-                        : 'text-gray-700'
-                    }`}
+                    className={`w-full text-left px-4 py-3 text-sm hover:bg-gray-50 ${formData.visaType === type ? 'bg-[#1F2A6B]/5 text-[#1F2A6B] font-medium' : 'text-gray-700'
+                      }`}
                   >
                     {type}
                   </button>

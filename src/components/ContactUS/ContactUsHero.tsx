@@ -15,10 +15,10 @@ const ContactUsHero: React.FC = () => {
   }, []);
 
   const navLinks = [
-    { href: '/destinations', label: 'Destinations' },
-    { href: '/', label: 'Experiences' },
-    { href: '/contact-us', label: 'Contact Us' },
-    { href: '/about-us', label: 'About Us' },
+    { href: "/destinations", label: "Destinations" },
+    { href: "/", label: "Experiences" },
+    { href: "/contact-us", label: "Contact Us" },
+    { href: "/about-us", label: "About Us" },
     // { href: "/b2b", label: "Login" },
   ];
 

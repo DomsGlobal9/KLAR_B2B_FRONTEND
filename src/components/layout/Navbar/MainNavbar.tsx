@@ -70,20 +70,18 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                 <Link
                   key={item.id}
                   to={item.path}
-                  className={`flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-500 font-semibold group ${
-                    active
+                  className={`flex items-center gap-2 px-6 py-3 rounded-full transition-all duration-500 font-semibold group ${active
                       ? 'text-white shadow-lg scale-105'
                       : 'text-gray-500 hover:text-[#1A1F4D] hover:bg-[#1A1F4D]/10'
-                  }`}
+                    }`}
                   style={{
                     backgroundColor: active ? '#1A1F4D' : 'transparent',
                   }}
                 >
                   <Icon
                     size={18}
-                    className={`transition-colors duration-500 ${
-                      active ? 'text-white' : 'text-gray-500 group-hover:text-[#1A1F4D]'
-                    }`}
+                    className={`transition-colors duration-500 ${active ? 'text-white' : 'text-gray-500 group-hover:text-[#1A1F4D]'
+                      }`}
                   />
                   <span className="tracking-wide">{item.name}</span>
                 </Link>
@@ -123,9 +121,8 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
               <Link
                 key={item.id}
                 to={item.path}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-2xl transition-all duration-300 ${
-                  active ? 'text-white scale-110' : 'text-gray-400 hover:text-[#1A1F4D]'
-                }`}
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-2xl transition-all duration-300 ${active ? 'text-white scale-110' : 'text-gray-400 hover:text-[#1A1F4D]'
+                  }`}
                 style={{
                   backgroundColor: active ? '#1A1F4D' : 'transparent',
                 }}

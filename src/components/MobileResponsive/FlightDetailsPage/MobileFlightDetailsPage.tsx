@@ -444,8 +444,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               totalFare: fareComponents?.TotalFare || 0,
               taxesFees:
                 additionalFare?.AirlineGSTComponent +
-                  additionalFare?.FuelSurcharge +
-                  additionalFare?.OtherTaxes || 0,
+                additionalFare?.FuelSurcharge +
+                additionalFare?.OtherTaxes || 0,
               managementFee: additionalFare?.ManagementFee || 0,
               managementFeeTax: additionalFare?.ManagementFeeTax || 0,
               totalAdditionalFare: fareComponents?.TotalAdditionalFare || 0,
@@ -793,14 +793,14 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         }),
         ...(showGST &&
           gstInfo.gstNumber && {
-            gstInfo: {
-              gstNumber: gstInfo.gstNumber,
-              registeredName: gstInfo.registeredName,
-              email: gstInfo.email || email,
-              mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
-              address: gstInfo.address,
-            },
-          }),
+          gstInfo: {
+            gstNumber: gstInfo.gstNumber,
+            registeredName: gstInfo.registeredName,
+            email: gstInfo.email || email,
+            mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
+            address: gstInfo.address,
+          },
+        }),
         emergencyContact: {
           name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
           email: emergencyContact.email || email,
@@ -1281,11 +1281,10 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         <button
           onClick={handleContinue}
           disabled={isSubmitting}
-          className={`w-full font-medium py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg transition-colors mt-3 sm:mt-4 text-sm sm:text-base ${
-            isSubmitting
+          className={`w-full font-medium py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg transition-colors mt-3 sm:mt-4 text-sm sm:text-base ${isSubmitting
               ? 'bg-gray-400 text-white cursor-not-allowed'
               : 'bg-[#001B85] hover:bg-blue-900 text-white'
-          }`}
+            }`}
         >
           {isSubmitting ? (
             <span className="flex items-center justify-center">
