@@ -1,7 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import LandingBg from '../../../../public/images/MobileBg.png';
 import FlightLogo from '../../../../public/logo/Flight2.png';
-import HotelLogo from '../../../../public/logo/Hotel.png';
 import CabLogo from '../../../../public/logo/Cab.png';
 import ToursLogo from '../../../../public/logo/Tours.png';
 import InsuranceLogo from '../../../../public/logo/Insurance.png';
@@ -15,29 +14,82 @@ import { Building2 } from 'lucide-react';
 
 const Hero: React.FC = () => {
   const navigate = useNavigate();
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
   const services = [
     { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
     { icon: Building2, label: 'HOTELS', path: '/mobile-hotel-search', isComponent: true },
     { icon: CabLogo, label: 'CABS', path: '/' },
     { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
     { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
-    { icon: VisaLogo, label: 'VISA', path: '/' },
+    { icon: VisaLogo, label: 'VISA', path: '/Visa' },
   ];
 
+  // Handle window resize to detect mobile screen
   useEffect(() => {
-    const keysToKeep: string[] = [];
+    const handleResize = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  // Clear session storage only on mobile screens
+  useEffect(() => {
+    // Only run on mobile screens
+    if (!isMobile) {
+      console.log('🖥️ Desktop detected - skipping session storage clear');
+      return;
+    }
+
+    // Don't clear on login or b2b pages
+    const currentPath = window.location.pathname;
+    if (currentPath.includes('/b2b') || currentPath.includes('/login')) {
+      console.log('🔒 On login page - skipping session storage clear');
+      return;
+    }
+
+    // Keys to keep in session storage
+    const keysToKeep: string[] = [
+      'redirectAfterLogin',
+      'pendingTravellerData',
+      'allTravellerDetails',
+      'bookingPayload',
+      'bookingId',
+      'travelerInfo',
+      'currentContactDetails',
+      'travellerInfoValidated',
+      'flightSearchParams',
+      'tripType',
+      'onewayReviewData',
+      'reviewData',
+      'priceAvailabilityResponse',
+      'bookingTimer',
+      'timerStartTime',
+      'fullFlightDetails',
+      'selectedFareIndex',
+      'fareRuleData',
+      'bookingInitResponse',
+      'travellerIds',
+      // Add any other keys you want to keep
+    ];
 
     const allKeys = Object.keys(sessionStorage);
 
-    allKeys.forEach((key) => {
+    allKeys.forEach(key => {
       if (!keysToKeep.includes(key)) {
         sessionStorage.removeItem(key);
       }
     });
 
-    console.log('🧹 Session storage cleared on Hero page load');
+    console.log('📱 Session storage cleared on mobile Hero page load');
     console.log('📦 Remaining keys:', Object.keys(sessionStorage));
-  }, []);
+  }, [isMobile]);
 
   const handleServiceClick = (path: string) => {
     navigate(path);
@@ -88,9 +140,7 @@ const Hero: React.FC = () => {
           <div className="mt-8 md:mt-12 ml-0 md:ml-8 lg:ml-16">
             <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-6 sm:gap-8 max-w-3xl">
               {services.map((service, index) => {
-                const IconComponent = service.isComponent
-                  ? (service.icon as React.ElementType)
-                  : null;
+                const IconComponent = service.isComponent ? (service.icon as React.ElementType) : null;
                 return (
                   <div
                     key={index}

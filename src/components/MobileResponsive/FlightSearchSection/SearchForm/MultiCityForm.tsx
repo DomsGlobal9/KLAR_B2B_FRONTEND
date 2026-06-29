@@ -95,8 +95,7 @@ const MultiCityForm: React.FC<MultiCityFormProps> = ({
                 label="Departure Date"
                 value={segment.departureDate}
                 onChange={(value) => onUpdateSegment(segment.id, 'departureDate', value)}
-                // ===== ADDED =====
-                min={minDates[segment.id]}
+                min={new Date().toISOString().split('T')[0]}
                 error={dateErrors[segment.id]}
                 touched={touched[`segment_${segment.id}_date`]}
               />

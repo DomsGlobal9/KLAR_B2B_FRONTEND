@@ -1,14 +1,10 @@
-import {
-  setItemWithTTL,
-  getItemWithTTL,
-  removeItem as removeTTLItem,
-} from '@/utils/localStorageWithTTL';
-import React, { useState, useEffect } from 'react';
+import { setItemWithTTL } from '@/utils/localStorageWithTTL';
+import React, { useState, useEffect } from "react";
 import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
 import { RootState } from '../../../app/store';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
 import ForgotPassword from './ForgotPassword';
 import LoginBackground from '../../../../public/images/login_background.png';
@@ -38,6 +34,7 @@ export default function Login({
   disableRedirect = false,
 }: LoginProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isError, isSuccess, message, user, token } = useAppSelector(
     (state: RootState) => state.auth,
@@ -72,23 +69,71 @@ export default function Login({
     };
   }, [dispatch]);
 
-  // Handle successful login and redirect to dashboard
+  // Function to get redirect path after login
+  const getRedirectPath = (): string => {
+    console.log('=== getRedirectPath called ===');
+
+    // Check sessionStorage for redirect path
+    const storedRedirect = sessionStorage.getItem('redirectAfterLogin');
+    console.log('1. Checking sessionStorage for redirectAfterLogin:', storedRedirect);
+
+    if (storedRedirect && storedRedirect !== '/b2b' && storedRedirect !== '/login') {
+      console.log('2. Found valid redirect path in sessionStorage:', storedRedirect);
+      return storedRedirect;
+    }
+
+    // Check location state
+    console.log('3. Checking location.state:', location.state);
+    if (location.state && (location.state as any).from) {
+      const from = (location.state as any).from;
+      console.log('4. Found from in location.state:', from);
+      if (typeof from === 'string' && from !== '/b2b' && from !== '/login') {
+        console.log('5. Setting redirectAfterLogin in sessionStorage:', from);
+        sessionStorage.setItem('redirectAfterLogin', from);
+        return from;
+      }
+    }
+
+    // Default to dashboard
+    console.log('6. No valid redirect path found, going to dashboard');
+    return '';
+  };
+
+  // Handle successful login and redirect
   useEffect(() => {
     if (isSuccess && user && token) {
+      console.log('=== Login Success Effect Triggered ===');
       console.log('Login successful - User:', user);
       console.log('Login successful - Token:', token);
+      console.log('disableRedirect:', disableRedirect);
+
       // Sync token to localStorage for hotel/flight API interceptors
       setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
+
       // First, handle user status for any specific flows
       handleUserStatus(user);
 
-      // Then redirect to dashboard after a short delay (for better UX)
+      // Then redirect after a short delay (for better UX)
       if (!disableRedirect) {
+        console.log('Redirect timer started (1500ms delay)');
         const timer = setTimeout(() => {
-          navigate('/dashboard', { replace: true });
+          // Get the redirect path
+          const redirectPath = getRedirectPath();
+          console.log('=== FINAL REDIRECT ===');
+          console.log('Redirecting to:', redirectPath);
+          console.log('Full redirect URL:', window.location.origin + redirectPath);
+
+          // Clear the stored redirect to prevent unexpected redirects
+          sessionStorage.removeItem('redirectAfterLogin');
+          console.log('Cleared redirectAfterLogin from sessionStorage');
+
+          // Navigate to the original page or dashboard
+          navigate(redirectPath, { replace: true });
         }, 1500);
 
         setRedirectTimer(timer);
+      } else {
+        console.log('Redirect disabled (disableRedirect=true)');
       }
     }
   }, [isSuccess, user, token, navigate, disableRedirect]);
@@ -510,7 +555,7 @@ export default function Login({
             {isSuccess && user && token && !showOtpInput && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
                 <p className="text-sm text-green-700">
-                  Login successful! Redirecting to dashboard...
+                  Login successful! Redirecting...
                 </p>
               </div>
             )}
