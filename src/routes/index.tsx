@@ -122,6 +122,9 @@ export const AppRouter = () => {
               <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
               <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
 
+              <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+
+
               {/* Public Routes - Auth Container handles both login and signup flows */}
               <Route element={<PublicRoute />}>
                 {/* <Route path={ROUTES.LOGIN} element={<AuthContainer />} /> */}
@@ -136,7 +139,6 @@ export const AppRouter = () => {
               <Route element={<ProtectedRoute />}>
 
                 {/* Booking Routes */}
-                {/* <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} /> */}
                 <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
                 <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
                 <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
