@@ -66,15 +66,6 @@ const formatShortDate = (dateString: string | number | Date) => {
   });
 };
 
-const formatShortDate = (dateString: string | number | Date) => {
-  if (!dateString) return 'N/A';
-  return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
-};
-
 const isHotelCheckedOut = (booking: HotelBooking) => {
   if (booking.status !== 'CONFIRMED') return false;
   const now = new Date();

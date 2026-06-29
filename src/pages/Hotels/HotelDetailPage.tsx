@@ -925,7 +925,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                         />
                       </svg>
                       {allAmenities.slice(0, 2).join(' • ')}
-                    </span>
+                    </div>
                   )}
                 </div>
               );
