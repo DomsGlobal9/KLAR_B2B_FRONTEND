@@ -78,7 +78,7 @@ const HotelBookingConfirmed = () => {
               name: data.hotelName || data.body?.booking?.hotel?.hotelName || state.name || '',
               address: data.hotelAddress || data.body?.booking?.hotel?.address || data.tripJackResponse?.hotelAddress || data.rateGainResponse?.HotelReservation?.HotelAddress || state.address || '',
               city: data.city || data.body?.booking?.hotel?.city || data.tripJackResponse?.city || data.rateGainResponse?.HotelReservation?.City || state.city || '',
-              phone: data.phone || data.body?.booking?.hotel?.phone || data.tripJackResponse?.phone || data.rateGainResponse?.HotelReservation?.Phone || data.hotelDetails?.phone || state.phone || '',
+              phone: data.hotelPhone || data.phone || data.body?.booking?.hotel?.phone || data.tripJackResponse?.phone || data.rateGainResponse?.HotelReservation?.Phone || data.rateGainResponse?.body?.booking?.hotel?.phone || data.hotelDetails?.phone || state.phone || '',
               images: data.images?.length > 0 ? data.images : (data.hotelImage ? [data.hotelImage] : state.images || []),
               starRating: data.starRating,
               rating: data.starRating,
@@ -98,7 +98,7 @@ const HotelBookingConfirmed = () => {
               },
               selectedRoom: data.rooms?.[0] || data.body?.booking?.hotel?.rooms?.[0] || {},
               selectedRooms: data.rooms || data.body?.booking?.hotel?.rooms || [],
-              rateComments: data.rateComments || data.body?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments || data.rooms?.[0]?.rateComments || data.rateGainResponse?.HotelReservation?.RateComments || '',
+              rateComments: data.rateComments || data.body?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments || data.rooms?.[0]?.rateComments || data.rateGainResponse?.HotelReservation?.RateComments || data.rateGainResponse?.body?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments || '',
               traveler: {
                 title: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.ti || state.traveler?.title || '',
                 firstName: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.fN || data.body?.booking?.holder?.name || data.guestName?.split(' ')[0] || state.traveler?.firstName || 'Guest',
@@ -109,7 +109,9 @@ const HotelBookingConfirmed = () => {
               pricingBreakdown: {
                 baseFare: data.totalAmount || 0,
                 taxesFees: 0,
-                totalAmount: data.totalAmount || 0
+                totalAmount: data.totalAmount || 0,
+                netAmount: data.netAmount || 0,
+                markupAmount: data.markupAmount || 0
               }
             });
             if (data.status !== bookingStatus) setBookingStatus(data.status);
@@ -434,16 +436,32 @@ const HotelBookingConfirmed = () => {
               <hr className="border-gray-100" />
 
               {/* Payment Summary */}
-              <div className="flex justify-between items-end">
-                <div>
-                  <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-1 uppercase">Payment Summary</h3>
-                  <p className="text-xs text-gray-500 mb-1">Total Amount Paid</p>
-                  <p className="text-2xl font-bold text-gray-900">₹{Math.round(totalAmount || totalPaid).toLocaleString('en-IN')}</p>
-                </div>
-                <div className="text-right">
-                  <button className="text-xs text-blue-600 font-bold mb-2 hover:underline">View Details</button>
-                  <div className="flex items-center gap-1 text-green-600 bg-green-50 px-2 py-1 rounded text-xs font-bold border border-green-200">
-                    <FaCheckCircle /> {pType === 'AT_WEB' ? 'Paid Online' : (pType || 'Paid')}
+              <div>
+                <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">Payment Summary</h3>
+                <div className="bg-[#F8F9FA] rounded-xl p-5 border border-gray-100 space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-gray-500">Base Price (Net Provider Rate)</span>
+                    <span className="font-bold text-gray-900">₹{Math.round(pricingData.netAmount || baseFare).toLocaleString('en-IN')}</span>
+                  </div>
+                  {pricingData.markupAmount > 0 && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500">
+                        Agent Profit / Markup ({Math.round((pricingData.markupAmount / (pricingData.netAmount || baseFare || 1)) * 100)}%)
+                      </span>
+                      <span className="font-bold text-green-600">+ ₹{Math.round(pricingData.markupAmount).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  <hr className="border-gray-200 my-2" />
+                  <div className="flex justify-between items-end">
+                    <div>
+                      <p className="text-xs text-gray-500 mb-1">Total Amount Paid</p>
+                      <p className="text-2xl font-bold text-gray-900">₹{Math.round(totalAmount || totalPaid).toLocaleString('en-IN')}</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="flex items-center gap-1 text-green-600 bg-green-50 px-2 py-1 rounded text-xs font-bold border border-green-200 mt-2">
+                        <FaCheckCircle /> {pType === 'AT_WEB' ? 'Paid Online' : (pType || 'Paid')}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -538,6 +556,14 @@ const HotelBookingConfirmed = () => {
                   <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0"><FaPhoneAlt className="text-xs" /></div>
                   <div><p className="text-xs font-bold text-gray-900">Call Hotel</p><p className="text-[10px] text-gray-500">{phone || 'Check voucher for details'}</p></div>
                 </div>
+                {effectiveRateComments && (
+                  <div className="bg-[#FFF8E6] border border-[#FFE082] rounded-xl p-4 mt-4">
+                    <div className="flex items-center gap-2 text-[#F57C00] font-bold text-sm mb-2">
+                      <FaInfoCircle /> Note from Hotel
+                    </div>
+                    <p className="text-xs text-[#E65100] leading-relaxed whitespace-pre-wrap">{effectiveRateComments}</p>
+                  </div>
+                )}
               </div>
             </div>
 
