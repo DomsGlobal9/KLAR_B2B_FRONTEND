@@ -11,7 +11,6 @@ import EmergencyContactForm from './TravellerInfo/EmergencyContactForm';
 import { initLocalBooking } from '@/api/flightService.api';
 import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
 import PriceInfoCard from './TravellerInfo/PriceInfoCard';
-import { FlightSegment } from '@/services/flightSearch';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 
@@ -80,13 +79,13 @@ interface FlightSegment {
 const getAuthToken = (): string | null => {
   try {
     // Try multiple sources
-    let token = localStorage.getItem('token') || 
-                sessionStorage.getItem('token') ||
-                localStorage.getItem('token_raw') || 
-                sessionStorage.getItem('token_raw');
-    
+    let token = localStorage.getItem('token') ||
+      sessionStorage.getItem('token') ||
+      localStorage.getItem('token_raw') ||
+      sessionStorage.getItem('token_raw');
+
     if (!token) return null;
-    
+
     // If token is stored as JSON with value/expiry
     if (token.startsWith('{')) {
       try {
@@ -96,7 +95,7 @@ const getAuthToken = (): string | null => {
         // If parsing fails, use it as is
       }
     }
-    
+
     return token || null;
   } catch (error) {
     console.error('Error getting auth token:', error);
@@ -104,16 +103,14 @@ const getAuthToken = (): string | null => {
   }
 };
 
-export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps) {
+export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const navigate = useNavigate();
-  const { isAuthenticated, user, isLoading: isAuthLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState('flights');
+  const { isAuthenticated, user } = useAuth();
+  const [activeTab] = useState('flights');
   const [currentStep] = useState(2);
   const [travelerCounts, setTravelerCounts] = useState({ ADULT: 1, CHILD: 0, INFANT: 0 });
   const [flightDetailsRouting, setFlightDetails] = useState(null);
   const [fareRuleData, setFareRuleData] = useState(null);
-  const [departureFareId, setDepartureFareId] = useState<string | null>(null);
-  const [returnFareId, setReturnFareId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [travelers, setTravelers] = useState<TravelerFormData[]>([]);
   const [email, setEmail] = useState('');
@@ -277,7 +274,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     };
   };
 
-  const flightDetails = getFlightDetails();
+
   const steps = [
     { id: 1, name: 'Flights' },
     { id: 2, name: 'Traveller Information' },
@@ -544,7 +541,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         tripInfoArray.forEach((trip: any, tripIndex: number) => {
           const segmentInfoArray = trip?.SegmentInformation || [];
 
-          segmentInfoArray.forEach((segment: any, segmentIndex: number) => {
+          segmentInfoArray.forEach((segmentIndex: number) => {
             const extractedData = extractFlightDetailsFromOnewayReview(
               parsedData,
               tripIndex,
@@ -758,7 +755,10 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
 
   const updateTraveler = (index: number, field: keyof TravelerFormData, value: string) => {
     const updatedTravelers = [...travelers];
-    updatedTravelers[index] = { ...updatedTravelers[index], [field]: value };
+    updatedTravelers[index] = {
+      ...updatedTravelers[index],
+      [field]: value
+    } as TravelerFormData;
     setTravelers(updatedTravelers);
   };
 
@@ -991,7 +991,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
     try {
       // Get the auth token using the helper function
       const token = getAuthToken();
-      
+
       console.log('🔑 Token present?', !!token);
       if (token) {
         console.log('🔑 Token preview:', token.substring(0, 30) + '...');
@@ -1041,7 +1041,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       }
     } catch (error: any) {
       console.error('Error in handleContinue:', error);
-      
+
       // Check if error is due to authentication
       if (error.response?.status === 401) {
         alert('Your session has expired. Please login again.');
@@ -1050,7 +1050,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         sessionStorage.removeItem('token');
         localStorage.removeItem('token_raw');
         sessionStorage.removeItem('token_raw');
-        
+
         // Redirect to login
         navigate('/b2b', {
           state: {
@@ -1075,7 +1075,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
   return (
     <div className="min-h-screen bg-gray-50">
       {isLoading && <Loader />}
-      <MainNavbar activeTab={activeTab} setActiveTab={setActiveTab} navigate={navigate} />
+      <MainNavbar activeService={activeTab as 'flights' | 'hotels' | 'visa' | 'insurance' | 'holiday' | 'cabs'} />
       <div className="mt-20">
         <ProgressSteps steps={steps} currentStep={currentStep} />
       </div>
@@ -1094,9 +1094,12 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
               passengerCount={{
                 adult: travelerCounts.ADULT,
                 child: travelerCounts.CHILD,
-                infant: travelerCounts.INFANT
+                infant: travelerCounts.INFANT,
+                ADULT: travelerCounts.ADULT,
+                CHILD: travelerCounts.CHILD,
+                INFANT: travelerCounts.INFANT
               }}
-              onContinue={(travellerData) => { }}
+              onContinue={() => { }}
             />
 
             <div className="mt-8">

@@ -114,6 +114,15 @@ export const AppRouter = () => {
               <Route path="/" element={<HomePage />} />
               <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
 
+              {/* Dashboard */}
+              <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+
+              {/* Flight Search Routes */}
+              <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
+              <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+
               {/* Public Routes - Auth Container handles both login and signup flows */}
               <Route element={<PublicRoute />}>
                 {/* <Route path={ROUTES.LOGIN} element={<AuthContainer />} /> */}
@@ -123,17 +132,9 @@ export const AppRouter = () => {
               {/* ✅ VISA ROUTES - PUBLIC (NO LOGIN REQUIRED) */}
               <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
               <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
-             
+
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>
-                {/* Dashboard */}
-                {/* <Route path={ROUTES.DASHBOARD} element={<HomePage />} /> */}
-
-                {/* Flight Search Routes */}
-                {/* <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
-                <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
-                <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} /> */}
 
                 {/* Booking Routes */}
                 {/* <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} /> */}
