@@ -738,16 +738,19 @@ const HotelSearchPage = () => {
             `No hotels found in "${searchParams.location}". Please check the spelling or try selecting a location from the suggestions.`,
           );
         }
-        setAllHotels(response.hotels);
-        setCurrentBatchHotels(response.hotels); // page 1 batch
-        sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
+        const hotelsWithBatch = response.hotels.map(h => ({ ...h, fetchBatch: page }));
+        setAllHotels(hotelsWithBatch);
+        setCurrentBatchHotels(hotelsWithBatch); // page 1 batch
+        sessionStorage.setItem('hotelSearchResults', JSON.stringify({ ...response, hotels: hotelsWithBatch }));
       } else {
         console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
 
         setAllHotels((prev) => {
           // Deduplicate based on id (frontend-mapped property)
           const existingIds = new Set(prev.map((h) => h.id));
-          const newUniqueHotels = response.hotels.filter((h) => !existingIds.has(h.id));
+          const newUniqueHotels = response.hotels
+            .filter((h) => !existingIds.has(h.id))
+            .map(h => ({ ...h, fetchBatch: page }));
           const skippedCount = response.hotels.length - newUniqueHotels.length;
 
           if (skippedCount > 0) {
@@ -762,7 +765,8 @@ const HotelSearchPage = () => {
         });
 
         // For PDF: track exactly the hotels from this page's API response (not cumulative)
-        setCurrentBatchHotels(response.hotels);
+        const batchHotels = response.hotels.map(h => ({ ...h, fetchBatch: page }));
+        setCurrentBatchHotels(batchHotels);
 
         const storedResults = sessionStorage.getItem('hotelSearchResults');
         if (storedResults) {
@@ -770,7 +774,7 @@ const HotelSearchPage = () => {
             const parsed = JSON.parse(storedResults);
             // Also deduplicate for storage
             const existingIds = new Set(parsed.hotels.map((h: any) => h.id));
-            const uniqueForStorage = response.hotels.filter((h: any) => !existingIds.has(h.id));
+            const uniqueForStorage = batchHotels.filter((h: any) => !existingIds.has(h.id));
             parsed.hotels = [...parsed.hotels, ...uniqueForStorage];
             sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
           } catch (e) {}
@@ -1109,10 +1113,14 @@ const HotelSearchPage = () => {
       });
 
     // Sort
-    if (!sortBy || sortBy === 'price_asc')
-      return [...filtered].sort((a, b) => (a.price || 0) - (b.price || 0));
-
     return [...filtered].sort((a, b) => {
+      // 1. Keep pagination batches in order (newest chunk at the bottom)
+      const batchA = (a as any).fetchBatch || 0;
+      const batchB = (b as any).fetchBatch || 0;
+      if (batchA !== batchB) return batchA - batchB;
+
+      // 2. Sort within the batch
+      if (!sortBy || sortBy === 'price_asc') return (a.price || 0) - (b.price || 0);
       if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
       if (sortBy === 'rating_desc') {
         const rd = (b.starRating || 0) - (a.starRating || 0);
