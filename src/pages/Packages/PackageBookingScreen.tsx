@@ -11,14 +11,13 @@ import {
   Square,
 } from 'lucide-react';
 import ToursAndPackagesNavbar from './ToursAndPackagesNavbar';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 
 // ─── CONSTANTS ──────────────────────────────────────────────────────────────────
 
 // ✅ The exact key name specified by the team for login redirect
 const REDIRECT_KEY = 'redirectAfterLogin';
-const DRAFT_STORAGE_KEY = 'package_booking_draft';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -28,62 +27,13 @@ interface Guest {
   name: string;
 }
 
-interface PackageBookingData {
-  timeLeft: number;
-  isCancellationOpen: boolean;
-  agreeToTerms: boolean;
-  savePan: boolean;
-  haveGst: boolean;
-  countryCode: string;
-  mobileNumber: string;
-  emailAddress: string;
-  panNumber: string;
-  guests: Guest[];
-  couponCode: string;
-  activeCoupon: string;
-}
-
-// ─── LOCAL STORAGE HELPERS ──────────────────────────────────────────────────
-
-const saveDraft = (data: any) => {
-  try {
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(data));
-    console.log('💾 Package draft saved to localStorage:', data);
-  } catch (error) {
-    console.error('Error saving package draft:', error);
-  }
-};
-
-const loadDraft = () => {
-  try {
-    const data = localStorage.getItem(DRAFT_STORAGE_KEY);
-    console.log('📦 Raw package draft from localStorage:', data);
-    return data ? JSON.parse(data) : null;
-  } catch (error) {
-    console.error('Error loading package draft:', error);
-    return null;
-  }
-};
-
-const clearDraft = () => {
-  try {
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-    console.log('🗑️ Package draft cleared from localStorage');
-  } catch (error) {
-    console.error('Error clearing package draft:', error);
-  }
-};
-
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 const PackageBookingScreen: React.FC = () => {
-  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const [isLoading, setIsLoading] = useState(true);
+  const location = useLocation();
 
-  // ─── ALL STATE VARIABLES ────────────────────────────────────────────────────
-
-  const [timeLeft, setTimeLeft] = useState<number>(14 * 60 + 46);
+  const [timeLeft, setTimeLeft] = useState<number>(14 * 60 + 46); // 14:46 initial state
   const [isCancellationOpen, setIsCancellationOpen] = useState<boolean>(true);
   const [agreeToTerms, setAgreeToTerms] = useState<boolean>(false);
   const [savePan, setSavePan] = useState<boolean>(true);
@@ -103,78 +53,38 @@ const PackageBookingScreen: React.FC = () => {
   const [couponCode, setCouponCode] = useState<string>('');
   const [activeCoupon, setActiveCoupon] = useState<string>('LADSSPECIAL');
 
-  // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
+  // ─── RESTORE DATA AFTER LOGIN ────────────────────────────────────────────────
 
   useEffect(() => {
-    const saved = loadDraft();
-    console.log('📦 Loading package draft from localStorage:', saved);
-    
-    if (saved) {
-      // ✅ Load ALL data from draft
-      if (saved.timeLeft !== undefined) setTimeLeft(saved.timeLeft);
-      if (saved.isCancellationOpen !== undefined) setIsCancellationOpen(saved.isCancellationOpen);
-      if (saved.agreeToTerms !== undefined) setAgreeToTerms(saved.agreeToTerms);
-      if (saved.savePan !== undefined) setSavePan(saved.savePan);
-      if (saved.haveGst !== undefined) setHaveGst(saved.haveGst);
-      if (saved.countryCode) setCountryCode(saved.countryCode);
-      if (saved.mobileNumber) setMobileNumber(saved.mobileNumber);
-      if (saved.emailAddress) setEmailAddress(saved.emailAddress);
-      if (saved.panNumber) setPanNumber(saved.panNumber);
-      if (saved.guests) setGuests(saved.guests);
-      if (saved.couponCode !== undefined) setCouponCode(saved.couponCode);
-      if (saved.activeCoupon !== undefined) setActiveCoupon(saved.activeCoupon);
-      
-      console.log('✅ Package draft loaded successfully:', saved);
-    } else {
-      console.log('ℹ️ No package draft found');
-    }
-    setIsLoading(false);
-  }, []);
-
-  // ─── AUTO-SAVE DRAFT ON CHANGE ──────────────────────────────────────────────
-
-  useEffect(() => {
-    // ✅ Only save if not loading and has data
-    if (!isLoading) {
-      const hasData = guests.some(g => g.name && g.name.length > 0) || 
-                      countryCode !== '91' || 
-                      mobileNumber !== '7702380646' ||
-                      emailAddress !== 'john.anderson@gmail.com';
-      
-      if (hasData) {
-        const draftData: PackageBookingData = {
-          timeLeft,
-          isCancellationOpen,
-          agreeToTerms,
-          savePan,
-          haveGst,
-          countryCode,
-          mobileNumber,
-          emailAddress,
-          panNumber,
-          guests,
-          couponCode,
-          activeCoupon,
-        };
-        saveDraft(draftData);
-        console.log('💾 Package draft auto-saved');
+    // Check if user just logged in and has saved booking data
+    const savedData = sessionStorage.getItem('packageBookingData');
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData);
+        console.log('🔄 Restoring booking data after login:', data);
+        
+        // Restore all the data
+        if (data.guests) setGuests(data.guests);
+        if (data.countryCode) setCountryCode(data.countryCode);
+        if (data.mobileNumber) setMobileNumber(data.mobileNumber);
+        if (data.emailAddress) setEmailAddress(data.emailAddress);
+        if (data.panNumber) setPanNumber(data.panNumber);
+        if (data.activeCoupon) setActiveCoupon(data.activeCoupon);
+        if (data.agreeToTerms !== undefined) setAgreeToTerms(data.agreeToTerms);
+        if (data.savePan !== undefined) setSavePan(data.savePan);
+        if (data.haveGst !== undefined) setHaveGst(data.haveGst);
+        
+        // Clear the saved data after restoring
+        sessionStorage.removeItem('packageBookingData');
+        sessionStorage.removeItem(REDIRECT_KEY);
+        localStorage.removeItem(REDIRECT_KEY);
+        
+        console.log('✅ Booking data restored successfully!');
+      } catch (error) {
+        console.error('Error restoring booking data:', error);
       }
     }
-  }, [
-    timeLeft,
-    isCancellationOpen,
-    agreeToTerms,
-    savePan,
-    haveGst,
-    countryCode,
-    mobileNumber,
-    emailAddress,
-    panNumber,
-    guests,
-    couponCode,
-    activeCoupon,
-    isLoading,
-  ]);
+  }, []);
 
   // ─── TIMER EFFECT ────────────────────────────────────────────────────────────
 
@@ -213,52 +123,40 @@ const PackageBookingScreen: React.FC = () => {
       e.preventDefault();
       console.log('🔴 User not authenticated - Redirecting to login');
       
-      // ✅ Save draft first
-      const draftData: PackageBookingData = {
-        timeLeft,
-        isCancellationOpen,
-        agreeToTerms,
-        savePan,
-        haveGst,
-        countryCode,
-        mobileNumber,
-        emailAddress,
-        panNumber,
-        guests,
-        couponCode,
-        activeCoupon,
+      // ✅ Get the ACTUAL current URL with all parameters
+      const currentUrl = location.pathname + location.search;
+      console.log('📍 Current URL:', currentUrl);
+      
+      // ✅ Save ALL booking data to sessionStorage
+      const bookingData = {
+        guests: guests,
+        countryCode: countryCode,
+        mobileNumber: mobileNumber,
+        emailAddress: emailAddress,
+        panNumber: panNumber,
+        activeCoupon: activeCoupon,
+        agreeToTerms: agreeToTerms,
+        savePan: savePan,
+        haveGst: haveGst
       };
-      saveDraft(draftData);
+      sessionStorage.setItem('packageBookingData', JSON.stringify(bookingData));
+      console.log('💾 Booking data saved:', bookingData);
       
-      // ✅ Save redirect URL to BOTH localStorage and sessionStorage
-      const redirectUrl = '/package/booking';
-      localStorage.setItem(REDIRECT_KEY, redirectUrl);
-      sessionStorage.setItem(REDIRECT_KEY, redirectUrl);
-      console.log('🔑 Redirect URL saved to localStorage and sessionStorage:', redirectUrl);
+      // ✅ STORE THE REDIRECT URL IN SESSIONSTORAGE WITH THE KEY
+      // Key: 'redirectAfterLogin', Value: '/package/booking?packageId=123'
+      sessionStorage.setItem(REDIRECT_KEY, currentUrl);
+      localStorage.setItem(REDIRECT_KEY, currentUrl);
+      console.log('🔑 redirectAfterLogin saved to sessionStorage:', currentUrl);
       
-      // ✅ Use URL parameter as backup
-      window.location.href = `/b2b?redirect=${encodeURIComponent(redirectUrl)}`;
+      // ✅ Redirect to login page with URL parameter as backup
+      window.location.href = `/b2b?redirect=${encodeURIComponent(currentUrl)}`;
       return;
     }
 
     // ✅ If authenticated, proceed with payment
     console.log('✅ User authenticated - Proceeding to payment');
-    // Clear draft after successful payment
-    clearDraft();
+    // The Link will handle navigation
   };
-
-  // ─── LOADING SPINNER ────────────────────────────────────────────────────────
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F5F7FA] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-[#2B4CB6] border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading your booking...</p>
-        </div>
-      </div>
-    );
-  }
 
   // ─── RENDER ──────────────────────────────────────────────────────────────────
 
@@ -269,10 +167,7 @@ const PackageBookingScreen: React.FC = () => {
       {/* 1. Global Synchronized Countdown Header Bar */}
       <header className="w-full bg-[#2B4CB6] text-white px-4 md:px-12 py-3.5 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-2">
-          <button 
-            onClick={() => navigate(-1)}
-            className="text-white hover:opacity-80 bg-transparent border-0 cursor-pointer transition-transform active:scale-95 flex items-center justify-center"
-          >
+          <button className="text-white hover:opacity-80 bg-transparent border-0 cursor-pointer transition-transform active:scale-95 flex items-center justify-center">
             <ChevronLeft size={20} />
           </button>
           <h1 className="text-sm md:text-base font-semibold tracking-wide">Review Booking</h1>
@@ -567,7 +462,7 @@ const PackageBookingScreen: React.FC = () => {
                 </label>
               </div>
 
-              {/* ✅ UPDATED: Payment Button with Auth Check */}
+              {/* ✅ Payment Button with Auth Check */}
               <Link to="/package/payment" onClick={handlePaymentClick}>
                 <button className="w-full h-11 bg-[#FF1A1A] hover:bg-red-700 text-white font-bold uppercase text-xs tracking-wider rounded-lg transition-transform active:scale-95 border-0 cursor-pointer shadow-sm">
                   PAY NOW

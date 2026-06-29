@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Users, Search, ArrowLeftRight, ChevronDown, Minus, Plus } from 'lucide-react';
+import { Users, Search, ArrowLeftRight, ChevronDown, Minus, Plus, ArrowLeft, Shield, Calendar, Lock, Tag, Plane, Building, Mountain, Clock, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CabLocationAutocomplete from '@/features/cabs/components/CabLocationAutocomplete';
 import BottomNav from './BottomNav';
@@ -89,30 +89,55 @@ const MobileCabReview: React.FC = () => {
         setTo(temp);
     };
 
+    const handleBack = () => {
+        navigate(-1);
+    };
+
     return (
         <div className="min-h-screen bg-gray-50">
             <div className="container mx-auto px-4 py-4 pb-24">
-                {/* ===== LUXURY HEADER ===== */}
-                <div className="mb-4">
-                    <h1 className="text-lg font-bold text-gray-800">Unforgettable Luxury.</h1>
-                    <p className="text-sm text-gray-500">Handpicked luxury travel experiences crafted around you</p>
-                </div>
+                {/* ===== IMAGE WITH TEXT OVERLAY ===== */}
+                <div className="relative mb-4 rounded-lg overflow-hidden">
+                    <img 
+                        src="/images/cabmobilescreen.jpg" 
+                        alt="Cab banner"
+                        className="w-full object-cover"
+                        style={{ 
+                            width: '393px', 
+                            height: '326px', 
+                            opacity: 1 
+                        }}
+                    />
+                    
+                    <button
+                        onClick={handleBack}
+                        className="absolute top-4 left-4 p-2 rounded-full bg-white/90 hover:bg-white shadow-lg transition-all z-20"
+                    >
+                        <ArrowLeft className="w-6 h-6 text-gray-800" />
+                    </button>
 
-                {/* ===== FEATURES ===== */}
-                <div className="grid grid-cols-4 gap-2 mb-6">
-                    {[
-                        { icon: '✨', label: 'Curated Luxury' },
-                        { icon: '🎯', label: 'Personalised Service' },
-                        { icon: '🔒', label: 'Trusted and Secure' },
-                        { icon: '🕐', label: '24/7 Support' }
-                    ].map((item, index) => (
-                        <div key={index} className="text-center">
-                            <div className="w-8 h-8 mx-auto bg-blue-100 rounded-full flex items-center justify-center mb-1">
-                                <span className="text-blue-600 text-xs">{item.icon}</span>
-                            </div>
-                            <p className="text-[10px] font-medium text-gray-700">{item.label}</p>
-                        </div>
-                    ))}
+                    <div className="absolute top-4 left-16 z-20">
+                        <h1 className="text-3xl font-bold text-white">
+                            Cabs
+                        </h1>
+                    </div>
+
+                    <div className="absolute top-20 left-4 z-20">
+                        <p className="text-2xl font-bold text-white/95">
+                            Commute made simple
+                        </p>
+                    </div>
+
+                    <div className="absolute top-[112px] left-4 z-20">
+                        <p className="text-sm font-medium text-white/80">
+                            Book city cabs airport transfers and
+                        </p>
+                        <p className="text-sm font-medium text-white/80">
+                            outstation journeys
+                        </p>
+                    </div>
+
+                    <div className="absolute inset-0 bg-black/30 z-10"></div>
                 </div>
 
                 <input
@@ -132,35 +157,36 @@ const MobileCabReview: React.FC = () => {
                     min={pickupDateRaw || getLocalISOString(new Date())}
                 />
 
-                {/* ===== MOBILE CAB SEARCH ===== */}
-                <div className="flex flex-col relative mt-2">
-                    {/* Cab Mode Selection */}
-                    <div className="flex items-center gap-4 mb-4 overflow-x-auto pb-2">
-                        {[
-                            { id: 'airport', label: 'Airport Transfers' },
-                            { id: 'outstation', label: 'Outstation' },
-                            { id: 'local', label: 'Local' }
-                        ].map((mode) => (
-                            <label key={mode.id} className="flex items-center gap-2 cursor-pointer group whitespace-nowrap">
-                                <div className="relative flex items-center justify-center">
-                                    <input
-                                        type="radio"
-                                        name="cabModeMobile"
-                                        checked={cabMode === mode.id}
-                                        onChange={() => setCabMode(mode.id)}
-                                        className="w-5 h-5 appearance-none border-2 border-gray-300 rounded-full checked:border-orange-500 transition-all cursor-pointer"
-                                    />
-                                    {cabMode === mode.id && (
-                                        <div className="absolute w-2.5 h-2.5 bg-orange-500 rounded-full" />
-                                    )}
-                                </div>
-                                <span className={`text-sm font-medium transition-colors ${cabMode === mode.id ? 'text-gray-900' : 'text-gray-500'}`}>
-                                    {mode.label}
-                                </span>
-                            </label>
-                        ))}
-                    </div>
+                {/* ===== CAB MODE SELECTION - OUTSIDE WHITE BOX ===== */}
+                <div className="flex items-center gap-4 mb-4 overflow-x-auto pb-2">
+                    {[
+                        { id: 'airport', label: 'Airport Transfers' },
+                        { id: 'outstation', label: 'Outstation' },
+                        { id: 'local', label: 'Local' }
+                    ].map((mode) => (
+                        <label key={mode.id} className="flex items-center gap-2 cursor-pointer group whitespace-nowrap">
+                            <div className="relative flex items-center justify-center">
+                                <input
+                                    type="radio"
+                                    name="cabModeMobile"
+                                    checked={cabMode === mode.id}
+                                    onChange={() => setCabMode(mode.id)}
+                                    className="w-5 h-5 appearance-none border-2 border-gray-300 rounded-full checked:border-[#7A1315] transition-all cursor-pointer"
+                                />
+                                {cabMode === mode.id && (
+                                    <div className="absolute w-2.5 h-2.5 bg-[#7A1315] rounded-full" />
+                                )}
+                            </div>
+                            <span className={`text-sm font-medium transition-colors ${cabMode === mode.id ? 'text-gray-900' : 'text-gray-500'}`}>
+                                {mode.label}
+                            </span>
+                        </label>
+                    ))}
+                </div>
 
+                {/* ===== WHITE BOX ===== */}
+                <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
+                    
                     {/* From and To */}
                     <div className="grid grid-cols-1 gap-2 items-start mb-2 relative z-[60]">
                         <div className="flex flex-col gap-1 w-full">
@@ -259,34 +285,126 @@ const MobileCabReview: React.FC = () => {
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-bold text-gray-900">Passengers</span>
                                         <div className="flex items-center gap-4">
-                                            <button onClick={() => setPassengers(Math.max(1, passengers - 1))} className="w-8 h-8 rounded-full border border-orange-200 flex items-center justify-center text-orange-500 hover:bg-orange-50"><Minus className="w-4 h-4" /></button>
+                                            <button onClick={() => setPassengers(Math.max(1, passengers - 1))} className="w-8 h-8 rounded-full border border-[#7A1315]/30 flex items-center justify-center text-[#7A1315] hover:bg-[#7A1315]/10"><Minus className="w-4 h-4" /></button>
                                             <span className="text-sm font-bold text-gray-900 min-w-[20px] text-center">{passengers}</span>
-                                            <button onClick={() => setPassengers(Math.min(10, passengers + 1))} className="w-8 h-8 rounded-full border border-orange-200 flex items-center justify-center text-orange-500 hover:bg-orange-50"><Plus className="w-4 h-4" /></button>
+                                            <button onClick={() => setPassengers(Math.min(10, passengers + 1))} className="w-8 h-8 rounded-full border border-[#7A1315]/30 flex items-center justify-center text-[#7A1315] hover:bg-[#7A1315]/10"><Plus className="w-4 h-4" /></button>
                                         </div>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-bold text-gray-900">Bags</span>
                                         <div className="flex items-center gap-4">
-                                            <button onClick={() => setBags(Math.max(0, bags - 1))} className="w-8 h-8 rounded-full border border-orange-200 flex items-center justify-center text-orange-500 hover:bg-orange-50"><Minus className="w-4 h-4" /></button>
+                                            <button onClick={() => setBags(Math.max(0, bags - 1))} className="w-8 h-8 rounded-full border border-[#7A1315]/30 flex items-center justify-center text-[#7A1315] hover:bg-[#7A1315]/10"><Minus className="w-4 h-4" /></button>
                                             <span className="text-sm font-bold text-gray-900 min-w-[20px] text-center">{bags}</span>
-                                            <button onClick={() => setBags(Math.min(10, bags + 1))} className="w-8 h-8 rounded-full border border-orange-200 flex items-center justify-center text-orange-500 hover:bg-orange-50"><Plus className="w-4 h-4" /></button>
+                                            <button onClick={() => setBags(Math.min(10, bags + 1))} className="w-8 h-8 rounded-full border border-[#7A1315]/30 flex items-center justify-center text-[#7A1315] hover:bg-[#7A1315]/10"><Plus className="w-4 h-4" /></button>
                                         </div>
                                     </div>
-                                    <button onClick={() => setShowPaxDropdown(false)} className="w-full bg-orange-500 text-white font-bold py-2.5 rounded-lg mt-2">Done</button>
+                                    <button onClick={() => setShowPaxDropdown(false)} className="w-full bg-[#7A1315] text-white font-bold py-2.5 rounded-lg mt-2">Done</button>
                                 </div>
                             </div>
                         )}
                     </div>
 
                     {/* Search Button */}
-                    <div className="flex justify-center">
+                    <div className="flex justify-center mb-4">
                         <button
                             onClick={handleSearch}
-                            className="bg-orange-500 hover:bg-orange-600 text-white font-bold flex items-center gap-2 px-10 py-3 rounded-lg shadow-lg transition-all active:scale-95 whitespace-nowrap"
+                            className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-bold flex items-center gap-2 px-10 py-3 rounded-lg shadow-lg transition-all active:scale-95 whitespace-nowrap"
                         >
                             <Search className="w-5 h-5" />
                             Search Cabs
                         </button>
+                    </div>
+
+                    {/* Divider Line */}
+                    <div className="border-t-2 border-[#7A1315] -mx-4 mb-4"></div>
+
+                    {/* Features */}
+                    <div className="grid grid-cols-3 gap-3">
+                        <div className="flex flex-col items-center p-2 rounded-lg bg-gray-50/80">
+                            <div className="w-10 h-10 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-1">
+                                <Tag className="w-5 h-5 text-[#7A1315]" />
+                            </div>
+                            <span className="text-[10px] font-medium text-gray-700 text-center leading-tight">Best Price</span>
+                            <span className="text-[10px] font-medium text-gray-700 text-center leading-tight">Guarantee</span>
+                        </div>
+
+                        <div className="flex flex-col items-center p-2 rounded-lg bg-gray-50/80">
+                            <div className="w-10 h-10 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-1">
+                                <Calendar className="w-5 h-5 text-[#7A1315]" />
+                            </div>
+                            <span className="text-[10px] font-medium text-gray-700 text-center leading-tight">Flexible</span>
+                            <span className="text-[10px] font-medium text-gray-700 text-center leading-tight">Booking</span>
+                        </div>
+
+                        <div className="flex flex-col items-center p-2 rounded-lg bg-gray-50/80">
+                            <div className="w-10 h-10 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-1">
+                                <Lock className="w-5 h-5 text-[#7A1315]" />
+                            </div>
+                            <span className="text-[10px] font-medium text-gray-700 text-center leading-tight">Secure</span>
+                            <span className="text-[10px] font-medium text-gray-700 text-center leading-tight">Payments</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ===== POPULAR OPTIONS SECTION ===== */}
+                <div className="mt-6">
+                    <h2 className="text-center text-xl font-bold text-gray-800 mb-4">
+                        Popular Options
+                    </h2>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-gray-100 rounded-xl shadow-sm border border-gray-200 p-3">
+                            <div className="flex flex-col">
+                                <div className="w-8 h-8 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-2">
+                                    <Plane className="w-4 h-4 text-[#7A1315]" />
+                                </div>
+                                <h3 className="text-sm font-semibold text-gray-800">Airport Transfers</h3>
+                                <p className="text-[10px] text-gray-500 mt-1">On time, every time</p>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-100 rounded-xl shadow-sm border border-gray-200 p-3">
+                            <div className="flex flex-col">
+                                <div className="w-8 h-8 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-2">
+                                    <Building className="w-4 h-4 text-[#7A1315]" />
+                                </div>
+                                <h3 className="text-sm font-semibold text-gray-800">City Transfers</h3>
+                                <p className="text-[10px] text-gray-500 mt-1">Navigate with ease</p>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-100 rounded-xl shadow-sm border border-gray-200 p-3">
+                            <div className="flex flex-col">
+                                <div className="w-8 h-8 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-2">
+                                    <Mountain className="w-4 h-4 text-[#7A1315]" />
+                                </div>
+                                <h3 className="text-sm font-semibold text-gray-800">Outstation Trips</h3>
+                                <p className="text-[10px] text-gray-500 mt-1">Inter city luxury</p>
+                            </div>
+                        </div>
+
+                        <div className="bg-gray-100 rounded-xl shadow-sm border border-gray-200 p-3">
+                            <div className="flex flex-col">
+                                <div className="w-8 h-8 rounded-full bg-[#7A1315]/10 flex items-center justify-center mb-2">
+                                    <Clock className="w-4 h-4 text-[#7A1315]" />
+                                </div>
+                                <h3 className="text-sm font-semibold text-gray-800">Hourly Rentals</h3>
+                                <p className="text-[10px] text-gray-500 mt-1">Flexible Schedule</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ===== SKY BLUE HELP BOX ===== */}
+                <div className="mt-6">
+                    <div className="bg-sky-100 rounded-xl shadow-sm border border-sky-200 p-4 flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-sky-200 flex items-center justify-center flex-shrink-0">
+                            <MessageCircle className="w-5 h-5 text-sky-700" />
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-bold text-gray-800">Need help?</h3>
+                            <p className="text-xs text-gray-600">Talk to our travel experts 24/7</p>
+                        </div>
                     </div>
                 </div>
             </div>
