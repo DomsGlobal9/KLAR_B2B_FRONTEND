@@ -8,7 +8,7 @@ import {
   Loader2,
   AlertCircle
 } from 'lucide-react';
-import { useAuthContext } from '@/features/authentication/context/AuthContext';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 import API from '@/api/api';
 import { bookInsurancePlan } from '@/api/insuranceService.api';
 import InsuranceNavbar from './InsuranceNavbar';
@@ -16,42 +16,113 @@ import InsuranceNavbar from './InsuranceNavbar';
 type PaymentMode = 'wallets';
 
 const InsurancePaymentVault: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+
   const [activeMode, setActiveMode] = useState<PaymentMode>('wallets');
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [isFetchingWallet, setIsFetchingWallet] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user } = useAuthContext();
-  
-  const { bookingPayload, amount, selectedPlan, reviewData } = location.state || {};
+  // ===== HYBRIDS DATA STATE TRACKERS: CHECKS ROUTE AND LOCAL CACHE =====
+  const [bookingPayload, setBookingPayload] = useState<any>(() => {
+    if (location.state?.bookingPayload) return location.state.bookingPayload;
+    const cached = sessionStorage.getItem('insurance_payment_bookingPayload');
+    return cached ? JSON.parse(cached) : null;
+  });
 
-  // --- Sidebar Menu Data ---
+  const [amount, setAmount] = useState<number | null>(() => {
+    if (location.state?.amount !== undefined) return location.state.amount;
+    const cached = sessionStorage.getItem('insurance_payment_amount');
+    return cached ? Number(cached) : null;
+  });
+
+  const [selectedPlan, setSelectedPlan] = useState<any>(() => {
+    if (location.state?.selectedPlan) return location.state.selectedPlan;
+    const cached = sessionStorage.getItem('insurance_selectedPlan');
+    return cached ? JSON.parse(cached) : null;
+  });
+
+  const [reviewData, setReviewData] = useState<any>(() => {
+    if (location.state?.reviewData) return location.state.reviewData;
+    const cached = sessionStorage.getItem('insurance_reviewData');
+    return cached ? JSON.parse(cached) : null;
+  });
+
   const paymentOptions = [
     { id: 'wallets', label: 'Wallets', icon: <Wallet size={18}/> },
   ];
 
+  // Helper method to resolve fallback stringified local values
+  const getFreshToken = (): string => {
+    try {
+      const rawToken = localStorage.getItem('token') || sessionStorage.getItem('token');
+      if (!rawToken) return '';
+      if (rawToken.startsWith('{')) {
+        const parsed = JSON.parse(rawToken);
+        return parsed.value || parsed.token || rawToken;
+      }
+      return rawToken;
+    } catch {
+      return '';
+    }
+  };
+
+  // Sync cache records on load or route parameters change
+  useEffect(() => {
+    if (location.state?.bookingPayload) {
+      sessionStorage.setItem('insurance_payment_bookingPayload', JSON.stringify(location.state.bookingPayload));
+      setBookingPayload(location.state.bookingPayload);
+    }
+    if (location.state?.amount !== undefined) {
+      sessionStorage.setItem('insurance_payment_amount', String(location.state.amount));
+      setAmount(location.state.amount);
+    }
+    if (location.state?.selectedPlan) {
+      sessionStorage.setItem('insurance_selectedPlan', JSON.stringify(location.state.selectedPlan));
+      setSelectedPlan(location.state.selectedPlan);
+    }
+    if (location.state?.reviewData) {
+      sessionStorage.setItem('insurance_reviewData', JSON.stringify(location.state.reviewData));
+      setReviewData(location.state.reviewData);
+    }
+  }, [location.state]);
+
   useEffect(() => {
     const fetchWallet = async () => {
+      if (!isAuthenticated) return;
+      
       try {
-        const response = await API.get(`/user/wallet`);
+        setIsFetchingWallet(true);
+        const token = getFreshToken();
+        
+        // ===== EXPLICIT AUTH HEADER RE-INJECTION TIMING LOCK =====
+        const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        
+        const response = await API.get(`/user/wallet`, config);
         const balance = response.data?.data?.balance ?? 0;
         setWalletBalance(balance);
-      } catch (error) {
+        setPaymentError(null);
+      } catch (error: any) {
         console.error("Wallet fetch error:", error);
         setWalletBalance(0);
+        if (error.response?.status === 401) {
+          setPaymentError("Session authorization failed. Please refresh your login status.");
+        }
       } finally {
         setIsFetchingWallet(false);
       }
     };
 
-    fetchWallet();
-  }, []);
+    if (!isAuthLoading) {
+      fetchWallet();
+    }
+  }, [isAuthenticated, isAuthLoading]);
 
   const handlePayment = async () => {
-    if (!bookingPayload) {
+    if (!bookingPayload || amount === null) {
       alert("Booking data missing. Please restart the process.");
       return;
     }
@@ -65,26 +136,32 @@ const InsurancePaymentVault: React.FC = () => {
     setPaymentError(null);
 
     try {
-      // 1. Deduct from internal wallet
+      const token = getFreshToken();
+      const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+
+      // 1. Deduct from internal wallet using fresh context headers
       const debitResponse = await API.post('/user/wallet/debit', {
         amount: amount,
         referenceType: 'INSURANCE',
         referenceId: bookingPayload.bookingId || `INS-${Date.now()}`,
         description: `Insurance Payment: ${selectedPlan?.name || 'Policy'}`
-      });
+      }, config);
 
       if (!debitResponse.data?.success) {
         throw new Error(debitResponse.data?.message || "Wallet deduction failed.");
       }
       
-      // 2. Call TripJack Booking API
-      const response = await bookInsurancePlan(bookingPayload);
+      // 2. Call TripJack Booking API with fresh headers
+      const response = await bookInsurancePlan(bookingPayload,config);
       
       if (response.status || response.statusCode === 200) {
         const bid = response.recordId;
-        if (!bid) {
-          console.warn("MongoDB ID missing in response, falling back to bookingId");
-        }
+        
+        sessionStorage.removeItem('insurance_payment_bookingPayload');
+        sessionStorage.removeItem('insurance_payment_amount');
+        sessionStorage.removeItem('insurance_selectedPlan');
+        sessionStorage.removeItem('insurance_reviewData');
+
         navigate(`/insurance/confirmation?_id=${bid || response.bookingId}`, {
           state: { 
             bookingDetails: response.body || response,
@@ -103,13 +180,24 @@ const InsurancePaymentVault: React.FC = () => {
     }
   };
 
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center space-y-3">
+          <Loader2 className="animate-spin text-[#1D2B6B] mx-auto" size={40} />
+          <p className="text-sm font-medium text-gray-500">Securing payment connection...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!bookingPayload) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4 font-['Montserrat']">
+      <div className="min-h-screen flex flex-col items-center justify-center p-4 font-sans bg-gray-50">
         <AlertCircle className="text-red-500 mb-4" size={48} />
         <h2 className="text-xl font-bold">Invalid Session</h2>
         <p className="text-gray-500 mb-4">No booking information found.</p>
-        <button onClick={() => navigate('/')} className="bg-[#1D2B6B] text-white px-6 py-2 rounded-lg font-bold">
+        <button onClick={() => navigate('/')} className="bg-[#1D2B6B] text-white px-6 py-2 rounded-lg font-bold transition-colors hover:bg-[#152052]">
           BACK TO HOME
         </button>
       </div>
@@ -117,10 +205,9 @@ const InsurancePaymentVault: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] font-['Montserrat'] text-[#1A2B3D] pb-20">
+    <div className="min-h-screen bg-[#F4F6F9] font-sans text-[#1A2B3D] pb-20">
       <InsuranceNavbar />
       
-      {/* Dynamic Header Banner */}
       <header className="bg-[#1D2B6B] text-white p-6 md:p-8 shadow-md mb-6 md:mb-8">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
           <h1 className="text-xl md:text-2xl font-bold tracking-normal">Checkout</h1>
@@ -132,11 +219,8 @@ const InsurancePaymentVault: React.FC = () => {
       </header>
 
       <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
-        
-        {/* LEFT COMPONENT COLUMN: INTERACTIVE PAYMENT CONTROL BLOCK */}
-        <div className="lg:col-span-8 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row overflow-hidden min-h-[380px] md:min-h-[420px]">
+        <div className="lg:col-span-8 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col md:flex-row min-h-[380px] md:min-h-[420px]">
           
-          {/* Viewport Adaptive Tab Options Selection bar */}
           <div className="w-full md:w-56 bg-gray-50 border-b md:border-b-0 md:border-r border-gray-200">
             <p className="p-4 md:p-5 text-xs font-bold text-gray-400 uppercase tracking-wider hidden sm:block">Payment Mode</p>
             <div className="flex flex-row overflow-x-auto md:flex-col scrollbar-none">
@@ -159,10 +243,9 @@ const InsurancePaymentVault: React.FC = () => {
             </div>
           </div>
 
-          {/* Wallet Active Work-area Panel */}
           <div className="flex-1 p-6 sm:p-8 md:p-10 flex flex-col justify-center">
             {activeMode === 'wallets' && (
-              <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-3 duration-300">
+              <div className="space-y-6 sm:space-y-8">
                 <div className="text-center space-y-3">
                   <div className="w-16 h-16 sm:w-20 sm:h-20 bg-blue-50/80 rounded-full flex items-center justify-center mx-auto text-[#1D2B6B] shadow-inner">
                     <Wallet size={28} className="sm:size-8" />
@@ -192,7 +275,7 @@ const InsurancePaymentVault: React.FC = () => {
 
                 <button 
                   onClick={handlePayment}
-                  disabled={isProcessing || isFetchingWallet || (walletBalance !== null && walletBalance < amount)}
+                  disabled={isProcessing || isFetchingWallet || (walletBalance !== null && walletBalance < (amount || 0))}
                   className="w-full bg-[#1D2B6B] hover:bg-[#152052] disabled:bg-gray-200 disabled:text-gray-400 py-4 sm:py-5 rounded-lg font-bold text-xs uppercase tracking-widest shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-2.5 text-white"
                 >
                   {isProcessing ? (
@@ -210,10 +293,7 @@ const InsurancePaymentVault: React.FC = () => {
           </div>
         </div>
 
-        {/* RIGHT COLUMN SIDEBAR: BREAKDOWN METADATA PANELS */}
         <div className="lg:col-span-4 space-y-5 md:space-y-6">
-          
-          {/* Booking Summary Card */}
           <div className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 shadow-sm">
             <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Booking Summary</h4>
             <div className="space-y-4">
@@ -230,7 +310,7 @@ const InsurancePaymentVault: React.FC = () => {
               <div className="pt-3 border-t border-gray-100 space-y-2">
                 <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-gray-400">
                   <span>Travelers</span>
-                  <span className="text-slate-700">{bookingPayload.pli[0].pi[0].iti.length} Pax</span>
+                  <span className="text-slate-700">{bookingPayload?.pli?.[0]?.pi?.[0]?.iti?.length || 1} Pax</span>
                 </div>
                 <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-gray-400">
                   <span>Coverage</span>
@@ -245,7 +325,6 @@ const InsurancePaymentVault: React.FC = () => {
             </div>
           </div>
 
-          {/* Trust Matrix Parameters block */}
           <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4 shadow-sm">
             <h4 className="text-[10px] font-bold text-gray-800 uppercase tracking-widest">Safe & Secure</h4>
             
@@ -266,7 +345,6 @@ const InsurancePaymentVault: React.FC = () => {
             </div>
           </div>
 
-          {/* Customer Support Panel */}
           <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-5 shadow-sm">
             <h4 className="text-[10px] font-bold text-blue-900 uppercase tracking-widest">Need Help?</h4>
             <p className="text-[10px] text-blue-700/80 mt-1 font-medium leading-normal">Our customer support team is available 24/7</p>
@@ -275,7 +353,6 @@ const InsurancePaymentVault: React.FC = () => {
             </button>
           </div>
         </div>
-        
       </div>
     </div>
   );

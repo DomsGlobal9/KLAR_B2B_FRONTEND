@@ -44,15 +44,21 @@ export const reviewInsurancePlan = async (payload) => {
   }
 };
 
-export const bookInsurancePlan = async (payload) => {
+
+
+export const bookInsurancePlan = async (payload, config = {}) => {
   try {
-    const response = await apiClient.post("/book", payload);
+    const response = await apiClient.post("/book", payload, config);
     return response.data;
   } catch (error) {
     console.error("Booking Error:", error?.response?.data);
     throw error;
   }
 };
+
+
+
+
 
 export const getInsuranceBookingDetails = async (bookingId) => {
   try {
