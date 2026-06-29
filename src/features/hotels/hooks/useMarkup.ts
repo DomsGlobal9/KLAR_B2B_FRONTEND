@@ -14,7 +14,7 @@ export const useMarkup = (serviceType: string = 'HOTELS') => {
       setIsLoading(true);
       try {
         const response = await getMyMarkups(serviceType);
-        // Axios returns response.data. 
+        // Axios returns response.data.
         // Our backend returns { success: true, data: [...] }
         const payload = response.data;
         if (payload && payload.data) {
@@ -34,36 +34,49 @@ export const useMarkup = (serviceType: string = 'HOTELS') => {
     fetchMarkups();
   }, [serviceType]);
 
-  const calculateMarkup = useMemo(() => (basePrice: number) => {
-    if (!config.enableMarkups) return 0;
+  const calculateMarkup = useMemo(
+    () => (basePrice: number) => {
+      if (!config.enableMarkups) return 0;
 
-    const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
-    const item = services.find((m: any) => {
-      const type = (m.serviceType || '').toUpperCase();
-      const target = (serviceType || '').toUpperCase();
-      return type === target || (target === 'HOTEL' && type === 'HOTELS') || (target === 'HOTELS' && type === 'HOTEL');
-    });
+      const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
+      const item = services.find((m: any) => {
+        const type = (m.serviceType || '').toUpperCase();
+        const target = (serviceType || '').toUpperCase();
+        return (
+          type === target ||
+          (target === 'HOTEL' && type === 'HOTELS') ||
+          (target === 'HOTELS' && type === 'HOTEL')
+        );
+      });
 
-    if (!item) return 0;
+      if (!item) return 0;
 
-    if (item.percentageMarkup) {
-      return (basePrice * item.percentageMarkup) / 100;
-    }
+      if (item.percentageMarkup) {
+        return (basePrice * item.percentageMarkup) / 100;
+      }
 
-    return item.fixedMarkup || 0;
-  }, [markups, serviceType]);
+      return item.fixedMarkup || 0;
+    },
+    [markups, serviceType],
+  );
 
-  const applyMarkup = useMemo(() => (basePrice: number) => {
-    if (!config.enableMarkups) return basePrice;
-    
-    const markup = calculateMarkup(basePrice);
-    return basePrice + markup;
-  }, [calculateMarkup]);
+  const applyMarkup = useMemo(
+    () => (basePrice: number | string) => {
+      if (!config.enableMarkups) return basePrice;
+
+      const numPrice = Number(basePrice);
+      if (isNaN(numPrice)) return basePrice;
+
+      const markup = calculateMarkup(numPrice);
+      return numPrice + markup;
+    },
+    [calculateMarkup],
+  );
 
   return {
     markups,
     calculateMarkup,
     applyMarkup,
-    isLoading
+    isLoading,
   };
 };

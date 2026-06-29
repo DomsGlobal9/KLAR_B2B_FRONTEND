@@ -29,10 +29,10 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
 
   const getCabinClass = (travelClass: string): string => {
     const classMap: Record<string, string> = {
-      'Economy': 'ECONOMY',
+      Economy: 'ECONOMY',
       'Premium Economy': 'PREMIUM_ECONOMY',
-      'Business': 'BUSINESS',
-      'First Class': 'FIRST'
+      Business: 'BUSINESS',
+      'First Class': 'FIRST',
     };
     return classMap[travelClass] || 'ECONOMY';
   };
@@ -52,8 +52,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         return;
       }
     } else if (formData.tripType === 'round') {
-
-      console.log("################# THe Formdata for ROUND\n", formData);
+      console.log('################# THe Formdata for ROUND\n', formData);
       if (!formData.fromCode && !formData.from) {
         alert('Please select departure city');
         return;
@@ -72,7 +71,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
       }
     } else if (formData.tripType === 'multi') {
       const hasEmptySegment = formData.segments.some(
-        (seg: any) => !seg.from || !seg.to || !seg.departureDate
+        (seg: any) => !seg.from || !seg.to || !seg.departureDate,
       );
       if (hasEmptySegment) {
         alert('Please fill in all fields for each segment');
@@ -88,51 +87,50 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         paxInfo: {
           ADULT: formData.passengers.adults || 1,
           CHILD: formData.passengers.children || 0,
-          INFANT: formData.passengers.infants || 0
+          INFANT: formData.passengers.infants || 0,
         },
         searchModifiers: {
           isDirectFlight: true,
           isConnectingFlight: true,
-          pft: 'REGULAR'
-        }
+          pft: 'REGULAR',
+        },
       };
 
       if (formData.tripType === 'oneway') {
-        payload.routeInfos = [{
-          fromCityOrAirport: { code: formData.fromCode || formData.from },
-          toCityOrAirport: { code: formData.toCode || formData.to },
-          travelDate: formData.departDate
-        }];
+        payload.routeInfos = [
+          {
+            fromCityOrAirport: { code: formData.fromCode || formData.from },
+            toCityOrAirport: { code: formData.toCode || formData.to },
+            travelDate: formData.departDate,
+          },
+        ];
       } else if (formData.tripType === 'round') {
         payload.routeInfos = [
           {
             fromCityOrAirport: { code: formData.fromCode || formData.from },
             toCityOrAirport: { code: formData.toCode || formData.to },
-            travelDate: formData.departDate
+            travelDate: formData.departDate,
           },
           {
             fromCityOrAirport: { code: formData.toCode || formData.to },
             toCityOrAirport: { code: formData.fromCode || formData.from },
-            travelDate: formData.returnDate
-          }
+            travelDate: formData.returnDate,
+          },
         ];
       } else if (formData.tripType === 'multi') {
         payload.routeInfos = formData.segments.map((segment: any) => ({
           fromCityOrAirport: { code: segment.fromCode || segment.from },
           toCityOrAirport: { code: segment.toCode || segment.to },
-          travelDate: segment.departureDate
+          travelDate: segment.departureDate,
         }));
         delete payload.searchModifiers.pft;
       }
 
       const response = await searchOneWayFlights(payload);
 
-      
-
       if (response.success === true) {
-        const totalPassengers = formData.passengers.adults +
-          formData.passengers.children +
-          formData.passengers.infants;
+        const totalPassengers =
+          formData.passengers.adults + formData.passengers.children + formData.passengers.infants;
 
         const params = {
           tripType: formData.tripType,
@@ -147,8 +145,8 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
             adults: formData.passengers.adults,
             children: formData.passengers.children,
             infants: formData.passengers.infants,
-            total: totalPassengers
-          }
+            total: totalPassengers,
+          },
         };
 
         sessionStorage.setItem('flightSearchParams', JSON.stringify(params));
@@ -167,7 +165,8 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
 
         navigate('/mobile-oneway-card');
       } else {
-        const errorMessage = response.message || 'No flights found. Please try different search criteria.';
+        const errorMessage =
+          response.message || 'No flights found. Please try different search criteria.';
         alert(errorMessage);
       }
     } catch (error: any) {

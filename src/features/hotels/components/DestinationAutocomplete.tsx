@@ -13,7 +13,10 @@ interface DestinationAutocompleteProps {
 
 // Hardcoded popular sub-areas for well-known Indian cities.
 // Keys are the first word of the city name in lowercase (e.g. "hyderabad india" → "hyderabad")
-const POPULAR_AREAS: Record<string, { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[]> = {
+const POPULAR_AREAS: Record<
+  string,
+  { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[]
+> = {
   hyderabad: [
     { name: 'Gachibowli', description: 'IT hub with premium stays', tag: 'POPULAR' },
     { name: 'Hitech City', description: 'Digital Innovation Hub', tag: 'TRENDING' },
@@ -123,7 +126,7 @@ const POPULAR_AREAS: Record<string, { name: string; description: string; tag?: '
   ],
 };
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 500;
 const MIN_CHARS = 2;
 
 export default function DestinationAutocomplete({
@@ -269,7 +272,6 @@ export default function DestinationAutocomplete({
       {/* Dropdown */}
       {isOpen && (
         <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto thin-scrollbar">
-
           {/* ── Empty state: show popular destinations ── */}
           {value.length < MIN_CHARS && popularDestinations.length > 0 && (
             <div className="py-2">
@@ -289,7 +291,9 @@ export default function DestinationAutocomplete({
                     <div>
                       <p className="font-semibold text-gray-900 text-sm">{dest.name || dest.id}</p>
                       {dest.country && (
-                        <p className="text-xs text-gray-400 uppercase tracking-tight">{dest.country}</p>
+                        <p className="text-xs text-gray-400 uppercase tracking-tight">
+                          {dest.country}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -301,7 +305,6 @@ export default function DestinationAutocomplete({
           {/* ── Typed suggestions ── */}
           {value.length >= MIN_CHARS && !isLoading && suggestions.length > 0 && (
             <div className="py-1">
-
               {/* City results */}
               {citySuggestions.length > 0 && (
                 <div>
@@ -420,7 +423,9 @@ export default function DestinationAutocomplete({
                 </div>
                 <div>
                   <p className="font-bold text-gray-900 text-sm">Search for "{value}"</p>
-                  <p className="text-[11px] text-gray-400 uppercase tracking-tight">Global Search</p>
+                  <p className="text-[11px] text-gray-400 uppercase tracking-tight">
+                    Global Search
+                  </p>
                 </div>
               </button>
             </div>

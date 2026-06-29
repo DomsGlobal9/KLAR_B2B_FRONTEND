@@ -1,8 +1,15 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import {
-  FaSearch, FaMapMarkerAlt, FaStar,
-  FaMoneyBillWave, FaMapPin, FaBuilding,
-  FaConciergeBell, FaUtensils, FaLayerGroup
+  FaSearch,
+  FaMapMarkerAlt,
+  FaStar,
+  FaMoneyBillWave,
+  FaMapPin,
+  FaBuilding,
+  FaConciergeBell,
+  FaUtensils,
+  FaLayerGroup,
+  FaTimes,
 } from 'react-icons/fa';
 import { MdHotel } from 'react-icons/md';
 import { useLocation } from 'react-router-dom';
@@ -18,6 +25,7 @@ export interface FilterState {
   searchText: string;
   showOnlyAltDeals: boolean;
   providers: string[];
+  userRatings?: number[];
 }
 
 interface HotelFiltersProps {
@@ -35,7 +43,10 @@ interface HotelFiltersProps {
 const SkeletonHotelFilters = () => (
   <div className="w-[280px] flex flex-col gap-4 animate-pulse">
     {[...Array(4)].map((_, idx) => (
-      <div key={idx} className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4">
+      <div
+        key={idx}
+        className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4"
+      >
         <div className="h-5 bg-gray-200 rounded w-28 mb-4"></div>
         <div className="space-y-3">
           {[...Array(4)].map((_, i) => (
@@ -57,14 +68,14 @@ export const parseAmenities = (amenities: any[] | undefined | null): string[] =>
         try {
           const parsed = JSON.parse(trimmed);
           if (Array.isArray(parsed)) {
-            parsed.forEach(p => {
+            parsed.forEach((p) => {
               if (typeof p === 'string' && p.trim()) flat.push(p.trim());
             });
             continue;
           }
         } catch (e) {
           const cleaned = trimmed.replace(/^\[|\]$/g, '');
-          cleaned.split(',').forEach(part => {
+          cleaned.split(',').forEach((part) => {
             const cleanPart = part.replace(/^["'\s]+|["'\s]+$/g, '');
             if (cleanPart) flat.push(cleanPart);
           });
@@ -73,7 +84,7 @@ export const parseAmenities = (amenities: any[] | undefined | null): string[] =>
       }
       if (trimmed) flat.push(trimmed);
     } else if (Array.isArray(item)) {
-      item.forEach(sub => {
+      item.forEach((sub) => {
         if (typeof sub === 'string' && sub.trim()) flat.push(sub.trim());
       });
     }
@@ -160,12 +171,31 @@ const HotelFilters = ({
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [selectedMealPlans, setSelectedMealPlans] = useState<string[]>([]);
   const [selectedProviders, setSelectedProviders] = useState<string[]>([]);
+  const [selectedUserRatings, setSelectedUserRatings] = useState<number[]>([]);
   const [isMapOpen, setIsMapOpen] = useState(false);
+  const [amenitySearch, setAmenitySearch] = useState('');
+
+  const [showAllLocations, setShowAllLocations] = useState(false);
+  const [showAllStayTypes, setShowAllStayTypes] = useState(false);
+  const [showAllAmenities, setShowAllAmenities] = useState(false);
+  const [showAllMealPlans, setShowAllMealPlans] = useState(false);
+
+  const filterStateRef = useRef({
+    prices: [] as string[],
+    stars: [] as number[],
+    categories: [] as string[],
+    amenities: [] as string[],
+    mealPlans: [] as string[],
+    providers: [] as string[],
+    userRatings: [] as number[],
+  });
+
+  const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
   // Dynamic Provider counts
   const providerCounts = useMemo(() => {
     const counts: Record<string, number> = { TJ: 0, RG: 0 };
-    hotels.forEach(h => {
+    hotels.forEach((h) => {
       if (h.source) {
         counts[h.source] = (counts[h.source] || 0) + 1;
       }
@@ -176,7 +206,7 @@ const HotelFilters = ({
   // Dynamic Star Rating counts and list
   const starRatingCounts = useMemo(() => {
     const counts: Record<number, number> = {};
-    hotels.forEach(h => {
+    hotels.forEach((h) => {
       const rating = h.starRating || h.rating || 0;
       const r = Math.round(Number(rating));
       if (r >= 1 && r <= 5) {
@@ -187,13 +217,15 @@ const HotelFilters = ({
   }, [hotels]);
 
   const availableStars = useMemo(() => {
-    return Object.keys(starRatingCounts).map(Number).sort((a, b) => b - a);
+    return Object.keys(starRatingCounts)
+      .map(Number)
+      .sort((a, b) => b - a);
   }, [starRatingCounts]);
 
   // Dynamic Property Type (Hotel Category) counts and list
   const propertyTypeCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    hotels.forEach(h => {
+    hotels.forEach((h) => {
       const label = getPropertyTypeLabel(h);
       if (label) {
         counts[label] = (counts[label] || 0) + 1;
@@ -207,14 +239,16 @@ const HotelFilters = ({
   }, [propertyTypeCounts]);
 
   // Dynamic Amenity counts and lists
-  const [amenitySearch, setAmenitySearch] = useState('');
-
   const allAmenitiesWithCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    hotels.forEach(h => {
+    hotels.forEach((h) => {
       const parsed = parseAmenities(h.amenities);
-      parsed.forEach(amenity => {
-        const normalized = amenity.trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+      parsed.forEach((amenity) => {
+        const normalized = amenity
+          .trim()
+          .split(/\s+/)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
         if (normalized) {
           counts[normalized] = (counts[normalized] || 0) + 1;
         }
@@ -227,7 +261,7 @@ const HotelFilters = ({
     let list = allAmenitiesWithCounts;
     if (amenitySearch.trim()) {
       const query = amenitySearch.toLowerCase();
-      list = list.filter(item => item.name.toLowerCase().includes(query));
+      list = list.filter((item) => item.name.toLowerCase().includes(query));
     }
     return list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [allAmenitiesWithCounts, amenitySearch]);
@@ -235,15 +269,23 @@ const HotelFilters = ({
   // Dynamic Meal Plan/Board counts from hotelBoards and mealBasis (works for both RG and TJ)
   const mealTypeCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    hotels.forEach(h => {
-      (h.hotelBoards || []).forEach(board => {
+    hotels.forEach((h) => {
+      (h.hotelBoards || []).forEach((board) => {
         if (typeof board === 'string' && board.trim()) {
-          const label = board.trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+          const label = board
+            .trim()
+            .split(' ')
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+            .join(' ');
           counts[label] = (counts[label] || 0) + 1;
         }
       });
       if (h.mealBasis && typeof h.mealBasis === 'string' && h.mealBasis.trim()) {
-        const label = h.mealBasis.trim().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+        const label = h.mealBasis
+          .trim()
+          .split(' ')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
         counts[label] = (counts[label] || 0) + 1;
       }
     });
@@ -256,16 +298,16 @@ const HotelFilters = ({
       'Breakfast Included',
       'Half Board',
       'Full Board',
-      'All Inclusive'
+      'All Inclusive',
     ];
     const dynamicMeals = Object.keys(mealTypeCounts);
     const all = [...standard];
-    dynamicMeals.forEach(meal => {
+    dynamicMeals.forEach((meal) => {
       if (!all.includes(meal)) {
         all.push(meal);
       }
     });
-    return all;
+    return all.filter((meal) => (mealTypeCounts[meal] || 0) > 0);
   }, [mealTypeCounts]);
 
   // Sync state from activeFilters when they change externally (e.g. on reset or clear)
@@ -297,38 +339,45 @@ const HotelFilters = ({
 
     // Providers sync
     setSelectedProviders(activeFilters.providers || []);
+
+    // User ratings sync
+    setSelectedUserRatings(activeFilters.userRatings || []);
+
+    filterStateRef.current = {
+      prices,
+      stars: activeFilters.starRatings || [],
+      categories: activeFilters.propertyTypes || [],
+      amenities: activeFilters.amenities || [],
+      mealPlans: activeFilters.mealTypes || [],
+      providers: activeFilters.providers || [],
+      userRatings: activeFilters.userRatings || [],
+    };
   }, [activeFilters]);
 
   const toggle = (list: string[], item: string) =>
-    list.includes(item) ? list.filter(x => x !== item) : [...list, item];
+    list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-  const applyChanges = (updates: {
-    prices?: string[];
-    stars?: number[];
-    categories?: string[];
-    amenities?: string[];
-    mealPlans?: string[];
-    providers?: string[];
-  }) => {
-    const prices = updates.prices ?? selectedPrices;
-    const starRatings = updates.stars ?? selectedStars;
-    const categories = updates.categories ?? selectedCategories;
-    const amenitiesList = updates.amenities ?? selectedAmenities;
-    const mealPlans = updates.mealPlans ?? selectedMealPlans;
-    const providers = updates.providers ?? selectedProviders;
+  const applyChanges = () => {
+    const prices = filterStateRef.current.prices;
+    const starRatings = filterStateRef.current.stars;
+    const categories = filterStateRef.current.categories;
+    const amenitiesList = filterStateRef.current.amenities;
+    const mealPlans = filterStateRef.current.mealPlans;
+    const providers = filterStateRef.current.providers;
+    const userRatings = filterStateRef.current.userRatings;
 
     // 1. Calculate price range
     let minPriceVal = 0;
     let maxPriceVal = 0;
     if (prices.length > 0) {
-      const minVals = prices.map(id => {
+      const minVals = prices.map((id) => {
         if (id === 'under_1000') return 0;
         if (id === '1000_2500') return 1000;
         if (id === '2500_5000') return 2500;
         if (id === 'above_5000') return 5000;
         return 0;
       });
-      const maxVals = prices.map(id => {
+      const maxVals = prices.map((id) => {
         if (id === 'under_1000') return 1000;
         if (id === '1000_2500') return 2500;
         if (id === '2500_5000') return 5000;
@@ -339,72 +388,77 @@ const HotelFilters = ({
       maxPriceVal = Math.max(...maxVals);
     }
 
-    // 2. Calculate property types (categories are now the raw dynamic property type strings!)
+    // 2. Calculate property types
     const propertyTypes = categories;
 
     // 3. Calculate amenities
     const amenities = amenitiesList;
 
-    const nextFilters: FilterState = {
+    const updater = (prevFilters: FilterState): FilterState => ({
+      ...prevFilters,
       starRatings,
       priceRange: [minPriceVal, maxPriceVal],
       mealTypes: mealPlans,
       propertyTypes,
       amenities,
-      searchText: activeFilters?.searchText || '',
-      showOnlyAltDeals: !!activeFilters?.showOnlyAltDeals,
       providers,
-    };
+      userRatings,
+    });
 
-    onFilterChange?.(nextFilters);
+    // We cast to any because onFilterChange might not be typed to accept an updater,
+    // but we know setActiveFilters in HotelSearchPage accepts it.
+    (onFilterChange as any)?.(updater);
   };
 
   const handlePriceToggle = (id: string) => {
-    setSelectedPrices(prev => {
-      const next = toggle(prev, id);
-      applyChanges({ prices: next });
-      return next;
-    });
+    const next = toggle(filterStateRef.current.prices, id);
+    filterStateRef.current.prices = next;
+    setSelectedPrices(next);
+    applyChanges();
   };
 
   const handleCategoryToggle = (id: string) => {
-    setSelectedCategories(prev => {
-      const next = toggle(prev, id);
-      applyChanges({ categories: next });
-      return next;
-    });
+    const next = toggle(filterStateRef.current.categories, id);
+    filterStateRef.current.categories = next;
+    setSelectedCategories(next);
+    applyChanges();
   };
 
   const handleAmenityToggle = (id: string) => {
-    setSelectedAmenities(prev => {
-      const next = toggle(prev, id);
-      applyChanges({ amenities: next });
-      return next;
-    });
+    const next = toggle(filterStateRef.current.amenities, id);
+    filterStateRef.current.amenities = next;
+    setSelectedAmenities(next);
+    applyChanges();
   };
 
   const handleMealPlanToggle = (id: string) => {
-    setSelectedMealPlans(prev => {
-      const next = toggle(prev, id);
-      applyChanges({ mealPlans: next });
-      return next;
-    });
+    const next = toggle(filterStateRef.current.mealPlans, id);
+    filterStateRef.current.mealPlans = next;
+    setSelectedMealPlans(next);
+    applyChanges();
   };
 
   const handleStarToggle = (star: number) => {
-    setSelectedStars(prev => {
-      const next = prev.includes(star) ? prev.filter(s => s !== star) : [...prev, star];
-      applyChanges({ stars: next });
-      return next;
-    });
+    const next = filterStateRef.current.stars.includes(star)
+      ? filterStateRef.current.stars.filter((s) => s !== star)
+      : [...filterStateRef.current.stars, star];
+    filterStateRef.current.stars = next;
+    setSelectedStars(next);
+    applyChanges();
   };
 
   const handleProviderToggle = (id: string) => {
-    setSelectedProviders(prev => {
-      const next = toggle(prev, id);
-      applyChanges({ providers: next });
-      return next;
-    });
+    const next = toggle(filterStateRef.current.providers, id);
+    filterStateRef.current.providers = next;
+    setSelectedProviders(next);
+    applyChanges();
+  };
+
+  const handleUserRatingToggle = (rating: number) => {
+    const next = toggle(filterStateRef.current.userRatings, rating);
+    filterStateRef.current.userRatings = next;
+    setSelectedUserRatings(next);
+    applyChanges();
   };
 
   const handleClearAll = () => {
@@ -414,6 +468,16 @@ const HotelFilters = ({
     setSelectedAmenities([]);
     setSelectedMealPlans([]);
     setSelectedProviders([]);
+    setSelectedUserRatings([]);
+    filterStateRef.current = {
+      prices: [],
+      stars: [],
+      categories: [],
+      amenities: [],
+      mealPlans: [],
+      providers: [],
+      userRatings: [],
+    };
     onClearLocations?.();
 
     const cleared: FilterState = {
@@ -425,61 +489,267 @@ const HotelFilters = ({
       searchText: '',
       showOnlyAltDeals: false,
       providers: [],
+      userRatings: [],
     };
     onFilterChange?.(cleared);
   };
+
+  // Compute applied filters for chips
+  const appliedChips = useMemo(() => {
+    const chips: { label: string; id: string | number; type: string }[] = [];
+    selectedLocations.forEach((loc) => chips.push({ label: loc, id: loc, type: 'location' }));
+    selectedPrices.forEach((p) => {
+      let label = '';
+      if (p === 'under_1000') label = 'Under ₹1,000';
+      if (p === '1000_2500') label = '₹1,000 - ₹2,500';
+      if (p === '2500_5000') label = '₹2,500 - ₹5,000';
+      if (p === 'above_5000') label = 'Above ₹5,000';
+      if (label) chips.push({ label, id: p, type: 'price' });
+    });
+    selectedStars.forEach((s) => chips.push({ label: `${s} Star`, id: s, type: 'star' }));
+    selectedCategories.forEach((c) => chips.push({ label: c, id: c, type: 'category' }));
+    selectedAmenities.forEach((a) => chips.push({ label: a, id: a, type: 'amenity' }));
+    selectedMealPlans.forEach((m) => chips.push({ label: m, id: m, type: 'meal' }));
+    selectedProviders.forEach((p) =>
+      chips.push({ label: p === 'TJ' ? 'TripJack' : 'RateGain', id: p, type: 'provider' }),
+    );
+    selectedUserRatings.forEach((r) =>
+      chips.push({ label: `${r}+ Rating`, id: r, type: 'userRating' }),
+    );
+    return chips;
+  }, [
+    selectedLocations,
+    selectedPrices,
+    selectedStars,
+    selectedCategories,
+    selectedAmenities,
+    selectedMealPlans,
+    selectedProviders,
+    selectedUserRatings,
+  ]);
+
+  const removeChip = (chip: { label: string; id: string | number; type: string }) => {
+    if (chip.type === 'location') onLocationToggle?.(String(chip.id));
+    if (chip.type === 'price') handlePriceToggle(String(chip.id));
+    if (chip.type === 'star') handleStarToggle(Number(chip.id));
+    if (chip.type === 'category') handleCategoryToggle(String(chip.id));
+    if (chip.type === 'amenity') handleAmenityToggle(String(chip.id));
+    if (chip.type === 'meal') handleMealPlanToggle(String(chip.id));
+    if (chip.type === 'provider') handleProviderToggle(String(chip.id));
+    if (chip.type === 'userRating') handleUserRatingToggle(Number(chip.id));
+  };
+
+  const suggestedFilters = [
+    { label: '5 Star', type: 'star', id: 5 },
+    { label: '4 Star', type: 'star', id: 4 },
+    { label: 'Breakfast Included', type: 'meal', id: 'Breakfast Included' },
+    { label: 'Free Wi-Fi', type: 'amenity', id: 'Free Wi-Fi' },
+    { label: 'Unmarried Couples Allowed', type: 'amenity', id: 'Unmarried Couples Allowed' },
+  ];
+
+  const validSuggested = suggestedFilters.filter((s) => {
+    if (s.type === 'star') return starRatingCounts[s.id as number] > 0;
+    if (s.type === 'meal') return mealTypeCounts[s.id as string] > 0;
+    if (s.type === 'amenity')
+      return allAmenitiesWithCounts.some(
+        (a) => a.name.toLowerCase() === (s.id as string).toLowerCase() && a.count > 0,
+      );
+    return false;
+  });
 
   if (isLoading) return <SkeletonHotelFilters />;
 
   return (
     <div className="w-[280px] flex flex-col select-none">
       {/* Header */}
-      <div className="flex justify-between items-center mb-4 px-1">
-        <h3 className="font-semibold text-gray-800 text-lg">Filters</h3>
-        <button onClick={handleClearAll} className="text-blue-600 text-sm hover:underline font-medium">
+      <div className="flex justify-between items-center mb-6 px-1">
+        <h3 className="font-bold text-gray-900 text-[18px]">Filters</h3>
+        <button
+          onClick={handleClearAll}
+          className="text-[#008cff] text-[13px] font-bold hover:underline uppercase"
+        >
           Clear All
         </button>
       </div>
 
       {/* Map Widget */}
-      {hotels.some(h => h.latitude && h.longitude) && (
-        <div
-          onClick={() => setIsMapOpen(true)}
-          className="relative w-[280px] h-28 rounded-xl overflow-hidden border border-gray-200 shadow-sm cursor-pointer group flex flex-col justify-end p-3 mb-4"
-        >
-          <img
-            src={`https://maps.googleapis.com/maps/api/staticmap?center=${hotels.find(h => h.latitude)?.latitude},${hotels.find(h => h.longitude)?.longitude}&zoom=13&size=600x400&maptype=satellite&key=AIzaSyCJQ2BOwkC6OL58ctcZRXwmLBqWuJ2Q1mg`}
-            alt="Satellite Map Background"
-            className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
-          />
-          <button className="relative z-10 bg-white text-[#008cff] font-extrabold border-[1.5px] border-[#008cff] rounded-lg px-4 py-2 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5">
-            EXPLORE ON MAP <FaMapMarkerAlt size={12} />
-          </button>
+      {hotels.some((h) => h.latitude && h.longitude) &&
+        (googleMapsApiKey ? (
+          <div
+            onClick={() => setIsMapOpen(true)}
+            className="relative w-full h-24 rounded-lg overflow-hidden border border-gray-200 cursor-pointer group flex flex-col justify-end p-2 mb-5"
+          >
+            <img
+              src={`https://maps.googleapis.com/maps/api/staticmap?center=${hotels.find((h) => h.latitude)?.latitude},${hotels.find((h) => h.longitude)?.longitude}&zoom=13&size=600x400&maptype=satellite&key=${googleMapsApiKey}`}
+              alt="Satellite Map Background"
+              className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-110 transition-transform duration-700 bg-blue-50"
+            />
+            <button className="relative z-10 bg-white text-[#008cff] font-extrabold border border-[#008cff] rounded px-3 py-1.5 text-[11px] shadow-sm uppercase tracking-wider hover:bg-[#f0f8ff] transition w-full flex items-center justify-center gap-1.5">
+              EXPLORE ON MAP <FaMapMarkerAlt size={12} />
+            </button>
+          </div>
+        ) : (
+          <div className="w-full h-24 rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center mb-5">
+            <span className="text-gray-500 text-[13px] font-medium">Map preview unavailable</span>
+          </div>
+        ))}
+
+      {/* ── Applied Filters ── */}
+      {appliedChips.length > 0 && (
+        <div className="w-full pb-4 flex flex-col gap-3">
+          <div className="flex justify-between items-center">
+            <h4
+              className="font-bold text-[15px] text-gray-900"
+              style={{ fontFamily: 'Inter, sans-serif' }}
+            >
+              Applied Filters
+            </h4>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {appliedChips.map((chip) => (
+              <div
+                key={`${chip.type}-${chip.id}`}
+                className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 text-blue-700 px-2.5 py-1 rounded-full text-[12px] font-medium"
+              >
+                {chip.label}
+                <button
+                  onClick={() => removeChip(chip)}
+                  className="text-blue-500 hover:text-blue-700 focus:outline-none"
+                >
+                  <FaTimes size={10} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Suggested For You ── */}
+      {validSuggested.length > 0 && (
+        <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+          <h4
+            className="font-bold text-[15px] text-gray-900 mb-1"
+            style={{ fontFamily: 'Inter, sans-serif' }}
+          >
+            Suggested For You
+          </h4>
+          <div className="flex flex-col gap-3">
+            {validSuggested.map((opt) => {
+              let checked = false;
+              let onChange = () => {};
+              let count = 0;
+
+              if (opt.type === 'star') {
+                checked = selectedStars.includes(opt.id as number);
+                onChange = () => handleStarToggle(opt.id as number);
+                count = starRatingCounts[opt.id as number] || 0;
+              } else if (opt.type === 'meal') {
+                checked = selectedMealPlans.includes(opt.id as string);
+                onChange = () => handleMealPlanToggle(opt.id as string);
+                count = mealTypeCounts[opt.id as string] || 0;
+              } else if (opt.type === 'amenity') {
+                checked = selectedAmenities.includes(opt.id as string);
+                onChange = () => handleAmenityToggle(opt.id as string);
+                const am = allAmenitiesWithCounts.find(
+                  (a) => a.name.toLowerCase() === (opt.id as string).toLowerCase(),
+                );
+                count = am ? am.count : 0;
+              }
+
+              return (
+                <label
+                  key={`${opt.type}-${opt.id}`}
+                  className="flex items-center gap-3 cursor-pointer group"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  <span
+                    className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                  >
+                    {checked && (
+                      <svg
+                        className="w-2.5 h-2.5 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={3}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={onChange}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                  >
+                    {opt.label} <span className="text-gray-400 font-normal ml-1">({count})</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </div>
       )}
 
       {/* ── 1. Price Range ── */}
-      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-7 h-7 rounded-md bg-blue-50 flex items-center justify-center shrink-0">
-            <FaMoneyBillWave className="text-blue-500 w-3.5 h-3.5" />
-          </div>
-          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Price Range</h4>
-        </div>
+      <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Price Range
+        </h4>
         {[
           { id: 'under_1000', label: 'Under ₹1,000' },
           { id: '1000_2500', label: '₹1,000 – ₹2,500' },
           { id: '2500_5000', label: '₹2,500 – ₹5,000' },
           { id: 'above_5000', label: 'Above ₹5,000' },
-        ].map(opt => {
+        ].map((opt) => {
           const checked = selectedPrices.includes(opt.id);
           return (
-            <label key={opt.id} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-              <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-blue-500 border-blue-500' : 'border-gray-300 bg-white group-hover:border-blue-400'}`}>
-                {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+            <label
+              key={opt.id}
+              className="flex items-center gap-3 cursor-pointer group"
+              style={{ fontFamily: 'Inter, sans-serif' }}
+            >
+              <span
+                className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+              >
+                {checked && (
+                  <svg
+                    className="w-2.5 h-2.5 text-white"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={3}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                )}
               </span>
-              <input type="checkbox" checked={checked} onChange={() => handlePriceToggle(opt.id)} className="sr-only" />
-              <span className={`text-sm transition-colors ${checked ? 'text-blue-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>{opt.label}</span>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => handlePriceToggle(opt.id)}
+                className="sr-only"
+              />
+              <span
+                className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+              >
+                {opt.label}
+              </span>
             </label>
           );
         })}
@@ -487,56 +757,127 @@ const HotelFilters = ({
 
       {/* ── Top Locations ── */}
       {topLocations && topLocations.length > 0 && (
-        <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-7 h-7 rounded-md bg-pink-50 flex items-center justify-center shrink-0">
-              <FaMapPin className="text-pink-500 w-3.5 h-3.5" />
-            </div>
-            <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Top Locations</h4>
-          </div>
-          <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[140px] pr-1">
-            {topLocations.map(loc => {
+        <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+          <h4
+            className="font-bold text-[15px] text-gray-900 mb-1"
+            style={{ fontFamily: 'Inter, sans-serif' }}
+          >
+            Top Locations
+          </h4>
+          <div className="flex flex-col gap-3">
+            {topLocations.slice(0, showAllLocations ? topLocations.length : 5).map((loc) => {
               const checked = selectedLocations.includes(loc.name);
               return (
-                <label key={loc.name} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-                  <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-pink-500 border-pink-500' : 'border-gray-300 bg-white group-hover:border-pink-400'}`}>
-                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                <label
+                  key={loc.name}
+                  className="flex items-center gap-3 cursor-pointer group"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  <span
+                    className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                  >
+                    {checked && (
+                      <svg
+                        className="w-2.5 h-2.5 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={3}
+                          d="M5 13l4 4L19 7"
+                        />
+                      </svg>
+                    )}
                   </span>
-                  <input type="checkbox" checked={checked} onChange={() => onLocationToggle?.(loc.name)} className="sr-only" />
-                  <span className={`text-sm truncate max-w-[185px] transition-colors ${checked ? 'text-pink-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`} title={loc.name}>
-                    {loc.name}<span className="text-gray-400 font-normal ml-1">({loc.count})</span>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onLocationToggle?.(loc.name)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`text-[14px] truncate transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                    title={loc.name}
+                  >
+                    {loc.name}
+                    <span className="text-gray-400 font-normal ml-1">({loc.count})</span>
                   </span>
                 </label>
               );
             })}
           </div>
+          {topLocations.length > 5 && (
+            <button
+              onClick={() => setShowAllLocations(!showAllLocations)}
+              className="text-[#008cff] text-[13px] font-medium text-left mt-1 hover:underline shrink-0"
+            >
+              {showAllLocations ? '- Show Less' : `+ ${topLocations.length - 5} More`}
+            </button>
+          )}
           {selectedLocations.length > 0 && (
-            <button onClick={onClearLocations} className="text-pink-500 text-xs hover:underline text-left mt-1 shrink-0">Clear locations</button>
+            <button
+              onClick={onClearLocations}
+              className="text-gray-500 text-[12px] hover:underline text-left mt-1 shrink-0"
+            >
+              Clear locations
+            </button>
           )}
         </div>
       )}
 
       {/* ── 2. Star Category ── */}
-      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-7 h-7 rounded-md bg-amber-50 flex items-center justify-center shrink-0">
-            <FaStar className="text-amber-400 w-3.5 h-3.5" />
-          </div>
-          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Star Category</h4>
-        </div>
+      <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Star Category
+        </h4>
         {availableStars.length === 0 ? (
-          <p className="text-gray-400 text-xs py-1">No ratings available</p>
+          <p className="text-gray-400 text-[13px]">No ratings available</p>
         ) : (
-          availableStars.map(star => {
+          availableStars.map((star) => {
             const checked = selectedStars.includes(star);
             return (
-              <label key={star} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-amber-400 border-amber-400' : 'border-gray-300 bg-white group-hover:border-amber-300'}`}>
-                  {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+              <label
+                key={star}
+                className="flex items-center gap-3 cursor-pointer group"
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                <span
+                  className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                >
+                  {checked && (
+                    <svg
+                      className="w-2.5 h-2.5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={3}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  )}
                 </span>
-                <input type="checkbox" checked={checked} onChange={() => handleStarToggle(star)} className="sr-only" />
-                <span className={`text-sm flex items-center gap-1 transition-colors ${checked ? 'text-amber-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
-                  {[...Array(star)].map((_, i) => <FaStar key={i} className="text-amber-400 w-3 h-3" />)}
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => handleStarToggle(star)}
+                  className="sr-only"
+                />
+                <span
+                  className={`text-[14px] flex items-center gap-1 transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                >
+                  {[...Array(star)].map((_, i) => (
+                    <FaStar key={i} className="text-amber-400 w-3 h-3" />
+                  ))}
                   <span className="text-gray-400 font-normal ml-1">({starRatingCounts[star]})</span>
                 </span>
               </label>
@@ -546,23 +887,54 @@ const HotelFilters = ({
       </div>
 
       {/* ── Hotel Providers ── */}
-      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-7 h-7 rounded-md bg-indigo-50 flex items-center justify-center shrink-0">
-            <FaLayerGroup className="text-indigo-500 w-3.5 h-3.5" />
-          </div>
-          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Hotel Providers</h4>
-        </div>
-        {[{ id: 'TJ', label: 'TripJack' }, { id: 'RG', label: 'RateGain' }].map(opt => {
+      <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Hotel Providers
+        </h4>
+        {[
+          { id: 'TJ', label: 'TripJack' },
+          { id: 'RG', label: 'RateGain' },
+        ].map((opt) => {
           const checked = selectedProviders.includes(opt.id);
           return (
-            <label key={opt.id} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-              <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-indigo-500 border-indigo-500' : 'border-gray-300 bg-white group-hover:border-indigo-400'}`}>
-                {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+            <label
+              key={opt.id}
+              className="flex items-center gap-3 cursor-pointer group"
+              style={{ fontFamily: 'Inter, sans-serif' }}
+            >
+              <span
+                className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+              >
+                {checked && (
+                  <svg
+                    className="w-2.5 h-2.5 text-white"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={3}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                )}
               </span>
-              <input type="checkbox" checked={checked} onChange={() => handleProviderToggle(opt.id)} className="sr-only" />
-              <span className={`text-sm transition-colors ${checked ? 'text-indigo-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
-                {opt.label} <span className="text-gray-400 font-normal">({providerCounts[opt.id] || 0})</span>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => handleProviderToggle(opt.id)}
+                className="sr-only"
+              />
+              <span
+                className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+              >
+                {opt.label}{' '}
+                <span className="text-gray-400 font-normal">({providerCounts[opt.id] || 0})</span>
               </span>
             </label>
           );
@@ -570,100 +942,270 @@ const HotelFilters = ({
       </div>
 
       {/* ── 3. Stay Type ── */}
-      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-7 h-7 rounded-md bg-teal-50 flex items-center justify-center shrink-0">
-            <MdHotel className="text-teal-500 w-4 h-4" />
-          </div>
-          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Stay Type</h4>
-        </div>
-        <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[150px] pr-1">
+      <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Property Type
+        </h4>
+        <div className="flex flex-col gap-3">
           {propertyTypesList.length === 0 ? (
-            <p className="text-gray-400 text-xs py-1">No stay types available</p>
+            <p className="text-gray-400 text-[13px]">No stay types available</p>
           ) : (
-            propertyTypesList.map(type => {
-              const checked = selectedCategories.includes(type);
-              return (
-                <label key={type} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-                  <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-teal-500 border-teal-500' : 'border-gray-300 bg-white group-hover:border-teal-400'}`}>
-                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                  </span>
-                  <input type="checkbox" checked={checked} onChange={() => handleCategoryToggle(type)} className="sr-only" />
-                  <span className={`text-sm transition-colors ${checked ? 'text-teal-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
-                    {type} <span className="text-gray-400 font-normal">({propertyTypeCounts[type]})</span>
-                  </span>
-                </label>
-              );
-            })
+            propertyTypesList
+              .slice(0, showAllStayTypes ? propertyTypesList.length : 5)
+              .map((type) => {
+                const checked = selectedCategories.includes(type);
+                return (
+                  <label
+                    key={type}
+                    className="flex items-center gap-3 cursor-pointer group"
+                    style={{ fontFamily: 'Inter, sans-serif' }}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                    >
+                      {checked && (
+                        <svg
+                          className="w-2.5 h-2.5 text-white"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={3}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      )}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleCategoryToggle(type)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                    >
+                      {type}{' '}
+                      <span className="text-gray-400 font-normal">
+                        ({propertyTypeCounts[type]})
+                      </span>
+                    </span>
+                  </label>
+                );
+              })
           )}
         </div>
+        {propertyTypesList.length > 5 && (
+          <button
+            onClick={() => setShowAllStayTypes(!showAllStayTypes)}
+            className="text-[#008cff] text-[13px] font-medium text-left mt-1 hover:underline shrink-0"
+          >
+            {showAllStayTypes ? '- Show Less' : `+ ${propertyTypesList.length - 5} More`}
+          </button>
+        )}
       </div>
 
       {/* ── 4. Amenities ── */}
-      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col" style={{ minHeight: '200px', maxHeight: '260px' }}>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-7 h-7 rounded-md bg-violet-50 flex items-center justify-center shrink-0">
-            <FaConciergeBell className="text-violet-500 w-3.5 h-3.5" />
-          </div>
-          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Amenities</h4>
-        </div>
-        <div className="relative mb-2 shrink-0">
+      <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Amenities
+        </h4>
+        <div className="relative mb-1 shrink-0">
           <input
             type="text"
             placeholder="Search amenities..."
             value={amenitySearch}
             onChange={(e) => setAmenitySearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-violet-400 bg-gray-50"
+            className="w-full pl-8 pr-3 py-1.5 text-[13px] border border-gray-200 rounded focus:outline-none focus:border-[#008cff] bg-gray-50"
             style={{ fontFamily: 'Inter, sans-serif' }}
           />
           <FaSearch className="absolute left-2.5 top-2.5 text-gray-400 w-3 h-3" />
         </div>
-        <div className="flex-grow overflow-y-auto pr-1 flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           {filteredAmenitiesList.length === 0 ? (
-            <p className="text-gray-400 text-xs py-1">No amenities found</p>
+            <p className="text-gray-400 text-[13px]">No amenities found</p>
           ) : (
-            filteredAmenitiesList.map(opt => {
-              const checked = selectedAmenities.includes(opt.name);
-              return (
-                <label key={opt.name} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-                  <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-violet-500 border-violet-500' : 'border-gray-300 bg-white group-hover:border-violet-400'}`}>
-                    {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
-                  </span>
-                  <input type="checkbox" checked={checked} onChange={() => handleAmenityToggle(opt.name)} className="sr-only" />
-                  <span className={`text-sm transition-colors ${checked ? 'text-violet-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
-                    {opt.name} <span className="text-gray-400 font-normal">({opt.count})</span>
-                  </span>
-                </label>
-              );
-            })
+            filteredAmenitiesList
+              .slice(0, showAllAmenities || amenitySearch ? filteredAmenitiesList.length : 6)
+              .map((opt) => {
+                const checked = selectedAmenities.includes(opt.name);
+                return (
+                  <label
+                    key={opt.name}
+                    className="flex items-center gap-3 cursor-pointer group"
+                    style={{ fontFamily: 'Inter, sans-serif' }}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                    >
+                      {checked && (
+                        <svg
+                          className="w-2.5 h-2.5 text-white"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={3}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      )}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleAmenityToggle(opt.name)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`text-[14px] transition-colors truncate pr-2 ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                    >
+                      {opt.name}{' '}
+                      <span className="text-gray-400 font-normal ml-1">({opt.count})</span>
+                    </span>
+                  </label>
+                );
+              })
           )}
         </div>
+        {filteredAmenitiesList.length > 6 && !amenitySearch && (
+          <button
+            onClick={() => setShowAllAmenities(!showAllAmenities)}
+            className="text-[#008cff] text-[13px] font-medium text-left mt-1 hover:underline shrink-0"
+          >
+            {showAllAmenities ? '- Show Less' : `+ ${filteredAmenitiesList.length - 6} More`}
+          </button>
+        )}
       </div>
 
       {/* ── 5. Meal Plans ── */}
-      <div className="w-[280px] border border-gray-200 rounded-[10px] bg-white p-4 mb-3 flex flex-col gap-2.5">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-7 h-7 rounded-md bg-orange-50 flex items-center justify-center shrink-0">
-            <FaUtensils className="text-orange-500 w-3.5 h-3.5" />
-          </div>
-          <h4 className="font-semibold text-sm text-gray-800" style={{ fontFamily: 'Inter, sans-serif' }}>Meal Plans</h4>
-        </div>
-        <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[180px] pr-1">
-          {displayMealPlans.map(meal => {
+      <div className="w-full py-4 border-t border-b border-gray-200 flex flex-col gap-3 mb-10">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Meal Plans
+        </h4>
+        <div className="flex flex-col gap-3">
+          {displayMealPlans.slice(0, showAllMealPlans ? displayMealPlans.length : 5).map((meal) => {
             const checked = selectedMealPlans.includes(meal);
             return (
-              <label key={meal} className="flex items-center gap-3 cursor-pointer group" style={{ fontFamily: 'Inter, sans-serif' }}>
-                <span className={`w-[18px] h-[18px] rounded-[5px] border-2 flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-orange-500 border-orange-500' : 'border-gray-300 bg-white group-hover:border-orange-400'}`}>
-                  {checked && <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+              <label
+                key={meal}
+                className="flex items-center gap-3 cursor-pointer group"
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                <span
+                  className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                >
+                  {checked && (
+                    <svg
+                      className="w-2.5 h-2.5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={3}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  )}
                 </span>
-                <input type="checkbox" checked={checked} onChange={() => handleMealPlanToggle(meal)} className="sr-only" />
-                <span className={`text-sm transition-colors ${checked ? 'text-orange-700 font-medium' : 'text-gray-600 group-hover:text-gray-900'}`}>
-                  {meal} <span className="text-gray-400 font-normal">({mealTypeCounts[meal] || 0})</span>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => handleMealPlanToggle(meal)}
+                  className="sr-only"
+                />
+                <span
+                  className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                >
+                  {meal}{' '}
+                  <span className="text-gray-400 font-normal">({mealTypeCounts[meal] || 0})</span>
                 </span>
               </label>
             );
           })}
         </div>
+        {displayMealPlans.length > 5 && (
+          <button
+            onClick={() => setShowAllMealPlans(!showAllMealPlans)}
+            className="text-[#008cff] text-[13px] font-medium text-left mt-1 hover:underline shrink-0"
+          >
+            {showAllMealPlans ? '- Show Less' : `+ ${displayMealPlans.length - 5} More`}
+          </button>
+        )}
+      </div>
+
+      {/* ── User Rating ── */}
+      <div className="w-full py-4 border-t border-b border-gray-200 flex flex-col gap-3 mb-10">
+        <h4
+          className="font-bold text-[15px] text-gray-900 mb-1"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          User Rating
+        </h4>
+        {[
+          { id: 4.5, label: 'Excellent: 4.5+' },
+          { id: 4.0, label: 'Very Good: 4+' },
+          { id: 3.5, label: 'Good: 3.5+' },
+          { id: 3.0, label: 'Average: 3+' },
+        ].map((opt) => {
+          const checked = selectedUserRatings.includes(opt.id);
+          return (
+            <label
+              key={opt.id}
+              className="flex items-center gap-3 cursor-pointer group"
+              style={{ fontFamily: 'Inter, sans-serif' }}
+            >
+              <span
+                className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+              >
+                {checked && (
+                  <svg
+                    className="w-2.5 h-2.5 text-white"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={3}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                )}
+              </span>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => handleUserRatingToggle(opt.id)}
+                className="sr-only"
+              />
+              <span
+                className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+              >
+                {opt.label}
+              </span>
+            </label>
+          );
+        })}
       </div>
 
       {/* Map Modal Overlay */}

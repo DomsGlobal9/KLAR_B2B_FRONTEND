@@ -14,7 +14,7 @@ const getStatusColor = (status) => {
     SUCCESS: 'bg-green-100 text-green-800',
     initiated: 'bg-yellow-100 text-yellow-800',
     INITIATED: 'bg-yellow-100 text-yellow-800',
-    PENDING: 'bg-yellow-100 text-yellow-800'
+    PENDING: 'bg-yellow-100 text-yellow-800',
   };
   return colors[statusString] || colors[statusString?.toUpperCase()] || 'bg-gray-100 text-gray-800';
 };
@@ -24,7 +24,7 @@ const formatDate = (dateString) => {
   return new Date(dateString).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
-    year: 'numeric'
+    year: 'numeric',
   });
 };
 
@@ -32,10 +32,10 @@ const formatDateTime = (dateTimeString) => {
   if (!dateTimeString) return 'N/A';
   return new Date(dateTimeString).toLocaleString('en-US', {
     month: 'long',
-    day: 'numeric', 
+    day: 'numeric',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   });
 };
 
@@ -58,35 +58,32 @@ const InsuranceBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => 
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
         <div className="bg-white rounded-xl max-w-4xl w-full p-12 text-center">
           <p className="text-gray-600">No booking details available</p>
-          <button onClick={onClose} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">Close</button>
+          <button onClick={onClose} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg">
+            Close
+          </button>
         </div>
       </div>
     );
   }
 
-  
   // Extract policy benefits
-//   const tjDetails = booking?.tjBookingDetailsResponse;
-const tjDetails = booking?.tjBookingDetailsResponse?.order || booking?.order;
- const insuranceInfo = booking?.tjBookingDetailsResponse?.itemInfos?.INSURANCE?.iinfo;
+  //   const tjDetails = booking?.tjBookingDetailsResponse;
+  const tjDetails = booking?.tjBookingDetailsResponse?.order || booking?.order;
+  const insuranceInfo = booking?.tjBookingDetailsResponse?.itemInfos?.INSURANCE?.iinfo;
   const policyData = insuranceInfo?.pli?.[0]?.pi?.[0];
   const policyBenefits = policyData?.pbft || [];
 
-
-  
   // Extract data from booking object
-//   const travellers = booking?.travellers || [];
-const travellers = tjDetails?.travellerInfo || booking?.travellers || [];
-//   const totalAmount = booking?.amount || 0;
-const totalAmount = tjDetails?.amount || booking?.amount || 0;
+  //   const travellers = booking?.travellers || [];
+  const travellers = tjDetails?.travellerInfo || booking?.travellers || [];
+  //   const totalAmount = booking?.amount || 0;
+  const totalAmount = tjDetails?.amount || booking?.amount || 0;
   const bookingStatus = booking?.status || tjDetails?.status || 'Unknown';
   const bookingId = booking?.bookingId || booking?._id;
   const createdAt = booking?.createdAt;
 
-
-  
-  const insuranceBenefits = policyBenefits.filter(b => b.type === 'INSURANCE_BENEFIT');
-  const assistanceBenefits = policyBenefits.filter(b => b.type === 'ASSISTANCE_BENEFIT');
+  const insuranceBenefits = policyBenefits.filter((b) => b.type === 'INSURANCE_BENEFIT');
+  const assistanceBenefits = policyBenefits.filter((b) => b.type === 'ASSISTANCE_BENEFIT');
   const policyName = policyData?.pn || policyData?.pi || 'Travel Insurance';
   const coverageRegion = policyData?.rname || 'Worldwide';
 
@@ -111,7 +108,12 @@ const totalAmount = tjDetails?.amount || booking?.amount || 0;
             <h2 className="text-xl font-bold text-gray-900">Insurance Booking Details</h2>
             <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             </button>
           </div>
@@ -124,7 +126,9 @@ const totalAmount = tjDetails?.amount || booking?.amount || 0;
                 <span className="text-gray-800 font-semibold">Travel Insurance</span>
               </div>
               <div className="absolute top-24 right-6">
-                <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(bookingStatus)}`}>
+                <span
+                  className={`inline-block px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(bookingStatus)}`}
+                >
                   {bookingStatus}
                 </span>
               </div>
@@ -164,7 +168,9 @@ const totalAmount = tjDetails?.amount || booking?.amount || 0;
               </div>
               <div className="bg-gray-50 p-3 rounded-lg col-span-2">
                 <p className="text-xs text-gray-500">Total Premium Paid</p>
-                <p className="font-semibold text-lg text-green-600">{formatCurrency(totalAmount)}</p>
+                <p className="font-semibold text-lg text-green-600">
+                  {formatCurrency(totalAmount)}
+                </p>
               </div>
             </div>
 
@@ -175,11 +181,22 @@ const totalAmount = tjDetails?.amount || booking?.amount || 0;
                 <div className="space-y-3">
                   {travellers.map((person, index) => (
                     <div key={index} className="bg-gray-50 p-3 rounded-lg">
-                      <p className="font-semibold">{person.fn || person.firstName} {person.ln || person.lastName}</p>
+                      <p className="font-semibold">
+                        {person.fn || person.firstName} {person.ln || person.lastName}
+                      </p>
                       <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                        <p className="text-gray-600">Age: <span className="text-gray-900">{person.age || 'N/A'}</span></p>
-                        <p className="text-gray-600">Gender: <span className="text-gray-900">{person.gen || person.gender || 'N/A'}</span></p>
-                        <p className="text-gray-600 col-span-2">DOB: <span className="text-gray-900">{formatDate(person.dob)}</span></p>
+                        <p className="text-gray-600">
+                          Age: <span className="text-gray-900">{person.age || 'N/A'}</span>
+                        </p>
+                        <p className="text-gray-600">
+                          Gender:{' '}
+                          <span className="text-gray-900">
+                            {person.gen || person.gender || 'N/A'}
+                          </span>
+                        </p>
+                        <p className="text-gray-600 col-span-2">
+                          DOB: <span className="text-gray-900">{formatDate(person.dob)}</span>
+                        </p>
                       </div>
                     </div>
                   ))}

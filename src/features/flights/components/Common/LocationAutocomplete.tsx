@@ -104,14 +104,13 @@ export default function LocationAutocomplete({
   };
 
   const handleSuggestionMouseDown = (e: React.MouseEvent, location: Location) => {
-    e.preventDefault(); 
+    e.preventDefault();
     handleSelectLocation(location);
   };
 
   const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-
     e.preventDefault();
-    
+
     if (isSelectingRef.current) {
       isSelectingRef.current = false;
       return;

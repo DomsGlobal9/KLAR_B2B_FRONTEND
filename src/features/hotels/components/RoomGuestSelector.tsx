@@ -60,7 +60,7 @@ const RoomGuestSelector = ({
       Adults: room.Adults,
       Children: room.Children,
       childrenAges: room.childrenAges || [],
-      paxes: room.paxes || []
+      paxes: room.paxes || [],
     };
 
     if (field === 'Adults') updatedRoom.Adults = Math.max(1, value);
@@ -69,7 +69,10 @@ const RoomGuestSelector = ({
       updatedRoom.Children = childCount;
       const currentAges = room.childrenAges || [];
       if (childCount > currentAges.length) {
-        updatedRoom.childrenAges = [...currentAges, ...Array(childCount - currentAges.length).fill(5)];
+        updatedRoom.childrenAges = [
+          ...currentAges,
+          ...Array(childCount - currentAges.length).fill(5),
+        ];
       } else {
         updatedRoom.childrenAges = currentAges.slice(0, childCount);
       }
@@ -90,7 +93,7 @@ const RoomGuestSelector = ({
         childrenAges,
         Adults: room.Adults,
         Children: room.Children,
-        paxes: room.paxes || []
+        paxes: room.paxes || [],
       };
       onChange(newRooms);
     }
@@ -117,31 +120,30 @@ const RoomGuestSelector = ({
         className={`w-full flex items-center text-left transition-all ${className}`}
         style={style}
       >
-        <span className="truncate">
-          {getSummaryText()}
-        </span>
+        <span className="truncate">{getSummaryText()}</span>
       </button>
 
       {isOpen && (
         <div
-          className={`absolute left-1/2 -translate-x-1/2 z-50 mt-2 bg-white border border-gray-200 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-4 transition-all duration-300 ${rooms.length > 1 ? 'w-[95vw] sm:w-[600px]' : 'w-[320px]'
-            }`}
+          className={`absolute left-1/2 -translate-x-1/2 z-50 mt-2 bg-white border border-gray-200 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-4 transition-all duration-300 ${
+            rooms.length > 1 ? 'w-[95vw] sm:w-[600px]' : 'w-[320px]'
+          }`}
         >
           <div className="flex flex-col max-h-[70vh]">
             <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300">
               <div className="space-y-5">
                 <div
-                  className={`grid gap-x-8 gap-y-6 ${rooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
-                    }`}
+                  className={`grid gap-x-8 gap-y-6 ${
+                    rooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+                  }`}
                 >
                   {rooms.map((room, index) => (
                     <div key={index} className="relative">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-bold text-gray-900 text-sm">
-                          ROOM {index + 1}
-                        </h4>
+                        <h4 className="font-bold text-gray-900 text-sm">ROOM {index + 1}</h4>
                         {index > 0 && (
                           <button
+                            type="button"
                             onClick={() => removeRoom(index)}
                             className="text-red-500 hover:text-red-600 text-xs font-semibold uppercase tracking-wider bg-red-50 px-2 py-1 rounded"
                           >
@@ -159,6 +161,7 @@ const RoomGuestSelector = ({
                           </div>
                           <div className="flex items-center gap-2">
                             <button
+                              type="button"
                               onClick={() => updateRoom(index, 'Adults', room.Adults - 1)}
                               disabled={room.Adults <= 1}
                               className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -169,6 +172,7 @@ const RoomGuestSelector = ({
                               {room.Adults}
                             </span>
                             <button
+                              type="button"
                               onClick={() => updateRoom(index, 'Adults', room.Adults + 1)}
                               className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
                             >
@@ -186,6 +190,7 @@ const RoomGuestSelector = ({
                             </div>
                             <div className="flex items-center gap-2">
                               <button
+                                type="button"
                                 onClick={() => updateRoom(index, 'Children', room.Children - 1)}
                                 disabled={room.Children <= 0}
                                 className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -196,6 +201,7 @@ const RoomGuestSelector = ({
                                 {room.Children}
                               </span>
                               <button
+                                type="button"
                                 onClick={() => updateRoom(index, 'Children', room.Children + 1)}
                                 className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
                               >
@@ -245,6 +251,7 @@ const RoomGuestSelector = ({
             <div className="pt-4 mt-4 border-t border-gray-100 flex flex-col gap-3 shrink-0">
               {rooms.length < maxRooms && (
                 <button
+                  type="button"
                   onClick={addRoom}
                   className="w-full py-2 text-blue-600 hover:bg-blue-50 border border-blue-200 rounded-lg font-bold text-sm transition-all"
                 >
@@ -253,6 +260,7 @@ const RoomGuestSelector = ({
               )}
 
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 className="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white py-2.5 rounded-lg font-bold shadow-md hover:shadow-lg transition-all text-sm"
               >

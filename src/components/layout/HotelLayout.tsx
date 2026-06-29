@@ -1,12 +1,12 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import ServiceHeader from './ServiceHeader';
+import MainNavbar from './Navbar/MainNavbar';
 import Footer from '../Footer/Footer2';
 
 const HotelLayout = () => {
   return (
-    <div className="flex flex-col min-h-screen">
-      <ServiceHeader />
+    <div className="flex flex-col min-h-screen pt-16">
+      <MainNavbar activeService="hotels" />
       <main className="flex-grow">
         <Outlet />
       </main>

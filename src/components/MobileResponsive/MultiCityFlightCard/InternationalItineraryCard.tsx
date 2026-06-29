@@ -48,10 +48,10 @@ const InternationalItineraryCard: React.FC<InternationalItineraryCardProps> = ({
 
   const getCabinDisplay = (cabinClass: string) => {
     const cabinMap: Record<string, string> = {
-      'ECONOMY': 'Economy',
-      'PREMIUM_ECONOMY': 'Premium Economy',
-      'BUSINESS': 'Business',
-      'FIRST': 'First Class'
+      ECONOMY: 'Economy',
+      PREMIUM_ECONOMY: 'Premium Economy',
+      BUSINESS: 'Business',
+      FIRST: 'First Class',
     };
     return cabinMap[cabinClass] || cabinClass;
   };
@@ -90,7 +90,11 @@ const InternationalItineraryCard: React.FC<InternationalItineraryCardProps> = ({
     );
   };
 
-  const renderFlightLeg = (leg: InternationalFlightLeg, legIndex: number, showDivider: boolean = true) => {
+  const renderFlightLeg = (
+    leg: InternationalFlightLeg,
+    legIndex: number,
+    showDivider: boolean = true,
+  ) => {
     return (
       <div className="flex-1" key={leg.flightKey || legIndex}>
         <div className="flex items-center justify-between mb-1">
@@ -122,7 +126,9 @@ const InternationalItineraryCard: React.FC<InternationalItineraryCardProps> = ({
           <div className="text-[8px] sm:text-[9px] text-gray-500 font-medium pl-5">
             {leg.from.airportCode} • {leg.from.city}
           </div>
-          <div className="text-[6px] sm:text-[7px] text-gray-400 pl-5">{leg.from.day}, {leg.from.date}</div>
+          <div className="text-[6px] sm:text-[7px] text-gray-400 pl-5">
+            {leg.from.day}, {leg.from.date}
+          </div>
         </div>
 
         <div className="relative my-0.5 sm:my-1">
@@ -130,7 +136,9 @@ const InternationalItineraryCard: React.FC<InternationalItineraryCardProps> = ({
           <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-0.5 sm:px-1">
             <div className="text-center">
               <div className="text-[8px] sm:text-[9px] text-gray-400">{leg.duration}</div>
-              <div className="text-[6px] sm:text-[7px] text-[#EF4444]">{getStopDisplay(leg.stops)}</div>
+              <div className="text-[6px] sm:text-[7px] text-[#EF4444]">
+                {getStopDisplay(leg.stops)}
+              </div>
             </div>
           </div>
         </div>
@@ -143,12 +151,12 @@ const InternationalItineraryCard: React.FC<InternationalItineraryCardProps> = ({
           <div className="text-[8px] sm:text-[9px] text-gray-500 font-medium pr-5">
             {leg.to.airportCode} • {leg.to.city}
           </div>
-          <div className="text-[6px] sm:text-[7px] text-gray-400 pr-5">{leg.to.day}, {leg.to.date}</div>
+          <div className="text-[6px] sm:text-[7px] text-gray-400 pr-5">
+            {leg.to.day}, {leg.to.date}
+          </div>
         </div>
 
-        {showDivider && (
-          <div className="border-t border-gray-200 my-2 sm:my-3"></div>
-        )}
+        {showDivider && <div className="border-t border-gray-200 my-2 sm:my-3"></div>}
       </div>
     );
   };
@@ -178,9 +186,7 @@ const InternationalItineraryCard: React.FC<InternationalItineraryCardProps> = ({
           onClick={() => onSelect(itinerary)}
           disabled={isSelecting}
           className={`w-full mt-1 sm:mt-2 ${
-            isSelecting
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-[#060E49] hover:bg-blue-700'
+            isSelecting ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#060E49] hover:bg-blue-700'
           } text-white py-1 sm:py-1.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors`}
         >
           {isSelecting ? 'Selecting...' : 'Select'}

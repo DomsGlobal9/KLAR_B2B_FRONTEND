@@ -8,7 +8,7 @@ export const formatDate = (dateString: string | Date): string => {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    hour12: true
+    hour12: true,
   };
   return date.toLocaleString('en-US', options).replace(',', '');
 };

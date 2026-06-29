@@ -6,12 +6,12 @@ export const buildFlightSearchPayload = (
   cursor?: string | null,
   itemsPerPage?: number,
   sortBy?: string,
-  sortOrder?: 'asc' | 'desc'
+  sortOrder?: 'asc' | 'desc',
 ) => {
   const travelerDetails = searchParams.travelerDetails || {
     adults: 1,
     children: 0,
-    infants: 0
+    infants: 0,
   };
 
   const basePayload = {
@@ -19,7 +19,7 @@ export const buildFlightSearchPayload = (
     paxInfo: {
       ADULT: travelerDetails.adults,
       CHILD: travelerDetails.children,
-      INFANT: travelerDetails.infants
+      INFANT: travelerDetails.infants,
     },
     routeInfos: [
       {
@@ -28,10 +28,10 @@ export const buildFlightSearchPayload = (
         travelDate: searchParams.departureDate,
       },
     ],
-    searchModifiers: { 
-      isDirectFlight: true, 
+    searchModifiers: {
+      isDirectFlight: true,
       isConnectingFlight: true,
-      pft: ''
+      pft: '',
     },
   };
 
@@ -39,10 +39,14 @@ export const buildFlightSearchPayload = (
   if (cursor !== undefined && itemsPerPage !== undefined && sortBy && sortOrder) {
     const getSortByField = (sort: string): string => {
       switch (sort) {
-        case 'cheapest': return 'price';
-        case 'quickest': return 'duration';
-        case 'earliest': return 'departureTime';
-        default: return 'price';
+        case 'cheapest':
+          return 'price';
+        case 'quickest':
+          return 'duration';
+        case 'earliest':
+          return 'departureTime';
+        default:
+          return 'price';
       }
     };
 
@@ -51,7 +55,7 @@ export const buildFlightSearchPayload = (
       limit: itemsPerPage,
       sortBy: getSortByField(sortBy),
       sortOrder: sortOrder,
-      ...(cursor && { cursor })
+      ...(cursor && { cursor }),
     };
   }
 

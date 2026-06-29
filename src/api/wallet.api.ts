@@ -22,7 +22,6 @@ export interface DebitResponse {
 }
 
 export const walletService = {
-
   getWallet: async (): Promise<WalletData> => {
     const response = await API.get('/user/wallet/');
     return response.data?.data || response.data;
@@ -33,12 +32,25 @@ export const walletService = {
     return response.data;
   },
 
-  creditWallet: async (data: { amount: number, type: string, paymentMethod: string, referenceType?: string, referenceId?: string, description?: string }) => {
+  creditWallet: async (data: {
+    amount: number;
+    type: string;
+    paymentMethod: string;
+    referenceType?: string;
+    referenceId?: string;
+    description?: string;
+  }) => {
     const response = await API.post('/user/wallet/credit', data);
     return response.data;
   },
 
-  debitWallet: async (data: { amount: number, type: string, description?: string, referenceType?: string, referenceId?: string }) => {
+  debitWallet: async (data: {
+    amount: number;
+    type: string;
+    description?: string;
+    referenceType?: string;
+    referenceId?: string;
+  }) => {
     const response = await API.post('/user/wallet/debit', data);
     return response.data;
   },
@@ -52,7 +64,7 @@ export const walletService = {
     // Map referenceId to bookingId for the backend's bookingPayment wrapper
     return API.post<DebitResponse>('/user/book/pay', {
       ...payload,
-      bookingId: payload.referenceId
+      bookingId: payload.referenceId,
     });
   },
 };

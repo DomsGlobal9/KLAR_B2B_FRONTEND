@@ -28,7 +28,7 @@ const InsuranceBookingsPage = () => {
     setError(null);
     try {
       const response = await getInsuranceBookings();
-      
+
       if (response?.status === true && response?.body?.bookings) {
         setBookings(response.body.bookings);
         setPagination(response.body.pagination);
@@ -58,20 +58,36 @@ const InsuranceBookingsPage = () => {
   const getFilteredBookings = () => {
     if (!bookings.length) return [];
     switch (subTab) {
-      case 'all': return bookings;
-      case 'initiated': return bookings.filter(b => getStatus(b) === 'initiated');
-      case 'completed': return bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'confirmed' || getStatus(b) === 'completed');
-      case 'cancelled': return bookings.filter(b => getStatus(b) === 'cancelled');
-      default: return bookings;
+      case 'all':
+        return bookings;
+      case 'initiated':
+        return bookings.filter((b) => getStatus(b) === 'initiated');
+      case 'completed':
+        return bookings.filter(
+          (b) =>
+            getStatus(b) === 'success' ||
+            getStatus(b) === 'confirmed' ||
+            getStatus(b) === 'completed',
+        );
+      case 'cancelled':
+        return bookings.filter((b) => getStatus(b) === 'cancelled');
+      default:
+        return bookings;
     }
   };
 
   const getCounts = () => {
     return {
       all: bookings.length || 0,
-      initiated: bookings.filter(b => getStatus(b) === 'initiated').length || 0,
-      completed: bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'confirmed' || getStatus(b) === 'completed').length || 0,
-      cancelled: bookings.filter(b => getStatus(b) === 'cancelled').length || 0,
+      initiated: bookings.filter((b) => getStatus(b) === 'initiated').length || 0,
+      completed:
+        bookings.filter(
+          (b) =>
+            getStatus(b) === 'success' ||
+            getStatus(b) === 'confirmed' ||
+            getStatus(b) === 'completed',
+        ).length || 0,
+      cancelled: bookings.filter((b) => getStatus(b) === 'cancelled').length || 0,
     };
   };
 
@@ -81,11 +97,11 @@ const InsuranceBookingsPage = () => {
   const handleViewDetails = async (booking) => {
     setIsModalOpen(true);
     setSelectedBooking(booking); // Show initial data immediately
-    
+
     try {
       // FIX: Prioritize _id (Mongo ID) over bookingId for the API call
       const mongoId = booking?._id;
-      
+
       if (mongoId) {
         console.log('Fetching detailed data using Mongo ID:', mongoId);
         const response = await getInsuranceBookingById(mongoId);
@@ -109,13 +125,13 @@ const InsuranceBookingsPage = () => {
   };
 
   const handleCancelSuccess = (cancelledBookingId) => {
-    setBookings(prevBookings =>
-      prevBookings.map(booking => {
+    setBookings((prevBookings) =>
+      prevBookings.map((booking) => {
         if (booking.bookingId === cancelledBookingId || booking._id === cancelledBookingId) {
           return { ...booking, status: 'cancelled' };
         }
         return booking;
-      })
+      }),
     );
   };
 
@@ -136,9 +152,11 @@ const InsuranceBookingsPage = () => {
               >
                 {tab.label}
                 {counts[tab.id] > 0 && (
-                  <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
-                    subTab === tab.id ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
-                  }`}>
+                  <span
+                    className={`ml-2 py-0.5 px-2 rounded-full text-xs ${
+                      subTab === tab.id ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
+                    }`}
+                  >
                     {counts[tab.id]}
                   </span>
                 )}
@@ -160,7 +178,10 @@ const InsuranceBookingsPage = () => {
           <div className="text-6xl mb-4">⚠️</div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
           <p className="text-gray-600 mb-6">{error}</p>
-          <button onClick={fetchInsuranceBookings} className="px-6 py-3 bg-blue-600 text-white rounded-lg">
+          <button
+            onClick={fetchInsuranceBookings}
+            className="px-6 py-3 bg-blue-600 text-white rounded-lg"
+          >
             Try Again
           </button>
         </div>
@@ -184,8 +205,8 @@ const InsuranceBookingsPage = () => {
               <div className="text-6xl mb-4">🛡️</div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">No Insurance Found</h3>
               <p className="text-gray-600 mb-6">
-                {subTab === 'all' 
-                  ? "You haven't purchased any insurance policies yet." 
+                {subTab === 'all'
+                  ? "You haven't purchased any insurance policies yet."
                   : `No ${subTab} insurance records found.`}
               </p>
               <button className="px-6 py-3 bg-blue-600 text-white rounded-lg transition-colors">

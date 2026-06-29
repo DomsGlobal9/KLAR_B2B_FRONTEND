@@ -6,9 +6,9 @@ interface TravelerDetailsSectionProps {
   travelerCount: number;
 }
 
-export default function TravelerDetailsSection({ 
-  travelerDetails, 
-  travelerCount 
+export default function TravelerDetailsSection({
+  travelerDetails,
+  travelerCount,
 }: TravelerDetailsSectionProps) {
   const getTravelerTypeLabel = (type: string) => {
     if (type === 'ADULT' || type === 'adult') return 'Adult';
@@ -49,7 +49,9 @@ export default function TravelerDetailsSection({
                   </div>
                   <div>
                     <p className="text-xs text-gray-500">Date of Birth</p>
-                    <p className="text-sm font-medium">{traveler.dob || traveler.dateOfBirth || 'N/A'}</p>
+                    <p className="text-sm font-medium">
+                      {traveler.dob || traveler.dateOfBirth || 'N/A'}
+                    </p>
                   </div>
                   {traveler.passportNumber && (
                     <>
@@ -59,7 +61,9 @@ export default function TravelerDetailsSection({
                       </div>
                       <div>
                         <p className="text-xs text-gray-500">Nationality</p>
-                        <p className="text-sm font-medium">{traveler.passportNationality || 'IN'}</p>
+                        <p className="text-sm font-medium">
+                          {traveler.passportNationality || 'IN'}
+                        </p>
                       </div>
                     </>
                   )}

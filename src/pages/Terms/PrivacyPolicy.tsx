@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 const PrivacyPolicy: React.FC = () => {
   const navigate = useNavigate();
   useEffect(() => {
-    document.title = 'Privacy Policy - Klar Travels';
+    document.title = 'KLAR B2B - Privacy Policy';
   }, []);
 
   const headerStyle: React.CSSProperties = {
@@ -41,25 +41,32 @@ const PrivacyPolicy: React.FC = () => {
     <div className="bg-white min-h-screen pb-20">
       <div style={containerStyle}>
         <div className="flex justify-center mb-12 cursor-pointer" onClick={() => navigate('/')}>
-          <img src="/images/logo.png" alt="Klar Travels" style={{ height: '60px', objectFit: 'contain' }} />
+          <img
+            src="/images/logo.png"
+            alt="Klar Travels"
+            style={{ height: '60px', objectFit: 'contain' }}
+          />
         </div>
 
-        <h1 style={{ ...headerStyle, fontSize: '28px' }}>
-          1. PRIVACY POLICY :
-        </h1>
+        <h1 style={{ ...headerStyle, fontSize: '28px' }}>1. PRIVACY POLICY :</h1>
 
         <div style={bodyStyle} className="mt-6">
-          <p><strong>Company Name:</strong> Klar Travels</p>
-          <p><strong>Location:</strong> Hyderabad, Telangana, India</p>
+          <p>
+            <strong>Company Name:</strong> Klar Travels
+          </p>
+          <p>
+            <strong>Location:</strong> Hyderabad, Telangana, India
+          </p>
           <p className="mt-4">
-            Klar Travels ("we", "our", "us") operates an online travel platform providing services such as flight bookings, hotel reservations, holiday packages, visa assistance, and related travel services.
+            Klar Travels ("we", "our", "us") operates an online travel platform providing services
+            such as flight bookings, hotel reservations, holiday packages, visa assistance, and
+            related travel services.
           </p>
           <p>
-            This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website or mobile application ("Platform").
+            This Privacy Policy explains how we collect, use, disclose, and safeguard your
+            information when you use our website or mobile application ("Platform").
           </p>
-          <p>
-            By using our Platform, you agree to the practices described in this Privacy Policy.
-          </p>
+          <p>By using our Platform, you agree to the practices described in this Privacy Policy.</p>
         </div>
 
         <h2 style={headerStyle}>1. INFORMATION WE COLLECT</h2>
@@ -78,7 +85,10 @@ const PrivacyPolicy: React.FC = () => {
           </ul>
 
           <p className="font-semibold">Payment Information</p>
-          <p className="mb-4">Payments are processed through secure third-party payment gateways. Klar Travels does not store your full card details.</p>
+          <p className="mb-4">
+            Payments are processed through secure third-party payment gateways. Klar Travels does
+            not store your full card details.
+          </p>
 
           <p className="font-semibold">Technical Information</p>
           <p>We may automatically collect:</p>
@@ -178,17 +188,26 @@ const PrivacyPolicy: React.FC = () => {
 
         <h2 style={headerStyle}>8. THIRD PARTY LINKS</h2>
         <div style={bodyStyle}>
-          <p>Our platform may contain links to third-party websites. We are not responsible for their privacy practices. Users should review their policies separately.</p>
+          <p>
+            Our platform may contain links to third-party websites. We are not responsible for their
+            privacy practices. Users should review their policies separately.
+          </p>
         </div>
 
         <h2 style={headerStyle}>9. CHILDREN'S PRIVACY</h2>
         <div style={bodyStyle}>
-          <p>Our services are not intended for individuals under 18 years of age. We do not knowingly collect data from minors.</p>
+          <p>
+            Our services are not intended for individuals under 18 years of age. We do not knowingly
+            collect data from minors.
+          </p>
         </div>
 
         <h2 style={headerStyle}>10. POLICY UPDATES</h2>
         <div style={bodyStyle}>
-          <p>We may update this Privacy Policy periodically. Changes will be reflected with updated effective date.</p>
+          <p>
+            We may update this Privacy Policy periodically. Changes will be reflected with updated
+            effective date.
+          </p>
         </div>
 
         <h2 style={headerStyle}>11. CONTACT INFORMATION</h2>

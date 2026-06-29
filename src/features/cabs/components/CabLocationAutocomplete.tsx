@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AsyncSelect from 'react-select/async';
-// @ts-ignore
-const AsyncSelectComponent = AsyncSelect.default || AsyncSelect;
 import { MapPin, Loader2 } from 'lucide-react';
 import { searchCabLocations, getCabLatLong } from '@/api/cabs.api';
 
 interface CabLocationAutocompleteProps {
   value: string;
-  onChange: (value: string, details?: { lat: number, long: number, city?: string, country?: string }) => void;
+  onChange: (
+    value: string,
+    details?: { lat: number; long: number; city?: string; country?: string },
+  ) => void;
   placeholder?: string;
   className?: string;
-  contextCity?: string; 
+  contextCity?: string;
 }
 
 /**
@@ -25,13 +26,14 @@ export default function CabLocationAutocomplete({
 }: CabLocationAutocompleteProps) {
   const [valueState, setValueState] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
-  
-  // Sync internal state with external value string
+
+  // Bug 1.37 fix: guard on non-empty value to prevent re-sync loop on empty string reset
   useEffect(() => {
+    if (value && (!valueState || valueState.label !== value)) {
+      setValueState({ label: value, value: null });
+    }
     if (!value) {
       setValueState(null);
-    } else if (typeof value === 'string' && (!valueState || valueState.label !== value)) {
-      setValueState({ label: value, value: null });
     }
   }, [value]);
 
@@ -51,11 +53,11 @@ export default function CabLocationAutocomplete({
     }
 
     setIsLoading(true);
-    
+
     timeoutRef.current = setTimeout(async () => {
       try {
         const response = await searchCabLocations(inputValue);
-        
+
         if (!response.success || !response.data?.places) {
           callback([]);
           return;
@@ -67,12 +69,12 @@ export default function CabLocationAutocomplete({
         }));
         callback(options);
       } catch (error) {
-        console.error("[Autocomplete] Search error:", error);
+        console.error('[Autocomplete] Search error:', error);
         callback([]);
       } finally {
         setIsLoading(false);
       }
-    }, 400);
+    }, 500);
   };
 
   // Cleanup on unmount
@@ -99,31 +101,31 @@ export default function CabLocationAutocomplete({
     const description = selection.label;
 
     if (!placeId) {
-        onChange(description);
-        return;
+      onChange(description);
+      return;
     }
 
     setIsLoading(true);
     try {
-        const response = await getCabLatLong(placeId);
-        
-        if (response.success && response.data) {
-            const { location, address } = response.data;
-            onChange(description, { 
-                lat: location.lat, 
-                long: location.lng || location.long, 
-                city: address?.city || '', 
-                country: address?.country || '' 
-            });
-        } else {
-            console.warn("[Autocomplete] Lat/Long resolution failed:", response);
-            onChange(description);
-        }
-    } catch (error) {
-        console.error("[Autocomplete] Selection error:", error);
+      const response = await getCabLatLong(placeId);
+
+      if (response.success && response.data) {
+        const { location, address } = response.data;
+        onChange(description, {
+          lat: location.lat,
+          long: location.lng || location.long,
+          city: address?.city || '',
+          country: address?.country || '',
+        });
+      } else {
+        console.warn('[Autocomplete] Lat/Long resolution failed:', response);
         onChange(description);
+      }
+    } catch (error) {
+      console.error('[Autocomplete] Selection error:', error);
+      onChange(description);
     } finally {
-        setIsLoading(false);
+      setIsLoading(false);
     }
   };
 
@@ -136,13 +138,13 @@ export default function CabLocationAutocomplete({
           <MapPin className="w-4 h-4 text-gray-400" />
         )}
       </div>
-      <AsyncSelectComponent
+      <AsyncSelect
         loadOptions={loadOptions}
         value={valueState}
         onChange={handleSelect}
         noOptionsMessage={({ inputValue }) => {
-            if (inputValue.length < 3) return "Type at least 3 characters...";
-            return "No locations found";
+          if (inputValue.length < 3) return 'Type at least 3 characters...';
+          return 'No locations found';
         }}
         placeholder={placeholder}
         isClearable
@@ -199,7 +201,7 @@ export default function CabLocationAutocomplete({
             transition: 'all 0.2s ease',
             '&:active': {
               backgroundColor: '#ffedd5',
-            }
+            },
           }),
           noOptionsMessage: (provided) => ({
             ...provided,
@@ -211,7 +213,7 @@ export default function CabLocationAutocomplete({
           dropdownIndicator: () => ({ display: 'none' }),
           indicatorSeparator: () => ({ display: 'none' }),
         }}
-      />
+      />{' '}
     </div>
   );
 }

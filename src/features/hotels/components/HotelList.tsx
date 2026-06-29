@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 import HotelCard from './HotelCard';
 import type { Hotel } from '../types/hotelTypes';
 
@@ -16,7 +16,10 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
   return {
     id: hotel.id || `hotel-${index}`,
     name: hotel.name || 'Unnamed Property',
-    location: hotel.city && hotel.address ? `${hotel.address}, ${hotel.city}` : hotel.address || hotel.city || 'Location details unavailable',
+    location:
+      hotel.city && hotel.address
+        ? `${hotel.address}, ${hotel.city}`
+        : hotel.address || hotel.city || 'Location details unavailable',
     distance: hotel.distance || '',
     rating: hotel.starRating || hotel.rating || 0,
     reviews: hotel.reviews || 0,
@@ -111,37 +114,52 @@ const HotelList = ({
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
   const lastFetchTimeRef = useRef<number>(0);
-  // Guard: don\'t trigger pagination on initial mount — only after user starts scrolling
+  const isFetchingMoreRef = useRef(isFetchingMore);
+
+  useEffect(() => {
+    isFetchingMoreRef.current = isFetchingMore;
+  }, [isFetchingMore]);
+
+  // Guard: don't trigger pagination on initial mount — only after user starts scrolling
   const hasScrolledRef = useRef<boolean>(false);
 
   const lastHotelElementRef = useCallback(
     (node: HTMLDivElement) => {
-      if (isLoading || isFetchingMore) return;
+      if (isLoading) return;
       if (observer.current) observer.current.disconnect();
 
-      observer.current = new IntersectionObserver((entries) => {
-        // Compare against unfiltered count if provided, otherwise fallback to hotels.length
-        const currentLoadedCount = unfilteredCount || (hotels?.length || 0);
+      observer.current = new IntersectionObserver(
+        (entries) => {
+          // Compare against unfiltered count if provided, otherwise fallback to hotels.length
+          const currentLoadedCount = unfilteredCount || hotels?.length || 0;
 
-        // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
-        if (!hasScrolledRef.current) {
-          hasScrolledRef.current = true;
-          return; // Skip the first intersection (mount)
-        }
+          // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
+          if (!hasScrolledRef.current) {
+            hasScrolledRef.current = true;
+            return; // Skip the first intersection (mount)
+          }
 
-        // Throttling: only allow one trigger every 800ms
-        const now = Date.now();
-        if (entries[0]!.isIntersecting && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 800)) {
-          lastFetchTimeRef.current = now;
-          onPageChange?.(currentPage + 1);
-        }
-      }, {
-        rootMargin: '400px' // Load next page when within 400px of the bottom (fast but not over-eager)
-      });
+          // Throttling: only allow one trigger every 800ms
+          const now = Date.now();
+          if (
+            entries[0]!.isIntersecting &&
+            !isFetchingMoreRef.current &&
+            hotels &&
+            currentLoadedCount < totalRecords &&
+            now - lastFetchTimeRef.current > 800
+          ) {
+            lastFetchTimeRef.current = now;
+            onPageChange?.(currentPage + 1);
+          }
+        },
+        {
+          rootMargin: '400px', // Load next page when within 400px of the bottom (fast but not over-eager)
+        },
+      );
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, isFetchingMore, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
+    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount],
   );
 
   if (isLoading && currentPage === 1) {

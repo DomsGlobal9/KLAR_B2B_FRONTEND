@@ -1,9 +1,14 @@
+import {
+  setItemWithTTL,
+  getItemWithTTL,
+  removeItem as removeTTLItem,
+} from '@/utils/localStorageWithTTL';
 import { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
   axiosInstance.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
-      const token = localStorage.getItem('token');
+      const token = getItemWithTTL('token');
 
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -26,7 +31,7 @@ export const setupInterceptors = (axiosInstance: AxiosInstance): void => {
       const isLoginPage = window.location.pathname.includes('/b2b');
 
       if (error.response?.status === 401 && !isMeEndpoint && !isLoginRequest && !isLoginPage) {
-        localStorage.removeItem('token');
+        removeTTLItem('token');
         window.location.href = '/b2b';
       }
       return Promise.reject(error);

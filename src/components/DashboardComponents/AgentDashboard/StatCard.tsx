@@ -32,7 +32,7 @@ const StatCard: React.FC<StatCardProps> = ({
   const selectedColor = colorClasses[color] || colorClasses.green;
 
   return (
-    <div 
+    <div
       className={`bg-white rounded-2xl shadow p-6 hover:shadow-md transition-shadow duration-200 ${onClick ? 'cursor-pointer hover:bg-gray-50' : ''}`}
       onClick={onClick}
     >
@@ -40,7 +40,7 @@ const StatCard: React.FC<StatCardProps> = ({
         <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${selectedColor}`}>
           {icon}
         </div>
-        
+
         {trend && (
           <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-green-100 text-green-700">
             {trend}
@@ -50,14 +50,10 @@ const StatCard: React.FC<StatCardProps> = ({
 
       <div className="mt-6">
         <p className="text-sm text-gray-600 font-medium">{title}</p>
-        
-        <p className="text-3xl font-bold text-gray-900 mt-2 tracking-tight">
-          {value}
-        </p>
 
-        {subtitle && (
-          <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
-        )}
+        <p className="text-3xl font-bold text-gray-900 mt-2 tracking-tight">{value}</p>
+
+        {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
       </div>
     </div>
   );

@@ -22,8 +22,14 @@ const getEnvConfig = (): EnvConfig => {
 
   return {
     // Directly connect frontend to backend ports, bypassing Vite proxy entirely
-    searchApiUrl: (env.VITE_SEARCH_API_URL || 'http://localhost:5012').replace(/\/api\/search\/?$/, ''),
-    bookingApiUrl: (env.VITE_BOOKING_API_URL || 'http://localhost:5013').replace(/\/api\/booking\/?$/, ''),
+    searchApiUrl: (env.VITE_SEARCH_API_URL || 'http://localhost:5012').replace(
+      /\/api\/search\/?$/,
+      '',
+    ),
+    bookingApiUrl: (env.VITE_BOOKING_API_URL || 'http://localhost:5013').replace(
+      /\/api\/booking\/?$/,
+      '',
+    ),
     apiTimeout: Number(env.VITE_API_TIMEOUT) || 30000,
     environment: (env.VITE_ENVIRONMENT as EnvConfig['environment']) || 'development',
     enableLogging: env.VITE_ENABLE_LOGGING === 'true' || env.MODE === 'development',

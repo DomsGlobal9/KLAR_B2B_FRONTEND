@@ -45,7 +45,7 @@ const OneWayForm: React.FC<OneWayFormProps> = ({
         </div>
 
         <div className="flex-shrink-0">
-          <div 
+          <div
             className="border border-[#7F0909]/10 rounded-full p-2 hover:bg-[#7F0909]/20 transition-colors cursor-pointer"
             onClick={onSwap}
           >

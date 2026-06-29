@@ -56,7 +56,11 @@ const PackagesHeader = ({ activeService = 'visa' }: PackagesHeaderProps) => {
           className="flex items-center cursor-pointer select-none"
           onClick={() => navigate('/dashboard')}
         >
-          <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
+          <img
+            src="/images/logo.png"
+            alt="Klar Travels"
+            className="h-[40px] w-auto object-contain"
+          />
         </div>
 
         {/* Main Navigation Pill */}

@@ -1,14 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import VisaContent from '../../features/visa/components/VisaContent';
-import {
-  ChevronRight,
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 // ─── VisaSelection Component ──────────────────────────────────────────────────
 
 const VisaSelection = () => {
   const navigate = useNavigate();
+
+  // ─── DEBUG LOG ──────────────────────────────────────────────────────────────
+  console.log('🔴🔴🔴 VisaSelection - Page is rendering!');
+  console.log('🔴 Current URL:', window.location.pathname);
+  console.log('🔴 Full URL:', window.location.href);
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] font-sans">

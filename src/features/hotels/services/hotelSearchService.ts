@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { SEARCH_API_BASE_URL, HOTEL_API_ENDPOINTS } from '@/config/api.config';
 import { tokenStore } from '@/utils/tokenStore';
-import { formatBedConfig } from '@/utils/hotelUtils';
 import type {
   HotelSearchParams,
   HotelSearchResponse,
@@ -39,44 +38,38 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
 
-// Basic in-memory cache for destinations to prevent redundant API calls
-let destinationsPromise: Promise<Destination[]> | null = null;
+let destinationsCache: { data: Destination[]; fetchedAt: number } | null = null;
+const DESTINATIONS_TTL_MS = 60 * 60 * 1000; // 60 minutes
 
 /**
  * Search for available destinations
  */
 export const searchDestinations = async (): Promise<Destination[]> => {
-  if (destinationsPromise) {
-    return destinationsPromise;
+  if (destinationsCache && Date.now() - destinationsCache.fetchedAt < DESTINATIONS_TTL_MS) {
+    return destinationsCache.data;
   }
 
-  destinationsPromise = (async () => {
-    try {
-      const response = await api.get(HOTEL_API_ENDPOINTS.DESTINATIONS);
+  try {
+    const response = await api.get(HOTEL_API_ENDPOINTS.DESTINATIONS);
+    const destinations = response.data.body || [];
+    const mapped = destinations.map((dest: any) => ({
+      code: dest.destCode || '',
+      name: dest.destName || '',
+      city: dest.destName?.split(' ')[0] || '', // Extract first word as city
+      country: dest.countryName || '',
+    }));
 
-      // API returns data in response.data.body array
-      const destinations = response.data.body || [];
-
-      // Map API fields to our Destination interface
-      return destinations.map((dest: any) => ({
-        code: dest.destCode || '',
-        name: dest.destName || '',
-        city: dest.destName?.split(' ')[0] || '', // Extract first word as city
-        country: dest.countryName || '',
-      }));
-    } catch (error) {
-      console.error('Error fetching destinations:', error);
-      destinationsPromise = null; // Clear cache on error so next call retries
-      throw error;
-    }
-  })();
-
-  return destinationsPromise;
+    destinationsCache = { data: mapped, fetchedAt: Date.now() };
+    return destinationsCache.data;
+  } catch (error) {
+    console.error('Error fetching destinations:', error);
+    throw error;
+  }
 };
 
 let popularDestinationsPromise: Promise<HotelSuggestion[]> | null = null;
@@ -106,13 +99,19 @@ export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
 /**
  * Search for hotel and destination suggestions
  */
-export const getHotelSuggestions = async (query: string, signal?: AbortSignal): Promise<HotelSuggestion[]> => {
+export const getHotelSuggestions = async (
+  query: string,
+  signal?: AbortSignal,
+): Promise<HotelSuggestion[]> => {
   if (!query || query.length < 2) return [];
 
   try {
-    const response = await api.get(`${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`, {
-      signal
-    });
+    const response = await api.get(
+      `${HOTEL_API_ENDPOINTS.SUGGESTIONS}?q=${encodeURIComponent(query)}`,
+      {
+        signal,
+      },
+    );
     const results = response.data.body || [];
     return results.map((item: any) => ({
       ...item,
@@ -129,7 +128,10 @@ export const getHotelSuggestions = async (query: string, signal?: AbortSignal): 
 /**
  * Search for hotels based on destination, dates, and room requirements
  */
-export const searchHotels = async (params: HotelSearchParams): Promise<HotelSearchResponse> => {
+export const searchHotels = async (
+  params: HotelSearchParams,
+  signal?: AbortSignal,
+): Promise<HotelSearchResponse> => {
   try {
     const searchPayload = {
       // If a specific hotel was selected (hotel name search), send its TJ ID as destination
@@ -146,8 +148,8 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
       rooms: params.rooms.map((room: any) => ({
         adults: room.Adults || room.adults || 2,
         children: room.Children || room.children || 0,
-        childAges: room.childrenAges || room.childAges || []
-      }))
+        childAges: room.childrenAges || room.childAges || [],
+      })),
     };
 
     // Each unique paramKey (includes pageNo) gets its own request.
@@ -161,12 +163,21 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
     activeSearchParams = paramKey;
     activeSearchPromise = (async () => {
       try {
-        console.log('🏨 Sending Hotel Search Request Body:', JSON.stringify(searchPayload, null, 2));
-        const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload);
-        console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
+        console.log(
+          '🏨 Hotel Search Request sent for destination:',
+          searchPayload.destination,
+          'page:',
+          searchPayload.pageNo,
+        );
+        const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload, { signal });
+        console.log(
+          'Hotel Search Response: received',
+          (response.data.results || response.data.body || []).length,
+          'hotels',
+        );
 
         // API returns unified hotels array in response.data.results, but support 'body' as fallback
-        const hotelsData = (response.data.results || response.data.body || []);
+        const hotelsData = response.data.results || response.data.body || [];
 
         // Map Unified API fields to our frontend Hotel interface
         const hotels = hotelsData.map((hotel: any) => {
@@ -178,6 +189,13 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
           const rating = hotel.starRating || parseFloat(hotel.categoryCode) || 0;
           const price = hotel.price || hotel.minPrice || 0;
           const currency = hotel.currency || hotel.Currency || 'INR';
+
+          const computedBase =
+            hotel.basePrice ?? (hotel.taxAmount ? price - hotel.taxAmount : price);
+          if (computedBase < 0)
+            console.warn(
+              `[Hotel ${id}] negative basePrice clamped: price=${price}, taxAmount=${hotel.taxAmount}`,
+            );
 
           return {
             id,
@@ -192,25 +210,30 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             minPrice: price,
             price,
             // ── Pricing breakdown (new fields) ───────────────────────────────
-            basePrice: hotel.basePrice ?? (hotel.taxAmount ? price - hotel.taxAmount : price),
+            basePrice: Math.max(0, computedBase),
             taxAmount: hotel.taxAmount ?? 0,
-            taxesIncluded: hotel.taxesIncluded ?? (hotel.taxAmount === 0 || hotel.taxAmount == null),
+            taxesIncluded:
+              hotel.taxesIncluded ?? (hotel.taxAmount === 0 || hotel.taxAmount == null),
             // ─────────────────────────────────────────────────────────────────
             currency,
             source: hotel.source,
             isRefundable: hotel.isRefundable,
             onHoldAllowed: hotel.onHoldAllowed ?? false,
             mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
-            cancellationPolicy: hotel.isRefundable ? "Free Cancellation" : "Non-Refundable",
-            longitude: hotel.longitude,
-            latitude: hotel.latitude,
+            cancellationPolicy:
+              getCancellationPolicyString(hotel) ??
+              (hotel.isRefundable ? 'Free Cancellation' : 'Non-Refundable'),
+            longitude:
+              typeof hotel.longitude === 'string' ? parseFloat(hotel.longitude) : hotel.longitude,
+            latitude:
+              typeof hotel.latitude === 'string' ? parseFloat(hotel.latitude) : hotel.latitude,
             // Retain legacy fields if components blindly expect them
             propertyCode: hotel.propertyCode || id,
             brandCode: hotel.brandCode || '',
             distance: '',
-            reviews: 0,
-            reviewScore: 0,
-            reviewLabel: '',
+            reviews: hotel.reviewCount ?? hotel.reviews ?? 0,
+            reviewScore: hotel.reviewScore ?? hotel.rating ?? hotel.starRating ?? 0,
+            reviewLabel: hotel.reviewLabel || '',
             originalPrice: null,
             discount: null,
             features: [hotel.mealBasis].filter(Boolean),
@@ -224,8 +247,8 @@ export const searchHotels = async (params: HotelSearchParams): Promise<HotelSear
             accomodationType: hotel.accomodationType,
             hotelBoards: hotel.hotelBoard || [hotel.mealBasis].filter(Boolean),
             rateComments: '',
-            checkInTime: '',
-            checkOutTime: '',
+            checkInTime: hotel.checkInTime || hotel.checkIn || hotel.checkin_time || '',
+            checkOutTime: hotel.checkOutTime || hotel.checkOut || hotel.checkout_time || '',
             altDeal: hotel.altDeal,
             // Carry TripJack session correlationId so Pricing reuses the same Listing session
             correlationId: hotel.rawPayload?._correlationId || hotel.correlationId || '',
@@ -269,12 +292,12 @@ export const flattenFacilities = (hotelFacility?: any[]): string[] | null => {
       try {
         const parsed = JSON.parse(val);
         if (Array.isArray(parsed)) {
-          parsed.forEach(p => {
+          parsed.forEach((p) => {
             if (p && typeof p === 'string') amenities.push(p.trim());
           });
           return;
         }
-      } catch (e) { }
+      } catch (e) {}
     }
     if (val && typeof val === 'string') {
       amenities.push(val.trim());
@@ -357,7 +380,9 @@ export const extractFeatures = (hotel: any): string[] => {
   const features: string[] = [];
 
   // 1. Board Basis (Meal Plans) - More comprehensive detection
-  const board = (hotel.hotelBoard || hotel.boardName || hotel.mealBasis || hotel.board || '').toString().toUpperCase();
+  const board = (hotel.hotelBoard || hotel.boardName || hotel.mealBasis || hotel.board || '')
+    .toString()
+    .toUpperCase();
   if (board.includes('ALL INCLUSIVE') || board === 'AI') {
     features.push('All Inclusive');
   } else if (board.includes('FULL BOARD') || board === 'FB') {
@@ -374,13 +399,25 @@ export const extractFeatures = (hotel: any): string[] => {
 
   // 2. Room Amenities (Top 3 key ones for quick comparison)
   if (hotel.amenities && Array.isArray(hotel.amenities)) {
-    const keyAmenities = hotel.amenities.filter((a: string) => {
-      const lower = a.toLowerCase();
-      return lower.includes('wifi') || lower.includes('ac') || lower.includes('air cond') ||
-        lower.includes('tv') || lower.includes('television') || lower.includes('mini bar') ||
-        lower.includes('balcony') || lower.includes('pool access') || lower.includes('coffee') ||
-        lower.includes('safe') || lower.includes('desk') || lower.includes('iron');
-    }).slice(0, 3);
+    const keyAmenities = hotel.amenities
+      .filter((a: string) => {
+        const lower = a.toLowerCase();
+        return (
+          lower.includes('wifi') ||
+          lower.includes('ac') ||
+          lower.includes('air cond') ||
+          lower.includes('tv') ||
+          lower.includes('television') ||
+          lower.includes('mini bar') ||
+          lower.includes('balcony') ||
+          lower.includes('pool access') ||
+          lower.includes('coffee') ||
+          lower.includes('safe') ||
+          lower.includes('desk') ||
+          lower.includes('iron')
+        );
+      })
+      .slice(0, 3);
 
     keyAmenities.forEach((a: string) => {
       if (!features.includes(a)) features.push(a);
@@ -445,17 +482,16 @@ export const getHotelProducts = async (
     rooms: params.Rooms.map((room) => ({
       adults: room.adults,
       children: room.children,
-      childAge: room.children > 0 ? (room.childrenAges || []) : undefined,
+      childAge: room.children > 0 ? room.childrenAges || [] : undefined,
     })),
     currency: 'INR',
   };
-  console.log('[getHotelProducts] Sending pricing payload:', JSON.stringify(payload, null, 2));
+  console.log('[getHotelProducts] Fetching pricing for propertyId:', propertyId);
 
   const maxRetries = 2;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const response = await api.post(HOTEL_API_ENDPOINTS.PRODUCTS(propertyId), payload);
-      console.log('Raw API Response from Service:', JSON.stringify(response.data, null, 2));
       return response.data;
     } catch (error: any) {
       const status = error.response?.status;
