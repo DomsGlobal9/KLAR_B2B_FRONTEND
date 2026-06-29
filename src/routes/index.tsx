@@ -116,6 +116,10 @@ export const AppRouter = () => {
                 <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
                 <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
               </Route>
+               <Route path="/packages/search" element={<PackagesPage />} />
+                <Route path="/tours/search" element={<ToursPage />} />
+                <Route path="/packages/:id" element={<PackageDetailPage />} />
+                <Route path="/package/booking" element={<PackageBookingScreen />} />
 
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>
@@ -149,10 +153,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-                <Route path="/packages/search" element={<PackagesPage />} />
-                <Route path="/tours/search" element={<ToursPage />} />
-                <Route path="/packages/:id" element={<PackageDetailPage />} />
-                <Route path="/package/booking" element={<PackageBookingScreen />} />
+                
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
                 <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />

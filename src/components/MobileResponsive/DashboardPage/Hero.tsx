@@ -17,7 +17,7 @@ const Hero: React.FC = () => {
     const services = [
         { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
         { icon: HotelLogo, label: 'HOTELS', path: '/' },
-        { icon: CabLogo, label: 'CABS', path: '/mobile-cab-review' },
+        { icon: CabLogo, label: 'CABS', path: '/' },
         { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
         { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
         { icon: VisaLogo, label: 'VISA', path: '/' },
@@ -25,6 +25,7 @@ const Hero: React.FC = () => {
 
     useEffect(() => {
         const keysToKeep: string[] = [
+             
 
         ];
 
