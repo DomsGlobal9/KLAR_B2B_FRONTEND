@@ -17,7 +17,7 @@ const Hero: React.FC = () => {
     const services = [
         { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
         { icon: HotelLogo, label: 'HOTELS', path: '/' },
-        { icon: CabLogo, label: 'CABS', path: '/' },
+        { icon: CabLogo, label: 'CABS', path: '/mobile-cab-review' },
         { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
         { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
         { icon: VisaLogo, label: 'VISA', path: '/' },
