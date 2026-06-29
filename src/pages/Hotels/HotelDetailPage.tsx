@@ -335,7 +335,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
     return calculateNights(inDate, outDate);
   }, [searchParams]);
 
-  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
   const taxesDetails = (() => {
     let included = 0;
     let excluded = 0;
@@ -872,14 +872,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">
                   Base: INR {formatPrice(pricingBreakdown.basePrice)}
                 </span>
-                {isLocal && (
                   <span className="text-[10px] text-green-600 font-bold uppercase tracking-wider">
                     Markup: INR {formatPrice(pricingBreakdown.markupAmount)}
                   </span>
-                )}
               </div>
             )}
-            {nights >= 1 && isLocal && (
+            {nights >= 1 && (
               <span className="text-[#1e1e6e] text-[11px] font-bold mt-1">
                 Total INR {formatPrice(pricingBreakdown?.finalTotalPrice ?? Number(price))} ({nights} night{nights > 1 ? 's' : ''})
               </span>

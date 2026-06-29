@@ -52,7 +52,7 @@ const formatDateWithDay = (dateString: string) => {
   });
 };
 
-const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
 
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
@@ -2628,7 +2628,6 @@ const HotelReviewBooking = () => {
                     )}
                   </div>
 
-                  {isLocal && (
                     <>
                       {/* Markup Row */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: '22px' }}>
@@ -2809,7 +2808,6 @@ const HotelReviewBooking = () => {
                         </div>
                       </div>
                     </>
-                  )}
 
                   {/* Total Amount Box */}
                   <div
