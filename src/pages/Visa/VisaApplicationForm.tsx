@@ -6,6 +6,10 @@ import Footer from '@/components/layout/Footer';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 
+// ─── CONSTANTS ──────────────────────────────────────────────────────────────────
+
+const REDIRECT_KEY = 'redirectAfterLogin';
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface FormData {
@@ -43,6 +47,7 @@ const STORAGE_KEY = 'visa_draft';
 const saveDraft = (data: any) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    console.log('💾 Draft saved to localStorage:', data);
   } catch (error) {
     console.error('Error saving draft:', error);
   }
@@ -51,6 +56,7 @@ const saveDraft = (data: any) => {
 const loadDraft = () => {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
+    console.log('📦 Raw draft from localStorage:', data);
     return data ? JSON.parse(data) : null;
   } catch (error) {
     console.error('Error loading draft:', error);
@@ -61,6 +67,7 @@ const loadDraft = () => {
 const clearDraft = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    console.log('🗑️ Draft cleared from localStorage');
   } catch (error) {
     console.error('Error clearing draft:', error);
   }
@@ -532,13 +539,20 @@ const VisaApplicationForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
-  const visaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
+  
+  // ✅ Get visaType from URL state
+  const urlVisaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
+  
+  // ✅ Use state for visaType so it can be updated from draft
+  const [visaType, setVisaType] = useState<string>(urlVisaType);
+  
   const isBusiness = visaType.toLowerCase().includes('business');
   const isStudent = visaType.toLowerCase().includes('student');
   const isFamily = visaType.toLowerCase().includes('family') || visaType.toLowerCase().includes('group');
 
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [submitted, setSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [formData, setFormData] = useState<FormData>({
     fullName: '',
@@ -549,38 +563,46 @@ const VisaApplicationForm = () => {
     purpose: '',
   });
 
-  // ─── ✅ CHECK AUTH ON MOUNT ──────────────────────────────────────────────────
-  useEffect(() => {
-    // If user is NOT authenticated, redirect to login
-    if (!isAuthenticated) {
-      console.log('🔴 User not authenticated, redirecting to login');
-      // Save the current URL to return after login
-      localStorage.setItem('visa_return_url', '/visa/form');
-      window.location.href = '/b2b';
-    }
-  }, [isAuthenticated]);
-
-  // ─── AUTO-SAVE DRAFT ON CHANGE ──────────────────────────────────────────────
-  useEffect(() => {
-    if (!submitted) {
-      saveDraft({
-        ...formData,
-        visaType,
-        currentStep,
-      });
-    }
-  }, [formData, visaType, currentStep, submitted]);
-
   // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
   useEffect(() => {
     const saved = loadDraft();
+    console.log('📦 Loading draft from localStorage:', saved);
+    
     if (saved) {
+      // ✅ Load ALL form data
       setFormData(saved);
       if (saved.currentStep) {
         setCurrentStep(saved.currentStep as Step);
       }
+      
+      // ✅ Update visaType from the draft if it exists and is different
+      if (saved.visaType && saved.visaType !== visaType) {
+        console.log('🔄 VisaType updated from draft:', saved.visaType);
+        setVisaType(saved.visaType);
+      }
+      
+      console.log('✅ Draft loaded successfully:', saved);
+    } else {
+      console.log('ℹ️ No draft found');
     }
-  }, []);
+    setIsLoading(false);
+  }, []); // ✅ Run only once on mount
+
+  // ─── AUTO-SAVE DRAFT ON CHANGE ──────────────────────────────────────────────
+  useEffect(() => {
+    // ✅ Only save if not submitted AND not loading AND has data
+    if (!submitted && !isLoading) {
+      const hasData = Object.values(formData).some(val => val && val.length > 0);
+      if (hasData) {
+        saveDraft({
+          ...formData,
+          visaType, // ✅ Save the current visaType
+          currentStep,
+        });
+        console.log('💾 Draft auto-saved:', { ...formData, visaType, currentStep });
+      }
+    }
+  }, [formData, visaType, currentStep, submitted, isLoading]);
 
   const update = (field: keyof FormData, value: string) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -618,22 +640,25 @@ const VisaApplicationForm = () => {
 
   // ─── handleSubmit ──────────────────────────────────────────────────────────
   const handleSubmit = async () => {
-    // Check if user is authenticated
+    // Check authentication ONLY at submission time
     if (!isAuthenticated) {
-      console.log('🔴 handleSubmit - User NOT authenticated');
+      console.log('🔴 User not authenticated - Redirecting to login');
       
+      // ✅ Save draft first
       saveDraft({
         ...formData,
         visaType,
         currentStep,
       });
       
-      // Set return URL
-      localStorage.setItem('visa_return_url', '/visa/form');
-      console.log('🔴 handleSubmit - Set visa_return_url:', localStorage.getItem('visa_return_url'));
+      // ✅ Save redirect URL
+      const redirectUrl = '/visa/form';
+      localStorage.setItem(REDIRECT_KEY, redirectUrl);
+      sessionStorage.setItem(REDIRECT_KEY, redirectUrl);
+      console.log('🔑 Redirect URL saved to localStorage and sessionStorage:', redirectUrl);
       
-      // Redirect to login
-      window.location.href = '/b2b';
+      // ✅ Use URL parameter as backup
+      window.location.href = `/b2b?redirect=${encodeURIComponent(redirectUrl)}`;
       return;
     }
 
@@ -738,6 +763,17 @@ const VisaApplicationForm = () => {
               Submit Another Application
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-[#1F2A6B] border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading your application...</p>
         </div>
       </div>
     );

@@ -64,17 +64,48 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     };
   }, [dispatch]);
 
-  // Handle successful login and redirect to dashboard
+  // ─── ✅ HANDLE SUCCESSFUL LOGIN WITH REDIRECT ──────────────────────────────
   useEffect(() => {
     if (isSuccess && user && token) {
-      console.log('Login successful - User:', user);
-      console.log('Login successful - Token:', token);
-      // Sync token to localStorage for hotel/flight API interceptors
+      console.log('✅ Login successful!');
+      console.log('📝 User:', user);
+      
+      // Sync token to localStorage
       setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
+      
+      // ✅ OPTION 2: Check ALL possible sources
+      const urlParams = new URLSearchParams(window.location.search);
+      const redirectFromUrl = urlParams.get('redirect');
+      const redirectFromLocal = localStorage.getItem('redirectAfterLogin');
+      const redirectFromSession = sessionStorage.getItem('redirectAfterLogin');
+      
+      const redirectUrl = redirectFromUrl || redirectFromLocal || redirectFromSession;
+      
+      console.log('🔑 Redirect URL from URL param:', redirectFromUrl);
+      console.log('🔑 Redirect URL from localStorage:', redirectFromLocal);
+      console.log('🔑 Redirect URL from sessionStorage:', redirectFromSession);
+      console.log('🔑 Final redirect URL:', redirectUrl);
+      
+      // ✅ If there's a redirect URL, GO THERE IMMEDIATELY
+      if (redirectUrl) {
+        console.log('🔑 Redirecting directly to:', redirectUrl);
+        
+        // Clear ALL storage after reading
+        localStorage.removeItem('redirectAfterLogin');
+        sessionStorage.removeItem('redirectAfterLogin');
+        
+        // Use window.location for reliable redirect
+        window.location.href = redirectUrl;
+        return; // ✅ STOP everything else!
+      }
+      
+      // ✅ ONLY if no redirect URL, then proceed with normal flow
+      console.log('🔑 No redirect URL, proceeding to dashboard');
+      
       // First, handle user status for any specific flows
       handleUserStatus(user);
 
-      // Then redirect to dashboard after a short delay (for better UX)
+      // Then redirect to dashboard after a short delay
       if (!disableRedirect) {
         const timer = setTimeout(() => {
           navigate('/dashboard', { replace: true });
@@ -93,7 +124,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   }, [isError, message]);
 
   const handleUserStatus = (user: any) => {
-    console.log(user, 'user details');
+    console.log('👤 User status:', user?.status);
 
     // Check if user needs to go through any specific flow before dashboard
     switch (user.status) {
@@ -506,7 +537,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
             {isSuccess && user && token && !showOtpInput && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
                 <p className="text-sm text-green-700">
-                  Login successful! Redirecting to dashboard...
+                  Login successful! Redirecting...
                 </p>
               </div>
             )}

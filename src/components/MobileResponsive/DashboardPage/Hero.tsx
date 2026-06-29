@@ -25,21 +25,39 @@ const Hero: React.FC = () => {
     ];
 
     useEffect(() => {
-        const keysToKeep: string[] = [
+        // ✅ OPTION 2: Check for redirect URL BEFORE clearing sessionStorage
+        const hasRedirect = 
+            localStorage.getItem('redirectAfterLogin') || 
+            sessionStorage.getItem('redirectAfterLogin') ||
+            new URLSearchParams(window.location.search).get('redirect');
 
-        ];
+        console.log('🔍 Checking for redirect URL:', hasRedirect);
 
-        const allKeys = Object.keys(sessionStorage);
+        if (!hasRedirect) {
+            // Only clear if there's NO redirect in progress
+            const keysToKeep: string[] = [];
 
-        
-        allKeys.forEach(key => {
-            if (!keysToKeep.includes(key)) {
-                sessionStorage.removeItem(key);
+            const allKeys = Object.keys(sessionStorage);
+
+            allKeys.forEach(key => {
+                if (!keysToKeep.includes(key)) {
+                    sessionStorage.removeItem(key);
+                }
+            });
+
+            console.log('🧹 Session storage cleared on Hero page load (no redirect in progress)');
+            console.log('📦 Remaining keys:', Object.keys(sessionStorage));
+        } else {
+            console.log('⚠️ Skipping sessionStorage clear - redirect in progress');
+            console.log('📌 Redirect URL found:', hasRedirect);
+            
+            // ✅ Check if we need to redirect immediately
+            const redirectUrl = hasRedirect;
+            if (redirectUrl && redirectUrl !== window.location.pathname) {
+                console.log('🔄 Redirecting to:', redirectUrl);
+                window.location.href = redirectUrl;
             }
-        });
-
-        console.log('🧹 Session storage cleared on Hero page load');
-        console.log('📦 Remaining keys:', Object.keys(sessionStorage));
+        }
     }, []);
 
     const handleServiceClick = (path: string) => {

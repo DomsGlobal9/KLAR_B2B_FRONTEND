@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { MapPin, Search, Calendar, ArrowRightLeft, Globe } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface VisaSearchSectionProps {
     activeTab?: string;
