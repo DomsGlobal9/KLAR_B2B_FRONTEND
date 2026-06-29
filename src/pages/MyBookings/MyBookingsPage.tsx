@@ -1618,18 +1618,8 @@ const HotelBookingDetailsModal = ({
               >
                 {(
                   (booking as any).amenities ||
-                  (booking as any).hotelAmenities || [
-                    "Tile flooring in public areas",
-                    "Fishing nearby",
-                    "Airport transportation (surcharge)",
-                    "Picnic area",
-                    "Tours/ticket assistance",
-                    "Snack bar/deli",
-                    "Laundry facilities",
-                    "Marina nearby",
-                    "Snorkeling nearby",
-                    "Concierge services",
-                  ]
+                  (booking as any).hotelAmenities ||
+                  []
                 )
                   .slice(0, 10)
                   .map((amenity: string, idx: number) => (
@@ -2232,149 +2222,114 @@ const HotelBookingDetailsModal = ({
                 </div>
 
                 {/* Cancellation Timeline Box */}
-                <div
-                  style={{
-                    width: '100%',
-                    maxWidth: '396px',
-                    minHeight: '120px',
-                    paddingTop: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                    borderTop: '1px solid #E5E7EB',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <span
+                {(booking.cancellationPolicy || (booking.cancellationPolicies && booking.cancellationPolicies.length > 0)) && (
+                  <div
                     style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontSize: '10px',
-                      lineHeight: '15px',
-                      letterSpacing: '1px',
-                      textTransform: 'uppercase',
-                      color: '#45474D',
+                      width: '100%',
+                      maxWidth: '396px',
+                      minHeight: '120px',
+                      paddingTop: '16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      borderTop: '1px solid #E5E7EB',
+                      boxSizing: 'border-box',
                     }}
                   >
-                    Cancellation Timeline
-                  </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '10px',
+                        lineHeight: '15px',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                      }}
+                    >
+                      Cancellation Timeline
+                    </span>
 
-                  <div className="flex gap-3">
-                    <div className="flex flex-col items-center shrink-0">
-                      <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#22C55E' }} />
-                      <div style={{ width: '2px', flexGrow: 1, background: '#22C55E', minHeight: '30px' }} />
-                      <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#C5C6CE' }} />
-                    </div>
-
-                    <div className="flex flex-col justify-between py-0.5 gap-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            lineHeight: '16.5px',
-                            color: '#05142E',
-                          }}
-                        >
-                          Until {(() => {
-                            const date = new Date(booking.checkIn);
-                            date.setDate(date.getDate() - 3);
-                            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                          })()}, 23:59 GST
+                    <div className="flex flex-col gap-4">
+                      {booking.cancellationPolicies ? (
+                        booking.cancellationPolicies.map((policy: any, idx: number) => (
+                          <div key={idx} className="flex flex-col gap-0.5">
+                            <span
+                              style={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 700,
+                                fontSize: '11px',
+                                lineHeight: '16.5px',
+                                color: '#05142E',
+                              }}
+                            >
+                              From {new Date(policy.fromDate || policy.FromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span
+                              style={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '10px',
+                                lineHeight: '15px',
+                                color: '#45474D',
+                              }}
+                            >
+                              {policy.chargeType === 1 || policy.ChargeType === 1 ? `Penalty: ${booking.currencyCode} ${policy.charge || policy.Charge}` : `Penalty: ${policy.charge || policy.Charge}%`}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span style={{ fontSize: '11px', color: '#05142E' }}>
+                          {typeof booking.cancellationPolicy === 'string' 
+                            ? booking.cancellationPolicy 
+                            : JSON.stringify(booking.cancellationPolicy)}
                         </span>
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 400,
-                            fontSize: '10px',
-                            lineHeight: '15px',
-                            color: '#45474D',
-                          }}
-                        >
-                          Free Cancellation (100% Refund)
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            lineHeight: '16.5px',
-                            color: '#05142E',
-                          }}
-                        >
-                          From {(() => {
-                            const date = new Date(booking.checkIn);
-                            date.setDate(date.getDate() - 2);
-                            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                          })()}, 00:00 GST
-                        </span>
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 400,
-                            fontSize: '10px',
-                            lineHeight: '15px',
-                            color: '#45474D',
-                          }}
-                        >
-                          Non-refundable (100% Penalty Charge)
-                        </span>
-                      </div>
+                      )}
                     </div>
                   </div>
-                </div>
+                )}
 
                 {/* Rate Inclusion Box */}
-                <div
-                  style={{
-                    width: '100%',
-                    maxWidth: '396px',
-                    minHeight: '81px',
-                    paddingTop: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    borderTop: '1px solid #E5E7EB',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <span
+                {booking.taxes && Array.isArray(booking.taxes) && booking.taxes.length > 0 && (
+                  <div
                     style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontSize: '10px',
-                      lineHeight: '15px',
-                      letterSpacing: '1px',
-                      textTransform: 'uppercase',
-                      color: '#45474D',
+                      width: '100%',
+                      maxWidth: '396px',
+                      minHeight: '81px',
+                      paddingTop: '16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      borderTop: '1px solid #E5E7EB',
+                      boxSizing: 'border-box',
                     }}
                   >
-                    Rate Inclusions
-                  </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '10px',
+                        lineHeight: '15px',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                      }}
+                    >
+                      Rate Inclusions
+                    </span>
 
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2">
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>VAT (5%)</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.05).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Municipality Fee</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.03).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Service Charge</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.02).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Tourism Dirham</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} 20</span>
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+                      {booking.taxes.map((tax: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-center">
+                          <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{tax.desc || tax.name || 'Taxes & Fees'}</span>
+                          <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>
+                            {booking.currencyCode} {tax.amount}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
