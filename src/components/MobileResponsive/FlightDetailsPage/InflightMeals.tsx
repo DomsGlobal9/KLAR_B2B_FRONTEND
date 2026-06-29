@@ -158,16 +158,16 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
       {/* Check if meal options exist */}
       {currentMealOptions.length === 0 ? (
         <div>
-          <p className="text-sm text-gray-600 mb-4">
+          {/* <p className="text-sm text-gray-600 mb-4">
             Gourmet meals and snacks prepared by our curated kitchen.
-          </p>
+          </p> */}
           <p className="text-sm text-gray-500 text-center py-4">No meal options available</p>
         </div>
       ) : (
         <>
-          <p className="text-sm text-gray-600 mb-4">
+          {/* <p className="text-sm text-gray-600 mb-4">
             Gourmet meals and snacks prepared by our curated kitchen.
-          </p>
+          </p> */}
 
           {onViewMenu && (
             <div className="flex items-center justify-between mb-4">
