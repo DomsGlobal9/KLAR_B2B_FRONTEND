@@ -14,7 +14,7 @@ import {
   RequestLoginOTPPayload,
   RequestLoginOTPResponse,
   VerifyLoginOTPPayload,
-  VerifyLoginOTPResponse
+  VerifyLoginOTPResponse,
 } from '../../api/auth.api';
 
 const AUTH_API_URL = `${import.meta.env.VITE_BACKEND_AUTH_URL}/api/auth/`;
@@ -39,7 +39,9 @@ export const b2bLoginUser = async (data: B2BLoginPayload): Promise<B2BAuthRespon
 /**
  * ============= SIGNUP OTP SERVICES =============
  */
-export const requestSignupOTPService = async (data: RequestSignupOTPPayload): Promise<RequestSignupOTPResponse> => {
+export const requestSignupOTPService = async (
+  data: RequestSignupOTPPayload,
+): Promise<RequestSignupOTPResponse> => {
   try {
     const response = await requestSignupOTP(data);
     return response.data;
@@ -48,7 +50,9 @@ export const requestSignupOTPService = async (data: RequestSignupOTPPayload): Pr
   }
 };
 
-export const verifySignupOTPService = async (data: VerifySignupOTPPayload): Promise<VerifySignupOTPResponse> => {
+export const verifySignupOTPService = async (
+  data: VerifySignupOTPPayload,
+): Promise<VerifySignupOTPResponse> => {
   try {
     const response = await verifySignupOTP(data);
     return response.data;
@@ -60,7 +64,9 @@ export const verifySignupOTPService = async (data: VerifySignupOTPPayload): Prom
 /**
  * ============= LOGIN OTP SERVICES =============
  */
-export const requestLoginOTPService = async (data: RequestLoginOTPPayload): Promise<RequestLoginOTPResponse> => {
+export const requestLoginOTPService = async (
+  data: RequestLoginOTPPayload,
+): Promise<RequestLoginOTPResponse> => {
   try {
     const response = await requestLoginOTP(data);
     return response.data;
@@ -69,7 +75,9 @@ export const requestLoginOTPService = async (data: RequestLoginOTPPayload): Prom
   }
 };
 
-export const verifyLoginOTPService = async (data: VerifyLoginOTPPayload): Promise<VerifyLoginOTPResponse> => {
+export const verifyLoginOTPService = async (
+  data: VerifyLoginOTPPayload,
+): Promise<VerifyLoginOTPResponse> => {
   try {
     const response = await verifyLoginOTP(data);
     return response.data;

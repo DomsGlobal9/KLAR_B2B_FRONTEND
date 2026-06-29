@@ -7,14 +7,14 @@ interface MealListProps {
   onMealAdd?: (mealName: string) => void;
 }
 
-const MobileMealList: React.FC<MealListProps> = ({ 
+const MobileMealList: React.FC<MealListProps> = ({
   meals = [
     { name: 'Pizza', price: '2730' },
     { name: 'Burger', price: '2730' },
     { name: 'Biryani', price: '2730' },
-    { name: 'Sandwich', price: '2730' }
+    { name: 'Sandwich', price: '2730' },
   ],
-  onMealAdd 
+  onMealAdd,
 }) => {
   return (
     <div>

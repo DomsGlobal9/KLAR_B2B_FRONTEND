@@ -5,7 +5,13 @@ interface ToastContainerProps {
   toasts: ToastMessage[];
   onClose?: (id: string) => void;
   onRemove?: (id: string) => void;
-  position?: 'top-right' | 'top-left' | 'top-center' | 'bottom-right' | 'bottom-left' | 'bottom-center';
+  position?:
+    | 'top-right'
+    | 'top-left'
+    | 'top-center'
+    | 'bottom-right'
+    | 'bottom-left'
+    | 'bottom-center';
 }
 
 const ToastContainer: React.FC<ToastContainerProps> = ({
@@ -33,7 +39,7 @@ const ToastContainer: React.FC<ToastContainerProps> = ({
     }
   };
 
-  const handleClose = onClose || onRemove || (() => { });
+  const handleClose = onClose || onRemove || (() => {});
 
   if (toasts.length === 0) return null;
 
@@ -42,10 +48,7 @@ const ToastContainer: React.FC<ToastContainerProps> = ({
       className={`fixed z-50 w-full max-w-sm ${getPositionStyles()}`}
       style={{ pointerEvents: 'none' }}
     >
-      <div
-        className="space-y-2"
-        style={{ pointerEvents: 'auto' }}
-      >
+      <div className="space-y-2" style={{ pointerEvents: 'auto' }}>
         {toasts.map((toast) => (
           <Toast key={toast.id} toast={toast} onClose={handleClose} />
         ))}

@@ -56,25 +56,24 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
   returnArrivalCity = 'San Francisco',
   returnAirline = 'Japan Airlines',
   returnFlightNumber = 'JL 001',
-  returnDuration = '11h 45m'
+  returnDuration = '11h 45m',
 }) => {
   return (
     <div className="block md:hidden lg:hidden bg-white rounded-xl border border-[#E7E2D9] p-5 mb-4">
       {/* Round Trip Title with Blue Background - Left Aligned */}
-      <div 
-        className="rounded-lg py-1.5 px-4 mb-4 inline-block"
-        style={{ background: '#2563EB' }}
-      >
+      <div className="rounded-lg py-1.5 px-4 mb-4 inline-block" style={{ background: '#2563EB' }}>
         <h2 className="text-sm font-bold text-white">Round Trip</h2>
       </div>
 
       {/* Route Header with Booking ID on the right */}
       <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-100">
         <div>
-          <span className="text-base font-bold text-gray-800">{fromCity} → {toCity}</span>
+          <span className="text-base font-bold text-gray-800">
+            {fromCity} → {toCity}
+          </span>
           <span className="text-xs text-gray-500 ml-2">{cabinClass}</span>
         </div>
-        <div 
+        <div
           className="rounded-lg px-3 py-1.5 flex items-center gap-2"
           style={{ background: '#DBEAFE', border: '1px solid #93C5FD' }}
         >
@@ -86,7 +85,7 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
       {/* OUTBOUND FLIGHT */}
       <div className="mb-4">
         <h3 className="text-sm font-bold text-gray-700 mb-3">OUTBOUND FLIGHT</h3>
-        
+
         {/* Departure & Arrival Cards in one row */}
         <div className="grid grid-cols-2 gap-2 mb-3">
           {/* Departure Card */}
@@ -94,7 +93,9 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
             <div className="text-xs text-gray-500 mb-1">Departure</div>
             <div className="text-base font-bold text-gray-800">{outboundDepartureTime}</div>
             <div className="text-xs text-gray-500">{outboundDepartureDate}</div>
-            <div className="text-xs text-gray-500 truncate">{outboundDepartureCode} - {outboundDepartureCity}</div>
+            <div className="text-xs text-gray-500 truncate">
+              {outboundDepartureCode} - {outboundDepartureCity}
+            </div>
           </div>
 
           {/* Arrival Card */}
@@ -102,7 +103,9 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
             <div className="text-xs text-gray-500 mb-1">Arrival</div>
             <div className="text-base font-bold text-gray-800">{outboundArrivalTime}</div>
             <div className="text-xs text-gray-500">{outboundArrivalDate}</div>
-            <div className="text-xs text-gray-500 truncate">{outboundArrivalCode} - {outboundArrivalCity}</div>
+            <div className="text-xs text-gray-500 truncate">
+              {outboundArrivalCode} - {outboundArrivalCity}
+            </div>
           </div>
         </div>
 
@@ -116,7 +119,7 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
       {/* RETURN FLIGHT */}
       <div>
         <h3 className="text-sm font-bold text-gray-700 mb-3">RETURN FLIGHT</h3>
-        
+
         {/* Departure & Arrival Cards in one row */}
         <div className="grid grid-cols-2 gap-2 mb-3">
           {/* Departure Card */}
@@ -124,7 +127,9 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
             <div className="text-xs text-gray-500 mb-1">Departure</div>
             <div className="text-base font-bold text-gray-800">{returnDepartureTime}</div>
             <div className="text-xs text-gray-500">{returnDepartureDate}</div>
-            <div className="text-xs text-gray-500 truncate">{returnDepartureCode} - {returnDepartureCity}</div>
+            <div className="text-xs text-gray-500 truncate">
+              {returnDepartureCode} - {returnDepartureCity}
+            </div>
           </div>
 
           {/* Arrival Card */}
@@ -132,7 +137,9 @@ const FlightDetails: React.FC<FlightDetailsProps> = ({
             <div className="text-xs text-gray-500 mb-1">Arrival</div>
             <div className="text-base font-bold text-gray-800">{returnArrivalTime}</div>
             <div className="text-xs text-gray-500">{returnArrivalDate}</div>
-            <div className="text-xs text-gray-500 truncate">{returnArrivalCode} - {returnArrivalCity}</div>
+            <div className="text-xs text-gray-500 truncate">
+              {returnArrivalCode} - {returnArrivalCity}
+            </div>
           </div>
         </div>
 

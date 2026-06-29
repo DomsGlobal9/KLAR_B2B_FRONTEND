@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Menu, 
-  X, 
-  User, 
-  Plane, 
-  Building2, 
-  Palmtree, 
-  Car, 
-  ShieldCheck, 
-  FileText 
+import {
+  Menu,
+  X,
+  User,
+  Plane,
+  Building2,
+  Palmtree,
+  Car,
+  ShieldCheck,
+  FileText,
 } from 'lucide-react';
 
 interface InsuranceNavbarProps {
@@ -24,7 +24,7 @@ interface TabItem {
 const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insurance' }) => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
+
   const navContainerRef = useRef<HTMLDivElement>(null);
 
   const tabs: TabItem[] = [
@@ -39,8 +39,8 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        isMobileMenuOpen && 
-        navContainerRef.current && 
+        isMobileMenuOpen &&
+        navContainerRef.current &&
         !navContainerRef.current.contains(event.target as Node)
       ) {
         setIsMobileMenuOpen(false);
@@ -54,17 +54,16 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
   }, [isMobileMenuOpen]);
 
   return (
-    <header 
+    <header
       ref={navContainerRef}
       className="w-full bg-white border-b border-gray-100 px-4 sm:px-6 py-3 md:py-3 sticky top-0 z-50 shadow-sm transition-all font-sans"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        
         {/* Logo Section */}
         <div className="flex items-center cursor-pointer select-none" onClick={() => navigate('/')}>
-          <img 
-            src="/public/images/logo.png" 
-            alt="Klar Travels" 
+          <img
+            src="/public/images/logo.png"
+            alt="Klar Travels"
             className="h-10 w-auto sm:h-12 object-contain"
           />
         </div>
@@ -73,9 +72,10 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
         <div className="bg-[#F8F9FA] p-1.5 rounded-full hidden md:flex items-center gap-1 border border-gray-100">
           {tabs.map((tab) => {
             const IconComponent = tab.icon;
-            const isSelected = currentTab.toLowerCase() === tab.name.toLowerCase() || 
-                             (currentTab === 'Insurance' && tab.name === 'Insurance');
-            
+            const isSelected =
+              currentTab.toLowerCase() === tab.name.toLowerCase() ||
+              (currentTab === 'Insurance' && tab.name === 'Insurance');
+
             return (
               <button
                 key={tab.name}
@@ -90,7 +90,9 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
                     : 'text-[#3E4957] hover:text-[#0B153D] hover:bg-gray-100/60'
                 }`}
               >
-                <IconComponent className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-[#3E4957]'}`} />
+                <IconComponent
+                  className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-[#3E4957]'}`}
+                />
                 <span>{tab.name}</span>
               </button>
             );
@@ -124,8 +126,9 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
           <nav className="flex flex-col p-4 space-y-1">
             {tabs.map((tab) => {
               const IconComponent = tab.icon;
-              const isSelected = currentTab.toLowerCase() === tab.name.toLowerCase() || 
-                               (currentTab === 'Insurance' && tab.name === 'Insurance');
+              const isSelected =
+                currentTab.toLowerCase() === tab.name.toLowerCase() ||
+                (currentTab === 'Insurance' && tab.name === 'Insurance');
 
               return (
                 <button
@@ -137,9 +140,7 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
                     else navigate('/');
                   }}
                   className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-between ${
-                    isSelected
-                      ? 'bg-blue-50 text-[#0B153D]'
-                      : 'text-gray-600 hover:bg-gray-50'
+                    isSelected ? 'bg-blue-50 text-[#0B153D]' : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -150,9 +151,11 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
                 </button>
               );
             })}
-            
+
             <div className="border-t border-gray-100 pt-3 mt-2 flex items-center justify-between px-4 py-2">
-              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Account Profile</span>
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                Account Profile
+              </span>
               <div className="h-8 w-8 rounded-full bg-[#0B153D] flex items-center justify-center">
                 <User size={14} className="text-white" />
               </div>

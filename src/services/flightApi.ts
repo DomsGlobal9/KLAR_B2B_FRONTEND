@@ -1,4 +1,4 @@
-import airportData from "airport-codes/airports.json";
+import airportData from 'airport-codes/airports.json';
 
 export interface Airport {
   city: string;
@@ -44,18 +44,19 @@ function searchGlobalAirports(query: string): Airport[] {
   const lowerQuery = query.toLowerCase();
 
   return (airportData as any[])
-    .filter((a) =>
-      a.iata?.toLowerCase().includes(lowerQuery) ||
-      a.city?.toLowerCase().includes(lowerQuery) ||
-      a.name?.toLowerCase().includes(lowerQuery) ||
-      a.country?.toLowerCase().includes(lowerQuery)
+    .filter(
+      (a) =>
+        a.iata?.toLowerCase().includes(lowerQuery) ||
+        a.city?.toLowerCase().includes(lowerQuery) ||
+        a.name?.toLowerCase().includes(lowerQuery) ||
+        a.country?.toLowerCase().includes(lowerQuery),
     )
     .slice(0, 20)
     .map((a) => ({
-      city: a.city || "",
-      code: a.iata || "",
-      country: a.country || "",
-      name: a.name || "",
+      city: a.city || '',
+      code: a.iata || '',
+      country: a.country || '',
+      name: a.name || '',
     }));
 }
 
@@ -192,7 +193,7 @@ export async function searchAirports(query: string): Promise<Airport[]> {
       airport.city.toLowerCase().includes(lowerQuery) ||
       airport.code.toLowerCase().includes(lowerQuery) ||
       airport.name.toLowerCase().includes(lowerQuery) ||
-      airport.country.toLowerCase().includes(lowerQuery)
+      airport.country.toLowerCase().includes(lowerQuery),
   );
 
   // 🔀 3. Merge + remove duplicates

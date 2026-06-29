@@ -45,23 +45,20 @@ const MultiCityRouteTabs: React.FC<MultiCityRouteTabsProps> = ({
           <button
             key={index}
             onClick={() => onTabChange(index)}
-            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 flex items-center gap-1.5 ${isActive
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 flex items-center gap-1.5 ${
+              isActive
                 ? 'bg-[#060E49] text-white shadow-md'
-                : isComplete  // NEW condition
+                : isComplete // NEW condition
                   ? 'bg-green-100 text-green-700 border border-green-300'
                   : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'
-              }`}
+            }`}
           >
             <span className="font-semibold">{city.from}</span>
             <span className={isActive ? 'text-white' : 'text-gray-400'}>→</span>
             <span className="font-semibold">{city.to}</span>
-            <span className="text-[10px] opacity-75">
-              ({flightCount})
-            </span>
-            {isComplete && (  // NEW
-              <span className="text-green-600 text-xs">
-                ✓
-              </span>
+            <span className="text-[10px] opacity-75">({flightCount})</span>
+            {isComplete && ( // NEW
+              <span className="text-green-600 text-xs">✓</span>
             )}
           </button>
         );

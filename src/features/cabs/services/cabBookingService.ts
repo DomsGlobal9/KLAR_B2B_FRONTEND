@@ -46,5 +46,5 @@ export const cabBookingService = {
     // Auto-refund on failure
     console.log(`Refunding ₹${amount}`);
     return { success: true };
-  }
+  },
 };

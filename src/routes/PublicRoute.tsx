@@ -23,8 +23,8 @@ export const PublicRoute = ({ redirectTo = '/' }: PublicRouteProps) => {
 
   if (isAuthenticated) {
     // Check for stored redirect path from sessionStorage or localStorage
-    const storedRedirect = sessionStorage.getItem('redirectAfterLogin') ||
-      localStorage.getItem('redirectAfterLogin');
+    const storedRedirect =
+      sessionStorage.getItem('redirectAfterLogin') || localStorage.getItem('redirectAfterLogin');
 
     console.log('🔄 PublicRoute: Checking for redirect...');
     console.log('📝 storedRedirect:', storedRedirect);
@@ -54,29 +54,6 @@ export const PublicRoute = ({ redirectTo = '/' }: PublicRouteProps) => {
 
   return <Outlet />;
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // import React from 'react';
 // import { Navigate, Outlet } from 'react-router-dom';

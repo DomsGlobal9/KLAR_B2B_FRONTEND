@@ -101,18 +101,23 @@ const OnewayFlightcard: React.FC = () => {
         }
 
         const resultsString = sessionStorage.getItem('onewayFlightResults');
-        
+
         if (resultsString) {
-          const response = JSON.parse(resultsString);          
-          let flightData: ApiFlight[] = [];         
+          const response = JSON.parse(resultsString);
+          let flightData: ApiFlight[] = [];
           if (response && response.flights && Array.isArray(response.flights)) {
             flightData = response.flights;
-          } else if (response && response.data && response.data.flights && Array.isArray(response.data.flights)) {
+          } else if (
+            response &&
+            response.data &&
+            response.data.flights &&
+            Array.isArray(response.data.flights)
+          ) {
             flightData = response.data.flights;
           } else if (Array.isArray(response)) {
             flightData = response;
           } else if (response && typeof response === 'object') {
-            const possibleFlights = Object.values(response).find(val => Array.isArray(val));
+            const possibleFlights = Object.values(response).find((val) => Array.isArray(val));
             if (possibleFlights) {
               flightData = possibleFlights;
             }
@@ -125,35 +130,35 @@ const OnewayFlightcard: React.FC = () => {
             return;
           }
 
-          const transformedFlights: Flight[] = flightData.map(
-            (flight: ApiFlight) => {
-              const getStopsDisplay = (stops: number, stopDetails?: any): string => {
-                if (stops === 0) return 'Non-stop';
-                if (stopDetails?.displayString) return stopDetails.displayString;
-                return `${stops} Stop${stops > 1 ? 's' : ''}`;
-              };
+          const transformedFlights: Flight[] = flightData.map((flight: ApiFlight) => {
+            const getStopsDisplay = (stops: number, stopDetails?: any): string => {
+              if (stops === 0) return 'Non-stop';
+              if (stopDetails?.displayString) return stopDetails.displayString;
+              return `${stops} Stop${stops > 1 ? 's' : ''}`;
+            };
 
-              const formattedPrice = flight.price ? `₹ ${flight.price.toLocaleString('en-IN')}` : '₹ N/A';
+            const formattedPrice = flight.price
+              ? `₹ ${flight.price.toLocaleString('en-IN')}`
+              : '₹ N/A';
 
-              return {
-                airline: flight.airline || 'Unknown',
-                airlineCode: flight.airlineCode || '',
-                flightNumber: flight.flightNumber || 'N/A',
-                cabin: flight.cabinClass || 'Economy',
-                departure: flight.from?.time || 'N/A',
-                origin: flight.from?.airportCode || flight.from?.city || 'N/A',
-                duration: flight.duration || 'N/A',
-                stops: getStopsDisplay(flight.stops, flight.stopDetails),
-                arrival: flight.to?.time || 'N/A',
-                destination: flight.to?.airportCode || flight.to?.city || 'N/A',
-                baggage: '15 KG / 7 KG',
-                price: formattedPrice,
-                perAdult: 'PER ADULT',
-                refundable: true,
-                flightKey: flight.flightKey,
-              };
-            }
-          );
+            return {
+              airline: flight.airline || 'Unknown',
+              airlineCode: flight.airlineCode || '',
+              flightNumber: flight.flightNumber || 'N/A',
+              cabin: flight.cabinClass || 'Economy',
+              departure: flight.from?.time || 'N/A',
+              origin: flight.from?.airportCode || flight.from?.city || 'N/A',
+              duration: flight.duration || 'N/A',
+              stops: getStopsDisplay(flight.stops, flight.stopDetails),
+              arrival: flight.to?.time || 'N/A',
+              destination: flight.to?.airportCode || flight.to?.city || 'N/A',
+              baggage: '15 KG / 7 KG',
+              price: formattedPrice,
+              perAdult: 'PER ADULT',
+              refundable: true,
+              flightKey: flight.flightKey,
+            };
+          });
 
           setFlights(transformedFlights);
         }
@@ -201,15 +206,10 @@ const OnewayFlightcard: React.FC = () => {
     }));
   };
 
-  const handleTravellerChange = (
-    type: 'adult' | 'child' | 'infant',
-    value: number
-  ) => {
+  const handleTravellerChange = (type: 'adult' | 'child' | 'infant', value: number) => {
     setTripDetails((prev) => ({
       ...prev,
-      travellers: prev.travellers.map((t) =>
-        t.type === type ? { ...t, count: value } : t
-      ),
+      travellers: prev.travellers.map((t) => (t.type === type ? { ...t, count: value } : t)),
     }));
   };
 
@@ -251,9 +251,9 @@ const OnewayFlightcard: React.FC = () => {
   const handleSelectFlight = async (flight: Flight) => {
     try {
       setSelectingFlight(flight.flightKey || null);
-      
+
       const sessionId = sessionStorage.getItem('onewayFlightSessionId');
-      
+
       if (!sessionId) {
         console.error('No session ID found');
         sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
@@ -275,9 +275,8 @@ const OnewayFlightcard: React.FC = () => {
 
       sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
       sessionStorage.setItem('fareDetails', JSON.stringify(fareResponse));
-      
+
       navigate('/mobile-oneway-fare-card');
-      
     } catch (error) {
       console.error('Error fetching fare details:', error);
       sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
@@ -333,12 +332,8 @@ const OnewayFlightcard: React.FC = () => {
       <div className="block md:hidden min-h-screen bg-gray-100 p-4 pb-24">
         <div className="max-w-3xl mx-auto text-center pt-10">
           <div className="bg-white rounded-xl p-8 shadow-lg">
-            <h2 className="text-xl font-bold text-gray-800 mb-2">
-              No Flights Found
-            </h2>
-            <p className="text-gray-600 mb-4">
-              Try changing your search criteria
-            </p>
+            <h2 className="text-xl font-bold text-gray-800 mb-2">No Flights Found</h2>
+            <p className="text-gray-600 mb-4">Try changing your search criteria</p>
             <button
               onClick={() => navigate('/')}
               className="bg-[#060E49] text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
@@ -354,7 +349,6 @@ const OnewayFlightcard: React.FC = () => {
 
   return (
     <div className="block md:hidden lg:hidden h-screen bg-gray-100 flex flex-col">
-
       <div className="flex-shrink-0">
         <OnewayFlightHeader
           from={from}

@@ -1,7 +1,6 @@
 import { Mail } from 'lucide-react';
 import { ContactDetailsType } from '@/types/beforeBooking.type';
 
-
 interface ContactDetailsSectionProps {
   contactDetails: ContactDetailsType;
 }

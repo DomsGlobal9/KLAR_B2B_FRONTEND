@@ -109,10 +109,15 @@ const InsuranceSearchPage: React.FC = () => {
       return { background: 'linear-gradient(90deg, #FFFFFF 79.49%, #FFCB30 180.29%)' };
     }
     if (t.includes('GOLD') || t.includes('CLASSIC GOLD')) {
-      return { background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(248, 169, 13, 0.7) 42.79%, rgba(239, 194, 105, 0.7) 100%)' };
+      return {
+        background:
+          'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(248, 169, 13, 0.7) 42.79%, rgba(239, 194, 105, 0.7) 100%)',
+      };
     }
     if (t.includes('PLATINUM')) {
-      return { background: 'linear-gradient(90deg, #FFFFFF 83.64%, #11B3D8 119.53%, #2F52E0 126.66%)' };
+      return {
+        background: 'linear-gradient(90deg, #FFFFFF 83.64%, #11B3D8 119.53%, #2F52E0 126.66%)',
+      };
     }
     // Default Classic Silver / Silver Plus
     return { background: 'linear-gradient(90deg, #FFFFFF 70%, #9F9F9F 118.4%)' };
@@ -122,7 +127,9 @@ const InsuranceSearchPage: React.FC = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F7FA] font-sans">
         <Loader2 className="animate-spin text-[#272E7C] mb-4" size={40} />
-        <p className="text-gray-400 text-xs font-bold uppercase tracking-wider">Fetching available packages...</p>
+        <p className="text-gray-400 text-xs font-bold uppercase tracking-wider">
+          Fetching available packages...
+        </p>
       </div>
     );
   }
@@ -132,8 +139,13 @@ const InsuranceSearchPage: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F7FA] p-6 font-sans">
         <AlertCircle className="text-red-500 mb-3" size={48} />
         <h2 className="text-gray-800 font-bold text-xl">No Plans Available</h2>
-        <p className="text-gray-500 text-sm text-center mt-1 mb-6 max-w-xs">Try adjusting your tracking configurations or location criteria.</p>
-        <button onClick={() => navigate(-1)} className="bg-[#272E7C] text-white px-8 py-3 rounded-xl font-bold text-xs shadow-md">
+        <p className="text-gray-500 text-sm text-center mt-1 mb-6 max-w-xs">
+          Try adjusting your tracking configurations or location criteria.
+        </p>
+        <button
+          onClick={() => navigate(-1)}
+          className="bg-[#272E7C] text-white px-8 py-3 rounded-xl font-bold text-xs shadow-md"
+        >
           GO BACK
         </button>
       </div>
@@ -149,7 +161,9 @@ const InsuranceSearchPage: React.FC = () => {
         <div className="max-w-6xl mx-auto flex items-center justify-between text-xs font-semibold">
           <span className="text-sm tracking-wide">Choose Your Coverage Plan</span>
           <div className="flex items-center gap-1.5 opacity-60">
-            <span className="cursor-pointer hover:underline" onClick={() => navigate('/')}>Home</span>
+            <span className="cursor-pointer hover:underline" onClick={() => navigate('/')}>
+              Home
+            </span>
             <span>&gt;</span>
             <span>Select insurance</span>
           </div>
@@ -161,11 +175,13 @@ const InsuranceSearchPage: React.FC = () => {
           const headerStyle = getFigmaHeaderStyle(plan.tier);
 
           return (
-            <div key={plan.id} className="bg-white rounded-xl shadow-sm border border-gray-200/80 overflow-hidden flex flex-col transition-all hover:shadow-md">
-              
+            <div
+              key={plan.id}
+              className="bg-white rounded-xl shadow-sm border border-gray-200/80 overflow-hidden flex flex-col transition-all hover:shadow-md"
+            >
               {/* Header Tier Banner Row (Applies Figma Gradients Safely Here) */}
-              <div 
-                style={headerStyle} 
+              <div
+                style={headerStyle}
                 className="px-6 py-3.5 flex flex-wrap justify-between items-center border-b border-gray-100"
               >
                 <div className="flex items-center gap-2">
@@ -180,21 +196,24 @@ const InsuranceSearchPage: React.FC = () => {
                     </span>
                   )}
                   <span className="text-base font-bold text-[#1A1F4D]">
-                    ₹{plan.price.toLocaleString()} <span className="text-xs font-normal opacity-70">Inc. GST</span>
+                    ₹{plan.price.toLocaleString()}{' '}
+                    <span className="text-xs font-normal opacity-70">Inc. GST</span>
                   </span>
                 </div>
               </div>
 
               {/* White Container Information Content Body */}
               <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-white">
-                
                 {/* Column 1: Assistance Parameters */}
                 <div className="md:col-span-4 space-y-2 text-left">
                   <h3 className="text-sm font-bold text-[#1A1F4D]">{plan.assistance}</h3>
                   <p className="text-xs text-gray-400">Assistance by Across Assist and Klar</p>
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {plan.benefits.slice(0, 3).map((benefit, bIdx) => (
-                      <span key={bIdx} className="bg-gray-50 border border-gray-100 text-gray-600 px-2 py-1 rounded-md text-[10px] inline-flex items-center gap-1 shadow-sm max-w-[160px] truncate">
+                      <span
+                        key={bIdx}
+                        className="bg-gray-50 border border-gray-100 text-gray-600 px-2 py-1 rounded-md text-[10px] inline-flex items-center gap-1 shadow-sm max-w-[160px] truncate"
+                      >
                         ✓ {benefit}
                       </span>
                     ))}
@@ -241,7 +260,8 @@ const InsuranceSearchPage: React.FC = () => {
               {/* Bottom Provider Disclaimer Strip */}
               <div className="px-6 py-2 bg-gray-50/50 border-t border-gray-100 text-left text-gray-400">
                 <p className="text-[10px]">
-                  *Agent earnings are on non-insurance products | Insurance is through a group master policy with Aditya Birla Health Insurance.
+                  *Agent earnings are on non-insurance products | Insurance is through a group
+                  master policy with Aditya Birla Health Insurance.
                 </p>
               </div>
             </div>
@@ -265,7 +285,9 @@ const InsuranceSearchPage: React.FC = () => {
             className="px-8 py-2.5 bg-[#272E7C] text-white font-bold rounded-lg text-xs tracking-wider uppercase hover:bg-[#1f2462] disabled:opacity-20 disabled:cursor-not-allowed transition-all shadow-md flex items-center gap-2"
           >
             {isProcessing ? (
-              <>Processing... <Loader2 className="animate-spin" size={14} /></>
+              <>
+                Processing... <Loader2 className="animate-spin" size={14} />
+              </>
             ) : (
               <>Continue &raquo;</>
             )}

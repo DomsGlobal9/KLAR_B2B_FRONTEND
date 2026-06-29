@@ -15,7 +15,7 @@ export const useHotelBooking = () => {
     try {
       // TODO: Call precheckBooking from hotelBookingService
       // const result = await hotelBookingService.precheckBooking(precheckParams);
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setIsLoading(false);
       return true;
     } catch (err: any) {
@@ -33,7 +33,7 @@ export const useHotelBooking = () => {
     try {
       // TODO: Call commitBooking from hotelBookingService
       // const result = await hotelBookingService.commitBooking(commitParams);
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setBookingId('TEST_BOOKING_123'); // Mock result
       setStep('confirmed');
       setIsLoading(false);

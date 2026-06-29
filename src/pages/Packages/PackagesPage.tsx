@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PackageFilters from '../../components/Packages/PackageFilters';
 import PackageResultCard from '../../components/Packages/PackageResultCard';
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  ChevronsLeft, 
-  ChevronsRight, 
-  ArrowRight, 
-  LayoutGrid, 
-  List, 
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  ArrowRight,
+  LayoutGrid,
+  List,
   SlidersHorizontal,
-  X 
+  X,
 } from 'lucide-react';
 import ToursAndPackagesNavbar from './ToursAndPackagesNavbar';
 import ToursSearchPageHeader from './ToursSearchPageHeader';
@@ -19,20 +19,20 @@ import ToursSearchPageHeader from './ToursSearchPageHeader';
 const PackagesPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const searchParams = location.state || {}; 
+  const searchParams = location.state || {};
 
   const [destination, setDestination] = useState(searchParams.destination || 'Andaman');
   const [departure, setDeparture] = useState(searchParams.departure || '02 Dec 25');
   const [pax, setPax] = useState(searchParams.pax || '2 Adults 0 child');
-  
+
   // Tab states for Explore by Collection bar
   const [activeCollection, setActiveCollection] = useState('All Collections');
-  
+
   // Mobile responsive filter sidebar panel toggle state
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   const [filters, setFilters] = useState<any>({
-    priceRange: [3000, 100000], 
+    priceRange: [3000, 100000],
     nights: [1, 15],
     categories: [],
   });
@@ -126,7 +126,7 @@ const PackagesPage = () => {
       priceVal: 35000,
       image: '/public/images/tours_cards_image_9.jpg',
       stars: 4,
-    }
+    },
   ];
 
   const filteredPackages = allPackages.filter((pkg) => {
@@ -169,10 +169,10 @@ const PackagesPage = () => {
       {/* Hero Banner Section */}
       <section className="w-full font-sans relative">
         <div className="relative w-full h-[320px] sm:h-[460px] md:h-[600px] lg:h-[650px] overflow-hidden">
-          <div 
+          <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ 
-              backgroundImage: 'url("/public/images/tours_banner_image.jpg")' 
+            style={{
+              backgroundImage: 'url("/public/images/tours_banner_image.jpg")',
             }}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-black/50 lg:from-black/50 lg:via-transparent lg:to-black/40"></div>
@@ -180,12 +180,11 @@ const PackagesPage = () => {
 
           <div className="relative z-10 w-full h-full max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 lg:px-16 flex items-center">
             <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-0">
-              
               <div className="max-w-2xl lg:max-w-xl text-white pt-4 lg:pt-0">
                 <style>
                   {`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&display=swap');`}
                 </style>
-                <h1 
+                <h1
                   className="text-2xl sm:text-4xl md:text-5xl lg:text-[4rem] leading-[1.2] lg:leading-[1.1] font-medium tracking-tight"
                   style={{ fontFamily: "'Playfair Display', serif" }}
                 >
@@ -206,16 +205,15 @@ const PackagesPage = () => {
                     Discover handpicked journeys crafted around unforgettable experiences.
                   </p>
                   <hr className="my-4 sm:my-5 border-white/30" />
-                  <button 
+                  <button
                     className="group flex items-center gap-2 text-white font-medium text-sm sm:text-base transition-colors hover:text-gray-200"
-                    onClick={() => window.location.href = '/tours'}
+                    onClick={() => (window.location.href = '/tours')}
                   >
                     <span>Explore Journeys</span>
                     <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-x-1" />
                   </button>
                 </div>
               </div>
-
             </div>
           </div>
         </div>
@@ -225,8 +223,10 @@ const PackagesPage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-10">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-gray-200 pb-4 gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
-            <span className="text-[#111111] font-bold text-base whitespace-nowrap">Explore by Collection</span>
-            
+            <span className="text-[#111111] font-bold text-base whitespace-nowrap">
+              Explore by Collection
+            </span>
+
             {/* Horizontal scrolling tabs wrapper for better responsive handling */}
             <div className="flex flex-row items-center gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-none w-full max-w-full -mx-4 px-4 sm:mx-0 sm:px-0">
               {collections.map((tab) => (
@@ -245,17 +245,17 @@ const PackagesPage = () => {
               ))}
             </div>
           </div>
-          
+
           {/* Action Grid Switcher Controls + Mobile Filter Toggle button */}
           <div className="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto border-t md:border-t-0 pt-3 md:pt-0">
-            <button 
+            <button
               onClick={() => setIsMobileFilterOpen(true)}
               className="lg:hidden flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm"
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span>Filters</span>
             </button>
-            
+
             <div className="flex items-center gap-1 border border-gray-200 rounded-lg p-1 bg-white">
               <button className="p-1.5 bg-gray-100 rounded text-[#111111]">
                 <LayoutGrid className="w-4 h-4" />
@@ -271,7 +271,6 @@ const PackagesPage = () => {
       {/* Main Content Responsive Layout Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-12 gap-6 items-start">
-          
           {/* Desktop Filters Sidebar (Hidden on mobile/tablet) */}
           <div className="hidden lg:block lg:col-span-3 sticky top-6">
             <PackageFilters onFilterChange={handleFilterChange} filters={filters} />
@@ -280,14 +279,14 @@ const PackagesPage = () => {
           {/* Mobile Filters Drawer Panel Bottom Sheet Overlay */}
           {isMobileFilterOpen && (
             <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-              <div 
+              <div
                 className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
                 onClick={() => setIsMobileFilterOpen(false)}
               />
               <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10 animate-slideLeft">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
                   <h3 className="font-bold text-gray-900 text-lg">Filters</h3>
-                  <button 
+                  <button
                     onClick={() => setIsMobileFilterOpen(false)}
                     className="p-2 -mr-2 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100"
                   >
@@ -295,11 +294,11 @@ const PackagesPage = () => {
                   </button>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6">
-                  <PackageFilters 
+                  <PackageFilters
                     onFilterChange={(newFilters: any) => {
                       handleFilterChange(newFilters);
-                    }} 
-                    filters={filters} 
+                    }}
+                    filters={filters}
                   />
                 </div>
               </div>
@@ -355,7 +354,6 @@ const PackagesPage = () => {
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </div>

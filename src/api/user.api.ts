@@ -100,7 +100,7 @@ export interface WalletResponse {
 
 /**
  * Get Current User Profile
- * @returns 
+ * @returns
  */
 export const getMyProfile = () => {
   return API.get<ProfileResponse>('/user/auth/me');
@@ -108,8 +108,8 @@ export const getMyProfile = () => {
 
 /**
  * Update User Profile
- * @param payload 
- * @returns 
+ * @param payload
+ * @returns
  */
 export const updateProfile = (payload: UpdateProfilePayload) => {
   return API.put<ProfileResponse>('/user/auth/profile', payload);
@@ -118,7 +118,7 @@ export const updateProfile = (payload: UpdateProfilePayload) => {
 /**
  * Create/Update Markup Configuration
  * @param payload - Markup configuration payload
- * @returns 
+ * @returns
  */
 export const createMarkup = (payload: CreateMarkupPayload) => {
   return API.post<CreateMarkupResponse>('/user/markup', payload);
@@ -135,13 +135,13 @@ export const getMyMarkup = () => {
  * Delete markup by service name
  */
 export const deleteMarkupByServiceType = (serviceType: string) => {
-  return API.delete(`/user/markup/${serviceType}`)
-}
+  return API.delete(`/user/markup/${serviceType}`);
+};
 
 /**
  * Get Markup by Service Name
  * @param serviceType - Type of service (e.g., TOUR_PACKAGES)
- * @returns 
+ * @returns
  */
 export const getMarkupByServiceName = (serviceType: string) => {
   return API.get(`/user/markup/my-markup?serviceType=${serviceType}`);

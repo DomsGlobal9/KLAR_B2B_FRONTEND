@@ -8,12 +8,11 @@ interface TravelerAndContactDetailsProps {
   contactDetails: ContactDetailsType | null;
 }
 
-export default function TravelerAndContactDetails({ 
-  travelerDetails, 
+export default function TravelerAndContactDetails({
+  travelerDetails,
   travelerCount,
-  contactDetails
+  contactDetails,
 }: TravelerAndContactDetailsProps) {
-  
   const getTravelerTypeLabel = (type: string) => {
     if (!type) return 'Adult';
     const typeLower = type.toLowerCase();
@@ -26,27 +25,27 @@ export default function TravelerAndContactDetails({
   // Get traveler details array safely
   const getTravelersArray = () => {
     if (!travelerDetails) return [];
-    
+
     // If it's already an array
     if (Array.isArray(travelerDetails)) {
       return travelerDetails;
     }
-    
+
     // If it's an object with travelers property
     if (travelerDetails.travelers && Array.isArray(travelerDetails.travelers)) {
       return travelerDetails.travelers;
     }
-    
+
     // If it's an object with passengers property
     if (travelerDetails.passengers && Array.isArray(travelerDetails.passengers)) {
       return travelerDetails.passengers;
     }
-    
+
     // If it's an object with adult/child counts, create array from them
     const adults = parseInt(travelerDetails.adults) || 0;
     const children = parseInt(travelerDetails.children) || 0;
     const infants = parseInt(travelerDetails.infants) || 0;
-    
+
     if (adults > 0 || children > 0 || infants > 0) {
       const travelers = [];
       for (let i = 0; i < adults; i++) {
@@ -84,7 +83,7 @@ export default function TravelerAndContactDetails({
       }
       return travelers;
     }
-    
+
     return [];
   };
 
@@ -120,7 +119,9 @@ export default function TravelerAndContactDetails({
                   <div>
                     <p className="text-xs text-gray-500">Name</p>
                     <p className="text-sm font-medium">
-                      {traveler.title || traveler.Title || ''} {traveler.firstName || traveler.FirstName || ''} {traveler.lastName || traveler.LastName || ''}
+                      {traveler.title || traveler.Title || ''}{' '}
+                      {traveler.firstName || traveler.FirstName || ''}{' '}
+                      {traveler.lastName || traveler.LastName || ''}
                     </p>
                   </div>
                   <div>
@@ -133,11 +134,15 @@ export default function TravelerAndContactDetails({
                     <>
                       <div>
                         <p className="text-xs text-gray-500">Passport</p>
-                        <p className="text-sm font-medium">{traveler.passportNumber || traveler.PassportNumber}</p>
+                        <p className="text-sm font-medium">
+                          {traveler.passportNumber || traveler.PassportNumber}
+                        </p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500">Nationality</p>
-                        <p className="text-sm font-medium">{traveler.passportNationality || traveler.PassportNationality || 'IN'}</p>
+                        <p className="text-sm font-medium">
+                          {traveler.passportNationality || traveler.PassportNationality || 'IN'}
+                        </p>
                       </div>
                     </>
                   )}

@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { User, Building2, Mail, Phone, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';
 import { requestSignupOTPService } from '../authService';
-import LoginBackground from "../../../../public/images/login_background.png";
-import OverlayImage from "../../../../public/images/OverlayImage.jpg";
+import LoginBackground from '../../../../public/images/login_background.png';
+import OverlayImage from '../../../../public/images/OverlayImage.jpg';
 
 export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Props) {
   const [formData, setFormData] = useState<SignupStep1Data>({
@@ -20,7 +20,6 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-
   const [showOtpInput, setShowOtpInput] = useState(false);
   const [otp, setOtp] = useState('');
   const [isSendingOtp, setIsSendingOtp] = useState(false);
@@ -31,9 +30,8 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
     'Tour Operator',
     'Corporate',
     'Hotel Chain',
-    'Hotel Partner'
+    'Hotel Partner',
   ];
-
 
   const sendOtp = async () => {
     setIsSendingOtp(true);
@@ -67,13 +65,11 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-
     if (showOtpInput) {
       return;
     }
 
     const newErrors: string[] = [];
-
 
     if (!formData.businessName.trim()) {
       newErrors.push('Business name is required');
@@ -95,12 +91,10 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
       newErrors.push('Password must be at least 6 characters');
     }
 
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.businessEmail)) {
       newErrors.push('Please enter a valid email address');
     }
-
 
     const mobileRegex = /^[0-9+\-\s]{10,15}$/;
     if (!mobileRegex.test(formData.businessMobile)) {
@@ -114,10 +108,8 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
 
     setErrors([]);
 
-
     await sendOtp();
   };
-
 
   const handleVerifyOtp = () => {
     if (!otp.trim()) {
@@ -132,7 +124,7 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
 
     onNext({
       ...formData,
-      otp: otp
+      otp: otp,
     });
   };
 
@@ -165,19 +157,11 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
         <div className="absolute inset-0 flex items-center justify-center p-4">
           {!showOtpInput ? (
             <div className="w-[80%] h-[55%] rounded-3xl overflow-hidden">
-              <img
-                src={OverlayImage}
-                alt="Boarding Pass"
-                className="w-full h-full object-cover"
-              />
+              <img src={OverlayImage} alt="Boarding Pass" className="w-full h-full object-cover" />
             </div>
           ) : (
             <div className="w-[70%] h-[70%] rounded-3xl overflow-hidden">
-              <img
-                src={OverlayImage}
-                alt="Verify Email"
-                className="w-full h-full object-cover"
-              />
+              <img src={OverlayImage} alt="Verify Email" className="w-full h-full object-cover" />
             </div>
           )}
         </div>
@@ -446,7 +430,7 @@ export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Pr
 
             {/* Submit Button */}
             <button
-              type={showOtpInput ? "button" : "submit"}
+              type={showOtpInput ? 'button' : 'submit'}
               onClick={showOtpInput ? handleVerifyOtp : undefined}
               disabled={isSendingOtp || (showOtpInput ? !otp : false)}
               className="w-full bg-blue-900 text-white py-3 rounded-lg font-medium hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"

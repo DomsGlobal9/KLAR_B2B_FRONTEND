@@ -1,18 +1,20 @@
 export interface DashboardSearchCardProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
-  onFlightSearch?: ((params: {
-    tripType: string;
-    from?: string;
-    to?: string;
-    departureDate?: string;
-    returnDate?: string;
-    travelers: string;
-    class: string;
-    fareType: string;
-    travelerDetails?: any;
-    segments?: any[];
-  }) => void) | undefined;
+  onFlightSearch?:
+    | ((params: {
+        tripType: string;
+        from?: string;
+        to?: string;
+        departureDate?: string;
+        returnDate?: string;
+        travelers: string;
+        class: string;
+        fareType: string;
+        travelerDetails?: any;
+        segments?: any[];
+      }) => void)
+    | undefined;
 }
 
 export interface TravelerDetails {

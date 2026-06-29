@@ -21,8 +21,13 @@ export const useHotelSearch = () => {
   };
 
   // Simple nights calculation
-  const nights = params?.checkIn && params?.checkOut ? 
-    Math.round((new Date(params.checkOut).getTime() - new Date(params.checkIn).getTime()) / (1000 * 3600 * 24)) : 0;
+  const nights =
+    params?.checkIn && params?.checkOut
+      ? Math.round(
+          (new Date(params.checkOut).getTime() - new Date(params.checkIn).getTime()) /
+            (1000 * 3600 * 24),
+        )
+      : 0;
 
   const isValid = !!(params?.destination && params?.checkIn && params?.checkOut && params?.rooms);
 

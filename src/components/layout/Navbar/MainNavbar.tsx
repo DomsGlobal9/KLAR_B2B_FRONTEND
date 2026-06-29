@@ -9,7 +9,6 @@ interface MainNavbarProps {
 }
 
 const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
-
   // const location = useLocation();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -50,7 +49,6 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
           maxWidth: '1215px',
           height: '58px',
         }}
-
       >
         {/* Logo */}
         <Link to="/" className="flex-shrink-0 flex items-center gap-2 group mr-auto">
@@ -78,7 +76,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                       : 'text-gray-500 hover:text-[#1A1F4D] hover:bg-[#1A1F4D]/10'
                   }`}
                   style={{
-                    backgroundColor: active ? '#1A1F4D' : 'transparent'
+                    backgroundColor: active ? '#1A1F4D' : 'transparent',
                   }}
                 >
                   <Icon
@@ -129,13 +127,15 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                   active ? 'text-white scale-110' : 'text-gray-400 hover:text-[#1A1F4D]'
                 }`}
                 style={{
-                  backgroundColor: active ? '#1A1F4D' : 'transparent'
+                  backgroundColor: active ? '#1A1F4D' : 'transparent',
                 }}
               >
                 <div className={`p-1.5 rounded-lg ${active ? 'bg-white/10' : ''}`}>
                   <Icon size={18} />
                 </div>
-                <span className="text-[8px] font-semibold mt-0.5 uppercase tracking-wider">{item.name}</span>
+                <span className="text-[8px] font-semibold mt-0.5 uppercase tracking-wider">
+                  {item.name}
+                </span>
               </Link>
             );
           })}

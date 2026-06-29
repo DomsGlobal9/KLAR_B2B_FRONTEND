@@ -21,47 +21,47 @@ interface ProfileDropdownProps2 {
 }
 
 export default function ProfileDropdown({ onLogout }: ProfileDropdownProps2) {
-    const { user, logout } = useAuth();
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-    const handleLogout = async () => {
-        try {
-            if (onLogout) {
-                onLogout();
-            } else {
-                await logout();
-                // Clear Redux state
-                dispatch(reduxLogout());
-                // Reload the page to clear any remaining state
-                window.location.reload();
-                // Navigate to login after reload
-                setTimeout(() => {
-                    navigate(ROUTES.LOGIN);
-                }, 100);
-            }
-        } catch (error) {
-            console.error('Logout failed:', error);
-            // Even if signOut fails, clear Redux state and reload
-            dispatch(reduxLogout());
-            window.location.reload();
-            setTimeout(() => {
-                navigate(ROUTES.LOGIN);
-            }, 100);
-        }
-    };
+  const handleLogout = async () => {
+    try {
+      if (onLogout) {
+        onLogout();
+      } else {
+        await logout();
+        // Clear Redux state
+        dispatch(reduxLogout());
+        // Reload the page to clear any remaining state
+        window.location.reload();
+        // Navigate to login after reload
+        setTimeout(() => {
+          navigate(ROUTES.LOGIN);
+        }, 100);
+      }
+    } catch (error) {
+      console.error('Logout failed:', error);
+      // Even if signOut fails, clear Redux state and reload
+      dispatch(reduxLogout());
+      window.location.reload();
+      setTimeout(() => {
+        navigate(ROUTES.LOGIN);
+      }, 100);
+    }
+  };
 
-    // Helper function to get user display name
-    const getUserDisplayName = () => {
-        if (!user) return 'User';
-        
-        // Try to get name from email (username part)
-        if (user.email) {
-            return user.email.split('@')[0];
-        }
-        
-        return 'User';
-    };
+  // Helper function to get user display name
+  const getUserDisplayName = () => {
+    if (!user) return 'User';
+
+    // Try to get name from email (username part)
+    if (user.email) {
+      return user.email.split('@')[0];
+    }
+
+    return 'User';
+  };
 
   const menuItems = [
     { name: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard, active: true },
@@ -74,15 +74,13 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps2) {
     // { name: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
   ];
 
-    return (
-        <div className="absolute top-16 right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
-            {/* User Header */}
-            <div className="p-5 border-b border-gray-100 bg-gray-50/50">
-                <h3 className="text-lg font-bold text-gray-900">
-                    {getUserDisplayName()}
-                </h3>
-                <p className="text-sm text-gray-500">{user?.email || 'No email'}</p>
-            </div>
+  return (
+    <div className="absolute top-16 right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
+      {/* User Header */}
+      <div className="p-5 border-b border-gray-100 bg-gray-50/50">
+        <h3 className="text-lg font-bold text-gray-900">{getUserDisplayName()}</h3>
+        <p className="text-sm text-gray-500">{user?.email || 'No email'}</p>
+      </div>
 
       {/* Menu Items */}
       <div className="py-2">
