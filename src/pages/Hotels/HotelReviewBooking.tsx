@@ -3749,7 +3749,7 @@ const HotelReviewBooking = () => {
                   </div>
                 </div>
 
-                {onHoldAllowed && (
+                {/* {onHoldAllowed && (
                   <button
                     onClick={() => handleContinueBooking(true)}
                     disabled={isBooking}
@@ -3766,7 +3766,7 @@ const HotelReviewBooking = () => {
                     )}
                     Hold Booking (No Payment)
                   </button>
-                )}
+                )} */}
 
                 <button
                   onClick={() => handleContinueBooking(false)}
