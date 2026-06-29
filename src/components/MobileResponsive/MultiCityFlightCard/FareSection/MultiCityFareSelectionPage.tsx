@@ -1,4 +1,3 @@
-// MultiCityFareSelectionPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Star, ArrowLeft, Plane, Clock } from 'lucide-react';
@@ -143,43 +142,23 @@ const MultiCityFareSelectionPage: React.FC = () => {
     }, [location]);
 
     const handleFareSelect = async (fareId: string, fareData: FareData) => {
-        console.log('🖱️ Fare card clicked!');
-        console.log('📤 fareId:', fareId);
-        console.log('📤 fareData:', fareData);
-
         setIsFareLoading(true);
         try {
-            console.log('📤 Calling getFareRule API...');
             const response = await getFareRule({
                 flowType: 'SEARCH',
                 id: fareData.fareId
             });
 
-            console.log('📥 API Response received:', response);
-            console.log('✅ response.status?.success:', response?.status?.success);
-            console.log('📦 response.fareRule:', response?.fareRule);
-
-            // ✅ FIX: Check response.status.success instead of response.success
             if (response?.status?.success) {
-                console.log('✅ API call successful! Storing data...');
-
-                // Store the data
                 sessionStorage.setItem('multiCityFareRules', JSON.stringify(response));
                 sessionStorage.setItem('fareRuleData', JSON.stringify(response));
                 sessionStorage.setItem('multiCityFareId', fareData.fareId);
-
-                // ✅ Verify it was stored
-                const stored = sessionStorage.getItem('multiCityFareRules');
-                console.log('✅ Stored in sessionStorage:', stored ? 'SUCCESS ✅' : 'FAILED ❌');
-                console.log('📦 Stored data preview:', stored?.substring(0, 100) + '...');
-            } else {
-                console.warn('⚠️ API returned unsuccessful:', response);
             }
 
             setSelectedFareId(fareId);
             setSelectedFareData(fareData);
         } catch (error) {
-            console.error('❌ Error fetching fare rules:', error);
+            console.error('Error fetching fare rules:', error);
         } finally {
             setIsFareLoading(false);
         }
@@ -206,7 +185,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                 }
                 sessionStorage.setItem('selectedFareData', JSON.stringify(selectedFareData));
 
-                // Navigate to fare rules
                 navigate('/multi-city-fare-rules', {
                     state: { routeIndex, fromFareSelection: true }
                 });
@@ -217,28 +195,22 @@ const MultiCityFareSelectionPage: React.FC = () => {
     };
 
     const handleBack = () => {
-        navigate('/multi-city-flight-card');
+        navigate('/mobile-multicity-card');
     };
 
-    // Get features directly from API data - NO HARDCODED VALUES
     const getFareFeatures = (fare: FareData) => {
         const features = [];
         const baggageInfo = fare.passengerBreakup?.AdultFare?.BaggageInfo;
 
-        // Only add what's available from API
         if (baggageInfo?.ClassCode) {
             features.push(`${baggageInfo.ClassCode} Cabin Baggage`);
         }
         if (baggageInfo?.CheckInBaggage) {
             features.push(baggageInfo.CheckInBaggage);
         }
-
-        // Add FareIdentifierType as a feature if it exists
         if (fare.FareIdentifierType) {
             features.push(fare.FareIdentifierType);
         }
-
-        // Add Refundable info from API
         if (fare.passengerBreakup?.AdultFare?.RefundableType !== undefined) {
             features.push(fare.passengerBreakup.AdultFare.RefundableType === 1 ? 'Refundable' : 'Non-Refundable');
         }
@@ -246,37 +218,29 @@ const MultiCityFareSelectionPage: React.FC = () => {
         return features;
     };
 
-    // Get fare title directly from API - NO MAPPING
     const getFareTitle = (fareIdentifierType: string): string => {
         return fareIdentifierType || 'Fare';
     };
 
-    // Get total fare from API
     const getTotalFare = (fare: FareData): string => {
         const total = fare.priceSummary?.AdultFare?.total || 0;
         return `₹${total.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
     };
 
-    // Check if fare is popular - can be based on API data if available, otherwise false
     const isPopular = (fare: FareData): boolean => {
-        // You can implement logic based on API data if available
-        // For now, return false to avoid hardcoding
         return false;
     };
 
-    // Get cabin display name - directly from API
     const getCabinDisplayName = (cabin: string): string => {
-        return cabin; // Display exactly what API returns
+        return cabin;
     };
 
-    // Filter fares by cabin class from API data
     const getFaresByCabin = (cabin: string): FareData[] => {
         return flightData?.fares?.filter(
             fare => fare.passengerBreakup?.AdultFare?.CabinClass === cabin
         ) || [];
     };
 
-    // Format date from API
     const formatDate = (dateStr: string) => {
         if (!dateStr) return '';
         try {
@@ -317,7 +281,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                     </span>
                 </button>
 
-                {/* Flight Route Header - From API */}
                 {routeInfo && (
                     <div className="bg-white rounded-xl shadow-sm p-4 mb-4 border border-gray-100">
                         <div className="flex items-center justify-between mb-2">
@@ -373,7 +336,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                         <div className="flex-1 h-[2px] bg-[#D4AF37]"></div>
                     </div>
 
-                    {/* Cabin Class Tabs - From API */}
                     <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
                         {cabinClasses.map((cabin) => (
                             <button
@@ -396,7 +358,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                         ))}
                     </div>
 
-                    {/* Fare Cards - From API */}
                     <div className="grid grid-cols-1 gap-4">
                         {currentFares.length > 0 ? (
                             currentFares.map((fare, index) => {
@@ -435,7 +396,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                                             </div>
                                         </div>
 
-                                        {/* Features - From API only */}
                                         <ul className="space-y-1 mb-3">
                                             {getFareFeatures(fare).map((feature, idx) => (
                                                 <li key={idx} className="flex items-center text-sm text-gray-600">
@@ -447,7 +407,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                                             ))}
                                         </ul>
 
-                                        {/* Additional fare details from API */}
                                         <div className="flex flex-wrap gap-2 mt-1">
                                             {seatsRemaining !== undefined && seatsRemaining !== null && (
                                                 <div className="text-xs text-gray-500">
@@ -481,7 +440,6 @@ const MultiCityFareSelectionPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Continue button */}
                 <div className="mt-4">
                     <button
                         onClick={handleContinue}

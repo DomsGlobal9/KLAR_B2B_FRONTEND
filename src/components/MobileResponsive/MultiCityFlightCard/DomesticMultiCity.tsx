@@ -1,6 +1,4 @@
-// DomesticMultiCity.tsx
 import React, { useState } from 'react';
-import MultiCityHeader from './MultiCityHeader';
 import MultiCityRouteTabs from './MultiCityRouteTabs';
 import DomesticFlightCard, { DomesticFlightSegment } from './DomesticFlightCard';
 
@@ -50,6 +48,7 @@ interface DomesticMultiCityProps {
   onBack: () => void;
   onSelectFlight: (flight: DomesticFlightSegment, routeIndex: number) => void;
   isSelecting?: string | null;
+  onRouteStateUpdate?: (states: RouteSelectionState[]) => void;
 }
 
 const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
@@ -60,6 +59,7 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
   onBack,
   onSelectFlight,
   isSelecting,
+  onRouteStateUpdate,
 }) => {
   const [activeTab, setActiveTab] = useState<number>(0);
   const [expandedFlight, setExpandedFlight] = useState<string | null>(null);
@@ -68,6 +68,11 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
 
   const isFlightSelected = (flightKey: string) => {
     return currentRouteState?.selectedFlight?.flightKey === flightKey;
+  };
+
+  const isFlightComplete = (flightKey: string) => {
+    return currentRouteState?.isComplete === true && 
+           currentRouteState?.selectedFlight?.flightKey === flightKey;
   };
 
   const isRouteComplete = currentRouteState?.isComplete || false;
@@ -89,7 +94,6 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
 
   const currentFlights = getFilteredFlights();
 
-  // Calculate flight counts for tabs
   const flightCounts = cities.map((_, index) => {
     const route = flightsData.find(r => r.legIndex === index);
     return route?.flights?.length || flightsData[index]?.flights?.length || 0;
@@ -97,13 +101,6 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
 
   return (
     <>
-      <MultiCityHeader
-        cities={cities}
-        searchParams={searchParams}
-        routeStates={routeStates}
-        onBack={onBack}
-      />
-
       <MultiCityRouteTabs
         cities={cities}
         activeTab={activeTab}
@@ -112,7 +109,6 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
         onTabChange={setActiveTab}
       />
 
-      {/* Route completion status */}
       <div className="mb-4 flex items-center justify-between bg-white rounded-xl p-3 shadow-sm border border-gray-100">
         <div className="flex items-center space-x-2">
           <span className="text-sm font-medium text-gray-700">
@@ -148,14 +144,16 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
           currentFlights.map((flight) => {
             const isExpanded = expandedFlight === flight.flightKey;
             const uniqueKey = `${flight.flightKey}-${flight.airlineCode}-${flight.from.airportCode}-${flight.to.airportCode}-${flight.from.time}`;
+            const selected = isFlightSelected(flight.flightKey);
+            const complete = isFlightComplete(flight.flightKey);
 
             return (
               <DomesticFlightCard
                 key={uniqueKey}
                 flight={flight}
                 isExpanded={isExpanded}
-                isSelected={isFlightSelected(flight.flightKey)}
-                isComplete={isRouteComplete}
+                isSelected={selected}
+                isComplete={complete}
                 isSelecting={isSelecting === flight.flightKey}
                 onToggleExpand={toggleFlightDetails}
                 onSelect={onSelectFlight}
@@ -166,7 +164,6 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
         )}
       </div>
 
-      {/* Flight Count Summary */}
       <div className="mt-4 text-center text-xs text-gray-500">
         Showing {currentFlights.length} flight{currentFlights.length > 1 ? 's' : ''} for {cities[activeTab]?.from} → {cities[activeTab]?.to}
       </div>
