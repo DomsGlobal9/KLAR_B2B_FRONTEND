@@ -8,15 +8,15 @@ interface SectionCardProps {
   onToggle?: () => void;
 }
 
-const SectionCard: React.FC<SectionCardProps> = ({ 
-  title, 
-  icon, 
-  children, 
-  isOpen = false, 
-  onToggle 
+const SectionCard: React.FC<SectionCardProps> = ({
+  title,
+  icon,
+  children,
+  isOpen = false,
+  onToggle,
 }) => {
   return (
-    <div 
+    <div
       className="bg-white rounded-xl border border-[#C5C5D7] overflow-hidden mb-3 cursor-pointer transition-all hover:border-[#001B85]"
       onClick={onToggle}
     >
@@ -35,14 +35,12 @@ const SectionCard: React.FC<SectionCardProps> = ({
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </div>
-      <div 
+      <div
         className={`transition-all duration-300 overflow-hidden ${
           isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
-        <div className="px-4 pb-4 pt-0 border-t border-gray-100">
-          {children}
-        </div>
+        <div className="px-4 pb-4 pt-0 border-t border-gray-100">{children}</div>
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ const ProfileEditForm: React.FC = () => {
     firstName: '',
     lastName: '',
     email: '',
-    mobile: ''
+    mobile: '',
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -18,7 +18,7 @@ const ProfileEditForm: React.FC = () => {
       try {
         const response = await getMyProfile();
 
-        console.log("The user profile details we get", response.data);
+        console.log('The user profile details we get', response.data);
 
         let user: any = null;
         const respData: any = response.data;
@@ -31,7 +31,6 @@ const ProfileEditForm: React.FC = () => {
         }
 
         if (user) {
-
           const rawFirstName = user.firstName;
           const rawLastName = user.lastName;
           const rawMobile = user.mobile;
@@ -43,9 +42,11 @@ const ProfileEditForm: React.FC = () => {
           let finalLastName = rawLastName || '';
           let finalMobile = rawMobile || bizMobile || '';
 
-
           if (!finalFirstName && !finalLastName && contactPerson) {
-            console.log('Using fallback for name from businessProfile.contactPerson:', contactPerson);
+            console.log(
+              'Using fallback for name from businessProfile.contactPerson:',
+              contactPerson,
+            );
             const parts = contactPerson.trim().split(/\s+/);
             finalFirstName = parts[0] || '';
             finalLastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
@@ -55,7 +56,7 @@ const ProfileEditForm: React.FC = () => {
             firstName: finalFirstName,
             lastName: finalLastName,
             email: rawEmail || '',
-            mobile: finalMobile
+            mobile: finalMobile,
           });
         }
       } catch (error) {
@@ -71,7 +72,7 @@ const ProfileEditForm: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSave = async () => {
@@ -81,7 +82,7 @@ const ProfileEditForm: React.FC = () => {
       const response = await updateProfile({
         firstName: formData.firstName,
         lastName: formData.lastName,
-        mobile: formData.mobile
+        mobile: formData.mobile,
       });
       if (response.data?.success) {
         setMessage({ type: 'success', text: 'Profile updated successfully!' });
@@ -92,7 +93,10 @@ const ProfileEditForm: React.FC = () => {
       console.error('Update failed:', error);
       const errDetails = error.response?.data ? JSON.stringify(error.response.data) : error.message;
       alert(`Debug Error Info: ${errDetails}`);
-      setMessage({ type: 'error', text: error.response?.data?.message || 'An error occurred while saving.' });
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'An error occurred while saving.',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -111,8 +115,11 @@ const ProfileEditForm: React.FC = () => {
       <div className="flex justify-between items-center mb-8">
         <h2 className="text-xl font-bold text-gray-900">Profile Settings</h2>
         {message && (
-          <div className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium animate-in fade-in slide-in-from-top-2 ${message.type === 'success' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
-            }`}>
+          <div
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium animate-in fade-in slide-in-from-top-2 ${
+              message.type === 'success' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
+            }`}
+          >
             {message.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
             {message.text}
           </div>

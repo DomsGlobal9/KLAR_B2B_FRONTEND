@@ -49,7 +49,7 @@ const SettingsPage: React.FC = () => {
     { id: 'company', label: 'Company Management', icon: Building2 },
   ];
 
-  const tabs = allTabs.filter(tab => {
+  const tabs = allTabs.filter((tab) => {
     // Check if user has a createdBy field (indicating they are a sub-user)
     const hasCreatedBy = userProfile?.createdBy && Object.keys(userProfile.createdBy).length > 0;
 
@@ -130,10 +130,11 @@ const SettingsPage: React.FC = () => {
                     height: '59.28px',
                     borderRadius: '21.56px',
                   }}
-                  className={`flex items-center gap-3 px-6 text-sm font-medium transition-all ${activeTab === tab.id
-                    ? 'bg-black text-white shadow-lg'
-                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
-                    }`}
+                  className={`flex items-center gap-3 px-6 text-sm font-medium transition-all ${
+                    activeTab === tab.id
+                      ? 'bg-black text-white shadow-lg'
+                      : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                  }`}
                 >
                   <tab.icon size={18} />
                   {tab.label}

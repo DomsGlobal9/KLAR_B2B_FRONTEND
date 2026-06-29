@@ -24,18 +24,18 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
   data,
   onChange,
   selectedServices = [],
-  showErrors = false
+  showErrors = false,
 }) => {
   const SERVICE_OPTIONS: readonly string[] = [
-    "EVENT_MANAGEMENT",
-    "TOUR_PACKAGES",
-    "YACHT_CHARTER",
-    "FLIGHTS",
-    "TRANSFERS",
-    "HOTELS",
-    "VISA_SERVICES",
-    "CHARTER_SERVICES",
-    "GROUP_BOOKINGS"
+    'EVENT_MANAGEMENT',
+    'TOUR_PACKAGES',
+    'YACHT_CHARTER',
+    'FLIGHTS',
+    'TRANSFERS',
+    'HOTELS',
+    'VISA_SERVICES',
+    'CHARTER_SERVICES',
+    'GROUP_BOOKINGS',
   ];
 
   const getInitialMarkupType = (): MarkupType => {
@@ -47,7 +47,7 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
   const [markupType, setMarkupType] = useState<MarkupType>(getInitialMarkupType);
   const [touched, setTouched] = useState({
     serviceType: false,
-    markupValue: false
+    markupValue: false,
   });
 
   const isServiceTypeValid = (): boolean => {
@@ -64,20 +64,20 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
 
   const getServiceError = (): string => {
     if ((showErrors || touched.serviceType) && !isServiceTypeValid()) {
-      return "Please select a service type";
+      return 'Please select a service type';
     }
-    return "";
+    return '';
   };
 
   const getMarkupValueError = (): string => {
     if ((showErrors || touched.markupValue) && !isMarkupValueValid()) {
       if (markupType === 'percentage') {
-        return "Please enter a percentage markup greater than 0 and up to 100";
+        return 'Please enter a percentage markup greater than 0 and up to 100';
       } else {
-        return "Please enter a fixed markup greater than 0";
+        return 'Please enter a fixed markup greater than 0';
       }
     }
-    return "";
+    return '';
   };
 
   const handleMarkupTypeChange = (type: MarkupType): void => {
@@ -87,35 +87,40 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
     } else {
       onChange({ ...data, fixedMarkup: data.fixedMarkup || 0, percentageMarkup: 0 });
     }
-    setTouched(prev => ({ ...prev, markupValue: true }));
+    setTouched((prev) => ({ ...prev, markupValue: true }));
   };
 
   const handleServiceChange = (e: React.ChangeEvent<HTMLSelectElement>): void => {
     onChange({ ...data, serviceType: e.target.value });
-    setTouched(prev => ({ ...prev, serviceType: true }));
+    setTouched((prev) => ({ ...prev, serviceType: true }));
   };
 
   const handlePercentageChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const value = Number(e.target.value) || 0;
     onChange({ ...data, percentageMarkup: Math.min(value, 100) });
-    setTouched(prev => ({ ...prev, markupValue: true }));
+    setTouched((prev) => ({ ...prev, markupValue: true }));
   };
 
   const handleFixedChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     onChange({ ...data, fixedMarkup: Number(e.target.value) || 0 });
-    setTouched(prev => ({ ...prev, markupValue: true }));
+    setTouched((prev) => ({ ...prev, markupValue: true }));
   };
 
   const formatServiceName = (service: string): string => {
-    return service.replace(/_/g, " ");
+    return service.replace(/_/g, ' ');
   };
 
   const serviceError = getServiceError();
   const markupValueError = getMarkupValueError();
 
   return (
-    <div className={`border rounded-xl p-6 transition-colors ${(serviceError || markupValueError) ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-red-200'
-      }`}>
+    <div
+      className={`border rounded-xl p-6 transition-colors ${
+        serviceError || markupValueError
+          ? 'border-red-300 bg-red-50'
+          : 'border-gray-200 hover:border-red-200'
+      }`}
+    >
       <div className="flex items-center gap-3 mb-6">
         {icon}
         <h3 className="font-semibold text-lg">{title}</h3>
@@ -128,23 +133,22 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
             Service <span className="text-red-500">*</span>
           </label>
           <select
-            value={data.serviceType || ""}
+            value={data.serviceType || ''}
             onChange={handleServiceChange}
-            className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 bg-white ${serviceError
-              ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
-              : 'border-gray-300 focus:border-red-500 focus:ring-red-500'
-              }`}
+            className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 bg-white ${
+              serviceError
+                ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                : 'border-gray-300 focus:border-red-500 focus:ring-red-500'
+            }`}
           >
             <option value="">Select Service</option>
-            {SERVICE_OPTIONS
-              .filter(service =>
-                service === data.serviceType || !selectedServices.includes(service)
-              )
-              .map((service) => (
-                <option key={service} value={service}>
-                  {formatServiceName(service)}
-                </option>
-              ))}
+            {SERVICE_OPTIONS.filter(
+              (service) => service === data.serviceType || !selectedServices.includes(service),
+            ).map((service) => (
+              <option key={service} value={service}>
+                {formatServiceName(service)}
+              </option>
+            ))}
           </select>
           {serviceError && (
             <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
@@ -182,10 +186,11 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
                 step="0.1"
                 value={data.percentageMarkup || 0}
                 onChange={handlePercentageChange}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 ${markupValueError
-                  ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:border-red-500 focus:ring-red-500'
-                  }`}
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 ${
+                  markupValueError
+                    ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                    : 'border-gray-300 focus:border-red-500 focus:ring-red-500'
+                }`}
               />
               <span className="ml-3 text-gray-500 font-medium">%</span>
             </div>
@@ -207,10 +212,11 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
               step="1"
               value={data.fixedMarkup || 0}
               onChange={handleFixedChange}
-              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 ${markupValueError
-                ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
-                : 'border-gray-300 focus:border-red-500 focus:ring-red-500'
-                }`}
+              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-1 ${
+                markupValueError
+                  ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                  : 'border-gray-300 focus:border-red-500 focus:ring-red-500'
+              }`}
             />
             {markupValueError && (
               <p className="text-red-500 text-xs mt-1 flex items-center gap-1">

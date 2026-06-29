@@ -7,31 +7,33 @@ interface SelectedMealsSectionProps {
   mealOptions: any[];
 }
 
-export default function SelectedMealsSection({ 
-  selectedMeals, 
+export default function SelectedMealsSection({
+  selectedMeals,
   selectedMealsPerTravelerPerSegment,
-  mealOptions 
+  mealOptions,
 }: SelectedMealsSectionProps) {
   const getMealDescription = (mealId: string) => {
-    const meal = mealOptions.find(m => m.id === mealId || m.code === mealId);
+    const meal = mealOptions.find((m) => m.id === mealId || m.code === mealId);
     if (meal?.description) {
       return meal.description;
     }
     return mealId;
   };
 
-  const mealEntries = Object.values(selectedMealsPerTravelerPerSegment).flatMap(travelerMeals =>
-    Object.values(travelerMeals).flatMap(segmentMeals =>
-      Object.entries(segmentMeals).filter(([_, qty]) => qty > 0)
-    )
+  const mealEntries = Object.values(selectedMealsPerTravelerPerSegment).flatMap((travelerMeals) =>
+    Object.values(travelerMeals).flatMap((segmentMeals) =>
+      Object.entries(segmentMeals).filter(([_, qty]) => qty > 0),
+    ),
   );
 
   if (mealEntries.length === 0 && selectedMeals.length === 0) {
     return null;
   }
 
-  const mealsToDisplay = selectedMeals.length > 0 ? selectedMeals : 
-    mealEntries.map(([mealId]) => getMealDescription(mealId));
+  const mealsToDisplay =
+    selectedMeals.length > 0
+      ? selectedMeals
+      : mealEntries.map(([mealId]) => getMealDescription(mealId));
 
   if (mealsToDisplay.length === 0) return null;
 
@@ -48,7 +50,10 @@ export default function SelectedMealsSection({
 
         <div className="flex flex-wrap gap-2">
           {mealsToDisplay.map((meal, index) => (
-            <span key={index} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium border border-green-200">
+            <span
+              key={index}
+              className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium border border-green-200"
+            >
               {meal}
             </span>
           ))}
@@ -58,15 +63,17 @@ export default function SelectedMealsSection({
           <div className="mt-3 space-y-2">
             {Object.entries(selectedMealsPerTravelerPerSegment).map(([travelerIndex, segments]) => {
               const mealEntries = Object.entries(segments).flatMap(([segmentId, meals]) =>
-                Object.entries(meals).filter(([_, qty]) => qty > 0).map(([mealId, qty]) => ({
-                  mealId,
-                  qty,
-                  description: getMealDescription(mealId)
-                }))
+                Object.entries(meals)
+                  .filter(([_, qty]) => qty > 0)
+                  .map(([mealId, qty]) => ({
+                    mealId,
+                    qty,
+                    description: getMealDescription(mealId),
+                  })),
               );
-              
+
               if (mealEntries.length === 0) return null;
-              
+
               return (
                 <div key={travelerIndex} className="text-sm text-gray-600">
                   <span className="font-medium">Traveler {parseInt(travelerIndex) + 1}:</span>

@@ -51,6 +51,7 @@ const FareSelectionPage: React.FC = () => {
   const [flightDetails, setFlightDetails] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<string>('ECONOMY');
   const [cabinClasses, setCabinClasses] = useState<string[]>([]);
+  const [isMultiCity, setIsMultiCity] = useState(false);
 
   useEffect(() => {
     const loadFareData = () => {
@@ -67,8 +68,8 @@ const FareSelectionPage: React.FC = () => {
               new Set(
                 fareResponse.data.fares
                   .map((fare: FareData) => fare.passengerBreakup?.AdultFare?.CabinClass)
-                  .filter((cabin: any): cabin is string => Boolean(cabin))
-              )
+                  .filter((cabin: any): cabin is string => Boolean(cabin)),
+              ),
             );
 
             setCabinClasses(uniqueCabinClasses as any);
@@ -85,10 +86,17 @@ const FareSelectionPage: React.FC = () => {
               const firstSegment = segments[0];
               const lastSegment = segments[segments.length - 1];
 
-              const totalDuration = segments.reduce((acc: number, seg: any) => acc + (seg.Duration || 0), 0);
+              const totalDuration = segments.reduce(
+                (acc: number, seg: any) => acc + (seg.Duration || 0),
+                0,
+              );
               const stopCount = segments.length - 1;
-              const stopCities = segments.slice(0, -1).map((seg: any) => seg.ArrivalAirport?.city || '');
-              const stopAirports = segments.slice(0, -1).map((seg: any) => seg.ArrivalAirport?.AirlineName || '');
+              const stopCities = segments
+                .slice(0, -1)
+                .map((seg: any) => seg.ArrivalAirport?.city || '');
+              const stopAirports = segments
+                .slice(0, -1)
+                .map((seg: any) => seg.ArrivalAirport?.AirlineName || '');
 
               const newFlightDetails = {
                 fromCity: firstSegment.DepartureAirport?.city || '',
@@ -153,6 +161,20 @@ const FareSelectionPage: React.FC = () => {
     };
 
     loadFareData();
+  }, []);
+
+  useEffect(() => {
+    // Check if this is a multi-city flow
+    const flowType = sessionStorage.getItem('flowType');
+    const isMulti =
+      flowType === 'multicity' || sessionStorage.getItem('selectedMultiCityItinerary') !== null;
+    setIsMultiCity(isMulti);
+
+    // If multi-city, modify the header title
+    if (isMulti) {
+      // Optional: Log for debugging
+      console.log('Multi-city flow detected');
+    }
   }, []);
 
   const handleFareSelect = (fareId: string, fareData?: FareData) => {
@@ -240,28 +262,29 @@ const FareSelectionPage: React.FC = () => {
 
   const getCabinDisplayName = (cabin: string): string => {
     const cabinMap: Record<string, string> = {
-      'ECONOMY': 'Economy',
-      'PREMIUM_ECONOMY': 'Premium Economy',
-      'BUSINESS': 'Business',
-      'FIRST': 'First Class'
+      ECONOMY: 'Economy',
+      PREMIUM_ECONOMY: 'Premium Economy',
+      BUSINESS: 'Business',
+      FIRST: 'First Class',
     };
     return cabinMap[cabin] || cabin;
   };
 
   const getCabinColor = (cabin: string): string => {
     const colorMap: Record<string, string> = {
-      'ECONOMY': 'blue',
-      'PREMIUM_ECONOMY': 'purple',
-      'BUSINESS': 'amber',
-      'FIRST': 'emerald'
+      ECONOMY: 'blue',
+      PREMIUM_ECONOMY: 'purple',
+      BUSINESS: 'amber',
+      FIRST: 'emerald',
     };
     return colorMap[cabin] || 'gray';
   };
 
   const getFaresByCabin = (cabin: string): FareData[] => {
-    return flightData?.fares?.filter(
-      fare => fare.passengerBreakup?.AdultFare?.CabinClass === cabin
-    ) || [];
+    return (
+      flightData?.fares?.filter((fare) => fare.passengerBreakup?.AdultFare?.CabinClass === cabin) ||
+      []
+    );
   };
 
   if (loading) {
@@ -285,15 +308,18 @@ const FareSelectionPage: React.FC = () => {
           onClick={handleBack}
         >
           <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
-          <span className="text-lg sm:text-xl font-medium">Select Fare</span>
+          <span className="text-lg sm:text-xl font-medium">
+            {isMultiCity ? 'Select Fare (Multi-City)' : 'Select Fare'}
+          </span>
         </button>
-
         {flightDetails && <FlightHeader key={JSON.stringify(flightDetails)} {...flightDetails} />}
 
         <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
           <div className="mb-3 sm:mb-4 text-center">
             <h3 className="text-base sm:text-lg font-bold text-gray-800">Choose Your Fare</h3>
-            <p className="text-xs sm:text-sm text-gray-500">Compare and select the fare that suits you best.</p>
+            <p className="text-xs sm:text-sm text-gray-500">
+              Compare and select the fare that suits you best.
+            </p>
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
@@ -314,10 +340,11 @@ const FareSelectionPage: React.FC = () => {
                     setSelectedFareId(null);
                     setSelectedFareData(null);
                   }}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${isActive
-                    ? `bg-${color}-600 text-white shadow-md`
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
+                    isActive
+                      ? `bg-${color}-600 text-white shadow-md`
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
                 >
                   {getCabinDisplayName(cabin)}
                   {cabinClasses.length > 1 && (
@@ -341,10 +368,11 @@ const FareSelectionPage: React.FC = () => {
                 return (
                   <div
                     key={index}
-                    className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${isSelected
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-blue-300'
-                      } ${popular ? 'relative' : ''}`}
+                    className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${
+                      isSelected
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-200 hover:border-blue-300'
+                    } ${popular ? 'relative' : ''}`}
                     onClick={() => handleFareSelect(uniqueId, fare)}
                   >
                     {popular && (
@@ -358,7 +386,9 @@ const FareSelectionPage: React.FC = () => {
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         <h4 className="font-bold text-lg">{title}</h4>
-                        <p className="text-sm text-gray-500">{getFareSubtitle(fare.FareIdentifierType || '')}</p>
+                        <p className="text-sm text-gray-500">
+                          {getFareSubtitle(fare.FareIdentifierType || '')}
+                        </p>
                       </div>
                       <div className="text-right">
                         <div className="text-xl font-bold text-[#EF4444]">{getTotalFare(fare)}</div>
@@ -369,8 +399,16 @@ const FareSelectionPage: React.FC = () => {
                     <ul className="space-y-1 mb-3">
                       {getFareFeatures(fare).map((feature, idx) => (
                         <li key={idx} className="flex items-center text-sm text-gray-600">
-                          <svg className="w-3 h-3 mr-2 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          <svg
+                            className="w-3 h-3 mr-2 text-green-500 flex-shrink-0"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                              clipRule="evenodd"
+                            />
                           </svg>
                           {feature}
                         </li>

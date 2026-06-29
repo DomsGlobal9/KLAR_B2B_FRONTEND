@@ -9,11 +9,11 @@ export const redactPII = (data: any): any => {
     data = data.replace(/(?:\d[ -]*?){13,16}/g, '****-****-****-****');
     return data;
   }
-  
+
   if (Array.isArray(data)) {
     return data.map(redactPII);
   }
-  
+
   if (typeof data === 'object') {
     const redacted: any = {};
     for (const [key, value] of Object.entries(data)) {
@@ -25,7 +25,7 @@ export const redactPII = (data: any): any => {
     }
     return redacted;
   }
-  
+
   return data;
 };
 
@@ -58,5 +58,5 @@ export const logger = {
         console.error(`[ERROR] ${message}`);
       }
     }
-  }
+  },
 };

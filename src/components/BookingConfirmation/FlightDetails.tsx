@@ -33,23 +33,26 @@ export default function FlightDetails({ flights }: FlightDetailsProps) {
   };
 
   // Group flights by trip
-  const groupedFlights = flights.reduce((acc, flight) => {
-    const tripKey = flight.tripNumber || 1;
-    if (!acc[tripKey]) {
-      acc[tripKey] = [];
-    }
-    acc[tripKey].push(flight);
-    return acc;
-  }, {} as Record<number, typeof flights>);
+  const groupedFlights = flights.reduce(
+    (acc, flight) => {
+      const tripKey = flight.tripNumber || 1;
+      if (!acc[tripKey]) {
+        acc[tripKey] = [];
+      }
+      acc[tripKey].push(flight);
+      return acc;
+    },
+    {} as Record<number, typeof flights>,
+  );
 
   return (
     <div className="border-b border-gray-200 pb-6">
       <h2 className="text-lg font-semibold text-gray-700 mb-3">Booking Confirmed</h2>
-      
+
       {Object.entries(groupedFlights).map(([tripKey, tripFlights]) => {
         const tripIndex = parseInt(tripKey);
         const isMultiTrip = Object.keys(groupedFlights).length > 1;
-        
+
         return (
           <div key={tripKey} className="mb-4 last:mb-0">
             {/* Trip Header for Multi-trip */}
@@ -58,16 +61,20 @@ export default function FlightDetails({ flights }: FlightDetailsProps) {
                 {tripIndex === 1 ? '✈️ Outbound' : '🔄 Return'} Trip
               </div>
             )}
-            
+
             {tripFlights.map((flight, index) => (
-              <div key={index} className={`bg-purple-50 rounded-xl p-4 ${index < tripFlights.length - 1 ? 'mb-3' : ''}`}>
+              <div
+                key={index}
+                className={`bg-purple-50 rounded-xl p-4 ${index < tripFlights.length - 1 ? 'mb-3' : ''}`}
+              >
                 {/* Segment Label */}
                 {tripFlights.length > 1 && (
                   <div className="text-xs font-semibold text-blue-600 mb-2">
-                    Segment {flight.segmentNumber || index + 1} of {flight.totalSegments || tripFlights.length}
+                    Segment {flight.segmentNumber || index + 1} of{' '}
+                    {flight.totalSegments || tripFlights.length}
                   </div>
                 )}
-                
+
                 <div className="flex items-center gap-3 mb-3">
                   {/* Airline Logo */}
                   <div className="w-12 h-12 flex items-center justify-center flex-shrink-0 bg-white rounded-full shadow-sm overflow-hidden">
@@ -84,20 +91,20 @@ export default function FlightDetails({ flights }: FlightDetailsProps) {
                     <p className="text-sm text-gray-500">{flight.airline}</p>
                   </div>
                 </div>
-                
+
                 <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
                   <span className="bg-white px-3 py-1 rounded-full">{flight.airline}</span>
                   <span className="bg-white px-3 py-1 rounded-full">{flight.flightNo}</span>
                   <span className="bg-white px-3 py-1 rounded-full">{flight.class}</span>
                 </div>
-                
+
                 <div className="mt-3 flex flex-wrap items-center gap-4">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <span className="font-medium text-gray-800">{flight.date}</span>
                   </div>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
                   <div className="bg-white p-3 rounded-lg">
                     <div className="flex items-center gap-2">
@@ -116,7 +123,7 @@ export default function FlightDetails({ flights }: FlightDetailsProps) {
                     <p className="text-sm text-gray-500">{flight.arrivalDate}</p>
                   </div>
                 </div>
-                
+
                 <div className="flex flex-wrap gap-4 mt-3 text-sm">
                   <div className="flex items-center gap-2">
                     <Briefcase className="w-4 h-4 text-gray-400" />

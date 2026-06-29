@@ -7,10 +7,7 @@ interface OneWayFlightListProps {
   onViewFareRules?: (flight: FlightData, fare: any) => void;
 }
 
-export default function OneWayFlightList({
-  flights = [],
-}: OneWayFlightListProps) {
-
+export default function OneWayFlightList({ flights = [] }: OneWayFlightListProps) {
   const [expandedFlightId, setExpandedFlightId] = useState<string | null>(null);
 
   const safeFlights = useMemo(() => {
@@ -58,9 +55,7 @@ export default function OneWayFlightList({
               d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
             />
           </svg>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            No flights found
-          </h3>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No flights found</h3>
           <p className="text-gray-500">
             Try adjusting your search filters or try a different date.
           </p>
@@ -70,9 +65,7 @@ export default function OneWayFlightList({
   }
 
   const toggleExpand = (flightId: string) => {
-    setExpandedFlightId(prev =>
-      prev === flightId ? null : flightId
-    );
+    setExpandedFlightId((prev) => (prev === flightId ? null : flightId));
   };
 
   const getUniqueKey = (flight: FlightData, index: number): string => {

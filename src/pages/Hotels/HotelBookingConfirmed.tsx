@@ -8,30 +8,35 @@ import {
   FaMapMarkerAlt,
   FaCalendarAlt,
   FaInfoCircle,
+  FaBed,
+  FaWifi,
+  FaCoffee,
+  FaParking,
+  FaUtensils,
+  FaPhoneAlt,
+  FaMap,
+  FaCalendarPlus,
+  FaShareAlt,
+  FaCar,
+  FaUser,
+  FaCheck,
+  FaExclamationCircle,
+  FaComments,
 } from 'react-icons/fa';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
-import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl } from '@/utils/hotelUtils';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
 import { VoucherTemplate, InvoiceTemplate } from './HotelPdfTemplates';
 import { getHotelBookingDetails } from '@/features/hotels/services/hotelBookingService';
 
-const convertToINR = (amount: number, fromCurrency: string = 'INR'): number => {
-  if (fromCurrency === 'INR') return amount;
-  const rates: { [key: string]: number } = {
-    'USD': 83.5,
-    'EUR': 90.2,
-    'GBP': 105.5,
-    'AED': 22.7,
-    'THB': 2.3,
-    'SGD': 61.5,
-    'QAR': 22.9,
-    'OMR': 216.8,
-    'SAR': 22.3,
-    'KWD': 272.5,
-    'BHD': 221.4,
-  };
-  return amount * (rates[fromCurrency] || 1);
+const calculateNights = (checkIn?: string, checkOut?: string) => {
+  if (!checkIn || !checkOut) return 1;
+  const inDate = new Date(checkIn);
+  const outDate = new Date(checkOut);
+  const diffTime = Math.abs(outDate.getTime() - inDate.getTime());
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  return diffDays > 0 ? diffDays : 1;
 };
 
 const HotelBookingConfirmed = () => {
@@ -40,7 +45,9 @@ const HotelBookingConfirmed = () => {
   const [searchParamsUrl] = useSearchParams();
   const state = (location.state as any) || {};
   const [bookingData, setBookingData] = useState<any>(state);
-  const [isLoading, setIsLoading] = useState(!state.bookingDetails && !!searchParamsUrl.get('bookingId'));
+  const [isLoading, setIsLoading] = useState(
+    !state.bookingDetails && !!searchParamsUrl.get('bookingId'),
+  );
   const [error, setError] = useState<string | null>(null);
   const [bookingStatus, setBookingStatus] = useState<string>(state.status || 'PENDING');
   const [retryCount, setRetryCount] = useState(0);
@@ -59,9 +66,7 @@ const HotelBookingConfirmed = () => {
     traveler,
     pricingBreakdown,
     totalAmount,
-    selectedRequests = [],
-    specialRequests = [],
-    customRemark = '',
+    phone,
     rateComments: stateRateComments = '',
   } = bookingData || {};
 
@@ -69,10 +74,8 @@ const HotelBookingConfirmed = () => {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const roomsToBook: any[] = (selectedRooms && selectedRooms.length > 0)
-    ? selectedRooms
-    : (selectedRoom ? [selectedRoom] : []);
-  const isMultiRoom = roomsToBook.length > 1;
+  const roomsToBook: any[] =
+    selectedRooms && selectedRooms.length > 0 ? selectedRooms : selectedRoom ? [selectedRoom] : [];
 
   const effectiveRateComments =
     roomsToBook.find((r: any) => r?.rateComments)?.rateComments ||
@@ -80,81 +83,121 @@ const HotelBookingConfirmed = () => {
     stateRateComments ||
     '';
 
-  // Move debug log into useEffect to prevent loop/noise
-  useEffect(() => {
-    if (bookingData && Object.keys(bookingData).length > 0) {
-      console.log('[DEBUG] Confirmation State updated:', { 
-        hasDetails: !!bookingData.bookingDetails,
-        rooms: roomsToBook.length,
-        effectiveRateComments 
-      });
-    }
-  }, [bookingData, roomsToBook.length, effectiveRateComments]);
-
-  const [timeLeft, setTimeLeft] = useState(120); // 2 minutes
-
-  // Refresh Status effect - runs on load and every poll tick
   const bookingIdFromUrl = searchParamsUrl.get('bookingId');
   useEffect(() => {
     const refreshData = async () => {
-      // Refresh if details are missing OR if status is PENDING (polling)
       const needsData = !bookingData?.bookingDetails || bookingStatus === 'PENDING';
-      
+
       if (needsData && bookingIdFromUrl && bookingIdFromUrl !== 'undefined') {
-        // Show indicator on first load only
         if (!bookingData?.bookingDetails) setIsLoading(true);
-        
         try {
-          console.log(`[TripJack Polling] Fetching latest status... Attempt ${retryCount}`);
           const data = await getHotelBookingDetails(bookingIdFromUrl);
           if (data) {
             setBookingData({
-              name: data.hotelName,
-              address: data.hotelAddress || 
-                       data.tripJackResponse?.hotelAddress || 
-                       data.rateGainResponse?.HotelReservation?.HotelAddress || '',
-              city: data.city || 
-                    data.tripJackResponse?.city || 
-                    data.rateGainResponse?.HotelReservation?.City || '',
-              images: data.images && data.images.length > 0 ? data.images : [data.hotelImage].filter(Boolean),
+              name: data.hotelName || data.body?.booking?.hotel?.hotelName || state.name || '',
+              address:
+                data.hotelAddress ||
+                data.body?.booking?.hotel?.address ||
+                data.tripJackResponse?.hotelAddress ||
+                data.rateGainResponse?.HotelReservation?.HotelAddress ||
+                state.address ||
+                '',
+              city:
+                data.city ||
+                data.body?.booking?.hotel?.city ||
+                data.tripJackResponse?.city ||
+                data.rateGainResponse?.HotelReservation?.City ||
+                state.city ||
+                '',
+              phone:
+                data.hotelPhone ||
+                data.phone ||
+                data.body?.booking?.hotel?.phone ||
+                data.tripJackResponse?.phone ||
+                data.rateGainResponse?.HotelReservation?.Phone ||
+                data.rateGainResponse?.body?.booking?.hotel?.phone ||
+                data.hotelDetails?.phone ||
+                state.phone ||
+                '',
+              images:
+                data.images?.length > 0
+                  ? data.images
+                  : data.hotelImage
+                    ? [data.hotelImage]
+                    : state.images || [],
               starRating: data.starRating,
               rating: data.starRating,
-              checkIn: data.checkIn,
-              checkOut: data.checkOut,
-              totalAmount: data.totalAmount,
-              status: data.status,
+              checkIn: data.checkIn || data.body?.booking?.hotel?.checkIn,
+              checkOut: data.checkOut || data.body?.booking?.hotel?.checkOut,
+              totalAmount: data.totalAmount || data.body?.booking?.totalNet,
+              status: data.status || data.body?.booking?.status,
               bookingDetails: {
-                ConfirmationNumber: data.confirmationNumber,
-                ReservationId: data.reservationId,
-                status: data.status,
+                ConfirmationNumber:
+                  data.confirmationNumber || data.body?.booking?.confirmationNumber,
+                ReservationId:
+                  data.reservationId ||
+                  data.body?.booking?.reservationId ||
+                  data.body?.booking?.echotoken,
+                status: data.status || data.body?.booking?.status,
               },
               searchParams: {
-                checkIn: (data.checkIn as any)?.toString()?.split('T')[0] || '',
-                checkOut: (data.checkOut as any)?.toString()?.split('T')[0] || '',
+                checkIn:
+                  (data.checkIn || data.body?.booking?.hotel?.checkIn)?.toString()?.split('T')[0] ||
+                  '',
+                checkOut:
+                  (data.checkOut || data.body?.booking?.hotel?.checkOut)
+                    ?.toString()
+                    ?.split('T')[0] || '',
+                rooms: data.searchParams?.rooms || [{ Adults: 2, Children: 0 }],
               },
-              selectedRoom: data.rooms?.[0] || {},
-              selectedRooms: data.rooms || [],
+              selectedRoom: data.rooms?.[0] || data.body?.booking?.hotel?.rooms?.[0] || {},
+              selectedRooms: data.rooms || data.body?.booking?.hotel?.rooms || [],
+              rateComments:
+                data.rateComments ||
+                data.body?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments ||
+                data.rooms?.[0]?.rateComments ||
+                data.rateGainResponse?.HotelReservation?.RateComments ||
+                data.rateGainResponse?.body?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments ||
+                '',
               traveler: {
-                title: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.ti || '',
-                firstName: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.fN || data.guestName?.split(' ')[0],
-                lastName: data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.lN || data.guestName?.split(' ').slice(1).join(' '),
-                email: data.tripJackRequest?.deliveryInfo?.emails?.[0] || '',
-                mobile: data.tripJackRequest?.deliveryInfo?.contacts?.[0] || '',
+                title:
+                  data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.ti ||
+                  state.traveler?.title ||
+                  '',
+                firstName:
+                  data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.fN ||
+                  data.body?.booking?.holder?.name ||
+                  data.guestName?.split(' ')[0] ||
+                  state.traveler?.firstName ||
+                  'Guest',
+                lastName:
+                  data.tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0]?.lN ||
+                  data.body?.booking?.holder?.surname ||
+                  data.guestName?.split(' ').slice(1).join(' ') ||
+                  state.traveler?.lastName ||
+                  '',
+                email:
+                  data.tripJackRequest?.deliveryInfo?.emails?.[0] ||
+                  data.body?.booking?.holder?.email ||
+                  state.traveler?.email ||
+                  '',
+                mobile:
+                  data.tripJackRequest?.deliveryInfo?.contacts?.[0] ||
+                  data.body?.booking?.holder?.phone ||
+                  state.traveler?.mobile ||
+                  '',
               },
               pricingBreakdown: {
                 baseFare: data.totalAmount || 0,
                 taxesFees: 0,
-                totalAmount: data.totalAmount || 0
-              }
+                totalAmount: data.totalAmount || 0,
+                netAmount: data.netAmount || 0,
+                markupAmount: data.markupAmount || 0,
+              },
             });
-            
-            if (data.status !== bookingStatus) {
-              console.log(`[TripJack Polling] Status changed: ${bookingStatus} -> ${data.status}`);
-              setBookingStatus(data.status);
-            }
+            if (data.status !== bookingStatus) setBookingStatus(data.status);
           }
         } catch (err: any) {
-          console.error('Failed to refresh booking status:', err);
           if (!bookingData?.bookingDetails) setError('Failed to load booking details');
         } finally {
           setIsLoading(false);
@@ -162,115 +205,76 @@ const HotelBookingConfirmed = () => {
       }
     };
     refreshData();
-  }, [bookingIdFromUrl, retryCount]); // retryCount triggers re-fetch
+  }, [bookingIdFromUrl, retryCount]);
 
-  // Polling effect for PENDING bookings
   useEffect(() => {
     let pollInterval: NodeJS.Timeout | undefined;
-    
-    // Stop polling if we reach any terminal state or max attempts
-    const isTerminal = ['CONFIRMED', 'HELD', 'FAILED', 'SUCCESS', 'ON_HOLD', 'ABORTED'].includes(bookingStatus);
-
+    const isTerminal = ['CONFIRMED', 'HELD', 'FAILED', 'SUCCESS', 'ON_HOLD', 'ABORTED'].includes(
+      bookingStatus,
+    );
     if (!isTerminal && !error && retryCount < 36) {
-      pollInterval = setInterval(() => {
-        setRetryCount(prev => prev + 1);
-      }, 5000);
+      pollInterval = setInterval(() => setRetryCount((prev) => prev + 1), 5000);
     }
-    
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [bookingStatus, error, bookingIdFromUrl]); 
+  }, [bookingStatus, error, bookingIdFromUrl]);
 
-  // Handle browser back button
   useEffect(() => {
-    const handlePopState = () => {
-      navigate('/dashboard', { replace: true });
-    };
+    const handlePopState = () => navigate('/dashboard', { replace: true });
     window.addEventListener('popstate', handlePopState);
     window.history.pushState(null, '', window.location.href);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
+    return () => window.removeEventListener('popstate', handlePopState);
   }, [navigate]);
 
-  // Auto-redirect Timer - stabilized to avoid render phase updates
-  useEffect(() => {
-    if (bookingStatus !== 'CONFIRMED') return;
+  const bookingId =
+    bookingDetails?.ConfirmationNumber ||
+    bookingDetails?.booking?.confirmationNumber ||
+    bookingDetails?.body?.booking?.confirmationNumber ||
+    bookingDetails?.bookingId ||
+    bookingData?.confirmationNumber ||
+    bookingData?.bookingId ||
+    bookingData?.rateGainResponse?.confirmationNumber ||
+    'Processing...';
+  const supplierRef =
+    bookingDetails?.ReservationId ||
+    bookingDetails?.booking?.reservationId ||
+    bookingDetails?.body?.booking?.reservationId ||
+    bookingDetails?.body?.booking?.echotoken ||
+    bookingDetails?.supplierReference ||
+    bookingData?.reservationId ||
+    bookingData?.rateGainResponse?.echotoken ||
+    'Processing...';
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [bookingStatus]);
-
-  useEffect(() => {
-    if (bookingStatus === 'CONFIRMED' && timeLeft === 0) {
-      navigate('/dashboard');
-    }
-  }, [timeLeft, bookingStatus, navigate]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <MainNavbar activeService="hotels" />
-        <div className="flex-grow flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-[#2c3e91] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600 font-medium">Fetching booking details...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || (!location.state && !bookingData?.bookingDetails)) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <MainNavbar activeService="hotels" />
-        <div className="flex-grow flex items-center justify-center p-4">
-          <div className="text-center max-w-sm w-full bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-            <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <FaInfoCircle className="text-red-500 text-3xl" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Booking Not Found</h2>
-            <p className="text-gray-600 mb-8">{error || 'We couldn\'t find the booking information you were looking for.'}</p>
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="w-full bg-[#1e1e6e] text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-900 transition-all active:scale-95"
-            >
-              Back to Dashboard
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const bookingId = 
-      bookingDetails?.ConfirmationNumber || 
-      bookingDetails?.booking?.confirmationNumber || 
-      bookingDetails?.bookingId ||
-      bookingData?.confirmationNumber || // From hydration
-      'BK-' + Date.now().toString().slice(-8);
-
-  const supplierRef = 
-      bookingDetails?.ReservationId || 
-      bookingDetails?.booking?.reservationId || 
-      bookingDetails?.supplierReference ||
-      bookingData?.reservationId || // From hydration
-      'SUP-' + (bookingId !== 'BK-' ? bookingId.split('-').pop() : Math.random().toString(36).substring(7).toUpperCase());
-
-  // Derived prices — use backend enriched pricing if available, fallback to raw fields
   const pricingData = pricingBreakdown || selectedRoom?.pricing || {};
   const baseFare = pricingData.basePrice ?? pricingData.baseFare ?? selectedRoom?.price ?? 0;
-  const taxesFees = pricingData.taxesIncluded ? 0 : (pricingData.taxes ?? pricingData.taxesFees ?? selectedRoom?.taxes ?? 0);
-  const totalPaid = pricingData.finalTotalPrice ?? pricingData.totalAmount ?? totalAmount ?? baseFare;
+  const taxesFees = pricingData.taxesIncluded
+    ? 0
+    : (pricingData.taxes ?? pricingData.taxesFees ?? selectedRoom?.taxes ?? 0);
+  const totalPaid =
+    pricingData.finalTotalPrice ?? pricingData.totalAmount ?? totalAmount ?? baseFare;
+
+  const pType =
+    bookingDetails?.paymentType ||
+    bookingDetails?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.paymentType ||
+    bookingData?.paymentType ||
+    '';
+  const vRemark =
+    bookingDetails?.voucherRemark ||
+    bookingDetails?.booking?.voucherRemark ||
+    bookingData?.voucherRemark ||
+    '';
+  const rComments =
+    bookingDetails?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments ||
+    bookingDetails?.rateComments ||
+    bookingData?.rateComments ||
+    effectiveRateComments ||
+    '';
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   };
 
   const formatCancellationDate = (dateString: string) => {
@@ -284,7 +288,10 @@ const HotelBookingConfirmed = () => {
     if (!targetRef.current) return;
     try {
       setIsDownloading(true);
-      const dataUrl = await toPng(targetRef.current, { cacheBust: true });
+      const dataUrl = await toPng(targetRef.current, {
+        backgroundColor: '#ffffff',
+        skipFonts: true,
+      });
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const imgProps = pdf.getImageProperties(dataUrl);
@@ -292,399 +299,564 @@ const HotelBookingConfirmed = () => {
       pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
       pdf.save(`Klar_${type}_${bookingId}.pdf`);
     } catch (error: any) {
-      console.error(`Failed to download ${type}:`, error);
       alert(`Failed to download ${type}. Please try again.`);
     } finally {
       setIsDownloading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <MainNavbar activeService="hotels" />
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className={`rounded-lg p-6 mb-6 text-center border ${
-          (bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'bg-gradient-to-r from-green-50 to-green-100 border-green-200' :
-          (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200' :
-          (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'bg-gradient-to-r from-red-50 to-red-100 border-red-200' :
-          'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200'
-        }`}>
-          {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS' || bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? (
-            <FaCheckCircle className={(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? "text-green-600 text-5xl mx-auto mb-3" : "text-yellow-600 text-5xl mx-auto mb-3"} />
-          ) : (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? (
-            <FaInfoCircle className="text-red-600 text-5xl mx-auto mb-3" />
-          ) : (
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          )}
-          
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'Booking Confirmed!' : 
-             (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'Booking Held (Awaiting Payment)' :
-             (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'Booking Failed' : 
-             'Booking in Progress...'}
-          </h1>
-          <p className="text-gray-600 text-sm mb-3">
-            {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'Your hotel reservation has been successfully completed' :
-             (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'Your room is reserved. Please complete payment within the hold period to avoid cancellation.' :
-             (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'We were unable to complete your booking. Please contact support.' :
-             'We are finalising your booking with the hotel. This may take a few moments.'}
-          </p>
-          <div className="flex justify-center flex-wrap gap-4 md:gap-6 text-sm mb-4">
-            <span className="text-gray-700"><span className="font-semibold">Confirmation #:</span> {bookingId}</span>
-            <span className="text-gray-700"><span className="font-semibold">Supplier Ref:</span> {supplierRef}</span>
-          </div>
-          {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') && (
-            <p className="text-xs text-blue-600 font-medium mb-4 animate-pulse">
-              Redirecting to dashboard in {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')} mins
+  const handleAddCalendar = () => {
+    const text = encodeURIComponent(`Hotel Booking: ${name}`);
+    const details = encodeURIComponent(`Booking ID: ${bookingId}\nSupplier Ref: ${supplierRef}`);
+    const loc = encodeURIComponent(address || city || '');
+
+    const formatCalDate = (dateStr: string) => {
+      if (!dateStr) return '';
+      return dateStr.split('T')[0].replace(/-/g, '');
+    };
+
+    const start = formatCalDate(searchParams?.checkIn);
+    const end = formatCalDate(searchParams?.checkOut);
+
+    const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&details=${details}&location=${loc}`;
+    window.open(url, '_blank');
+  };
+
+  const handleShareBooking = async () => {
+    if (!voucherRef.current) return;
+    try {
+      setIsDownloading(true);
+      const dataUrl = await toPng(voucherRef.current, {
+        backgroundColor: '#ffffff',
+        skipFonts: true,
+      });
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `Klar_Booking_${bookingId}.png`, { type: 'image/png' });
+
+      const text = `I've booked a stay at ${name} from ${formatDate(searchParams?.checkIn)} to ${formatDate(searchParams?.checkOut)}!`;
+
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `Hotel Booking - ${name}`,
+          text: text,
+          files: [file],
+        });
+      } else {
+        const link = document.createElement('a');
+        link.download = file.name;
+        link.href = dataUrl;
+        link.click();
+        alert(
+          'Booking image downloaded! Your device does not support direct image sharing, so we downloaded it for you to share manually.',
+        );
+      }
+    } catch (err) {
+      console.error('Error sharing image:', err);
+      alert('Failed to generate image for sharing. Please try again.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  if (isLoading)
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <MainNavbar activeService="hotels" />
+        <div className="flex-grow flex items-center justify-center">
+          <div className="w-12 h-12 border-4 border-[#2c3e91] border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      </div>
+    );
+
+  if (error || (!location.state && !bookingData?.bookingDetails))
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <MainNavbar activeService="hotels" />
+        <div className="flex-grow flex items-center justify-center p-4">
+          <div className="text-center max-w-sm w-full bg-white p-8 rounded-2xl shadow-sm">
+            <FaInfoCircle className="text-red-500 text-5xl mx-auto mb-4" />
+            <h2 className="text-2xl font-bold mb-2">Booking Not Found</h2>
+            <p className="text-gray-600 mb-6">
+              {error || "We couldn't find the booking information."}
             </p>
-          )}
-          {bookingStatus === 'PENDING' && (
-            <p className="text-xs text-blue-600 font-medium mb-4">
-              Refreshing status... (Attempt {retryCount}/36)
-            </p>
-          )}
-          <div className="flex justify-center flex-wrap gap-3">
-            {(bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') && (
-              <>
-                <button onClick={() => handleDownload('Voucher')} disabled={isDownloading} className={`bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1e1e6e]'}`}>
-                  <FaDownload /> {isDownloading ? 'Generating PDF...' : 'Download Voucher'}
-                </button>
-                <button onClick={() => handleDownload('GST_Invoice')} disabled={isDownloading} className={`bg-black text-white px-6 py-2.5 rounded flex items-center gap-2 transition-colors text-sm font-semibold ${isDownloading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-gray-800'}`}>
-                  <FaDownload /> Download GST Invoice
-                </button>
-              </>
-            )}
-            {(bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') && (
-              <button 
-                onClick={() => navigate('/hotels/search')} 
-                className="bg-[#2c3e91] text-white px-6 py-2.5 rounded flex items-center gap-2 hover:bg-[#1e1e6e] transition-colors text-sm font-semibold"
-              >
-                Back to Search
-              </button>
-            )}
-            <button className="bg-white text-gray-700 px-6 py-2.5 rounded flex items-center gap-2 border-2 border-gray-300 hover:border-gray-400 transition-colors text-sm font-semibold">
-              <FaEnvelope /> Contact Support
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="w-full bg-[#1e1e6e] text-white px-6 py-3 rounded-xl font-bold"
+            >
+              Back to Dashboard
             </button>
           </div>
         </div>
+      </div>
+    );
 
-        <div style={{ position: 'absolute', top: '-10000px', left: '-10000px' }}>
-          <div ref={voucherRef}>
-            <VoucherTemplate hotel={{ name, address, city, images, starRating, rating }} booking={{ id: bookingId, supplierRef }} rooms={roomsToBook} search={searchParams} traveler={traveler} prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }} pricingBreakdown={pricingBreakdown} />
-          </div>
-          <div ref={invoiceRef}>
-            <InvoiceTemplate hotel={{ name, address, city, images, starRating, rating }} booking={{ id: bookingId, supplierRef }} rooms={roomsToBook} search={searchParams} traveler={traveler} prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }} pricingBreakdown={pricingBreakdown} />
+  const isSuccess = bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS';
+  const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut);
+
+  return (
+    <div className="min-h-screen bg-[#F8F9FA] pb-12">
+      <MainNavbar activeService="hotels" />
+
+      <div className="max-w-6xl mx-auto px-4 mt-6">
+        {/* TOP BANNER */}
+        <div
+          className={`rounded-2xl p-10 mb-6 text-center border shadow-sm ${isSuccess
+              ? 'bg-[#F0FDF4] border-green-100'
+              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD'
+                ? 'bg-yellow-50 border-yellow-100'
+                : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
+                  ? 'bg-red-50 border-red-100'
+                  : 'bg-blue-50 border-blue-100'
+            }`}
+        >
+          {isSuccess ? (
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+              <FaCheckCircle className="text-[#00B14F] text-5xl" />
+            </div>
+          ) : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED' ? (
+            <FaInfoCircle className="text-red-500 text-5xl mx-auto mb-4" />
+          ) : (
+            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          )}
+
+          <h1 className="text-3xl font-medium text-gray-900 mb-2">
+            {isSuccess
+              ? 'Booking Confirmed!'
+              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD'
+                ? 'Booking Held (Awaiting Payment)'
+                : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
+                  ? 'Booking Failed'
+                  : 'Booking in Progress...'}
+          </h1>
+          <p className="text-gray-600 mb-6">
+            {isSuccess
+              ? 'Your hotel reservation has been successfully completed'
+              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD'
+                ? 'Your room is reserved. Please complete payment.'
+                : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
+                  ? 'We were unable to complete your booking. Please contact support.'
+                  : 'We are finalising your booking with the hotel. This may take a few moments.'}
+          </p>
+
+          <div className="flex justify-center items-center gap-4 text-sm text-gray-500 font-medium">
+            <span>
+              Booking ID: <span className="font-bold text-gray-900">{bookingId}</span>
+            </span>
+            <span className="text-gray-300">|</span>
+            <span>
+              Supplier Reference: <span className="font-bold text-gray-900">{supplierRef}</span>
+            </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-gray-50 p-2 rounded-lg">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* LEFT COLUMN */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-              <h2 className="font-bold text-gray-900 mb-4">Hotel Details</h2>
-              <div className="flex gap-4 mb-4">
-                <img src={formatHotelImageUrl(images?.[0])} alt={name} className="w-24 h-24 rounded object-cover" />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-lg font-bold">{name}</h3>
-                    <span className={`text-[10px] px-2 py-0.5 rounded font-semibold uppercase ${
-                      (bookingStatus === 'CONFIRMED' || bookingStatus === 'SUCCESS') ? 'bg-green-600 text-white' :
-                      (bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD') ? 'bg-yellow-500 text-white' :
-                      (bookingStatus === 'FAILED' || bookingStatus === 'ABORTED') ? 'bg-red-600 text-white' :
-                      'bg-blue-600 text-white animate-pulse'
-                    }`}>
-                      {bookingStatus}
+            {/* E-Voucher Hero Card */}
+            <div className="bg-[#485390] rounded-2xl p-6 text-white shadow-sm">
+              <div className="inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider mb-4 border border-white/10">
+                <FaDownload /> E-Voucher
+              </div>
+              <h2 className="text-3xl font-bold mb-2">{name}</h2>
+              <div className="flex items-center gap-2 text-xs mb-1">
+                <div className="flex text-[#FFC107]">
+                  {[...Array(Math.min(starRating || rating || 3, 5))].map((_, i) => (
+                    <FaStar key={i} />
+                  ))}
+                </div>
+                <span className="text-blue-100">{starRating || rating || 3} Star Hotel</span>
+              </div>
+              <p className="text-sm text-blue-200 mb-8">
+                {roomsToBook[0]?.title || roomsToBook[0]?.roomName || 'Deluxe Room'}
+              </p>
+
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/5">
+                  <div className="flex items-center gap-2 text-blue-200 text-[10px] uppercase font-bold tracking-wider mb-1">
+                    <FaCalendarAlt /> Check-in
+                  </div>
+                  <p className="font-bold text-lg">{formatDate(searchParams?.checkIn)}</p>
+                  <p className="text-xs text-blue-300">
+                    After {selectedRoom?.checkInTime || '3:00 PM'}
+                  </p>
+                </div>
+                <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/5">
+                  <div className="flex items-center gap-2 text-blue-200 text-[10px] uppercase font-bold tracking-wider mb-1">
+                    <FaCalendarAlt /> Check-out
+                  </div>
+                  <p className="font-bold text-lg">{formatDate(searchParams?.checkOut)}</p>
+                  <p className="text-xs text-blue-300">
+                    Before {selectedRoom?.checkOutTime || '11:00 AM'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white/10 rounded-xl p-4 flex justify-between items-center text-sm backdrop-blur-sm border border-white/5">
+                <div className="flex items-center gap-2 text-blue-200 text-xs font-medium">
+                  <FaCalendarAlt /> Total Stay Duration
+                </div>
+                <div className="font-bold">
+                  {nights} Night{nights > 1 ? 's' : ''}
+                </div>
+              </div>
+            </div>
+
+            {/* Main Content Container */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 space-y-8">
+              {/* Hotel Location */}
+              <div>
+                <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                  Hotel Location
+                </h3>
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-full bg-[#F0F4FF] flex items-center justify-center shrink-0">
+                    <FaMapMarkerAlt className="text-[#3B5284]" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-gray-900 mb-1">{name}</p>
+                    <p className="text-sm text-gray-500">
+                      {address}, {city}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-gray-100" />
+
+              {/* Room Details */}
+              <div>
+                <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                  Room Details
+                </h3>
+                <div className="bg-[#F8F9FA] rounded-xl p-4 border border-gray-100">
+                  <div className="flex items-center gap-3 mb-3">
+                    <FaBed className="text-gray-400 text-lg" />
+                    <span className="font-bold text-gray-900">
+                      {roomsToBook[0]?.title || roomsToBook[0]?.roomName || 'Deluxe Room'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 mb-2">
-                    {[...Array(Math.min(starRating || rating || 3, 5))].map((_, i) => (
-                      <FaStar key={i} className="text-yellow-400 text-xs" />
-                    ))}
-                  </div>
-                  <div className="flex items-center text-xs text-gray-600 mb-1">
-                    <FaMapMarkerAlt className="text-red-500 mr-1" />
-                    <span>{address}</span>
-                  </div>
-                  <div className="flex items-center text-xs text-gray-600">
-                    <FaCalendarAlt className="text-gray-400 mr-1" />
-                    <span>{city}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className="bg-gray-50 p-3 rounded">
-                  <div className="flex items-center gap-2 mb-1"><FaCalendarAlt className="text-gray-500 text-xs" /><span className="text-xs text-gray-500 uppercase font-bold tracking-tighter">Check-in</span></div>
-                  <p className="font-bold text-sm">{formatDate(searchParams?.checkIn)}</p>
-                  <p className="text-xs text-gray-500">{selectedRoom?.checkInTime || 'After 2:00 PM'}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded">
-                  <div className="flex items-center gap-2 mb-1"><FaCalendarAlt className="text-gray-500 text-xs" /><span className="text-xs text-gray-500 uppercase font-bold tracking-tighter">Check-out</span></div>
-                  <p className="font-bold text-sm">{formatDate(searchParams?.checkOut)}</p>
-                  <p className="text-xs text-gray-500">{selectedRoom?.checkOutTime || 'Before 11:00 AM'}</p>
-                </div>
-              </div>
-              <div className="border-t border-gray-200 pt-4">
-                <h4 className="font-bold text-sm mb-4 text-gray-400 uppercase tracking-wide">Room Details {isMultiRoom && `(${roomsToBook.length} Rooms)`}</h4>
-                <div className="space-y-4">
-                  {roomsToBook.map((room, idx) => {
-                    const searchRoom = searchParams?.rooms?.[idx] || searchParams?.rooms?.[0] || {};
-                    const displayAdults = searchRoom.Adults || room.adults || 1;
-                    const displayChildren = searchRoom.Children ?? room.children ?? 0;
-                    return (
-                    <div key={idx} className={`${isMultiRoom ? 'p-3 bg-gray-50 border border-gray-100 rounded-lg' : ''}`}>
-                      {isMultiRoom && <p className="text-[10px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-2">Room {idx + 1}</p>}
-                      <p className="text-base font-bold text-gray-900">{room?.title || room?.roomName || 'Standard Room'}</p>
-                      <p className="text-xs text-gray-600 mt-1">{room?.boardName || ''} { (room?.boardName) ? '•' : '' } {displayAdults} Adult{displayAdults > 1 ? 's' : ''} {displayChildren ? `, ${displayChildren} Child${displayChildren > 1 ? 'ren' : ''}` : ''}</p>
-                      {room?.rateComments && <div className="mt-3 p-2 bg-blue-50 border border-blue-100 rounded text-[11px] text-blue-800 italic"><strong>Tariff Note:</strong> {room.rateComments}</div>}
+                  <div className="flex items-center gap-8 text-xs text-gray-600 ml-8 font-medium">
+                    <div className="flex items-center gap-2">
+                      <FaUser className="text-gray-400" /> {searchParams?.rooms?.[0]?.Adults || 2}{' '}
+                      Adults
                     </div>
-                  )})}
+                    <div className="flex items-center gap-2">
+                      <FaCheck className="text-gray-400" /> {roomsToBook.length} Room
+                      {roomsToBook.length > 1 ? 's' : ''}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-              <h2 className="font-bold text-gray-900 mb-4">Payment Summary</h2>
-              <div className="space-y-2 text-sm mb-4">
-                <div className="flex justify-between"><span className="text-gray-600">Base Room Rate</span><span className="font-medium">INR {Number(baseFare).toLocaleString()}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">Taxes & Fees</span><span className="font-medium">{pricingData.taxesIncluded ? 'Included' : `INR ${Number(taxesFees).toLocaleString()}`}</span></div>
-                {pricingData.markupAmount > 0 && <div className="flex justify-between"><span className="text-gray-600">Markup</span><span className="font-medium text-green-600">INR {Number(pricingData.markupAmount).toLocaleString()}</span></div>}
-                {pricingBreakdown?.agentCommission > 0 && <div className="flex justify-between"><span className="text-gray-600">Agent Commission</span><span className="font-medium text-blue-600">INR {pricingBreakdown.agentCommission.toLocaleString()}</span></div>}
-              </div>
-              <div className="border-t border-gray-200 pt-3 flex flex-col gap-2">
-                <div className="flex justify-between items-center"><span className="font-bold text-lg text-gray-800">Total Amount Paid</span><span className="font-black text-2xl text-blue-700 font-mono">INR {Math.round(totalAmount || totalPaid).toLocaleString()}</span></div>
-              </div>
-            </div>
+              <hr className="border-gray-100" />
 
-            {(selectedRequests.length > 0 || customRemark) && (
-              <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-                <h2 className="font-bold text-gray-900 mb-4 text-sm uppercase tracking-wider">Special Requests & Remarks</h2>
-                <div className="space-y-4">
-                  {selectedRequests.length > 0 && (
+              {/* Amenities */}
+              {((roomsToBook[0]?.amenities && roomsToBook[0].amenities.length > 0) ||
+                (roomsToBook[0]?.features && roomsToBook[0].features.length > 0)) && (
+                  <>
                     <div>
-                      <p className="text-[10px] text-gray-400 uppercase font-bold mb-2">Selected Options</p>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedRequests.map((code: string) => {
-                          const req = specialRequests.find((r: any) => r.code === code || r.code === Number(code));
-                          return <span key={code} className="text-xs bg-blue-50 text-blue-700 px-3 py-1 rounded-full border border-blue-100 font-medium">{req?.specialrequest || req?.name || code}</span>;
-                        })}
+                      <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                        Amenities Included
+                      </h3>
+                      <div className="grid grid-cols-2 gap-y-4 gap-x-8 text-sm text-gray-700">
+                        {(roomsToBook[0]?.amenities || roomsToBook[0]?.features || [])
+                          .slice(0, 6)
+                          .map((amenity: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center text-green-600">
+                                <FaCheck />
+                              </div>
+                              <span className="font-medium capitalize">
+                                {amenity.toLowerCase().replace(/_/g, ' ')}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                    <hr className="border-gray-100" />
+                  </>
+                )}
+
+              {/* Guest Details */}
+              {traveler?.firstName && (
+                <div>
+                  <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                    Guest Details
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-4 bg-[#F8F9FA] p-3 rounded-xl border border-gray-100">
+                      <div className="w-10 h-10 rounded-full bg-[#E8EEFF] flex items-center justify-center text-[#3B5284] font-bold">
+                        <FaUser />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-900">
+                          {traveler?.title} {traveler?.firstName} {traveler?.lastName}
+                        </p>
+                        <p className="text-[10px] text-gray-500 uppercase">
+                          Primary Guest {traveler?.email ? `• ${traveler.email}` : ''}{' '}
+                          {traveler?.mobile ? `• ${traveler.mobile}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Important Information */}
+              <div className="bg-[#FFF8E6] border border-[#FFE082] rounded-xl p-5">
+                <div className="flex items-center gap-2 text-[#F57C00] font-bold text-sm mb-3">
+                  <FaExclamationCircle /> Important Information
+                </div>
+                <ul className="space-y-2 text-xs text-[#E65100] list-disc list-inside">
+                  {vRemark && <li className="font-bold leading-relaxed">{vRemark}</li>}
+                  <li>Valid government-issued photo ID required at check-in</li>
+                  <li>Credit card required for incidental charges</li>
+                  <li>Early check-in subject to availability</li>
+                  <li>Late check-out may incur additional charges</li>
+                  {rComments && <li className="leading-relaxed">{rComments}</li>}
+                </ul>
+              </div>
+
+              <hr className="border-gray-100" />
+
+              {/* Payment Summary */}
+              <div>
+                <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                  Payment Summary
+                </h3>
+                <div className="bg-[#F8F9FA] rounded-xl p-5 border border-gray-100 space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-gray-500">Base Price (Net Provider Rate)</span>
+                    <span className="font-bold text-gray-900">
+                      ₹{Math.round(pricingData.netAmount || baseFare).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  {pricingData.markupAmount > 0 && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500">
+                        Agent Profit / Markup (
+                        {Math.round(
+                          (pricingData.markupAmount / (pricingData.netAmount || baseFare || 1)) *
+                          100,
+                        )}
+                        %)
+                      </span>
+                      <span className="font-bold text-green-600">
+                        + ₹{Math.round(pricingData.markupAmount).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+                  <hr className="border-gray-200 my-2" />
+                  <div className="flex justify-between items-end">
+                    <div>
+                      <p className="text-xs text-gray-500 mb-1">Total Amount Paid</p>
+                      <p className="text-2xl font-bold text-gray-900">
+                        ₹{Math.round(totalAmount || totalPaid).toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <div className="flex items-center gap-1 text-green-600 bg-green-50 px-2 py-1 rounded text-xs font-bold border border-green-200 mt-2">
+                        <FaCheckCircle /> {pType === 'AT_WEB' ? 'Paid Online' : pType || 'Paid'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-gray-100" />
+
+              {/* Cancellation Policy */}
+              <div>
+                <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                  Cancellation Policy
+                </h3>
+                <div className="space-y-3">
+                  {roomsToBook[0]?.cancellationPolicies &&
+                    roomsToBook[0].cancellationPolicies.length > 0 ? (
+                    roomsToBook[0].cancellationPolicies.map((p: any, i: number) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between bg-[#F0F4FF] border border-[#D6E0FF] rounded-xl p-4"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-sm ${parseFloat(p.amount) === 0 ? 'text-green-600' : 'text-red-500'}`}
+                          >
+                            {parseFloat(p.amount) === 0 ? <FaCheck /> : <FaExclamationCircle />}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-900">
+                              {formatCancellationDate(p.from)} onwards
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Penalty: {p.amount}
+                              {!p.amount.toString().includes('%')
+                                ? ' ' + (p.currency || 'INR')
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex items-center justify-between bg-[#FFF4F6] border border-[#FFE4EB] rounded-xl p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-red-600 shadow-sm">
+                          <FaExclamationCircle />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">Non-Refundable</p>
+                          <p className="text-xs text-gray-500">
+                            This booking is non-refundable as per hotel policies.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   )}
-                  {customRemark && (
-                    <div>
-                      <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Custom Remark</p>
-                      <div className="bg-yellow-50 border border-yellow-100 p-3 rounded text-sm text-yellow-800 italic">"{customRemark}"</div>
-                    </div>
-                  )}
                 </div>
               </div>
-            )}
-
-            <div className="bg-blue-50/50 rounded-lg p-5 border border-blue-100/50 shadow-inner">
-              <h2 className="font-bold text-[#1e1e6e] mb-3 text-sm uppercase tracking-wide">Standard Procedures</h2>
-              <ul className="space-y-3 text-[13px] text-gray-600">
-                <li className="flex gap-3"><span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 shrink-0"></span><span>Please carry a valid government-issued ID (Passport/Aadhar) for check-in.</span></li>
-              </ul>
             </div>
           </div>
 
+          {/* RIGHT COLUMN */}
           <div className="lg:col-span-1 space-y-6">
-            {/* Guest Information – Figma spec */}
-            <div
-              style={{
-                width: '100%',
-                maxWidth: '428px',
-                minHeight: '188px',
-                gap: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                opacity: 1,
-                boxSizing: 'border-box',
-              }}
-              className="bg-white rounded-lg shadow-sm p-5 border border-gray-200"
-            >
-              {/* Title – Figma: Inter Bold 16px/20px 1.4px letter-spacing uppercase #000000 */}
-              <h2
-                style={{
-                  fontFamily: "'Inter', sans-serif",
-                  fontWeight: 700,
-                  fontStyle: 'normal',
-                  fontSize: 'clamp(13px, 1.67vw, 16px)',
-                  lineHeight: '20px',
-                  letterSpacing: '1.4px',
-                  verticalAlign: 'middle',
-                  textTransform: 'uppercase',
-                  color: '#000000',
-                  opacity: 1,
-                  margin: 0,
-                }}
-              >
-                Guest Information
-              </h2>
-
-              {/* Profile row: icon + name + travel id */}
-              <div className="flex items-center gap-3">
-                {/* Profile icon – Figma: 56×56 rounded-full #D5E4F8 */}
-                <div
-                  style={{
-                    width: 'clamp(44px, 5.83vw, 56px)',
-                    height: 'clamp(44px, 5.83vw, 56px)',
-                    borderRadius: '9999px',
-                    background: '#D5E4F8',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    opacity: 1,
-                  }}
+            {/* Quick Actions */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h3 className="text-sm font-bold text-gray-900 mb-4">Quick Actions</h3>
+              <div className="space-y-2">
+                <button
+                  onClick={() => handleDownload('Voucher')}
+                  className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl transition-colors group"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" style={{ width: '60%', height: '60%' }}>
-                    <circle cx="12" cy="8" r="4" fill="#5B8DB8" />
-                    <path d="M4 20c0-4 3.582-7 8-7s8 3 8 7" stroke="#5B8DB8" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </div>
-
-                {/* Name + travel id */}
-                <div className="min-w-0 flex-1">
-                  {/* Guest name – Figma: Inter Bold 14px/28px #05142E, 150×28 */}
-                  <p
-                    className="truncate"
-                    style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontStyle: 'normal',
-                      fontSize: 'clamp(12px, 1.46vw, 14px)',
-                      lineHeight: '28px',
-                      letterSpacing: '0px',
-                      verticalAlign: 'middle',
-                      color: '#05142E',
-                      opacity: 1,
-                      maxWidth: '150px',
-                    }}
-                  >
-                    {traveler?.title} {traveler?.firstName} {traveler?.lastName}
-                  </p>
-                  {/* Guest travel id (email) – Figma: Inter 400 14px/20px #45474D, 233.8×20 */}
-                  <p
-                    className="truncate"
-                    style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 400,
-                      fontStyle: 'normal',
-                      fontSize: 'clamp(11px, 1.46vw, 14px)',
-                      lineHeight: '20px',
-                      letterSpacing: '0px',
-                      verticalAlign: 'middle',
-                      color: '#45474D',
-                      opacity: 1,
-                      maxWidth: '233.8px',
-                    }}
-                  >
-                    {traveler?.email || '—'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Phone + Passport row */}
-              <div className="flex flex-wrap gap-x-6 gap-y-3">
-                {/* Phone */}
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  {/* Label – Figma: Inter Bold 11px/16.5px -0.55px uppercase #45474D, 36.14×17 */}
-                  <span
-                    style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontStyle: 'normal',
-                      fontSize: 'clamp(9px, 1.15vw, 11px)',
-                      lineHeight: '16.5px',
-                      letterSpacing: '-0.55px',
-                      verticalAlign: 'middle',
-                      textTransform: 'uppercase',
-                      color: '#45474D',
-                      opacity: 1,
-                    }}
-                  >
-                    Phone
-                  </span>
-                  {/* Value – Figma: Inter Medium 14px/20px #05142E, 206×20 */}
-                  <span
-                    style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 500,
-                      fontStyle: 'normal',
-                      fontSize: 'clamp(11px, 1.46vw, 14px)',
-                      lineHeight: '20px',
-                      letterSpacing: '0px',
-                      verticalAlign: 'middle',
-                      color: '#05142E',
-                      opacity: 1,
-                      maxWidth: '206px',
-                    }}
-                  >
-                    {traveler?.mobile || '—'}
-                  </span>
-                </div>
-
-                {/* Passport Ref */}
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  {/* Label – same spec as Phone label */}
-                  <span
-                    style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontStyle: 'normal',
-                      fontSize: 'clamp(9px, 1.15vw, 11px)',
-                      lineHeight: '16.5px',
-                      letterSpacing: '-0.55px',
-                      verticalAlign: 'middle',
-                      textTransform: 'uppercase',
-                      color: '#45474D',
-                      opacity: 1,
-                    }}
-                  >
-                    Passport Ref
-                  </span>
-                  {/* Value – same spec as Phone value */}
-                  <span
-                    style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 500,
-                      fontStyle: 'normal',
-                      fontSize: 'clamp(11px, 1.46vw, 14px)',
-                      lineHeight: '20px',
-                      letterSpacing: '0px',
-                      verticalAlign: 'middle',
-                      color: '#05142E',
-                      opacity: 1,
-                      maxWidth: '206px',
-                    }}
-                  >
-                    {(traveler as any)?.passport || (traveler as any)?.passportNumber || '—'}
-                  </span>
-                </div>
+                  <div className="flex items-center gap-3 text-sm font-medium text-gray-700 group-hover:text-gray-900">
+                    <FaDownload className="text-gray-400" /> Download Voucher
+                  </div>
+                  <FaCheck className="text-gray-300 text-xs" />
+                </button>
+                <button className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl transition-colors group">
+                  <div className="flex items-center gap-3 text-sm font-medium text-gray-700 group-hover:text-gray-900">
+                    <FaEnvelope className="text-gray-400" /> Email Voucher
+                  </div>
+                  <FaCheck className="text-gray-300 text-xs" />
+                </button>
+                <button
+                  onClick={handleAddCalendar}
+                  className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl transition-colors group"
+                >
+                  <div className="flex items-center gap-3 text-sm font-medium text-gray-700 group-hover:text-gray-900">
+                    <FaCalendarPlus className="text-gray-400" /> Add to Calendar
+                  </div>
+                  <FaCheck className="text-gray-300 text-xs" />
+                </button>
+                <button
+                  onClick={handleShareBooking}
+                  className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-xl transition-colors group"
+                >
+                  <div className="flex items-center gap-3 text-sm font-medium text-gray-700 group-hover:text-gray-900">
+                    <FaShareAlt className="text-gray-400" /> Share Booking
+                  </div>
+                  <FaCheck className="text-gray-300 text-xs" />
+                </button>
               </div>
             </div>
-
-            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-              <h2 className="font-bold text-gray-900 mb-4 text-sm uppercase tracking-wider">Cancellation Policy</h2>
-              <div className="space-y-4 text-xs">
-                {roomsToBook[0]?.cancellationPolicies && roomsToBook[0].cancellationPolicies.length > 0 ? (
-                  roomsToBook[0].cancellationPolicies.map((p: any, i: number) => (
-                    <div key={i} className="flex items-start gap-3">
-                      <div className={`w-2 h-2 rounded-full mt-1 shrink-0 ${parseFloat(p.amount) === 0 ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                      <div><p className="font-bold text-gray-900">{formatCancellationDate(p.from)} onwards</p><p className="text-gray-500 leading-relaxed">Penalty: {p.amount}{!p.amount.toString().includes('%') ? ' ' + (p.currency || 'INR') : ''}</p></div>
+            {/* Status Card */}
+            {isSuccess && (
+              <div className="bg-[#00B14F] rounded-2xl shadow-sm p-6 text-white">
+                <div className="flex items-center gap-3 mb-2">
+                  <FaCalendarAlt className="text-xl opacity-80" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider font-bold opacity-80">
+                      Status
+                    </p>
+                    <p className="font-bold text-lg">Confirmed</p>
+                  </div>
+                </div>
+                <p className="text-sm text-green-50 mt-4 leading-relaxed">
+                  Your hotel reservation is confirmed.
+                  <br />
+                  Check-in on {formatDate(searchParams?.checkIn)} after{' '}
+                  {selectedRoom?.checkInTime || '3:00 PM'}.
+                </p>
+              </div>
+            )}
+            {/* Hotel Contact */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h3 className="text-sm font-bold text-gray-900 mb-4">Hotel Contact</h3>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 bg-[#F8F9FA] p-3 rounded-xl border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                    <FaPhoneAlt className="text-xs" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">Call Hotel</p>
+                    <p className="text-[10px] text-gray-500">
+                      {phone || 'Check voucher for details'}
+                    </p>
+                  </div>
+                </div>
+                {effectiveRateComments && (
+                  <div className="bg-[#FFF8E6] border border-[#FFE082] rounded-xl p-4 mt-4">
+                    <div className="flex items-center gap-2 text-[#F57C00] font-bold text-sm mb-2">
+                      <FaInfoCircle /> Note from Hotel
                     </div>
-                  ))
-                ) : (
-                  <div className="flex items-start gap-3"><div className="w-2 h-2 rounded-full bg-red-500 mt-1 shrink-0"></div><div><p className="font-bold text-gray-900">Non-Refundable</p><p className="text-gray-500 leading-relaxed">This booking is non-refundable as per hotel policies.</p></div></div>
+                    <p className="text-xs text-[#E65100] leading-relaxed whitespace-pre-wrap">
+                      {effectiveRateComments}
+                    </p>
+                  </div>
                 )}
               </div>
             </div>
+            {/* Need Help? */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+              <h3 className="text-sm font-bold text-gray-900 mb-4">Need Help?</h3>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 bg-[#FFF4F6] p-3 rounded-xl border border-[#FFE4EB] cursor-pointer hover:bg-[#FFEDF1] transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
+                    <FaPhoneAlt className="text-xs" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">Call Support</p>
+                    <p className="text-[10px] text-pink-600/70">24/7 Available</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 bg-[#F0FDF4] p-3 rounded-xl border border-green-100 cursor-pointer hover:bg-green-50 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                    <FaComments className="text-xs" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">Live Chat</p>
+                    <p className="text-[10px] text-green-600/70">Instant Response</p>
+                  </div>
+                </div>
+              </div>
+            </div>{' '}
           </div>
         </div>
+      </div>
 
-        <div className="mt-8 flex flex-wrap gap-4 justify-center">
-          <button onClick={() => navigate('/my-bookings')} className="bg-[#2c3e91] text-white px-8 py-3 rounded-lg font-bold hover:bg-[#1e1e6e] transition-all shadow-md active:scale-95">View My Bookings</button>
-          <button onClick={() => navigate('/dashboard')} className="bg-white text-gray-700 px-8 py-3 rounded-lg font-bold border-2 border-gray-300 hover:border-gray-400 transition-all shadow-sm active:scale-95">Back to Dashboard</button>
+      {/* Hidden PDFs */}
+      <div style={{ position: 'absolute', top: '-10000px', left: '-10000px' }}>
+        <div ref={voucherRef}>
+          <VoucherTemplate
+            hotel={{ name, address, city, images, starRating, rating }}
+            booking={{ id: bookingId, supplierRef }}
+            rooms={roomsToBook}
+            search={searchParams}
+            traveler={traveler}
+            prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
+            pricingBreakdown={pricingBreakdown}
+          />
+        </div>
+        <div ref={invoiceRef}>
+          <InvoiceTemplate
+            hotel={{ name, address, city, images, starRating, rating }}
+            booking={{ id: bookingId, supplierRef }}
+            rooms={roomsToBook}
+            search={searchParams}
+            traveler={traveler}
+            prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
+            pricingBreakdown={pricingBreakdown}
+          />
         </div>
       </div>
     </div>

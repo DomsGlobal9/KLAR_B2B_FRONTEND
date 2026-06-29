@@ -18,7 +18,7 @@ export const getItemWithTTL = (key: string) => {
   try {
     const item = JSON.parse(itemStr);
     const now = new Date();
-    
+
     // If the item doesn't have an expiry, just return the value (or null if you want strictly TTL items)
     if (!item.expiry) return item;
 

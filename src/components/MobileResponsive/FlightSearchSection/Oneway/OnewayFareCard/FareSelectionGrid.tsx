@@ -32,15 +32,16 @@ interface FareSelectionGridProps {
   selectedFare?: string | null;
 }
 
-const FareSelectionGrid: React.FC<FareSelectionGridProps> = ({ 
-  fares = [], 
+const FareSelectionGrid: React.FC<FareSelectionGridProps> = ({
+  fares = [],
   onFareSelect,
-  selectedFare = null 
+  selectedFare = null,
 }) => {
   const getFareType = (fareIdentifierType: string): 'VALUE' | 'FLEXI' | 'PREMIUM' => {
     if (fareIdentifierType.includes('FLEXI')) return 'FLEXI';
     if (fareIdentifierType.includes('PREMIUM')) return 'PREMIUM';
-    if (fareIdentifierType.includes('CORPORATE') || fareIdentifierType.includes('SME')) return 'PREMIUM';
+    if (fareIdentifierType.includes('CORPORATE') || fareIdentifierType.includes('SME'))
+      return 'PREMIUM';
     return 'VALUE';
   };
 
@@ -63,14 +64,14 @@ const FareSelectionGrid: React.FC<FareSelectionGridProps> = ({
   const getFareFeatures = (fare: FareData) => {
     const features = [];
     const baggageInfo = fare.passengerBreakup?.AdultFare?.BaggageInfo;
-    
+
     if (baggageInfo?.ClassCode) {
       features.push(`${baggageInfo.ClassCode} Cabin Baggage`);
     }
     if (baggageInfo?.CheckInBaggage) {
       features.push(baggageInfo.CheckInBaggage);
     }
-    
+
     const fareType = fare.FareIdentifierType || '';
     if (fareType.includes('FLEXI')) {
       features.push('Free Date Change');
@@ -86,7 +87,7 @@ const FareSelectionGrid: React.FC<FareSelectionGridProps> = ({
       features.push('Standard Seat Selection');
       features.push('No-Date-Change-Flexibility');
     }
-    
+
     return features;
   };
 
@@ -105,7 +106,7 @@ const FareSelectionGrid: React.FC<FareSelectionGridProps> = ({
         const fareType = getFareType(fare.FareIdentifierType || '');
         const title = getFareTitle(fare.FareIdentifierType || '');
         const isSelected = selectedFare === title;
-        
+
         return (
           <FareCard
             key={index}

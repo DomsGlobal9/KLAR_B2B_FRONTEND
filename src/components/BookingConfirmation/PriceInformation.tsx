@@ -36,7 +36,7 @@ export default function PriceInformation({ pricing }: PriceInformationProps) {
           <span className="text-gray-600">Commission TDS</span>
           <span className="font-medium text-red-600">-{formatCurrency(pricing.commissionTDS)}</span>
         </div>
-        
+
         {/* Total Amount Section */}
         <div className="mt-4 pt-4 ">
           <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-4 -mx-4">

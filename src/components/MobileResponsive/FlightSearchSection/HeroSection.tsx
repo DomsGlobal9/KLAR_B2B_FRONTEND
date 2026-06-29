@@ -28,7 +28,7 @@ const HeroSection: React.FC = () => {
       }}
     >
       <div className="relative z-10 p-6 max-w-7xl mx-auto">
-        <div 
+        <div
           className="flex items-center gap-4 mb-6 cursor-pointer group"
           onClick={handleArrowClick}
         >
@@ -51,7 +51,8 @@ const HeroSection: React.FC = () => {
           </h1>
         </div>
         <h2 className="text-2xl font-bold text-[#060E49] leading-tight">
-          Where to next?<br />
+          Where to next?
+          <br />
         </h2>
         <p className="text-[#060E49] mt-2 text-md">
           Let's make your journey comfortable and memorable.

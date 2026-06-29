@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, Phone, Briefcase, Loader2, Send } from 'lucide-react';
-import { createRM, CreateRMPayload, verifyCreateRMOTP, VerifyCreateRMOTPPayload } from '@/api/auth.api';
-
+import {
+  createRM,
+  CreateRMPayload,
+  verifyCreateRMOTP,
+  VerifyCreateRMOTPPayload,
+} from '@/api/auth.api';
 
 interface CreateRMModalProps {
   isOpen: boolean;
@@ -15,11 +19,7 @@ interface CreateRMModalProps {
   }) => void;
 }
 
-export const CreateRMModal: React.FC<CreateRMModalProps> = ({
-  isOpen,
-  onClose,
-  onCreate,
-}) => {
+export const CreateRMModal: React.FC<CreateRMModalProps> = ({ isOpen, onClose, onCreate }) => {
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [formData, setFormData] = useState({
     memberName: '',
@@ -80,7 +80,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
 
     setIsLoading(true);
     setApiError(null);
-    
+
     try {
       const payload: CreateRMPayload = {
         memberName: formData.memberName,
@@ -89,9 +89,9 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
         mobile: formData.mobile,
         role: 'RM',
       };
-      
+
       const response = await createRM(payload);
-      
+
       if (response.data.success) {
         setStep('otp');
       } else {
@@ -100,9 +100,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
     } catch (error: any) {
       console.error('Send OTP failed:', error);
       setApiError(
-        error.response?.data?.message || 
-        error.message || 
-        'Failed to send OTP. Please try again.'
+        error.response?.data?.message || error.message || 'Failed to send OTP. Please try again.',
       );
     } finally {
       setIsLoading(false);
@@ -117,7 +115,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
 
     setIsLoading(true);
     setApiError(null);
-    
+
     try {
       const payload: VerifyCreateRMOTPPayload = {
         memberName: formData.memberName,
@@ -127,9 +125,9 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
         role: 'RM',
         otp: otp.trim(),
       };
-      
+
       const response = await verifyCreateRMOTP(payload);
-      
+
       if (response.data.success) {
         // Call the onCreate callback with the new RM data
         onCreate({
@@ -146,9 +144,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
     } catch (error: any) {
       console.error('Verify OTP failed:', error);
       setApiError(
-        error.response?.data?.message || 
-        error.message || 
-        'Failed to verify OTP. Please try again.'
+        error.response?.data?.message || error.message || 'Failed to verify OTP. Please try again.',
       );
     } finally {
       setIsLoading(false);
@@ -175,10 +171,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={handleClose}
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} />
 
       {/* Modal */}
       <div className="relative w-full max-w-lg mx-4 bg-white rounded-2xl shadow-2xl animate-in fade-in zoom-in duration-200">
@@ -269,9 +262,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
                     }`}
                   />
                 </div>
-                {errors.email && (
-                  <p className="text-xs text-red-500 mt-1">{errors.email}</p>
-                )}
+                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
               </div>
 
               {/* Mobile */}
@@ -297,9 +288,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
                     }`}
                   />
                 </div>
-                {errors.mobile && (
-                  <p className="text-xs text-red-500 mt-1">{errors.mobile}</p>
-                )}
+                {errors.mobile && <p className="text-xs text-red-500 mt-1">{errors.mobile}</p>}
               </div>
 
               {/* Password */}
@@ -325,9 +314,7 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
                     }`}
                   />
                 </div>
-                {errors.password && (
-                  <p className="text-xs text-red-500 mt-1">{errors.password}</p>
-                )}
+                {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
               </div>
 
               {/* Confirm Password */}
@@ -379,15 +366,11 @@ export const CreateRMModal: React.FC<CreateRMModalProps> = ({
                   }}
                   placeholder="Enter 6-digit OTP"
                   className={`w-full px-4 py-3 text-center text-2xl tracking-widest bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                    errors.otp
-                      ? 'border-red-400'
-                      : 'border-gray-200 focus:border-[#FF5A5F]'
+                    errors.otp ? 'border-red-400' : 'border-gray-200 focus:border-[#FF5A5F]'
                   }`}
                   maxLength={6}
                 />
-                {errors.otp && (
-                  <p className="text-xs text-red-500 mt-2">{errors.otp}</p>
-                )}
+                {errors.otp && <p className="text-xs text-red-500 mt-2">{errors.otp}</p>}
               </div>
 
               <button

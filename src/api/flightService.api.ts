@@ -1,16 +1,16 @@
-import axios from "axios";
+import axios from 'axios';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_BACKEND_FLIGHT_URL,
   withCredentials: false,
   headers: {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json',
   },
 });
 
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem('token');
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -18,31 +18,25 @@ apiClient.interceptors.request.use(
 
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
-
-export const searchOneWayFlights = async (
-  payload: any
-) => {
+export const searchOneWayFlights = async (payload: any) => {
   try {
-    const response = await apiClient.post("/search/oneway", payload);
+    const response = await apiClient.post('/search/oneway', payload);
     return response.data;
   } catch (error: any) {
-    console.error("One-way search failed:", error?.response || error);
+    console.error('One-way search failed:', error?.response || error);
     throw error;
   }
 };
 
-export const getOnewayFareDetails = async (payload: {
-  sessionId: string;
-  flightKey: string;
-}) => {
+export const getOnewayFareDetails = async (payload: { sessionId: string; flightKey: string }) => {
   try {
-    const response = await apiClient.post("/fare/oneway", payload);
+    const response = await apiClient.post('/fare/oneway', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Fare API failed:", error?.response || error);
+    console.error('Fare API failed:', error?.response || error);
     throw error;
   }
 };
@@ -50,53 +44,46 @@ export const getOnewayFareDetails = async (payload: {
 export const getReturnFareDetails = async (payload: {
   sessionId: string;
   flightKey: string;
-  segment: string
+  segment: string;
 }) => {
   try {
-    const response = await apiClient.post("/fare/return", payload);
+    const response = await apiClient.post('/fare/return', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Fare API failed:", error?.response || error);
+    console.error('Fare API failed:', error?.response || error);
     throw error;
   }
 };
 
-export const getFareRule = async (payload: {
-  flowType: string;
-  id: string;
-}) => {
+export const getFareRule = async (payload: { flowType: string; id: string }) => {
   try {
     console.log('Calling fare rule API with payload:', payload);
-    const response = await apiClient.post("/fare/rule", payload);
+    const response = await apiClient.post('/fare/rule', payload);
     return response.data;
   } catch (error: any) {
-    alert("Fare not available. Choose another fare or flight");
-    console.error("Fare Rule API failed:", error?.response || error);
-    console.error("Request payload:", payload);
+    alert('Fare not available. Choose another fare or flight');
+    console.error('Fare Rule API failed:', error?.response || error);
+    console.error('Request payload:', payload);
     throw error;
   }
 };
 
-export const getReviewDetails = async (payload: {
-  priceIds: string[];
-}) => {
+export const getReviewDetails = async (payload: { priceIds: string[] }) => {
   try {
-    const response = await apiClient.post("/review", payload);
+    const response = await apiClient.post('/review', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Review API failed:", error?.response || error);
+    console.error('Review API failed:', error?.response || error);
     throw error;
   }
 };
 
-export const getSeatDetails = async (payload: {
-  bookingId: string;
-}) => {
+export const getSeatDetails = async (payload: { bookingId: string }) => {
   try {
-    const response = await apiClient.post("/seat", payload);
+    const response = await apiClient.post('/seat', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Seat API failed:", error?.response || error);
+    console.error('Seat API failed:', error?.response || error);
     throw error;
   }
 };
@@ -106,7 +93,7 @@ export const getAncillaryDetails = async (sessionId: string) => {
     const response = await apiClient.get(`/ancillary/${sessionId}`);
     return response.data;
   } catch (error: any) {
-    console.error("Ancillary API failed:", error?.response || error);
+    console.error('Ancillary API failed:', error?.response || error);
     throw error;
   }
 };
@@ -130,10 +117,10 @@ export const searchReturnFlights = async (payload: {
   };
 }) => {
   try {
-    const response = await apiClient.post("/search/return", payload);
+    const response = await apiClient.post('/search/return', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Return flight search failed:", error?.response || error);
+    console.error('Return flight search failed:', error?.response || error);
     throw error;
   }
 };
@@ -156,10 +143,10 @@ export const searchMultiCityFlights = async (payload: {
   };
 }) => {
   try {
-    const response = await apiClient.post("/search/multicity", payload);
+    const response = await apiClient.post('/search/multicity', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Multi-city flight search failed:", error?.response || error);
+    console.error('Multi-city flight search failed:', error?.response || error);
     throw error;
   }
 };
@@ -170,10 +157,10 @@ export const getMultiCityFareDetails = async (payload: {
   flightKey: string;
 }) => {
   try {
-    const response = await apiClient.post("/fare/multicity", payload);
+    const response = await apiClient.post('/fare/multicity', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Multi-city fare API failed:", error?.response || error);
+    console.error('Multi-city fare API failed:', error?.response || error);
     throw error;
   }
 };
@@ -212,10 +199,10 @@ export const initLocalBooking = async (payload: {
   };
 }) => {
   try {
-    const response = await apiClient.post("/book-local/init", payload);
+    const response = await apiClient.post('/book-local/init', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Book Local Init failed:", error?.response || error);
+    console.error('Book Local Init failed:', error?.response || error);
     throw error;
   }
 };
@@ -225,7 +212,7 @@ export const getMealsAndBaggages = async (sessionId: string) => {
     const response = await apiClient.get(`/ancillary/${sessionId}`);
     return response.data;
   } catch (error: any) {
-    console.error("Ancillary API failed:", error?.response || error);
+    console.error('Ancillary API failed:', error?.response || error);
     throw error;
   }
 };
@@ -264,22 +251,20 @@ export const initInstantBooking = async (payload: {
   };
 }) => {
   try {
-    const response = await apiClient.post("/book/instant", payload);
+    const response = await apiClient.post('/book/instant', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Instant Booking failed:", error?.response || error);
+    console.error('Instant Booking failed:', error?.response || error);
     throw error;
   }
 };
 
-export const validateBooking = async (payload: {
-  bookingId: string;
-}) => {
+export const validateBooking = async (payload: { bookingId: string }) => {
   try {
-    const response = await apiClient.post("/book/validate", payload);
+    const response = await apiClient.post('/book/validate', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Booking validation failed:", error?.response || error);
+    console.error('Booking validation failed:', error?.response || error);
     throw error;
   }
 };
@@ -297,10 +282,10 @@ export const updateBooking = async (payload: {
   totalPrice: number;
 }) => {
   try {
-    const response = await apiClient.put("/book-local/update", payload);
+    const response = await apiClient.put('/book-local/update', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Update Booking API failed:", error?.response || error);
+    console.error('Update Booking API failed:', error?.response || error);
     throw error;
   }
 };
@@ -319,20 +304,20 @@ export const updateAndBook = async (payload: {
   isHold: boolean;
 }) => {
   try {
-    const response = await apiClient.put("/book-local/update-and-book", payload);
+    const response = await apiClient.put('/book-local/update-and-book', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Update Booking API failed:", error?.response || error);
+    console.error('Update Booking API failed:', error?.response || error);
     throw error;
   }
 };
 
 export const getFlightBookings = async () => {
   try {
-    const response = await apiClient.get("/book-local/my-bookings");
+    const response = await apiClient.get('/book-local/my-bookings');
     return response.data;
   } catch (error: any) {
-    console.error("Booking validation failed:", error?.response || error);
+    console.error('Booking validation failed:', error?.response || error);
     throw error;
   }
 };
@@ -342,7 +327,7 @@ export const getFlightBookingsByBookingId = async (bookingId: string) => {
     const response = await apiClient.get(`/book-local/details/${bookingId}`);
     return response.data;
   } catch (error: any) {
-    console.error("Booking validation failed:", error?.response || error);
+    console.error('Booking validation failed:', error?.response || error);
     throw error;
   }
 };
@@ -352,7 +337,7 @@ export const getFlightBookingsByBookingIdFromTripjack = async (bookingId: string
     const response = await apiClient.get(`/book/details/${bookingId}`);
     return response.data;
   } catch (error: any) {
-    console.error("Booking validation failed:", error?.response || error);
+    console.error('Booking validation failed:', error?.response || error);
     throw error;
   }
 };
@@ -372,10 +357,10 @@ export const cancelCharge = async (payload: {
   }>;
 }) => {
   try {
-    const response = await apiClient.post("/cancel/charges", payload);
+    const response = await apiClient.post('/cancel/charges', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Cancel charge API failed:", error?.response || error);
+    console.error('Cancel charge API failed:', error?.response || error);
     if (error.response?.data) {
       return error.response.data;
     }
@@ -398,10 +383,10 @@ export const cancelSubmit = async (payload: {
   }>;
 }) => {
   try {
-    const response = await apiClient.post("/cancel/submit", payload);
+    const response = await apiClient.post('/cancel/submit', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Cancel charge API failed:", error?.response || error);
+    console.error('Cancel charge API failed:', error?.response || error);
     if (error.response?.data) {
       return error.response.data;
     }
@@ -409,15 +394,12 @@ export const cancelSubmit = async (payload: {
   }
 };
 
-export const confirmBooking = async (payload: {
-  bookingId: string;
-  amount: number;
-}) => {
+export const confirmBooking = async (payload: { bookingId: string; amount: number }) => {
   try {
-    const response = await apiClient.post("/book/confirm", payload);
+    const response = await apiClient.post('/book/confirm', payload);
     return response.data;
   } catch (error: any) {
-    console.error("Booking confirmation failed:", error?.response || error);
+    console.error('Booking confirmation failed:', error?.response || error);
     throw error;
   }
 };
@@ -425,10 +407,10 @@ export const confirmBooking = async (payload: {
 export const searchOneWayFilterFlights = async (
   payload: any,
   sortBy?: string,
-  sortOrder?: string
+  sortOrder?: string,
 ) => {
   try {
-    let url = "/search/oneway";
+    let url = '/search/oneway';
 
     // Add query parameters if sortBy and sortOrder are provided
     if (sortBy && sortOrder) {
@@ -441,7 +423,7 @@ export const searchOneWayFilterFlights = async (
     const response = await apiClient.post(url, payload);
     return response.data;
   } catch (error: any) {
-    console.error("One-way search failed:", error?.response || error);
+    console.error('One-way search failed:', error?.response || error);
     throw error;
   }
 };
@@ -449,10 +431,10 @@ export const searchOneWayFilterFlights = async (
 export const searchReturnFilterFlights = async (
   payload: any,
   sortBy?: string,
-  sortOrder?: string
+  sortOrder?: string,
 ) => {
   try {
-    let url = "/search/return";
+    let url = '/search/return';
 
     if (sortBy && sortOrder) {
       url += `?sortTarget=both&sortBy=${sortBy}&sortOrder=${sortOrder}`;
@@ -464,7 +446,7 @@ export const searchReturnFilterFlights = async (
     const response = await apiClient.post(url, payload);
     return response.data;
   } catch (error: any) {
-    console.error("Return flight search failed:", error?.response || error);
+    console.error('Return flight search failed:', error?.response || error);
     throw error;
   }
 };
@@ -472,10 +454,10 @@ export const searchReturnFilterFlights = async (
 export const searchMultiCityFilterFlights = async (
   payload: any,
   sortBy?: string,
-  sortOrder?: string
+  sortOrder?: string,
 ) => {
   try {
-    let url = "/search/multicity";
+    let url = '/search/multicity';
 
     if (sortBy && sortOrder) {
       url += `?sortBy=${sortBy}&sortOrder=${sortOrder}`;
@@ -487,7 +469,7 @@ export const searchMultiCityFilterFlights = async (
     const response = await apiClient.post(url, payload);
     return response.data;
   } catch (error: any) {
-    console.error("Multi-city flight search failed:", error?.response || error);
+    console.error('Multi-city flight search failed:', error?.response || error);
     throw error;
   }
 };
@@ -495,21 +477,21 @@ export const searchMultiCityFilterFlights = async (
 export const searchOneWayFlightsPrint = async (
   payload: any,
   sortBy?: string,
-  sortOrder?: string
+  sortOrder?: string,
 ) => {
   try {
-    let url = "/search/oneway?printData=true";
+    let url = '/search/oneway?printData=true';
 
     if (sortBy && sortOrder) {
       url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
     }
 
     const response = await apiClient.post(url, payload, {
-      responseType: 'blob'
+      responseType: 'blob',
     });
     return response;
   } catch (error: any) {
-    console.error("One-way search failed:", error?.response || error);
+    console.error('One-way search failed:', error?.response || error);
     throw error;
   }
 };
@@ -517,10 +499,10 @@ export const searchOneWayFlightsPrint = async (
 export const searchReturnFlightsPrint = async (
   payload: any,
   sortBy?: string,
-  sortOrder?: string
+  sortOrder?: string,
 ) => {
   try {
-    let url = "/search/return?printData=true";
+    let url = '/search/return?printData=true';
 
     if (sortBy && sortOrder) {
       url += `&sortTarget=both&sortBy=${sortBy}&sortOrder=${sortOrder}`;
@@ -529,11 +511,11 @@ export const searchReturnFlightsPrint = async (
     console.log('With payload:', payload);
 
     const response = await apiClient.post(url, payload, {
-      responseType: 'blob'
+      responseType: 'blob',
     });
     return response;
   } catch (error: any) {
-    console.error("Return flight search failed:", error?.response || error);
+    console.error('Return flight search failed:', error?.response || error);
     throw error;
   }
 };
@@ -541,21 +523,21 @@ export const searchReturnFlightsPrint = async (
 export const searchMultiCityFlightsPrint = async (
   payload: any,
   sortBy?: string,
-  sortOrder?: string
+  sortOrder?: string,
 ) => {
   try {
-    let url = "/search/multicity?printData=true";
+    let url = '/search/multicity?printData=true';
 
     if (sortBy && sortOrder) {
       url += `&sortBy=${sortBy}&sortOrder=${sortOrder}`;
     }
 
     const response = await apiClient.post(url, payload, {
-      responseType: 'blob'
+      responseType: 'blob',
     });
     return response;
   } catch (error: any) {
-    console.error("Multi-city flight search failed:", error?.response || error);
+    console.error('Multi-city flight search failed:', error?.response || error);
     throw error;
   }
 };
@@ -567,11 +549,11 @@ export const searchMultiCityFlightsPrint = async (
 export const downloadFlightVoucher = async (bookingId: string) => {
   try {
     const response = await apiClient.get(`/voucher/${bookingId}/download`, {
-      responseType: 'blob' // Important: to handle binary PDF data
+      responseType: 'blob', // Important: to handle binary PDF data
     });
     return response;
   } catch (error: any) {
-    console.error("Voucher download failed:", error?.response || error);
+    console.error('Voucher download failed:', error?.response || error);
     throw error;
   }
 };

@@ -30,16 +30,21 @@ export default function DateSelector({ dates, selectedDate, onSelectDate }: Date
             onClick={() => onSelectDate(item.dateStr)}
             className={`
               flex flex-col items-center justify-center py-3 rounded-lg cursor-pointer transition-all
-              ${item.isSelected
-                ? 'bg-blue-600 text-white shadow-md transform scale-105'
-                : 'hover:bg-gray-50 text-gray-600'
+              ${
+                item.isSelected
+                  ? 'bg-blue-600 text-white shadow-md transform scale-105'
+                  : 'hover:bg-gray-50 text-gray-600'
               }
             `}
           >
-            <span className={`text-[10px] font-bold uppercase mb-1 ${item.isSelected ? 'text-blue-100' : 'text-gray-400'}`}>
+            <span
+              className={`text-[10px] font-bold uppercase mb-1 ${item.isSelected ? 'text-blue-100' : 'text-gray-400'}`}
+            >
               {item.dayName}
             </span>
-            <span className="text-sm font-bold mb-1">{item.day} {item.monthName}</span>
+            <span className="text-sm font-bold mb-1">
+              {item.day} {item.monthName}
+            </span>
             <span className={`text-xs ${item.isSelected ? 'text-white' : 'text-gray-500'}`}>
               ₹ {item.price.toLocaleString('en-IN')}
             </span>

@@ -1,4 +1,8 @@
-import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
+import {
+  setItemWithTTL,
+  getItemWithTTL,
+  removeItem as removeTTLItem,
+} from '@/utils/localStorageWithTTL';
 import { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 export const setupInterceptors = (axiosInstance: AxiosInstance): void => {

@@ -26,17 +26,37 @@ interface SeatSelectionComponentProps {
   setSeats: React.Dispatch<React.SetStateAction<Seat[]>>;
   allSegmentsSeatMaps: { [segmentId: string]: Seat[] };
   selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } };
-  setSelectedSeatsPerTravelerPerSegment: React.Dispatch<React.SetStateAction<{ [travelerIndex: number]: { [segmentId: string]: string } }>>;
+  setSelectedSeatsPerTravelerPerSegment: React.Dispatch<
+    React.SetStateAction<{ [travelerIndex: number]: { [segmentId: string]: string } }>
+  >;
   selectedTravelerForSeat: number;
   setSelectedTravelerForSeat: (index: number) => void;
   showSeatLimitWarning: boolean;
   setShowSeatLimitWarning: (show: boolean) => void;
   showSeatDisclaimer: boolean;
-  selectedSeatPrices: Array<{ seatId: string; price: number; segmentId?: string; seatNumber?: string; uniqueKey?: string }>;
-  setSelectedSeatPrices: React.Dispatch<React.SetStateAction<Array<{ seatId: string; price: number; segmentId?: string; seatNumber?: string; uniqueKey?: string }>>>;
+  selectedSeatPrices: Array<{
+    seatId: string;
+    price: number;
+    segmentId?: string;
+    seatNumber?: string;
+    uniqueKey?: string;
+  }>;
+  setSelectedSeatPrices: React.Dispatch<
+    React.SetStateAction<
+      Array<{
+        seatId: string;
+        price: number;
+        segmentId?: string;
+        seatNumber?: string;
+        uniqueKey?: string;
+      }>
+    >
+  >;
   flightDetails: any;
   setFlightDetails: React.Dispatch<React.SetStateAction<any>>;
-  getFlightInfoBySegmentId: (segmentId: string) => { flightNumber: string; departure: string; arrival: string } | null;
+  getFlightInfoBySegmentId: (
+    segmentId: string,
+  ) => { flightNumber: string; departure: string; arrival: string } | null;
   seatApiError: boolean;
 }
 
@@ -60,9 +80,11 @@ export default function SeatSelectionComponent({
   flightDetails,
   setFlightDetails,
   getFlightInfoBySegmentId,
-  seatApiError
+  seatApiError,
 }: SeatSelectionComponentProps) {
-  const [seatRows, setSeatRows] = useState<{ row: number; leftSeats: (Seat | null)[]; rightSeats: (Seat | null)[] }[]>([]);
+  const [seatRows, setSeatRows] = useState<
+    { row: number; leftSeats: (Seat | null)[]; rightSeats: (Seat | null)[] }[]
+  >([]);
   const [hoveredSeat, setHoveredSeat] = useState<Seat | null>(null);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [selectedPriceSeat, setSelectedPriceSeat] = useState<Seat | null>(null);
@@ -82,7 +104,7 @@ export default function SeatSelectionComponent({
   // Get sorted unique columns from seat data
   const getSortedColumns = useCallback((): string[] => {
     const columns = new Set<string>();
-    externalSeats.forEach(seat => {
+    externalSeats.forEach((seat) => {
       columns.add(seat.column);
     });
     return Array.from(columns).sort();
@@ -90,8 +112,8 @@ export default function SeatSelectionComponent({
 
   const getExitRows = (): number[] => {
     return externalSeats
-      .filter(seat => seat.isExitRow)
-      .map(seat => seat.row)
+      .filter((seat) => seat.isExitRow)
+      .map((seat) => seat.row)
       .filter((value, index, self) => self.indexOf(value) === index);
   };
 
@@ -104,7 +126,7 @@ export default function SeatSelectionComponent({
     const rowsMap = new Map<number, Map<string, Seat>>();
 
     // First, group all seats by row and column
-    externalSeats.forEach(seat => {
+    externalSeats.forEach((seat) => {
       if (!rowsMap.has(seat.row)) {
         rowsMap.set(seat.row, new Map());
       }
@@ -117,9 +139,9 @@ export default function SeatSelectionComponent({
     // Convert to array format for rendering
     const sortedRows = Array.from(rowsMap.keys())
       .sort((a, b) => a - b)
-      .map(row => {
+      .map((row) => {
         const rowMap = rowsMap.get(row)!;
-        const seatsInOrder = allColumns.map(col => rowMap.get(col) || null);
+        const seatsInOrder = allColumns.map((col) => rowMap.get(col) || null);
 
         // Dynamic splitting
         const aislePos = getAislePosition(allColumns.length);
@@ -129,7 +151,7 @@ export default function SeatSelectionComponent({
         return {
           row,
           leftSeats,
-          rightSeats
+          rightSeats,
         };
       });
 
@@ -144,7 +166,7 @@ export default function SeatSelectionComponent({
       <div className="flex items-center justify-center gap-4 mb-2">
         <div className="w-8"></div> {/* Spacer for row numbers */}
         <div className="flex gap-2">
-          {columns.slice(0, aislePos).map(col => (
+          {columns.slice(0, aislePos).map((col) => (
             <div key={col} className="w-14 text-center text-xs font-semibold text-gray-500">
               {col}
             </div>
@@ -152,7 +174,7 @@ export default function SeatSelectionComponent({
         </div>
         <div className="w-12"></div> {/* Aisle spacer */}
         <div className="flex gap-2">
-          {columns.slice(aislePos).map(col => (
+          {columns.slice(aislePos).map((col) => (
             <div key={col} className="w-14 text-center text-xs font-semibold text-gray-500">
               {col}
             </div>
@@ -164,19 +186,25 @@ export default function SeatSelectionComponent({
 
   // Update selected seat prices when selections change
   useEffect(() => {
-    const prices: Array<{ seatId: string; price: number; segmentId?: string; seatNumber?: string; uniqueKey?: string }> = [];
+    const prices: Array<{
+      seatId: string;
+      price: number;
+      segmentId?: string;
+      seatNumber?: string;
+      uniqueKey?: string;
+    }> = [];
 
     Object.entries(selectedSeatsPerTravelerPerSegment).forEach(([travelerIdx, segments]) => {
       Object.entries(segments).forEach(([segmentId, seatId]) => {
         if (seatId) {
-          const seat = allSegmentsSeatMaps[segmentId]?.find(s => s.id === seatId);
+          const seat = allSegmentsSeatMaps[segmentId]?.find((s) => s.id === seatId);
           if (seat) {
             prices.push({
               seatId: seat.id,
               price: seat.price || 0,
               segmentId: segmentId,
               seatNumber: seat.id,
-              uniqueKey: `${travelerIdx}_${segmentId}_${seat.id}`
+              uniqueKey: `${travelerIdx}_${segmentId}_${seat.id}`,
             });
           }
         }
@@ -186,11 +214,16 @@ export default function SeatSelectionComponent({
     setSelectedSeatPrices(prices);
   }, [selectedSeatsPerTravelerPerSegment, allSegmentsSeatMaps, setSelectedSeatPrices]);
 
-  const getSeatClassName = (seat: Seat | null, isSelectedForCurrentTraveler: boolean, isSelectedByOther: boolean): string => {
-    const baseClasses = "relative w-full aspect-square rounded-lg transition-all duration-200 flex flex-col items-center justify-center text-xs font-medium";
+  const getSeatClassName = (
+    seat: Seat | null,
+    isSelectedForCurrentTraveler: boolean,
+    isSelectedByOther: boolean,
+  ): string => {
+    const baseClasses =
+      'relative w-full aspect-square rounded-lg transition-all duration-200 flex flex-col items-center justify-center text-xs font-medium';
 
     if (!seat) {
-      return "relative w-full aspect-square rounded-lg invisible";
+      return 'relative w-full aspect-square rounded-lg invisible';
     }
 
     let displayStatus = seat.status;
@@ -219,7 +252,11 @@ export default function SeatSelectionComponent({
     return `${baseClasses} bg-white border-2 border-gray-300 text-gray-700 hover:border-blue-500 hover:bg-blue-50 cursor-pointer hover:shadow-md`;
   };
 
-  const getSeatIcon = (seat: Seat | null, isSelectedForCurrentTraveler: boolean, isSelectedByOther: boolean) => {
+  const getSeatIcon = (
+    seat: Seat | null,
+    isSelectedForCurrentTraveler: boolean,
+    isSelectedByOther: boolean,
+  ) => {
     if (!seat) return null;
 
     if (seat.status === 'booked') {
@@ -266,7 +303,8 @@ export default function SeatSelectionComponent({
     if (!seat || isSeatDisabled(seat)) {
       if (seat?.status === 'booked') {
         const toast = document.createElement('div');
-        toast.className = 'fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-fade-in-out';
+        toast.className =
+          'fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50 animate-fade-in-out';
         toast.innerText = 'This seat is already booked';
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 2000);
@@ -274,23 +312,24 @@ export default function SeatSelectionComponent({
       return;
     }
 
-    const currentSelection = selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId];
+    const currentSelection =
+      selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId];
 
     if (currentSelection === seat.id) {
-      setSelectedSeatsPerTravelerPerSegment(prev => ({
+      setSelectedSeatsPerTravelerPerSegment((prev) => ({
         ...prev,
         [selectedTravelerForSeat]: {
           ...prev[selectedTravelerForSeat],
-          [currentSegmentId]: ''
-        }
+          [currentSegmentId]: '',
+        },
       }));
     } else {
-      setSelectedSeatsPerTravelerPerSegment(prev => ({
+      setSelectedSeatsPerTravelerPerSegment((prev) => ({
         ...prev,
         [selectedTravelerForSeat]: {
           ...prev[selectedTravelerForSeat],
-          [currentSegmentId]: seat.id
-        }
+          [currentSegmentId]: seat.id,
+        },
       }));
     }
   };
@@ -316,32 +355,36 @@ export default function SeatSelectionComponent({
     setShowPriceModal(true);
   };
 
-  const occupiedSeats = externalSeats.filter(s => s.status === 'booked').length;
-  const availableSeatsCount = externalSeats.filter(s => s.status === 'available' || s.status === 'free').length;
+  const occupiedSeats = externalSeats.filter((s) => s.status === 'booked').length;
+  const availableSeatsCount = externalSeats.filter(
+    (s) => s.status === 'available' || s.status === 'free',
+  ).length;
 
   // Filter seats based on selected type
   const getFilteredSeatRows = () => {
     if (selectedSeatType === 'all') return seatRows;
 
-    return seatRows.map(row => ({
-      ...row,
-      leftSeats: row.leftSeats.map(seat => {
-        if (!seat) return null;
-        if (selectedSeatType === 'window' && !seat.isWindow) return null;
-        if (selectedSeatType === 'aisle' && !seat.isAisle) return null;
-        if (selectedSeatType === 'extralegroom' && !seat.isLegroom) return null;
-        return seat;
-      }),
-      rightSeats: row.rightSeats.map(seat => {
-        if (!seat) return null;
-        if (selectedSeatType === 'window' && !seat.isWindow) return null;
-        if (selectedSeatType === 'aisle' && !seat.isAisle) return null;
-        if (selectedSeatType === 'extralegroom' && !seat.isLegroom) return null;
-        return seat;
-      })
-    })).filter(row =>
-      row.leftSeats.some(s => s !== null) || row.rightSeats.some(s => s !== null)
-    );
+    return seatRows
+      .map((row) => ({
+        ...row,
+        leftSeats: row.leftSeats.map((seat) => {
+          if (!seat) return null;
+          if (selectedSeatType === 'window' && !seat.isWindow) return null;
+          if (selectedSeatType === 'aisle' && !seat.isAisle) return null;
+          if (selectedSeatType === 'extralegroom' && !seat.isLegroom) return null;
+          return seat;
+        }),
+        rightSeats: row.rightSeats.map((seat) => {
+          if (!seat) return null;
+          if (selectedSeatType === 'window' && !seat.isWindow) return null;
+          if (selectedSeatType === 'aisle' && !seat.isAisle) return null;
+          if (selectedSeatType === 'extralegroom' && !seat.isLegroom) return null;
+          return seat;
+        }),
+      }))
+      .filter(
+        (row) => row.leftSeats.some((s) => s !== null) || row.rightSeats.some((s) => s !== null),
+      );
   };
 
   const filteredSeatRows = getFilteredSeatRows();
@@ -376,22 +419,35 @@ export default function SeatSelectionComponent({
     <div className="space-y-5">
       {/* Price Modal */}
       {showPriceModal && selectedPriceSeat && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setShowPriceModal(false)}>
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full mx-4" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          onClick={() => setShowPriceModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl p-6 max-w-sm w-full mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-semibold text-gray-900">Seat {selectedPriceSeat.id}</h3>
-              <button onClick={() => setShowPriceModal(false)} className="p-1 hover:bg-gray-100 rounded-full">
+              <button
+                onClick={() => setShowPriceModal(false)}
+                className="p-1 hover:bg-gray-100 rounded-full"
+              >
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
             <div className="space-y-3 mb-6">
               <div className="flex justify-between py-2 border-b">
                 <span className="text-gray-600">Seat Type</span>
-                <span className="font-medium">{getSeatTypeLabel(selectedPriceSeat) || 'Standard'}</span>
+                <span className="font-medium">
+                  {getSeatTypeLabel(selectedPriceSeat) || 'Standard'}
+                </span>
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-gray-600">Price</span>
-                <span className={`font-semibold text-lg ${selectedPriceSeat.price === 0 ? 'text-green-600' : 'text-blue-600'}`}>
+                <span
+                  className={`font-semibold text-lg ${selectedPriceSeat.price === 0 ? 'text-green-600' : 'text-blue-600'}`}
+                >
                   {getSeatPriceDisplay(selectedPriceSeat)}
                 </span>
               </div>
@@ -446,10 +502,11 @@ export default function SeatSelectionComponent({
                 <button
                   key={segmentId}
                   onClick={() => setCurrentSegmentId(segmentId)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${currentSegmentId === segmentId
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+                    currentSegmentId === segmentId
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
                 >
                   {segmentFlightInfo ? (
                     <div className="flex items-center gap-2">
@@ -507,11 +564,12 @@ export default function SeatSelectionComponent({
                 onClick={() => setSelectedTravelerForSeat(idx)}
                 className={`
                   relative px-4 py-2 rounded-lg text-sm font-medium transition-all
-                  ${selectedTravelerForSeat === idx
-                    ? 'bg-blue-600 text-white'
-                    : hasSeat
-                      ? 'bg-green-100 text-green-700 border border-green-300'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ${
+                    selectedTravelerForSeat === idx
+                      ? 'bg-blue-600 text-white'
+                      : hasSeat
+                        ? 'bg-green-100 text-green-700 border border-green-300'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }
                 `}
               >
@@ -530,13 +588,17 @@ export default function SeatSelectionComponent({
       {/* Warnings */}
       {showSeatLimitWarning && (
         <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <p className="text-sm text-yellow-800">⚠️ You can only select one seat per passenger per flight segment.</p>
+          <p className="text-sm text-yellow-800">
+            ⚠️ You can only select one seat per passenger per flight segment.
+          </p>
         </div>
       )}
 
       {showSeatDisclaimer && (
         <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-sm text-blue-800">ℹ️ No seats are currently available for selection on this segment.</p>
+          <p className="text-sm text-blue-800">
+            ℹ️ No seats are currently available for selection on this segment.
+          </p>
         </div>
       )}
 
@@ -546,37 +608,41 @@ export default function SeatSelectionComponent({
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => setSelectedSeatType('all')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              selectedSeatType === 'all'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
           >
             All Seats
           </button>
           <button
             onClick={() => setSelectedSeatType('window')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'window'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              selectedSeatType === 'window'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
           >
             🪟 Window
           </button>
           <button
             onClick={() => setSelectedSeatType('aisle')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'aisle'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              selectedSeatType === 'aisle'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
           >
             🔄 Aisle
           </button>
           <button
             onClick={() => setSelectedSeatType('extralegroom')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'extralegroom'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              selectedSeatType === 'extralegroom'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
           >
             ✨ Extra Legroom
           </button>
@@ -640,9 +706,7 @@ export default function SeatSelectionComponent({
         </div>
 
         {/* Column Headers */}
-        <div className="px-4 pt-4">
-          {renderColumnHeaders()}
-        </div>
+        <div className="px-4 pt-4">{renderColumnHeaders()}</div>
 
         {/* Seat Map Body */}
         <div className="p-4 overflow-x-auto">
@@ -655,7 +719,9 @@ export default function SeatSelectionComponent({
                   {/* Exit Row Label */}
                   {isExitRow && (
                     <div className="mb-2 text-center">
-                      <span className="text-xs font-bold text-orange-600 bg-orange-50 px-3 py-0.5 rounded-full">EXIT ROW</span>
+                      <span className="text-xs font-bold text-orange-600 bg-orange-50 px-3 py-0.5 rounded-full">
+                        EXIT ROW
+                      </span>
                     </div>
                   )}
 
@@ -665,11 +731,20 @@ export default function SeatSelectionComponent({
                       <div className="flex-1 text-center text-[10px] font-medium text-blue-600">
                         {rowData.leftSeats.map((seat, idx) => {
                           if (!seat) return null;
-                          if (seat.price && seat.price > 0 && seat.status !== 'selected' && !isSeatDisabled(seat)) {
+                          if (
+                            seat.price &&
+                            seat.price > 0 &&
+                            seat.status !== 'selected' &&
+                            !isSeatDisabled(seat)
+                          ) {
                             return <span key={idx}>₹{seat.price}</span>;
                           }
                           if (seat.price === 0 && !isSeatDisabled(seat)) {
-                            return <span key={idx} className="text-green-600">Free</span>;
+                            return (
+                              <span key={idx} className="text-green-600">
+                                Free
+                              </span>
+                            );
                           }
                           return null;
                         })}
@@ -678,11 +753,20 @@ export default function SeatSelectionComponent({
                       <div className="flex-1 text-center text-[10px] font-medium text-blue-600">
                         {rowData.rightSeats.map((seat, idx) => {
                           if (!seat) return null;
-                          if (seat.price && seat.price > 0 && seat.status !== 'selected' && !isSeatDisabled(seat)) {
+                          if (
+                            seat.price &&
+                            seat.price > 0 &&
+                            seat.status !== 'selected' &&
+                            !isSeatDisabled(seat)
+                          ) {
                             return <span key={idx}>₹{seat.price}</span>;
                           }
                           if (seat.price === 0 && !isSeatDisabled(seat)) {
-                            return <span key={idx} className="text-green-600">Free</span>;
+                            return (
+                              <span key={idx} className="text-green-600">
+                                Free
+                              </span>
+                            );
                           }
                           return null;
                         })}
@@ -700,12 +784,16 @@ export default function SeatSelectionComponent({
                         if (!seat) return <div key={idx} className="w-14 h-14"></div>;
 
                         const isSelectedForCurrentTraveler =
-                          selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId] === seat.id;
+                          selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[
+                            currentSegmentId
+                          ] === seat.id;
 
-                        const isSelectedByOther = Object.entries(selectedSeatsPerTravelerPerSegment).some(
+                        const isSelectedByOther = Object.entries(
+                          selectedSeatsPerTravelerPerSegment,
+                        ).some(
                           ([travelerIdx, segments]) =>
                             travelerIdx !== selectedTravelerForSeat.toString() &&
-                            segments?.[currentSegmentId] === seat.id
+                            segments?.[currentSegmentId] === seat.id,
                         );
 
                         return (
@@ -716,15 +804,26 @@ export default function SeatSelectionComponent({
                             onMouseLeave={() => setHoveredSeat(null)}
                             onDoubleClick={(e) => handlePriceClick(seat, e)}
                             disabled={isSeatDisabled(seat) || isSelectedByOther}
-                            title={seat.status === 'booked' ? 'Already Booked' : seat.status === 'blocked' ? 'Blocked' : `Seat ${seat.id}`}
+                            title={
+                              seat.status === 'booked'
+                                ? 'Already Booked'
+                                : seat.status === 'blocked'
+                                  ? 'Blocked'
+                                  : `Seat ${seat.id}`
+                            }
                             className={`w-14 h-14 ${getSeatClassName(seat, isSelectedForCurrentTraveler, isSelectedByOther)}`}
                           >
                             <div className="flex flex-col items-center justify-center">
                               {getSeatIcon(seat, isSelectedForCurrentTraveler, isSelectedByOther)}
                               <span className="text-sm font-bold mt-1">{seat.id}</span>
-                              {seat.price !== undefined && seat.price > 0 && !isSelectedForCurrentTraveler && seat.status !== 'selected' && (
-                                <span className="text-[10px] text-blue-600 mt-0.5">₹{seat.price}</span>
-                              )}
+                              {seat.price !== undefined &&
+                                seat.price > 0 &&
+                                !isSelectedForCurrentTraveler &&
+                                seat.status !== 'selected' && (
+                                  <span className="text-[10px] text-blue-600 mt-0.5">
+                                    ₹{seat.price}
+                                  </span>
+                                )}
                             </div>
                             <div className="absolute -top-1 -right-1 text-xs">
                               {getSeatTypeBadge(seat)}
@@ -750,12 +849,16 @@ export default function SeatSelectionComponent({
                         if (!seat) return <div key={idx} className="w-14 h-14"></div>;
 
                         const isSelectedForCurrentTraveler =
-                          selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[currentSegmentId] === seat.id;
+                          selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[
+                            currentSegmentId
+                          ] === seat.id;
 
-                        const isSelectedByOther = Object.entries(selectedSeatsPerTravelerPerSegment).some(
+                        const isSelectedByOther = Object.entries(
+                          selectedSeatsPerTravelerPerSegment,
+                        ).some(
                           ([travelerIdx, segments]) =>
                             travelerIdx !== selectedTravelerForSeat.toString() &&
-                            segments?.[currentSegmentId] === seat.id
+                            segments?.[currentSegmentId] === seat.id,
                         );
 
                         return (
@@ -766,15 +869,26 @@ export default function SeatSelectionComponent({
                             onMouseLeave={() => setHoveredSeat(null)}
                             onDoubleClick={(e) => handlePriceClick(seat, e)}
                             disabled={isSeatDisabled(seat) || isSelectedByOther}
-                            title={seat.status === 'booked' ? 'Already Booked' : seat.status === 'blocked' ? 'Blocked' : `Seat ${seat.id}`}
+                            title={
+                              seat.status === 'booked'
+                                ? 'Already Booked'
+                                : seat.status === 'blocked'
+                                  ? 'Blocked'
+                                  : `Seat ${seat.id}`
+                            }
                             className={`w-14 h-14 ${getSeatClassName(seat, isSelectedForCurrentTraveler, isSelectedByOther)}`}
                           >
                             <div className="flex flex-col items-center justify-center">
                               {getSeatIcon(seat, isSelectedForCurrentTraveler, isSelectedByOther)}
                               <span className="text-sm font-bold mt-1">{seat.id}</span>
-                              {seat.price !== undefined && seat.price > 0 && !isSelectedForCurrentTraveler && seat.status !== 'selected' && (
-                                <span className="text-[10px] text-blue-600 mt-0.5">₹{seat.price}</span>
-                              )}
+                              {seat.price !== undefined &&
+                                seat.price > 0 &&
+                                !isSelectedForCurrentTraveler &&
+                                seat.status !== 'selected' && (
+                                  <span className="text-[10px] text-blue-600 mt-0.5">
+                                    ₹{seat.price}
+                                  </span>
+                                )}
                             </div>
                             <div className="absolute -top-1 -right-1 text-xs">
                               {getSeatTypeBadge(seat)}
@@ -827,7 +941,9 @@ export default function SeatSelectionComponent({
       )}
 
       {/* Selected Seats Summary */}
-      {Object.values(selectedSeatsPerTravelerPerSegment).some(segments => Object.values(segments).some(seatId => seatId)) && (
+      {Object.values(selectedSeatsPerTravelerPerSegment).some((segments) =>
+        Object.values(segments).some((seatId) => seatId),
+      ) && (
         <div className="bg-green-50 rounded-lg p-4 border border-green-200">
           <h4 className="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
             <Check className="w-4 h-4 text-green-600" />
@@ -838,12 +954,16 @@ export default function SeatSelectionComponent({
               const selectedForSegment = segments[currentSegmentId];
               if (!selectedForSegment) return null;
 
-              const seat = allSegmentsSeatMaps[currentSegmentId]?.find(s => s.id === selectedForSegment);
+              const seat = allSegmentsSeatMaps[currentSegmentId]?.find(
+                (s) => s.id === selectedForSegment,
+              );
 
               return (
                 <div key={travelerIdx} className="flex items-center justify-between text-sm">
                   <div>
-                    <span className="font-medium text-gray-900">Passenger {parseInt(travelerIdx) + 1}</span>
+                    <span className="font-medium text-gray-900">
+                      Passenger {parseInt(travelerIdx) + 1}
+                    </span>
                     <span className="mx-2 text-gray-400">→</span>
                     <span className="font-semibold text-green-700">Seat {selectedForSegment}</span>
                     {seat && getSeatTypeLabel(seat) && (
@@ -854,18 +974,19 @@ export default function SeatSelectionComponent({
                     {seat?.price !== undefined && seat.price > 0 && (
                       <span className="text-blue-600">₹{seat.price}</span>
                     )}
-                    {seat?.price === 0 && (
-                      <span className="text-green-600">Free</span>
-                    )}
+                    {seat?.price === 0 && <span className="text-green-600">Free</span>}
                   </div>
                 </div>
               );
             })}
-            {selectedSeatPrices.filter(p => p.segmentId === currentSegmentId).length > 0 && (
+            {selectedSeatPrices.filter((p) => p.segmentId === currentSegmentId).length > 0 && (
               <div className="pt-2 mt-2 border-t border-green-200 flex justify-between">
                 <span className="font-semibold text-gray-900">Total for this segment</span>
                 <span className="font-bold text-blue-600">
-                  ₹{selectedSeatPrices.filter(p => p.segmentId === currentSegmentId).reduce((sum, p) => sum + p.price, 0)}
+                  ₹
+                  {selectedSeatPrices
+                    .filter((p) => p.segmentId === currentSegmentId)
+                    .reduce((sum, p) => sum + p.price, 0)}
                 </span>
               </div>
             )}
