@@ -1,4 +1,3 @@
-// DomesticFlightCard.tsx
 import React from 'react';
 
 export interface DomesticFlightSegment {
@@ -29,15 +28,21 @@ export interface DomesticFlightSegment {
 interface DomesticFlightCardProps {
   flight: DomesticFlightSegment;
   isExpanded: boolean;
+  isSelected: boolean;
+  isComplete: boolean;
   isSelecting: boolean;
+  routeIndex: number;
   onToggleExpand: (flightKey: string) => void;
-  onSelect: (flight: DomesticFlightSegment) => void;
+  onSelect: (flight: DomesticFlightSegment, routeIndex: number) => void;
 }
 
 const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
   flight,
   isExpanded,
   isSelecting,
+  isSelected,
+  isComplete,
+  routeIndex,
   onToggleExpand,
   onSelect,
 }) => {
@@ -74,9 +79,12 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300">
+    <div
+      className={`bg-white rounded-xl border-2 shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 ${
+        isSelected ? 'border-green-500' : isComplete ? 'border-green-300' : 'border-gray-200'
+      }`}
+    >
       <div className="p-3 sm:p-5">
-        {/* Airline & Flight Info */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center space-x-2">
             {renderAirlineLogo(flight.airlineCode, flight.airline)}
@@ -98,10 +106,19 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
                 Direct
               </span>
             )}
+            {isSelected && isComplete && (
+              <span className="text-[10px] sm:text-xs bg-green-500 text-white px-2 py-1 rounded-full font-medium">
+                ✓ Complete
+              </span>
+            )}
+            {isSelected && !isComplete && (
+              <span className="text-[10px] sm:text-xs bg-blue-500 text-white px-2 py-1 rounded-full font-medium">
+                Selected
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Route Info */}
         <div className="flex items-center justify-between py-2">
           <div className="flex-1">
             <div className="font-bold text-gray-800 text-lg sm:text-xl">
@@ -149,7 +166,6 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
           </div>
         </div>
 
-        {/* Price & Action */}
         <div className="mt-3 pt-3 border-t border-gray-100">
           <div className="flex items-center justify-between">
             <button
@@ -167,13 +183,17 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
                 <div className="text-[10px] text-gray-400">PER ADULT</div>
               </div>
               <button
-                onClick={() => onSelect(flight)}
-                disabled={isSelecting}
-                className={`bg-[#060E49] hover:bg-blue-800 text-white px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors shadow-md hover:shadow-lg ${
-                  isSelecting ? 'opacity-50 cursor-not-allowed' : ''
+                onClick={() => onSelect(flight, routeIndex)}
+                disabled={isSelecting || isComplete}
+                className={`px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors shadow-md hover:shadow-lg ${
+                  isComplete
+                    ? 'bg-green-500 text-white cursor-default'
+                    : isSelecting
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-[#060E49] hover:bg-blue-800 text-white'
                 }`}
               >
-                {isSelecting ? 'Selecting...' : 'Select'}
+                {isComplete ? '✓ Done' : isSelecting ? 'Selecting...' : 'Select'}
               </button>
             </div>
           </div>

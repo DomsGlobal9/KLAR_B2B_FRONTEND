@@ -72,23 +72,19 @@ const ServicesSection: React.FC = () => {
     const current = services.find((s) => s.id === active)!;
 
     return (
-        // Outer wrapper: full section height 952.875px, padding 72px top, 54px sides, gap 72px between header and card
         <section
-            className="w-full flex flex-col"
+            className="w-full flex flex-col px-4 sm:px-6 md:px-8 lg:px-[54px]"
             style={{
-                paddingTop: "72px",
-                paddingLeft: "54px",
-                paddingRight: "54px",
-                paddingBottom: "20px",
-                gap: "72px",
-                marginLeft: "45px",
-                // keep within viewport on smaller screens
-                maxWidth: "calc(100vw - 45px)",
+                paddingTop: "clamp(40px, 8vw, 72px)",
+                paddingBottom: "clamp(40px, 6vw, 80px)",
+                gap: "clamp(32px, 6vw, 72px)",
+                maxWidth: "100%",
                 boxSizing: "border-box",
+                margin: "0 auto",
             }}
         >
             {/* ── Section Header ── */}
-            <div className="flex flex-col items-center gap-3">
+            <div className="flex flex-col items-center gap-3 px-2">
                 <div className="flex items-center gap-2">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="#1B2A6B">
                         <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
@@ -97,7 +93,7 @@ const ServicesSection: React.FC = () => {
                         style={{
                             fontFamily: "'DM Sans', sans-serif",
                             fontWeight: 600,
-                            fontSize: "12px",
+                            fontSize: "clamp(11px, 1vw, 12px)",
                             letterSpacing: "2px",
                             color: "#1B2A6B",
                             textTransform: "uppercase",
@@ -111,7 +107,7 @@ const ServicesSection: React.FC = () => {
                     style={{
                         fontFamily: "'Playfair Display', serif",
                         fontWeight: 700,
-                        fontSize: "clamp(28px, 3.5vw, 52px)",
+                        fontSize: "clamp(28px, 5vw, 52px)",
                         color: "#1B2A6B",
                         margin: 0,
                         textAlign: "center",
@@ -124,12 +120,12 @@ const ServicesSection: React.FC = () => {
                     style={{
                         fontFamily: "'DM Sans', sans-serif",
                         fontWeight: 400,
-                        fontSize: "clamp(13px, 1vw, 16px)",
+                        fontSize: "clamp(14px, 1.2vw, 16px)",
                         color: "#78716C",
                         textAlign: "center",
-                        maxWidth: "520px",
+                        maxWidth: "min(520px, 90%)",
                         lineHeight: 1.7,
-                        margin: 0,
+                        margin: "0 auto",
                     }}
                 >
                     From individual business trips to complex, multi-city itineraries, we
@@ -137,33 +133,32 @@ const ServicesSection: React.FC = () => {
                 </p>
             </div>
 
-            {/* ── Three-column card row: height 562.5px ── */}
+            {/* ── Responsive Card Row ── */}
             <div
-                className="flex w-full"
+                className="flex flex-col lg:flex-row w-full"
                 style={{
-                    height: "562.5px",
-                    gap: "24px",
+                    gap: "clamp(16px, 2vw, 24px)",
                 }}
             >
-                {/* LEFT — Tab list (width derived: 317.44px left offset means ~290px wide) */}
+                {/* LEFT — Tab List - Responsive */}
                 <div
-                    className="flex flex-col shrink-0 rounded-3xl"
+                    className="flex flex-row lg:flex-col shrink-0 rounded-3xl w-full lg:w-[290px]"
                     style={{
-                        width: "290px",
                         gap: "9px",
                         background: "linear-gradient(180deg, #272E7C 0%, #0C114A 100%)",
-                        padding: "18px",
+                        padding: "clamp(12px, 1.5vw, 18px)",
+                        overflowX: "auto",
                     }}
                 >
                     {services.map((s) => (
                         <button
                             key={s.id}
                             onClick={() => setActive(s.id)}
-                            className="w-full text-left rounded-2xl px-6 py-4 transition-all duration-200"
+                            className="w-full text-left rounded-2xl px-4 sm:px-6 py-3 sm:py-4 transition-all duration-200 whitespace-nowrap lg:whitespace-normal flex-shrink-0 lg:flex-shrink"
                             style={{
                                 fontFamily: "'DM Sans', sans-serif",
                                 fontWeight: 600,
-                                fontSize: "16px",
+                                fontSize: "clamp(14px, 1.2vw, 16px)",
                                 background:
                                     active === s.id
                                         ? "rgba(255,255,255,0.15)"
@@ -175,6 +170,7 @@ const ServicesSection: React.FC = () => {
                                     active === s.id
                                         ? "0 4px 20px rgba(0,0,0,0.3)"
                                         : "none",
+                                minWidth: "80px",
                             }}
                         >
                             {s.label}
@@ -182,13 +178,12 @@ const ServicesSection: React.FC = () => {
                     ))}
                 </div>
 
-                {/* MIDDLE — Image: width 502px, height 562.5px, border-radius 27px */}
+                {/* MIDDLE — Image - Responsive */}
                 <div
-                    className="shrink-0"
+                    className="w-full lg:w-[502px] flex-shrink-0"
                     style={{
-                        width: "502px",
-                        height: "562.5px",
-                        borderRadius: "27px",
+                        height: "clamp(200px, 40vw, 562.5px)",
+                        borderRadius: "clamp(16px, 2vw, 27px)",
                         overflow: "hidden",
                     }}
                 >
@@ -200,23 +195,24 @@ const ServicesSection: React.FC = () => {
                             height: "100%",
                             objectFit: "cover",
                         }}
+                        loading="lazy"
                     />
                 </div>
 
-                {/* RIGHT — Info card: fills remaining space, height 562.5px */}
+                {/* RIGHT — Info Card - Responsive */}
                 <div
-                    className="flex-1 flex flex-col justify-center gap-6 p-8"
+                    className="flex-1 flex flex-col justify-center gap-4 sm:gap-5 lg:gap-6 p-4 sm:p-6 md:p-8"
                     style={{
-                        height: "562.5px",
+                        minHeight: "clamp(280px, 40vw, 562.5px)",
                         background: "#EEF0F8",
-                        borderRadius: "27px",
+                        borderRadius: "clamp(16px, 2vw, 27px)",
                     }}
                 >
                     <h3
                         style={{
                             fontFamily: "'DM Sans', sans-serif",
                             fontWeight: 700,
-                            fontSize: "clamp(18px, 1.6vw, 26px)",
+                            fontSize: "clamp(20px, 2.5vw, 26px)",
                             color: "#1B2A6B",
                             lineHeight: 1.35,
                             margin: 0,
@@ -229,7 +225,7 @@ const ServicesSection: React.FC = () => {
                         style={{
                             fontFamily: "'DM Sans', sans-serif",
                             fontWeight: 400,
-                            fontSize: "clamp(12px, 0.9vw, 15px)",
+                            fontSize: "clamp(14px, 1.1vw, 15px)",
                             color: "#57534D",
                             lineHeight: 1.75,
                             margin: 0,
@@ -238,16 +234,16 @@ const ServicesSection: React.FC = () => {
                         {current.description}
                     </p>
 
-                    {/* Badge */}
+                    {/* Badge - Responsive */}
                     <div
-                        className="flex items-start gap-3 rounded-2xl p-4"
+                        className="flex items-start gap-3 rounded-2xl p-3 sm:p-4"
                         style={{ background: "rgba(255,255,255,0.6)" }}
                     >
                         <div
                             className="shrink-0 flex items-center justify-center rounded-full"
                             style={{
-                                width: "32px",
-                                height: "32px",
+                                width: "clamp(28px, 3vw, 32px)",
+                                height: "clamp(28px, 3vw, 32px)",
                                 background: "#1B2A6B",
                                 marginTop: "2px",
                             }}
@@ -260,7 +256,7 @@ const ServicesSection: React.FC = () => {
                             style={{
                                 fontFamily: "'DM Sans', sans-serif",
                                 fontWeight: 400,
-                                fontSize: "clamp(11px, 0.85vw, 14px)",
+                                fontSize: "clamp(13px, 1vw, 14px)",
                                 color: "#1B2A6B",
                                 lineHeight: 1.6,
                                 margin: 0,

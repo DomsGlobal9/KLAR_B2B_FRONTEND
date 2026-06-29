@@ -39,6 +39,8 @@ import MobileFareRulesPage from '@/components/MobileResponsive/FlightSearchSecti
 import MobileAncillaryDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
 import DomesticFareRulesPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareRulesPage';
 import DomesticFareSelectionPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareSelectionPage';
+import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareSelectionPage';
+import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 
 
 // Loading component
@@ -52,7 +54,6 @@ const PageLoader = () => (
 );
 
 // Common Pages
-// const ContactInfo = lazy(() => import('../components/ProfileComponents/settings/profile/ContactInfo'));
 const ContactInfo = lazy(() => import('../pages/ContactUS/index'));
 const AboutUS = lazy(() => import('../pages/AboutUS/index'));
 
@@ -111,33 +112,34 @@ export const AppRouter = () => {
             <Routes>
               {/* Root redirect or Home */}
               <Route path="/" element={<HomePage />} />
+              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
 
               {/* Public Routes - Auth Container handles both login and signup flows */}
               <Route element={<PublicRoute />}>
-                <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+                {/* <Route path={ROUTES.LOGIN} element={<AuthContainer />} /> */}
                 <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
               </Route>
 
+              {/* ✅ VISA ROUTES - PUBLIC (NO LOGIN REQUIRED) */}
+              <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
+              <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
+             
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>
                 {/* Dashboard */}
-                <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
+                {/* <Route path={ROUTES.DASHBOARD} element={<HomePage />} /> */}
 
                 {/* Flight Search Routes */}
-                <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
+                {/* <Route path={ROUTES.FLIGHT_SEARCH} element={<SearchResultsPage />} />
                 <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
                 <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
-                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+                <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} /> */}
 
                 {/* Booking Routes */}
-                <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+                {/* <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} /> */}
                 <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
                 <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
                 <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
-
-                {/* Visa Routes */}
-                <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
-                <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
 
                 {/* Profile & Bookings */}
                 <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
@@ -155,8 +157,8 @@ export const AppRouter = () => {
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
                 <Route path="/package/booking" element={<PackageBookingScreen />} />
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
-                <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
-                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />
+                <Route path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
+                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen />} />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -183,8 +185,8 @@ export const AppRouter = () => {
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
-              
-              
+
+
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
 
@@ -211,6 +213,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
               <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
               <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route path={ROUTES.MULTICITY_FARE_CARD} element={<MultiCityFareSelectionPage />} />
+              <Route path={ROUTES.MULTICITY_FARE_RULES} element={<MultiCityFareRulesPage />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

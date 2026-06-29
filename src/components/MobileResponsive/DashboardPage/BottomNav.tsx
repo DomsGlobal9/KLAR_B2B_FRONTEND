@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface NavItem {
     id: string;
@@ -14,6 +15,7 @@ interface BottomNavProps {
     className?: string;
     activeColor?: string;
     inactiveColor?: string;
+    mobileBreakpoint?: number;
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({
@@ -22,8 +24,24 @@ const BottomNav: React.FC<BottomNavProps> = ({
     className = '',
     activeColor = '#4E0004',
     inactiveColor = '#9CA3AF',
+    mobileBreakpoint = 768,
 }) => {
     const [activeId, setActiveId] = useState('home');
+    const [isMobile, setIsMobile] = useState(window.innerWidth <= mobileBreakpoint);
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const handleResize = () => {
+            setIsMobile(window.innerWidth <= mobileBreakpoint);
+        };
+
+        window.addEventListener('resize', handleResize);
+
+        // Cleanup event listener on component unmount
+        return () => {
+            window.removeEventListener('resize', handleResize);
+        };
+    }, [mobileBreakpoint]);
 
     const defaultItems: NavItem[] = [
         {
@@ -60,7 +78,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
                     <line x1="3" y1="10" x2="21" y2="10" />
                 </svg>
             ),
-            path: '/bookings',
+            path: '/my-bookings',
         },
         {
             id: 'offers',
@@ -109,7 +127,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
                     <circle cx="12" cy="7" r="4" />
                 </svg>
             ),
-            path: '/profile',
+            path: '/settings',
         },
     ];
 
@@ -117,10 +135,22 @@ const BottomNav: React.FC<BottomNavProps> = ({
 
     const handleClick = (id: string) => {
         setActiveId(id);
+
+        // Find the clicked item and navigate to its path
+        const clickedItem = navItems.find(item => item.id === id);
+        if (clickedItem?.path) {
+            navigate(clickedItem.path);
+        }
+
         if (onItemClick) {
             onItemClick(id);
         }
     };
+
+    // Don't render anything if not on mobile
+    if (!isMobile) {
+        return null;
+    }
 
     return (
         <div className={`fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 md:hidden ${className}`}>
@@ -139,7 +169,7 @@ const BottomNav: React.FC<BottomNavProps> = ({
                             <div style={{ color }}>
                                 {iconToShow}
                             </div>
-                            <span 
+                            <span
                                 className={`text-[10px] font-medium ${isActive ? 'font-semibold' : ''}`}
                                 style={{ color }}
                             >

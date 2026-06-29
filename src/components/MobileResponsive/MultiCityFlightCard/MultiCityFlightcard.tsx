@@ -1,10 +1,10 @@
-// MultiCityFlightcard.tsx
 import BottomNav from '../DashboardPage/BottomNav';
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import DomesticMultiCity from './DomesticMultiCity';
 import InternationalMultiCity from './InternationalMultiCity';
-import { getMultiCityFareDetails } from '../../../api/flightService.api';
+import { getMultiCityFareDetails, getReviewDetails } from '../../../api/flightService.api';
+import MultiCityHeader from './MultiCityHeader';
 
 interface SearchParams {
   tripType: string;
@@ -30,7 +30,6 @@ interface SearchParams {
   }>;
 }
 
-// Domestic Types
 interface DomesticFlightSegment {
   flightKey: string;
   airline: string;
@@ -61,7 +60,6 @@ interface DomesticRouteData {
   flights: DomesticFlightSegment[];
 }
 
-// International Types
 interface InternationalCityAirport {
   city: string;
   airportCode: string;
@@ -90,14 +88,57 @@ interface InternationalItinerary {
   legs: InternationalFlightLeg[];
 }
 
+interface RouteSelectionState {
+  routeIndex: number;
+  selectedFlight: DomesticFlightSegment | null;
+  selectedFareData: any | null;
+  fareId: string | null;
+  rulesAccepted: boolean;
+  isComplete: boolean;
+}
+
 const MultiCityFlightcard: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [flightType, setFlightType] = useState<'domestic' | 'international'>('domestic');
   const [domesticData, setDomesticData] = useState<DomesticRouteData[]>([]);
   const [internationalData, setInternationalData] = useState<InternationalItinerary[]>([]);
   const [searchParams, setSearchParams] = useState<SearchParams | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectingFlight, setSelectingFlight] = useState<string | null>(null);
+  const [routeStates, setRouteStates] = useState<RouteSelectionState[]>([]);
+  const [isContinuing, setIsContinuing] = useState(false);
+
+  useEffect(() => {
+    const fromFareRules = location.state?.fromFareRules;
+    const routeIndex = location.state?.routeIndex;
+    if (fromFareRules && routeIndex !== undefined) {
+      loadRouteStates();
+    }
+  }, [location]);
+
+  const loadRouteStates = () => {
+    try {
+      const statesStr = sessionStorage.getItem('multiCityRouteStates');
+      if (statesStr) {
+        const states = JSON.parse(statesStr);
+        setRouteStates(states);
+      } else {
+        const initialStates = domesticData.map((_, index) => ({
+          routeIndex: index,
+          selectedFlight: null,
+          selectedFareData: null,
+          fareId: null,
+          rulesAccepted: false,
+          isComplete: false
+        }));
+        setRouteStates(initialStates);
+        sessionStorage.setItem('multiCityRouteStates', JSON.stringify(initialStates));
+      }
+    } catch (error) {
+      console.error('Error loading route states:', error);
+    }
+  };
 
   useEffect(() => {
     const loadData = () => {
@@ -111,7 +152,6 @@ const MultiCityFlightcard: React.FC = () => {
         const resultsStr = sessionStorage.getItem('multiCityFlightResults');
         if (resultsStr) {
           const results = JSON.parse(resultsStr);
-
           let parsedData: any[] = [];
 
           if (results.data?.flights) {
@@ -122,7 +162,6 @@ const MultiCityFlightcard: React.FC = () => {
             parsedData = results.flights;
           }
 
-          // Detect flight type
           let isInternational = false;
           if (parsedData.length > 0) {
             const firstItem = parsedData[0];
@@ -139,6 +178,9 @@ const MultiCityFlightcard: React.FC = () => {
             setDomesticData(parsedData);
           }
         }
+
+        loadRouteStates();
+
       } catch (error) {
         console.error('Error loading data:', error);
       } finally {
@@ -148,6 +190,14 @@ const MultiCityFlightcard: React.FC = () => {
 
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (domesticData.length > 0 && routeStates.length === 0) {
+      loadRouteStates();
+    }
+  }, [domesticData]);
+
+  const allRoutesCompleted = routeStates.length > 0 && routeStates.every(state => state.isComplete === true);
 
   const getCities = () => {
     if (searchParams?.segments && searchParams.segments.length > 0) {
@@ -166,7 +216,50 @@ const MultiCityFlightcard: React.FC = () => {
     navigate(-1);
   };
 
-  const handleSelectDomesticFlight = async (flight: DomesticFlightSegment) => {
+  const handleContinue = async () => {
+    if (isContinuing) return;
+    
+    try {
+      setIsContinuing(true);
+      
+      const fareIds: string[] = [];
+      
+      routeStates.forEach(state => {
+        if (state.fareId) {
+          fareIds.push(state.fareId);
+        }
+      });
+      
+      if (fareIds.length === 0) {
+        alert('No fare selected. Please select fares for all routes.');
+        setIsContinuing(false);
+        return;
+      }
+      
+      console.log('Fare IDs to review:', fareIds);
+      
+      const response = await getReviewDetails({
+        priceIds: fareIds
+      });
+      
+      console.log('Review API response:', response);
+      
+      if (response.success) {
+        sessionStorage.setItem('reviewData', JSON.stringify(response));
+        sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
+        navigate('/mobile-ancillary-flight-details');
+      } else {
+        alert(response.message || 'Failed to get review details. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error calling review API:', error);
+      alert('An error occurred. Please try again.');
+    } finally {
+      setIsContinuing(false);
+    }
+  };
+
+  const handleSelectDomesticFlight = async (flight: DomesticFlightSegment, routeIndex: number) => {
     if (selectingFlight) return;
 
     setSelectingFlight(flight.flightKey);
@@ -174,15 +267,33 @@ const MultiCityFlightcard: React.FC = () => {
     try {
       const sessionId = sessionStorage.getItem('multiCityFlightSessionId');
 
+      const updatedStates = [...routeStates];
+      if (!updatedStates[routeIndex]) {
+        updatedStates[routeIndex] = {
+          routeIndex,
+          selectedFlight: null,
+          selectedFareData: null,
+          fareId: null,
+          rulesAccepted: false,
+          isComplete: false
+        };
+      }
+      updatedStates[routeIndex].selectedFlight = flight;
+      updatedStates[routeIndex].isComplete = false;
+      setRouteStates(updatedStates);
+      sessionStorage.setItem('multiCityRouteStates', JSON.stringify(updatedStates));
+
+      sessionStorage.setItem('selectedMultiCityFlight', JSON.stringify(flight));
+      sessionStorage.setItem('multiCityCurrentRouteIndex', String(routeIndex));
+
       if (!sessionId) {
-        sessionStorage.setItem('selectedMultiCityFlight', JSON.stringify(flight));
-        navigate('/multi-city-fare-details');
+        navigate('/multi-city-fare-details', { state: { routeIndex } });
         return;
       }
 
       const payload = {
         sessionId: sessionId,
-        legIndex: [0],
+        legIndex: [routeIndex],
         flightKey: flight.flightKey
       };
 
@@ -191,7 +302,7 @@ const MultiCityFlightcard: React.FC = () => {
       if (response.success && response.data) {
         sessionStorage.setItem('selectedMultiCityFlight', JSON.stringify(flight));
         sessionStorage.setItem('multiCityFareDetails', JSON.stringify(response));
-        navigate('/multi-city-fare-details');
+        navigate('/multi-city-fare-details', { state: { routeIndex } });
       } else {
         alert('Failed to fetch fare details. Please try again.');
       }
@@ -211,9 +322,28 @@ const MultiCityFlightcard: React.FC = () => {
     try {
       const sessionId = sessionStorage.getItem('multiCityFlightSessionId');
 
+      const updatedStates = [...routeStates];
+      const routeIndex = itinerary.legs[0]?.legIndex || 0;
+      if (!updatedStates[routeIndex]) {
+        updatedStates[routeIndex] = {
+          routeIndex,
+          selectedFlight: null,
+          selectedFareData: null,
+          fareId: null,
+          rulesAccepted: false,
+          isComplete: false
+        };
+      }
+      updatedStates[routeIndex].selectedFlight = itinerary as any;
+      updatedStates[routeIndex].isComplete = false;
+      setRouteStates(updatedStates);
+      sessionStorage.setItem('multiCityRouteStates', JSON.stringify(updatedStates));
+
+      sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
+      sessionStorage.setItem('multiCityCurrentRouteIndex', String(routeIndex));
+
       if (!sessionId) {
-        sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
-        navigate('/multi-city-fare-details');
+        navigate('/multi-city-fare-details', { state: { routeIndex } });
         return;
       }
 
@@ -229,30 +359,19 @@ const MultiCityFlightcard: React.FC = () => {
       const response = await getMultiCityFareDetails(payload);
 
       if (response.success && response.data) {
-        // Store selected itinerary
         sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
-
-        // ✅ CRITICAL: Store fare details in the format expected by FareSelectionPage
         sessionStorage.setItem('fareDetails', JSON.stringify({
           success: true,
-          data: response.data  // This matches the one-way fare response
+          data: response.data
         }));
-
-        // ✅ Store selected flight
         sessionStorage.setItem('selectedFlight', JSON.stringify({
           flightKey: itinerary.itineraryKey,
-          // Add basic flight info for header
           origin: itinerary.legs[0]?.from?.city || '',
           destination: itinerary.legs[itinerary.legs.length - 1]?.to?.city || '',
           airline: itinerary.legs[0]?.airline || '',
-          // Store all legs for display
           legs: itinerary.legs
         }));
-
-        // ✅ Store flow type to identify as multi-city
         sessionStorage.setItem('flowType', 'multicity');
-
-        // Navigate to existing fare card page
         navigate('/mobile-oneway-fare-card');
       } else {
         alert('Failed to fetch fare details. Please try again.');
@@ -309,23 +428,43 @@ const MultiCityFlightcard: React.FC = () => {
   return (
     <div className="block md:hidden lg:hidden min-h-screen bg-gray-100 p-4 pb-24">
       <div className="max-w-3xl mx-auto">
+        <MultiCityHeader
+          cities={cities}
+          searchParams={searchParams}
+          routeStates={routeStates}
+          onBack={handleBack}
+          onContinue={handleContinue}
+          allRoutesCompleted={allRoutesCompleted}
+          isContinuing={isContinuing}
+        />
+
         {flightType === 'domestic' ? (
           <DomesticMultiCity
             flightsData={domesticData}
             searchParams={searchParams}
             cities={cities}
+            routeStates={routeStates}
             onBack={handleBack}
             onSelectFlight={handleSelectDomesticFlight}
             isSelecting={selectingFlight}
+            onRouteStateUpdate={(updatedStates) => {
+              setRouteStates(updatedStates);
+              sessionStorage.setItem('multiCityRouteStates', JSON.stringify(updatedStates));
+            }}
           />
         ) : (
           <InternationalMultiCity
             itineraries={internationalData}
             searchParams={searchParams}
             cities={cities}
+            routeStates={routeStates}
             onBack={handleBack}
             onSelectItinerary={handleSelectInternationalItinerary}
             isSelecting={selectingFlight}
+            onRouteStateUpdate={(updatedStates) => {
+              setRouteStates(updatedStates);
+              sessionStorage.setItem('multiCityRouteStates', JSON.stringify(updatedStates));
+            }}
           />
         )}
       </div>
