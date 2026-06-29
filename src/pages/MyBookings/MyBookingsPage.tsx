@@ -258,7 +258,7 @@ const HotelBookingCard = ({
         inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : dbIn || inTime;
         outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : dbOut || outTime;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const formatTimeStr = (t: string) => {
       const clean = t.trim();
@@ -640,7 +640,7 @@ const HotelBookingDetailsModal = ({
         inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : dbIn || inTime;
         outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : dbOut || outTime;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const formatTimeStr = (t: string) => {
       const clean = t.trim();
@@ -1767,8 +1767,8 @@ const MyBookingsPage = () => {
                 setSubTab('all');
               }}
               className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-gray-600 hover:bg-gray-100'
                 }`}
             >
               <span>{tab.icon}</span>
@@ -1781,30 +1781,35 @@ const MyBookingsPage = () => {
         {mainTab !== 'insurance' && (
           <div className="mb-6">
             <div className="border-b border-gray-200 flex-1">
-              <nav className="flex space-x-6">
-                {subTabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setSubTab(tab.id)}
-                    className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${subTab === tab.id
-                        ? 'border-blue-600 text-blue-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                      }`}
-                  >
-                    {tab.label}
-                    {counts[tab.id as keyof typeof counts] > 0 && (
-                      <span
-                        className={`ml-2 py-0.5 px-2 rounded-full text-xs ${subTab === tab.id
-                            ? 'bg-blue-100 text-blue-600'
-                            : 'bg-gray-100 text-gray-600'
-                          }`}
-                      >
-                        {counts[tab.id as keyof typeof counts]}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </nav>
+              <div className="relative">
+                {/* Gradient fade on mobile */}
+                <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"></div>
+
+                <nav className="flex space-x-3 sm:space-x-4 md:space-x-6 overflow-x-auto pb-2 scrollbar-hide">
+                  {subTabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setSubTab(tab.id)}
+                      className={`py-2.5 sm:py-3 md:py-4 px-2 sm:px-3 border-b-2 font-medium text-xs sm:text-sm transition-colors relative whitespace-nowrap ${subTab === tab.id
+                          ? 'border-blue-600 text-blue-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
+                    >
+                      {tab.label}
+                      {counts[tab.id as keyof typeof counts] > 0 && (
+                        <span
+                          className={`ml-1 sm:ml-2 py-0.5 px-1.5 sm:px-2 rounded-full text-[10px] sm:text-xs ${subTab === tab.id
+                              ? 'bg-blue-100 text-blue-600'
+                              : 'bg-gray-100 text-gray-600'
+                            }`}
+                        >
+                          {counts[tab.id as keyof typeof counts]}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </nav>
+              </div>
             </div>
           </div>
         )}
@@ -1915,8 +1920,8 @@ const MyBookingsPage = () => {
               <button
                 disabled={!pagination.hasPrevPage}
                 className={`px-3 py-2 rounded-lg border ${pagination.hasPrevPage
-                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                  ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  : 'border-gray-200 text-gray-400 cursor-not-allowed'
                   }`}
               >
                 Previous
@@ -1927,8 +1932,8 @@ const MyBookingsPage = () => {
               <button
                 disabled={!pagination.hasNextPage}
                 className={`px-3 py-2 rounded-lg border ${pagination.hasNextPage
-                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                  ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  : 'border-gray-200 text-gray-400 cursor-not-allowed'
                   }`}
               >
                 Next
