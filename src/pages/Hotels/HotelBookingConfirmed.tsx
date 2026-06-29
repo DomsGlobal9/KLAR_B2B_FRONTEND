@@ -488,11 +488,179 @@ const HotelBookingConfirmed = () => {
           </div>
 
           <div className="lg:col-span-1 space-y-6">
-            <div className="bg-white rounded-lg shadow-sm p-5 border border-gray-200">
-              <h2 className="font-bold text-gray-900 mb-4 text-sm uppercase tracking-wider">Guest Information</h2>
-              <div className="space-y-4 text-xs font-medium">
-                <div><p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Primary Guest</p><p className="text-base font-bold text-gray-900">{traveler?.title} {traveler?.firstName} {traveler?.lastName}</p></div>
-                <div><p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Contact Details</p><p className="text-gray-900 mb-1">📧 {traveler?.email}</p><p className="text-gray-900">📞 {traveler?.mobile}</p></div>
+            {/* Guest Information – Figma spec */}
+            <div
+              style={{
+                width: '100%',
+                maxWidth: '428px',
+                minHeight: '188px',
+                gap: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                opacity: 1,
+                boxSizing: 'border-box',
+              }}
+              className="bg-white rounded-lg shadow-sm p-5 border border-gray-200"
+            >
+              {/* Title – Figma: Inter Bold 16px/20px 1.4px letter-spacing uppercase #000000 */}
+              <h2
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  fontStyle: 'normal',
+                  fontSize: 'clamp(13px, 1.67vw, 16px)',
+                  lineHeight: '20px',
+                  letterSpacing: '1.4px',
+                  verticalAlign: 'middle',
+                  textTransform: 'uppercase',
+                  color: '#000000',
+                  opacity: 1,
+                  margin: 0,
+                }}
+              >
+                Guest Information
+              </h2>
+
+              {/* Profile row: icon + name + travel id */}
+              <div className="flex items-center gap-3">
+                {/* Profile icon – Figma: 56×56 rounded-full #D5E4F8 */}
+                <div
+                  style={{
+                    width: 'clamp(44px, 5.83vw, 56px)',
+                    height: 'clamp(44px, 5.83vw, 56px)',
+                    borderRadius: '9999px',
+                    background: '#D5E4F8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    opacity: 1,
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" style={{ width: '60%', height: '60%' }}>
+                    <circle cx="12" cy="8" r="4" fill="#5B8DB8" />
+                    <path d="M4 20c0-4 3.582-7 8-7s8 3 8 7" stroke="#5B8DB8" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                {/* Name + travel id */}
+                <div className="min-w-0 flex-1">
+                  {/* Guest name – Figma: Inter Bold 14px/28px #05142E, 150×28 */}
+                  <p
+                    className="truncate"
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(12px, 1.46vw, 14px)',
+                      lineHeight: '28px',
+                      letterSpacing: '0px',
+                      verticalAlign: 'middle',
+                      color: '#05142E',
+                      opacity: 1,
+                      maxWidth: '150px',
+                    }}
+                  >
+                    {traveler?.title} {traveler?.firstName} {traveler?.lastName}
+                  </p>
+                  {/* Guest travel id (email) – Figma: Inter 400 14px/20px #45474D, 233.8×20 */}
+                  <p
+                    className="truncate"
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 400,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(11px, 1.46vw, 14px)',
+                      lineHeight: '20px',
+                      letterSpacing: '0px',
+                      verticalAlign: 'middle',
+                      color: '#45474D',
+                      opacity: 1,
+                      maxWidth: '233.8px',
+                    }}
+                  >
+                    {traveler?.email || '—'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Phone + Passport row */}
+              <div className="flex flex-wrap gap-x-6 gap-y-3">
+                {/* Phone */}
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  {/* Label – Figma: Inter Bold 11px/16.5px -0.55px uppercase #45474D, 36.14×17 */}
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(9px, 1.15vw, 11px)',
+                      lineHeight: '16.5px',
+                      letterSpacing: '-0.55px',
+                      verticalAlign: 'middle',
+                      textTransform: 'uppercase',
+                      color: '#45474D',
+                      opacity: 1,
+                    }}
+                  >
+                    Phone
+                  </span>
+                  {/* Value – Figma: Inter Medium 14px/20px #05142E, 206×20 */}
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 500,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(11px, 1.46vw, 14px)',
+                      lineHeight: '20px',
+                      letterSpacing: '0px',
+                      verticalAlign: 'middle',
+                      color: '#05142E',
+                      opacity: 1,
+                      maxWidth: '206px',
+                    }}
+                  >
+                    {traveler?.mobile || '—'}
+                  </span>
+                </div>
+
+                {/* Passport Ref */}
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  {/* Label – same spec as Phone label */}
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(9px, 1.15vw, 11px)',
+                      lineHeight: '16.5px',
+                      letterSpacing: '-0.55px',
+                      verticalAlign: 'middle',
+                      textTransform: 'uppercase',
+                      color: '#45474D',
+                      opacity: 1,
+                    }}
+                  >
+                    Passport Ref
+                  </span>
+                  {/* Value – same spec as Phone value */}
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 500,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(11px, 1.46vw, 14px)',
+                      lineHeight: '20px',
+                      letterSpacing: '0px',
+                      verticalAlign: 'middle',
+                      color: '#05142E',
+                      opacity: 1,
+                      maxWidth: '206px',
+                    }}
+                  >
+                    {(traveler as any)?.passport || (traveler as any)?.passportNumber || '—'}
+                  </span>
+                </div>
               </div>
             </div>
 

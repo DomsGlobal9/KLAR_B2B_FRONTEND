@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle, FaCheckCircle, FaFileContract, FaKey, FaMoneyBillWave, FaExclamationTriangle, FaPrint, FaDownload } from 'react-icons/fa';
+import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle, FaCheckCircle, FaFileContract, FaKey, FaMoneyBillWave, FaExclamationTriangle, FaPrint, FaDownload, FaUser } from 'react-icons/fa';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
 import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesHeader from '../../components/Packages/PackagesHeader';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
@@ -44,6 +45,38 @@ const formatDate = (dateString: string | number | Date) => {
     day: 'numeric',
     year: 'numeric'
   });
+};
+
+const formatShortDate = (dateString: string | number | Date) => {
+  if (!dateString) return 'N/A';
+  return new Date(dateString).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+};
+
+const isHotelCheckedOut = (booking: HotelBooking) => {
+  if (booking.status !== 'CONFIRMED') return false;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const checkOutDate = new Date(booking.checkOut);
+  checkOutDate.setHours(0, 0, 0, 0);
+  return now >= checkOutDate;
+};
+
+const getBadgeColor = (booking: HotelBooking) => {
+  if (isHotelCheckedOut(booking)) {
+    return '#EAB308'; // Light yellow / gold / amber
+  }
+
+  switch (booking.status) {
+    case 'CONFIRMED': return '#22C55E';
+    case 'CANCELLED': return '#EF4444';
+    case 'HELD': return '#F5A623';
+    case 'PENDING': return '#F5A623';
+    default: return '#888888';
+  }
 };
 
 // ============================================
@@ -212,128 +245,270 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
     }];
   }, [booking]);
 
+  // Calculate nights
+  const getNights = () => {
+    try {
+      const inDate = new Date(booking.checkIn);
+      const outDate = new Date(booking.checkOut);
+      const diff = Math.abs(outDate.getTime() - inDate.getTime());
+      const days = Math.ceil(diff / (1000 * 3600 * 24));
+      return days > 0 ? days : 1;
+    } catch {
+      return 1;
+    }
+  };
+  const nights = getNights();
+
+
+
+  // Hotel location from booking data
+  const hotelLocation = (booking as any).hotelLocation || (booking as any).location || 'Jumelrah Beach Residence';
+  // Hotel star rating from booking data (1-5)
+  const starRating = (booking as any).starRating || (booking as any).rating || 4;
+  const refCode = booking.confirmationNumber || booking.reservationId || booking.propertyCode || 'N/A';
+
   return (
-    <div className="bg-white rounded-2xl shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07),0_10px_20px_-2px_rgba(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] transition-all duration-300 flex flex-col h-full border border-gray-100 overflow-hidden group">
-      <div className="relative h-48 overflow-hidden bg-gray-100">
+    <div className="w-full rounded-[12px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col h-full">
+      {/* ── Header: full-bleed image with overlay (Figma: 960×260, #00000080) ── */}
+      <div
+        className="relative w-full overflow-hidden"
+        style={{
+          /* Figma: height 260px on desktop, responsive downward */
+          height: 'clamp(160px, 27.08vw, 260px)',
+        }}
+      >
         <img
           src={imageUrl}
           alt={hotelName}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-          onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'; }}
+          className="absolute inset-0 w-full h-full object-cover"
+          onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=960&q=80'; }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"></div>
+        {/* Figma: #00000080 flat overlay */}
+        <div
+          className="absolute inset-0"
+          style={{ background: '#00000080' }}
+        />
+        {/* Extra bottom gradient for text legibility */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-        <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full text-xs font-bold text-gray-800 shadow-sm flex items-center gap-1.5 z-10">
-          <FaHotel className="text-blue-600" />
-          <span>Hotel</span>
-        </div>
-        <div className="absolute top-3 right-3 z-10">
-          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md ${(s as any).bg.replace('50', 'white/95')} ${(s as any).text}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${(s as any).dot}`}></span>
-            {(s as any).label}
-          </span>
+        {/* ── Top Row: stars (left) + X close button (right) ── */}
+        <div className="absolute top-0 left-0 right-0 flex items-start justify-between px-3 pt-3 sm:px-4 sm:pt-4">
+          {/* Star rating – Figma: 8.75×8.31 #FACC15 */}
+          <div className="flex items-center gap-[3px]">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <svg
+                key={i}
+                viewBox="0 0 10 10"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="shrink-0"
+                style={{
+                  width: 'clamp(7px, 0.91vw, 8.75px)',
+                  height: 'clamp(6.5px, 0.87vw, 8.31px)',
+                }}
+              >
+                <path
+                  d="M5 0.5L6.12 3.56L9.39 3.56L6.82 5.44L7.94 8.5L5 6.62L2.06 8.5L3.18 5.44L0.61 3.56L3.88 3.56L5 0.5Z"
+                  fill={i < Math.round(starRating) ? '#FACC15' : '#ffffff44'}
+                />
+              </svg>
+            ))}
+          </div>
+
+          {/* X close button – Figma: 14×14 #FFFFFF, opacity 1 */}
+          <button
+            onClick={(e) => { e.stopPropagation(); }}
+            className="flex items-center justify-center rounded-full bg-white/10 hover:bg-white/25 active:scale-95 transition-all"
+            style={{
+              width: 'clamp(24px, 2.9vw, 28px)',
+              height: 'clamp(24px, 2.9vw, 28px)',
+              flexShrink: 0,
+            }}
+            aria-label="Close"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{ opacity: 1 }}
+            >
+              <path d="M13 1L1 13M1 1L13 13" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
 
-        <div className="absolute bottom-0 left-0 w-full p-4 z-10">
-          <h3 className="text-xl font-bold text-white mb-1 line-clamp-1 truncate drop-shadow-md">{hotelName}</h3>
-          <p className="text-xs text-white/90 font-medium line-clamp-1 drop-shadow-sm flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 bg-blue-400 rounded-full inline-block"></span>
-            {roomType}
-          </p>
+        {/* ── Bottom Row: hotel info (left) + badge + ref (right) ── */}
+        <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
+          {/* Left: hotel name + location */}
+          <div className="flex-1 min-w-0 pr-2">
+            {/* Hotel name – Figma: 396.25×40, white, opacity 1 */}
+            <h3
+              className="text-white leading-tight truncate"
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                fontWeight: 600,
+                fontSize: 'clamp(15px, 3.75vw, 36px)',
+                lineHeight: 'clamp(20px, 4.17vw, 40px)',
+                letterSpacing: '0px',
+                maxWidth: '396.25px',
+                color: '#FFFFFF',
+                opacity: 1,
+              }}
+            >
+              {hotelName}
+            </h3>
+            {/* Location – Figma: Inter Regular 14px/20px, #FFFFFF, 262.39×20 */}
+            <div className="flex items-center gap-1 mt-[5px]">
+              <svg
+                viewBox="0 0 12 14"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="shrink-0"
+                style={{ width: '10px', height: '13px', opacity: 0.85 }}
+              >
+                <path d="M6 0C3.24 0 1 2.24 1 5C1 8.75 6 14 6 14C6 14 11 8.75 11 5C11 2.24 8.76 0 6 0ZM6 6.5C5.17 6.5 4.5 5.83 4.5 5C4.5 4.17 5.17 3.5 6 3.5C6.83 3.5 7.5 4.17 7.5 5C7.5 5.83 6.83 6.5 6 6.5Z" fill="#FFFFFF" />
+              </svg>
+              <p
+                className="truncate"
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 400,
+                  fontStyle: 'normal',
+                  fontSize: 'clamp(10px, 1.46vw, 14px)',
+                  lineHeight: '20px',
+                  letterSpacing: '0px',
+                  verticalAlign: 'middle',
+                  color: '#FFFFFF',
+                  opacity: 1,
+                  maxWidth: '262.39px',
+                }}
+              >
+                {hotelLocation}
+              </p>
+            </div>
+          </div>
+
+          {/* Right: status badge + REF text */}
+          <div className="flex flex-col items-end gap-[6px] shrink-0">
+            {/* Status pill – Figma: 115×26, #22C55E, border 1px #22C55E4D, radius 9999px, padding 4px 12px, gap 8px */}
+            <div
+              className="flex items-center rounded-[9999px]"
+              style={{
+                background: getBadgeColor(booking),
+                border: `1px solid ${getBadgeColor(booking)}4D`,
+                paddingTop: '4px',
+                paddingBottom: '4px',
+                paddingLeft: '12px',
+                paddingRight: '12px',
+                gap: '8px',
+                width: 'auto',
+                minWidth: 'clamp(90px, 11.98vw, 115px)',
+                height: '26px',
+                opacity: 1,
+                flexShrink: 0,
+              }}
+            >
+              {/* 8px white dot */}
+              <span
+                className="shrink-0 rounded-full"
+                style={{ width: '8px', height: '8px', background: '#FFFFFF', display: 'inline-block' }}
+              />
+              {/* Confirmed text – Figma: Inter Bold 12px/16px #FFFFFF, 73×16 */}
+              <span
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  fontStyle: 'normal',
+                  fontSize: 'clamp(9px, 1.25vw, 12px)',
+                  lineHeight: '16px',
+                  letterSpacing: '0px',
+                  textAlign: 'right',
+                  verticalAlign: 'middle',
+                  color: '#FFFFFF',
+                  whiteSpace: 'nowrap',
+                  opacity: 1,
+                }}
+              >
+                {(s as any).label?.toUpperCase() || 'CONFIRMED'}
+              </span>
+            </div>
+
+            {/* REF – Figma: Inter 400, 10px/15px, letter-spacing 1px, uppercase, #FFFFFF, 148.08×15 */}
+            <span
+              style={{
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 400,
+                fontStyle: 'normal',
+                fontSize: 'clamp(7px, 1.04vw, 10px)',
+                lineHeight: '15px',
+                letterSpacing: '1px',
+                textAlign: 'right',
+                verticalAlign: 'middle',
+                textTransform: 'uppercase',
+                color: '#FFFFFF',
+                opacity: 1,
+                whiteSpace: 'nowrap',
+                maxWidth: '148.08px',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              REF: {refCode}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="p-5 flex-1 flex flex-col bg-white overflow-hidden relative">
+      {/* ── Body: duration, price, view booking button ── */}
+      <div className="p-3 sm:p-4 flex-1 flex flex-col bg-white">
+        <div className="my-3 border-t border-gray-100/60" />
+
         <div className="flex justify-between items-start mb-4">
-          <div className="space-y-1 w-full">
-            <div className="flex justify-between items-center w-full">
-              <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase">Primary Guest</p>
-              <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase">Details</p>
-            </div>
-            <div className="flex justify-between items-center w-full">
-              <p className="text-sm font-bold text-gray-900 capitalize truncate max-w-[140px]">
-                {booking.guestName || 'Not Specified'}
-              </p>
-              <p className="text-sm text-gray-700 font-bold">{roomCount} {roomCount === 1 ? 'Room' : 'Rooms'} • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
-            </div>
-
-            {/* Removed dynamic rooms list from card to simplify UI */}
-          </div>
-        </div>
-
-        <div className="bg-gray-50 rounded-xl p-3 mb-5 border border-gray-100 flex items-center justify-between shadow-inner">
-          <div className="text-center w-[45%] flex flex-col items-center">
-            <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-in</p>
-            <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkIn)}</p>
-            <div className="flex items-center gap-1 mt-1 text-[10px] text-gray-500 font-semibold bg-white px-2 py-0.5 rounded-full border border-gray-200 shadow-sm">
-              <span>🕒</span> {times.in}
-            </div>
-          </div>
-          <div className="w-[10%] flex justify-center">
-            <div className="h-[2px] w-4 bg-gray-300 rounded-full"></div>
-          </div>
-          <div className="text-center w-[45%] flex flex-col items-center">
-            <p className="text-[10px] font-bold text-blue-600/70 uppercase tracking-widest mb-1">Check-out</p>
-            <p className="font-bold text-gray-900 text-sm whitespace-nowrap">{formatDate(booking.checkOut)}</p>
-            <div className="flex items-center gap-1 mt-1 text-[10px] text-gray-500 font-semibold bg-white px-2 py-0.5 rounded-full border border-gray-200 shadow-sm">
-              <span>🕒</span> {times.out}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between mt-auto">
           <div>
-            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-0.5">Total Paid</p>
-            <p className="text-lg font-black text-gray-900 tracking-tight">
-              {booking.currencyCode} {booking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            <p
+              className="uppercase text-[#45474D] mb-[4px]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '11px', lineHeight: '14.4px', letterSpacing: '0.6px' }}
+            >
+              Duration
+            </p>
+            <p
+              className="text-[#0E1D2B]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 'clamp(14px, 1.6vw, 16px)', lineHeight: '24px' }}
+            >
+              {nights} {nights === 1 ? 'Night' : 'Nights'}
             </p>
           </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={() => onViewDetails(booking)}
-              className="flex justify-center items-center p-2.5 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(37,99,235,0.2)]"
-              title="View Details"
+          <div className="text-left min-w-[80px]">
+            <p
+              className="uppercase text-[#45474D] mb-[4px]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '11px', lineHeight: '14.4px', letterSpacing: '0.6px' }}
             >
-              <FaInfoCircle size={18} />
-            </button>
-            {booking.status === 'CONFIRMED' && (
-              <button
-                onClick={() => onPrint(booking)}
-                className="flex justify-center items-center p-2.5 text-emerald-600 bg-emerald-50 hover:bg-emerald-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(16,185,129,0.2)]"
-                title="Download Voucher"
-              >
-                <FaPrint size={18} />
-              </button>
-            )}
-            {booking.status === 'CANCELLED' && (
-              <button
-                onClick={() => onPrint(booking)}
-                className="flex justify-center items-center p-2.5 text-gray-700 bg-gray-100 hover:bg-gray-800 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(55,65,81,0.2)]"
-                title="Download Invoice"
-              >
-                <FaPrint size={18} />
-              </button>
-            )}
-            {booking.status === 'CONFIRMED' && (
-              <button
-                onClick={() => onCancel(booking)}
-                className="flex justify-center items-center p-2.5 text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(220,38,38,0.2)]"
-                title="Cancel Booking"
-              >
-                <FaTimesCircle size={18} />
-              </button>
-            )}
-            {booking.status === 'HELD' && (
-              <button
-                onClick={() => onConfirmHold(booking)}
-                className="flex justify-center items-center p-2.5 text-orange-600 bg-orange-50 hover:bg-orange-600 hover:text-white rounded-xl transition-all font-medium group-hover:shadow-[0_4px_10px_rgba(234,88,12,0.2)]"
-                title="Confirm Hold Booking"
-              >
-                <FaCheckCircle size={18} />
-              </button>
-            )}
+              Price Paid
+            </p>
+            <p
+              className="text-[#000000]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 'clamp(14px, 1.6vw, 16px)', lineHeight: '24px' }}
+            >
+              {booking.currencyCode === 'USD' ? '$' : '₹'}{booking.totalAmount?.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            </p>
           </div>
+        </div>
+
+        <div className="mt-auto">
+          <button
+            onClick={() => onViewDetails(booking)}
+            className="w-full min-h-[44px] sm:min-h-[48px] rounded-[8px] flex items-center justify-center transition-opacity hover:opacity-90 active:scale-[0.98]"
+            style={{ background: 'linear-gradient(90deg, rgba(250, 197, 93, 0.375) 11.01%, rgba(203, 139, 12, 0.375) 59.57%)' }}
+          >
+            <span
+              className="text-[#1A1F4D]"
+              style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 'clamp(15px, 1.8vw, 18px)', lineHeight: '24px' }}
+            >
+              View Booking
+            </span>
+          </button>
         </div>
       </div>
     </div>
@@ -345,6 +520,108 @@ const HotelBookingCard = ({ booking, onCancel, onViewDetails, onConfirmHold, onP
 // ============================================
 const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }: { booking: HotelBooking; onClose: () => void; onCancel: (b: HotelBooking) => void; onConfirmHold: (b: HotelBooking) => void; }) => {
   const s = getEffectiveHotelStatus(booking);
+
+  const checkInInstructions = React.useMemo(() => {
+    try {
+      const findTjDetails = (obj: any): any => {
+        if (!obj || typeof obj !== 'object') return null;
+        if (obj.itemInfos?.HOTEL) return obj.itemInfos.HOTEL;
+        if (obj.HOTEL?.hInfo) return obj.HOTEL;
+        if (obj.tripJackResponse?.itemInfos?.HOTEL) return obj.tripJackResponse.itemInfos.HOTEL;
+        if (obj.tripJackResponse?.body?.itemInfos?.HOTEL) return obj.tripJackResponse.body.itemInfos.HOTEL;
+        if (obj.tripJackRequest?.itemInfos?.HOTEL) return obj.tripJackRequest.itemInfos.HOTEL;
+        if (typeof obj.tripJackResponse === 'string') {
+          try { const p = JSON.parse(obj.tripJackResponse); if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL; if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL; } catch (e) { }
+        }
+        for (const key of Object.keys(obj)) {
+          const val = obj[key];
+          if (typeof val === 'object' && val !== null) {
+            if (val.itemInfos?.HOTEL) return val.itemInfos.HOTEL;
+            if (val.HOTEL?.hInfo) return val.HOTEL;
+          }
+        }
+        return null;
+      };
+      const tjItemInfo = findTjDetails(booking);
+      const rawInst = tjItemInfo?.inst || tjItemInfo?.hInfo?.inst;
+      const inst = Array.isArray(rawInst) ? rawInst : [];
+      return inst.filter((instruction: any) =>
+        instruction &&
+        typeof instruction.type === 'string' &&
+        instruction.type.toUpperCase() === 'CHECKIN_INSTRUCTIONS'
+      );
+    } catch (e) {
+      return [];
+    }
+  }, [booking]);
+
+  const policiesInstructions = React.useMemo(() => {
+    try {
+      const findTjDetails = (obj: any): any => {
+        if (!obj || typeof obj !== 'object') return null;
+        if (obj.itemInfos?.HOTEL) return obj.itemInfos.HOTEL;
+        if (obj.HOTEL?.hInfo) return obj.HOTEL;
+        if (obj.tripJackResponse?.itemInfos?.HOTEL) return obj.tripJackResponse.itemInfos.HOTEL;
+        if (obj.tripJackResponse?.body?.itemInfos?.HOTEL) return obj.tripJackResponse.body.itemInfos.HOTEL;
+        if (obj.tripJackRequest?.itemInfos?.HOTEL) return obj.tripJackRequest.itemInfos.HOTEL;
+        if (typeof obj.tripJackResponse === 'string') {
+          try { const p = JSON.parse(obj.tripJackResponse); if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL; if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL; } catch (e) { }
+        }
+        for (const key of Object.keys(obj)) {
+          const val = obj[key];
+          if (typeof val === 'object' && val !== null) {
+            if (val.itemInfos?.HOTEL) return val.itemInfos.HOTEL;
+            if (val.HOTEL?.hInfo) return val.HOTEL;
+          }
+        }
+        return null;
+      };
+      const tjItemInfo = findTjDetails(booking);
+      const rawInst = tjItemInfo?.inst || tjItemInfo?.hInfo?.inst;
+      const inst = Array.isArray(rawInst) ? rawInst : [];
+      return inst.filter((instruction: any) =>
+        instruction &&
+        typeof instruction.type === 'string' &&
+        instruction.type.toUpperCase() === 'POLICIES'
+      );
+    } catch (e) {
+      return [];
+    }
+  }, [booking]);
+
+  const feesInstructions = React.useMemo(() => {
+    try {
+      const findTjDetails = (obj: any): any => {
+        if (!obj || typeof obj !== 'object') return null;
+        if (obj.itemInfos?.HOTEL) return obj.itemInfos.HOTEL;
+        if (obj.HOTEL?.hInfo) return obj.HOTEL;
+        if (obj.tripJackResponse?.itemInfos?.HOTEL) return obj.tripJackResponse.itemInfos.HOTEL;
+        if (obj.tripJackResponse?.body?.itemInfos?.HOTEL) return obj.tripJackResponse.body.itemInfos.HOTEL;
+        if (obj.tripJackRequest?.itemInfos?.HOTEL) return obj.tripJackRequest.itemInfos.HOTEL;
+        if (typeof obj.tripJackResponse === 'string') {
+          try { const p = JSON.parse(obj.tripJackResponse); if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL; if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL; } catch (e) { }
+        }
+        for (const key of Object.keys(obj)) {
+          const val = obj[key];
+          if (typeof val === 'object' && val !== null) {
+            if (val.itemInfos?.HOTEL) return val.itemInfos.HOTEL;
+            if (val.HOTEL?.hInfo) return val.HOTEL;
+          }
+        }
+        return null;
+      };
+      const tjItemInfo = findTjDetails(booking);
+      const rawInst = tjItemInfo?.inst || tjItemInfo?.hInfo?.inst;
+      const inst = Array.isArray(rawInst) ? rawInst : [];
+      return inst.filter((instruction: any) =>
+        instruction &&
+        typeof instruction.type === 'string' &&
+        instruction.type.toUpperCase() === 'FEES'
+      );
+    } catch (e) {
+      return [];
+    }
+  }, [booking]);
 
   const getTjData = (b: any) => {
     let tjName = null, tjImg = null;
@@ -441,7 +718,7 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
-      <div className="relative bg-[#f8f9fc] rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200 flex flex-col">
+      <div className="relative bg-[#f8f9fc] rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200 flex flex-col">
 
         <div className="absolute top-4 right-4 z-20 flex gap-2">
           <button onClick={onClose} className="p-2.5 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-full transition-colors text-white shadow-lg">
@@ -449,399 +726,2112 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
           </button>
         </div>
 
-        <div className="relative h-64 w-full shrink-0 bg-gray-900">
+        {/* ── Figma-spec Image Header: #00000080 overlay, 260px height ── */}
+        <div
+          className="relative w-full shrink-0 overflow-hidden bg-gray-900"
+          style={{ height: 'clamp(160px, 27.08vw, 260px)' }}
+        >
           <img
             src={imageUrl}
             alt={hotelName}
-            className="w-full h-full object-cover opacity-90"
+            className="absolute inset-0 w-full h-full object-cover"
             onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80'; }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#f8f9fc] via-black/20 to-transparent"></div>
+          {/* Figma: #00000080 flat overlay */}
+          <div className="absolute inset-0" style={{ background: '#00000080' }} />
+          {/* Extra bottom gradient for text legibility */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-          <div className="absolute bottom-6 left-6 right-6 z-10">
-            <div className="flex items-end justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="bg-blue-600/90 backdrop-blur-sm text-white px-2.5 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase shadow-sm">
-                    Hotel Reservation
-                  </span>
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md ${(s as any).bg.replace('50', 'white/95')} ${(s as any).text}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${(s as any).dot}`}></span>
-                    {(s as any).label}
-                  </span>
-                </div>
-                <h2 className="text-3xl font-bold text-gray-900 drop-shadow-sm leading-tight">{hotelName}</h2>
-                <p className="text-sm font-medium text-gray-600 mt-1 drop-shadow-sm flex items-center gap-1.5">
-                  <FaHotel className="text-gray-400" /> Property Code: {booking.propertyCode}
+
+
+          {/* Bottom row: hotel name + location (left) + confirmed pill + ref (right) */}
+          <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-2 px-4 pb-4 sm:px-6 sm:pb-5">
+            {/* Left */}
+            <div className="flex-1 min-w-0 pr-2">
+              {/* Hotel name – Figma: 396.25×40 white, opacity 1 */}
+              <h2
+                className="text-white leading-tight truncate drop-shadow-sm"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontWeight: 700,
+                  fontSize: 'clamp(16px, 3.75vw, 36px)',
+                  lineHeight: 'clamp(22px, 4.17vw, 40px)',
+                  letterSpacing: '0px',
+                  maxWidth: '396.25px',
+                  color: '#FFFFFF',
+                  opacity: 1,
+                }}
+              >
+                {hotelName}
+              </h2>
+              {/* Location – Figma: Inter Regular 14px/20px, #FFFFFF */}
+              <div className="flex items-center gap-1 mt-[5px]">
+                <FaHotel style={{ color: '#FFFFFF', opacity: 0.7, fontSize: '10px', flexShrink: 0 }} />
+                <p
+                  className="truncate"
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 400,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(10px, 1.46vw, 14px)',
+                    lineHeight: '20px',
+                    letterSpacing: '0px',
+                    verticalAlign: 'middle',
+                    color: '#FFFFFF',
+                    opacity: 1,
+                    maxWidth: '262.39px',
+                  }}
+                >
+                  Property Code: {booking.propertyCode}
                 </p>
               </div>
             </div>
+
+            {/* Right: confirmed pill + ref */}
+            <div className="flex flex-col items-end gap-[6px] shrink-0">
+              {/* Confirmed pill – Figma: 115×26 #22C55E border #22C55E4D, padding 4/12, gap 8 */}
+              <div
+                className="flex items-center rounded-[9999px]"
+                style={{
+                  background: getBadgeColor(booking),
+                  border: `1px solid ${getBadgeColor(booking)}4D`,
+                  paddingTop: '4px',
+                  paddingBottom: '4px',
+                  paddingLeft: '12px',
+                  paddingRight: '12px',
+                  gap: '8px',
+                  width: 'auto',
+                  minWidth: 'clamp(90px, 11.98vw, 115px)',
+                  height: '26px',
+                  opacity: 1,
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  className="shrink-0 rounded-full"
+                  style={{ width: '8px', height: '8px', background: '#FFFFFF', display: 'inline-block' }}
+                />
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(9px, 1.25vw, 12px)',
+                    lineHeight: '16px',
+                    letterSpacing: '0px',
+                    textAlign: 'right',
+                    verticalAlign: 'middle',
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                    opacity: 1,
+                  }}
+                >
+                  {(s as any).label?.toUpperCase() || 'CONFIRMED'}
+                </span>
+              </div>
+              {/* REF – Figma: Inter 400 10px/15px 1px letter-spacing uppercase #FFFFFF 148.08×15 */}
+              <span
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 400,
+                  fontStyle: 'normal',
+                  fontSize: 'clamp(7px, 1.04vw, 10px)',
+                  lineHeight: '15px',
+                  letterSpacing: '1px',
+                  textAlign: 'right',
+                  verticalAlign: 'middle',
+                  textTransform: 'uppercase',
+                  color: '#FFFFFF',
+                  opacity: 1,
+                  whiteSpace: 'nowrap',
+                  maxWidth: '148.08px',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                REF: {booking.confirmationNumber || booking.propertyCode || 'N/A'}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="overflow-y-auto p-6 space-y-6 flex-1 custom-scrollbar">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <span className="text-xl">👤</span>
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Primary Guest</p>
-                <p className="font-bold text-gray-900 capitalize">{guestName}</p>
-                <p className="text-xs text-gray-500 mt-1">{roomCount} {roomCount === 1 ? 'Room' : 'Rooms'} • {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}</p>
-              </div>
-            </div>
+        <div className="overflow-y-auto p-6 flex-1 custom-scrollbar flex flex-col gap-6">
+          {/* ── TWO-COLUMN LAYOUT: Guest Info (left) + Stay Info (right) ── */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+            {/* ── LEFT COLUMN: Guest Info + Booking Details ── */}
+            <div className="flex flex-col gap-6 w-full">
+              {/* ── GUEST INFORMATION – Figma spec ── */}
+              <div
+                style={{
+                  width: '100%',
+                  gap: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  opacity: 1,
+                  boxSizing: 'border-box',
+                }}
+              >
+                {/* Title – Inter Bold 16px/20px, 1.4px letter-spacing, uppercase, #000000 */}
+                <h3
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(13px, 1.67vw, 16px)',
+                    lineHeight: '20px',
+                    letterSpacing: '1.4px',
+                    verticalAlign: 'middle',
+                    textTransform: 'uppercase',
+                    color: '#000000',
+                    opacity: 1,
+                    margin: 0,
+                  }}
+                >
+                  Guest Information
+                </h3>
 
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 font-bold text-sm">
-                ID
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Confirmation No.</p>
-                <p className="font-bold text-gray-900">{booking.confirmationNumber || booking.reservationId || 'Pending'}</p>
-                <p className="text-xs text-gray-500 mt-1 uppercase">Booking Ref</p>
-              </div>
-            </div>
+                {/* Profile row: icon + name + travel id */}
+                <div className="flex items-center gap-3">
+                  {/* Profile icon – 56×56 rounded-full #D5E4F8 */}
+                  <div
+                    style={{
+                      width: 'clamp(44px, 5.83vw, 56px)',
+                      height: 'clamp(44px, 5.83vw, 56px)',
+                      borderRadius: '9999px',
+                      background: '#D5E4F8',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      opacity: 1,
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" style={{ width: '60%', height: '60%' }}>
+                      <circle cx="12" cy="8" r="4" fill="#5B8DB8" />
+                      <path d="M4 20c0-4 3.582-7 8-7s8 3 8 7" stroke="#5B8DB8" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </div>
 
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-start gap-4 col-span-2">
-              <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 font-bold text-sm">
-                📞
-              </div>
-              <div className="grid grid-cols-2 gap-4 w-full">
-                <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Email Address</p>
-                  <p className="font-bold text-gray-900 truncate">{contactEmail}</p>
+                  {/* Name + travel id */}
+                  <div className="min-w-0 flex-1">
+                    {/* Guest name – Inter Bold 14px/28px #05142E, max 150px */}
+                    <p
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '28px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '233px',
+                        margin: 0,
+                      }}
+                    >
+                      {guestName}
+                    </p>
+                    {/* Travel ID (email) – Inter 400 14px/20px #45474D, max 233.8px */}
+                    <p
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        maxWidth: '233.8px',
+                        margin: 0,
+                      }}
+                    >
+                      {contactEmail || '—'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Phone Number</p>
-                  <p className="font-bold text-gray-900">{contactPhone}</p>
+
+                {/* Phone + Passport Ref – always side by side */}
+                <div className="flex items-start gap-8" style={{ flexWrap: 'nowrap' }}>
+                  {/* Phone */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    {/* Label – Inter Bold 11px/16.5px -0.55px uppercase #45474D */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Phone
+                    </span>
+                    {/* Value – Inter Medium 14px/20px #05142E, max 206px */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '206px',
+                      }}
+                    >
+                      {contactPhone || '—'}
+                    </span>
+                  </div>
+
+                  {/* Passport Ref */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    {/* Label – same spec */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Passport Ref
+                    </span>
+                    {/* Value – same spec */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '206px',
+                      }}
+                    >
+                      {booking.confirmationNumber || booking.reservationId || '—'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <div className="grid grid-cols-2 divide-x divide-gray-100">
-              <div className="p-5 text-center bg-gray-50/50">
-                <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1">Check-In</p>
-                <p className="text-lg font-bold text-gray-900">{formatDate(booking.checkIn)}</p>
-                <p className="text-xs text-gray-500 mt-1 font-medium">From 14:00</p>
-              </div>
-              <div className="p-5 text-center bg-gray-50/50">
-                <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1">Check-Out</p>
-                <p className="text-lg font-bold text-gray-900">{formatDate(booking.checkOut)}</p>
-                <p className="text-xs text-gray-500 mt-1 font-medium">By 11:00</p>
-              </div>
-            </div>
-            <div className="p-5 bg-gradient-to-r from-blue-600 to-indigo-600 flex justify-between items-center text-white">
-              <div>
-                <p className="text-[10px] font-bold text-blue-100 uppercase tracking-widest mb-1">Total Amount Paid</p>
-                <p className="text-sm font-medium text-blue-50">Includes all taxes and fees</p>
-              </div>
-              <p className="text-2xl font-black tracking-tight drop-shadow-sm">
-                {booking.currencyCode} {booking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-              </p>
-            </div>
-          </div>
+              {/* ── BOOKING DETAILS – Figma spec ── */}
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: '428px',
+                  minHeight: '209px',
+                  gap: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  opacity: 1,
+                  boxSizing: 'border-box',
+                }}
+              >
+                {/* Title – Inter Bold 16px/20px, 1.4px letter-spacing, uppercase, #000000 */}
+                <h3
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(13px, 1.67vw, 16px)',
+                    lineHeight: '20px',
+                    letterSpacing: '1.4px',
+                    verticalAlign: 'middle',
+                    textTransform: 'uppercase',
+                    color: '#000000',
+                    opacity: 1,
+                    margin: 0,
+                  }}
+                >
+                  Booking Details
+                </h3>
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-              <span className="w-4 h-[1px] bg-gray-300"></span> Rooms Overview
-            </h4>
-            <div className="grid gap-3">
-              {displayRooms.map((room: any, idx: number) => (
-                <div key={idx} className="p-4 border border-gray-100 rounded-xl bg-white shadow-sm flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-400 font-bold text-xs border border-gray-100">
-                      {idx + 1}
+                <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                  {/* Booking ID */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Booking ID
+                    </span>
+                    <span
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '210px',
+                      }}
+                    >
+                      #{booking._id?.slice(-10).toUpperCase() || 'N/A'}
+                    </span>
+                  </div>
+
+                  {/* Conf Number */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Conf Number
+                    </span>
+                    <span
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '210px',
+                      }}
+                    >
+                      {booking.confirmationNumber || 'Pending'}
+                    </span>
+                  </div>
+
+                  {/* Supplier */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Supplier
+                    </span>
+                    <span
+                      className="flex items-center gap-1 font-medium text-sm text-[#05142E] truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '210px',
+                      }}
+                    >
+                      {booking.propertyCode?.startsWith('TJ:') ? 'TripJack' : 'RateGain'}
+                      <svg className="w-3.5 h-3.5 text-blue-500 fill-current" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  {/* Booking Date */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Booking Date
+                    </span>
+                    <span
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '210px',
+                      }}
+                    >
+                      {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                    </span>
+                  </div>
+
+                  {/* Channel ID */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Channel ID
+                    </span>
+                    <span
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '210px',
+                      }}
+                    >
+                      {booking.rateGainRequest?.channelId || 'GDS_AMADEUS_442'}
+                    </span>
+                  </div>
+
+                  {/* Property Code */}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '-0.55px',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                        opacity: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Property Code
+                    </span>
+                    <span
+                      className="truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '210px',
+                      }}
+                    >
+                      {booking.propertyCode || '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── BENEFITS GRID – Figma spec ── */}
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: '400px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 194px))',
+                  rowGap: '12px',
+                  columnGap: '12px',
+                  opacity: 1,
+                  boxSizing: 'border-box',
+                  marginTop: '8px',
+                }}
+              >
+                {(
+                  (booking as any).amenities ||
+                  (booking as any).hotelAmenities || [
+                    "Tile flooring in public areas",
+                    "Fishing nearby",
+                    "Airport transportation (surcharge)",
+                    "Picnic area",
+                    "Tours/ticket assistance",
+                    "Snack bar/deli",
+                    "Laundry facilities",
+                    "Marina nearby",
+                    "Snorkeling nearby",
+                    "Concierge services",
+                  ]
+                )
+                  .slice(0, 10)
+                  .map((amenity: string, idx: number) => (
+                    <div
+                      key={idx}
+                      style={{
+                        width: '100%',
+                        maxWidth: '194px',
+                        height: '54px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '12px',
+                        borderRadius: '8px',
+                        border: '1px solid #C5C6CE80',
+                        background: '#EEF4FF',
+                        boxSizing: 'border-box',
+                        opacity: 1,
+                      }}
+                    >
+                      {/* Tick Icon – 16.67×16.67 #00A63E */}
+                      <div
+                        style={{
+                          width: '16.67px',
+                          height: '16.67px',
+                          borderRadius: '9999px',
+                          background: '#00A63E',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          opacity: 1,
+                        }}
+                      >
+                        <svg
+                          width="9"
+                          height="7"
+                          viewBox="0 0 9 7"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M1 3L3.5 5.5L8 1"
+                            stroke="white"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </div>
+
+                      {/* Benefit Text – Inter 500 14px/24px #0E1D2B */}
+                      <span
+                        className="line-clamp-2"
+                        style={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 500,
+                          fontStyle: 'normal',
+                          fontSize: 'clamp(11px, 1.46vw, 14px)',
+                          lineHeight: '16px', // adjusted slightly from 24px so two lines fit nicely within 48px max height
+                          letterSpacing: '0px',
+                          color: '#0E1D2B',
+                          maxWidth: '151px',
+                          maxHeight: '48px',
+                          overflow: 'hidden',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                        }}
+                        title={amenity}
+                      >
+                        {amenity}
+                      </span>
                     </div>
-                    <div>
-                      <p className="font-bold text-gray-900 text-sm">{room.roomType || 'Standard Room'}</p>
-                      <p className="text-xs text-gray-500 font-medium">Guests: {room.guests || 2}</p>
+                  ))}
+              </div>
+            </div>
+
+            {/* ── RIGHT COLUMN: Stay Info + Rate & Policy ── */}
+            <div className="flex flex-col gap-6 w-full">
+              {/* ── STAY INFORMATION – Figma spec ── */}
+              <div
+                style={{
+                  width: '100%',
+                  gap: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  opacity: 1,
+                  boxSizing: 'border-box',
+                }}
+              >
+                {/* Title – Inter Bold 16px/20px, 1.4px letter-spacing, uppercase, #000000 */}
+                <h3
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(13px, 1.67vw, 16px)',
+                    lineHeight: '20px',
+                    letterSpacing: '1.4px',
+                    verticalAlign: 'middle',
+                    textTransform: 'uppercase',
+                    color: '#000000',
+                    opacity: 1,
+                    margin: 0,
+                  }}
+                >
+                  Stay Information
+                </h3>
+
+                {/* Check-in + arrow + Check-out row – always side by side */}
+                <div className="flex items-center gap-2" style={{ flexWrap: 'nowrap' }}>
+                  {/* CHECK IN box – Figma: 189.98×95, #FDC70033, border #C5C6CE4D, radius 12px */}
+                  <div
+                    style={{
+                      flex: '1 1 0',
+                      minWidth: '120px',
+                      maxWidth: '190px',
+                      minHeight: '95px',
+                      borderRadius: '12px',
+                      background: '#FDC70033',
+                      border: '1px solid #C5C6CE4D',
+                      paddingTop: '18.5px',
+                      paddingRight: '12px',
+                      paddingBottom: '12px',
+                      paddingLeft: '12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      opacity: 1,
+                      boxSizing: 'border-box',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {/* CHECK IN label – Inter Bold 12px/15px uppercase #00A63E */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(10px, 1.25vw, 12px)',
+                        lineHeight: '15px',
+                        letterSpacing: '0px',
+                        textAlign: 'center',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#00A63E',
+                        opacity: 1,
+                        display: 'block',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      Check-In
+                    </span>
+                    {/* Date – Inter Bold 18px/28px #1B2944 */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(14px, 1.88vw, 18px)',
+                        lineHeight: '28px',
+                        letterSpacing: '0px',
+                        textAlign: 'center',
+                        verticalAlign: 'middle',
+                        color: '#1B2944',
+                        opacity: 1,
+                        display: 'block',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {formatShortDate(booking.checkIn)}
+                    </span>
+                    {/* After 15:00 – Inter Regular 11px/16.5px #45474D */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '0px',
+                        textAlign: 'center',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        display: 'block',
+                      }}
+                    >
+                      After 15:00
+                    </span>
+                  </div>
+
+                  {/* Arrow */}
+                  <svg width="20" height="16" viewBox="0 0 20 16" fill="none" style={{ flexShrink: 0, color: '#45474D' }}>
+                    <path d="M1 8H19M19 8L12 1M19 8L12 15" stroke="#45474D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+
+                  {/* CHECK OUT box – same dimensions, red label */}
+                  <div
+                    style={{
+                      flex: '1 1 0',
+                      minWidth: '120px',
+                      maxWidth: '190px',
+                      minHeight: '95px',
+                      borderRadius: '12px',
+                      background: '#FDC70033',
+                      border: '1px solid #C5C6CE4D',
+                      paddingTop: '18.5px',
+                      paddingRight: '12px',
+                      paddingBottom: '12px',
+                      paddingLeft: '12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      opacity: 1,
+                      boxSizing: 'border-box',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {/* CHECK OUT label – Inter Bold 12px/15px uppercase #FF0004 */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(10px, 1.25vw, 12px)',
+                        lineHeight: '15px',
+                        letterSpacing: '0px',
+                        textAlign: 'center',
+                        verticalAlign: 'middle',
+                        textTransform: 'uppercase',
+                        color: '#FF0004',
+                        opacity: 1,
+                        display: 'block',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      Check-Out
+                    </span>
+                    {/* Date – Inter Bold 18px/28px #1B2944 */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(14px, 1.88vw, 18px)',
+                        lineHeight: '28px',
+                        letterSpacing: '0px',
+                        textAlign: 'center',
+                        verticalAlign: 'middle',
+                        color: '#1B2944',
+                        opacity: 1,
+                        display: 'block',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {formatShortDate(booking.checkOut)}
+                    </span>
+                    {/* Before 12:00 – Inter Regular 11px/16.5px #45474D */}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(9px, 1.15vw, 11px)',
+                        lineHeight: '16.5px',
+                        letterSpacing: '0px',
+                        textAlign: 'center',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        display: 'block',
+                      }}
+                    >
+                      Before 12:00
+                    </span>
+                  </div>
+                </div>
+
+                {/* Stay detail rows – label (Inter Regular 14px/20px #45474D) + value (Inter Bold 14px/20px #05142E) */}
+                <div className="flex flex-col gap-3">
+                  {/* Room Type */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        flexShrink: 0,
+                      }}
+                    >
+                      Room Type
+                    </span>
+                    <span
+                      className="text-right truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '190.98px',
+                      }}
+                    >
+                      {displayRooms[0]?.roomType || booking.roomType || 'Standard Room'}
+                    </span>
+                  </div>
+
+                  {/* Board Basis */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        flexShrink: 0,
+                      }}
+                    >
+                      Board Basis
+                    </span>
+                    <span
+                      className="text-right truncate"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '190.98px',
+                      }}
+                    >
+                      {booking.boardType || booking.boardBasis || displayRooms[0]?.boardBasis || 'Room Only'}
+                    </span>
+                  </div>
+
+                  {/* Occupancy */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        flexShrink: 0,
+                      }}
+                    >
+                      Occupancy
+                    </span>
+                    <span
+                      className="text-right"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '190.98px',
+                      }}
+                    >
+                      {paxCount} {paxCount === 1 ? 'Guest' : 'Guests'}, {roomCount} {roomCount === 1 ? 'Room' : 'Rooms'}
+                    </span>
+                  </div>
+
+                  {/* Total Amount */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#45474D',
+                        opacity: 1,
+                        flexShrink: 0,
+                      }}
+                    >
+                      Total Amount
+                    </span>
+                    <span
+                      className="text-right"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(12px, 1.46vw, 14px)',
+                        lineHeight: '20px',
+                        letterSpacing: '0px',
+                        verticalAlign: 'middle',
+                        color: '#05142E',
+                        opacity: 1,
+                        maxWidth: '190.98px',
+                      }}
+                    >
+                      {booking.currencyCode} {booking.totalAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── RATE & POLICY – Figma spec ── */}
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: '428px',
+                  minHeight: '482.63px',
+                  gap: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  opacity: 1,
+                  boxSizing: 'border-box',
+                }}
+              >
+                {/* Title */}
+                <h3
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(13px, 1.67vw, 16px)',
+                    lineHeight: '20px',
+                    letterSpacing: '1.4px',
+                    verticalAlign: 'middle',
+                    textTransform: 'uppercase',
+                    color: '#000000',
+                    opacity: 1,
+                    margin: 0,
+                  }}
+                >
+                  Rate &amp; Policy
+                </h3>
+
+                {/* Night-by-night rates */}
+                <div className="flex flex-col gap-2">
+                  {(() => {
+                    const checkIn = new Date(booking.checkIn);
+                    const checkOut = new Date(booking.checkOut);
+                    const numNights = Math.max(Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24)), 1);
+                    const currency = booking.currencyCode || 'INR';
+                    const totalVal = booking.totalAmount || 0;
+                    const perNight = totalVal / numNights;
+                    
+                    const rows = [];
+                    for (let n = 0; n < numNights; n++) {
+                      const d1 = new Date(checkIn);
+                      d1.setDate(checkIn.getDate() + n);
+                      const d2 = new Date(d1);
+                      d2.setDate(d1.getDate() + 1);
+                      
+                      const dateStr = `${d1.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - ${d2.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+                      rows.push(
+                        <div key={n} className="flex justify-between items-center w-full">
+                          <span
+                            style={{
+                              fontFamily: "'Inter', sans-serif",
+                              fontWeight: 400,
+                              fontSize: '12px',
+                              lineHeight: '16px',
+                              color: '#0E1D2B',
+                            }}
+                          >
+                            {dateStr}
+                          </span>
+                          <span
+                            style={{
+                              fontFamily: "'Inter', sans-serif",
+                              fontWeight: 500,
+                              fontSize: '12px',
+                              lineHeight: '16px',
+                              color: '#0E1D2B',
+                            }}
+                          >
+                            {currency} {perNight.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <>
+                        {rows.slice(0, 3)}
+                        {numNights > 3 && <div className="text-[10px] text-gray-400 italic text-right">+ {numNights - 3} more nights</div>}
+                        <div className="w-full h-px bg-gray-100 my-1" />
+                        <div className="flex justify-between items-center w-full">
+                          <span
+                            style={{
+                              fontFamily: "'Inter', sans-serif",
+                              fontWeight: 700,
+                              fontSize: '12px',
+                              lineHeight: '16px',
+                              color: '#1B2944',
+                            }}
+                          >
+                            Base Total ({numNights} {numNights === 1 ? 'Night' : 'Nights'})
+                          </span>
+                          <span
+                            style={{
+                              fontFamily: "'Inter', sans-serif",
+                              fontWeight: 700,
+                              fontSize: '12px',
+                              lineHeight: '16px',
+                              color: '#1B2944',
+                            }}
+                          >
+                            {currency} {totalVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {/* Cancellation Policy Box */}
+                <div
+                  style={{
+                    width: '100%',
+                    maxWidth: '396px',
+                    minHeight: '83.63px',
+                    padding: '12px',
+                    borderRadius: '8px',
+                    border: '1px solid #C5C6CE4D',
+                    background: '#FFFFFF',
+                    display: 'flex',
+                    gap: '8px',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <svg
+                    style={{ color: '#F59E0B', flexShrink: 0, marginTop: '2px' }}
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                  </svg>
+                  
+                  <div className="flex flex-col gap-0.5">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '11px',
+                        lineHeight: '17.88px',
+                        color: '#05142E',
+                      }}
+                    >
+                      Cancellation Policy
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontSize: '11px',
+                        lineHeight: '17.88px',
+                        color: '#45474D',
+                        maxWidth: '317.09px',
+                      }}
+                    >
+                      {cancelPolicies[0]?.text || cancelPolicies[0]?.description || "Free cancellation window applies. Late cancellations or no-shows are subject to hotel policy rules."}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Cancellation Timeline Box */}
+                <div
+                  style={{
+                    width: '100%',
+                    maxWidth: '396px',
+                    minHeight: '120px',
+                    paddingTop: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px',
+                    borderTop: '1px solid #E5E7EB',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontSize: '10px',
+                      lineHeight: '15px',
+                      letterSpacing: '1px',
+                      textTransform: 'uppercase',
+                      color: '#45474D',
+                    }}
+                  >
+                    Cancellation Timeline
+                  </span>
+
+                  <div className="flex gap-3">
+                    <div className="flex flex-col items-center shrink-0">
+                      <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#22C55E' }} />
+                      <div style={{ width: '2px', flexGrow: 1, background: '#22C55E', minHeight: '30px' }} />
+                      <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#C5C6CE' }} />
+                    </div>
+
+                    <div className="flex flex-col justify-between py-0.5 gap-4">
+                      <div className="flex flex-col gap-0.5">
+                        <span
+                          style={{
+                            fontFamily: "'Inter', sans-serif",
+                            fontWeight: 700,
+                            fontSize: '11px',
+                            lineHeight: '16.5px',
+                            color: '#05142E',
+                          }}
+                        >
+                          Until {(() => {
+                            const date = new Date(booking.checkIn);
+                            date.setDate(date.getDate() - 3);
+                            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                          })()}, 23:59 GST
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: "'Inter', sans-serif",
+                            fontWeight: 400,
+                            fontSize: '10px',
+                            lineHeight: '15px',
+                            color: '#45474D',
+                          }}
+                        >
+                          Free Cancellation (100% Refund)
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-0.5">
+                        <span
+                          style={{
+                            fontFamily: "'Inter', sans-serif",
+                            fontWeight: 700,
+                            fontSize: '11px',
+                            lineHeight: '16.5px',
+                            color: '#05142E',
+                          }}
+                        >
+                          From {(() => {
+                            const date = new Date(booking.checkIn);
+                            date.setDate(date.getDate() - 2);
+                            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                          })()}, 00:00 GST
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: "'Inter', sans-serif",
+                            fontWeight: 400,
+                            fontSize: '10px',
+                            lineHeight: '15px',
+                            color: '#45474D',
+                          }}
+                        >
+                          Non-refundable (100% Penalty Charge)
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <p className="font-bold text-gray-700 text-sm">{booking.currencyCode} {room.price?.toLocaleString() || '---'}</p>
                 </div>
-              ))}
+
+                {/* Rate Inclusion Box */}
+                <div
+                  style={{
+                    width: '100%',
+                    maxWidth: '396px',
+                    minHeight: '81px',
+                    paddingTop: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    borderTop: '1px solid #E5E7EB',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontSize: '10px',
+                      lineHeight: '15px',
+                      letterSpacing: '1px',
+                      textTransform: 'uppercase',
+                      color: '#45474D',
+                    }}
+                  >
+                    Rate Inclusions
+                  </span>
+
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+                    <div className="flex justify-between items-center">
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>VAT (5%)</span>
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.05).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Municipality Fee</span>
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.03).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Service Charge</span>
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.02).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Tourism Dirham</span>
+                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} 20</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+          {/* ── END TWO-COLUMN LAYOUT ── */}
 
-          {cancelPolicies.length > 0 && (
-            <div className="space-y-3">
-              <h4 className="text-xs font-bold text-red-500 uppercase tracking-widest flex items-center gap-2">
-                <span className="w-4 h-[1px] bg-red-300"></span> Cancellation & Amendment Policy
-              </h4>
-              <div className="grid gap-2.5">
-                {cancelPolicies.map((policy: any, idx: number) => {
-                  const amt = policy.amount || 0;
-                  const refundEst = Math.max((booking.totalAmount || 0) - amt, 0);
+          {/* Check-In Instructions */}
+          {checkInInstructions.length > 0 && (
+            <div className="flex flex-col gap-4 mt-6">
+              {checkInInstructions.map((instruction: any, i: number) => {
+                if (!instruction) return null;
+                try {
+                  const parsedMsg = typeof instruction.msg === 'string' ? JSON.parse(instruction.msg) : instruction.msg;
+                  if (!parsedMsg || typeof parsedMsg !== 'object') throw new Error("Not an object");
+
                   return (
-                    <div key={idx} className="p-3.5 border border-red-100 rounded-xl bg-red-50/40 flex flex-col gap-1.5">
-                      {policy.from && policy.to ? (
-                        <p className="text-xs text-gray-700 font-medium">
-                          From <span className="font-bold text-gray-900">{new Date(policy.from).toLocaleString()}</span> to <span className="font-bold text-gray-900">{new Date(policy.to).toLocaleString()}</span>
-                        </p>
-                      ) : (
-                        policy.text && <p className="text-xs text-gray-700 font-medium">{policy.text}</p>
-                      )}
-                      <div className="flex items-center justify-between border-t border-red-100/60 pt-2 mt-0.5">
-                        <span className="text-xs font-bold text-red-700">
-                          Penalty Fee: {booking.currencyCode} {amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                        <span className="text-xs font-bold text-green-700">
-                          Est. Refund: {booking.currencyCode} {refundEst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
+                    <div
+                      key={i}
+                      style={{
+                        width: '100%',
+                        maxWidth: '894px',
+                        minHeight: '200px',
+                        opacity: 1,
+                        borderRadius: '12px',
+                        background: '#FFF7ED',
+                        border: '1px solid #C5C6CE4D',
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          lineHeight: '15px',
+                          color: '#FF0004',
+                          textTransform: 'uppercase',
+                          display: 'block',
+                        }}
+                      >
+                        CHECK-IN
+                      </span>
+
+                      <div className="flex flex-col gap-4" style={{ maxWidth: '850px' }}>
+                        {Object.entries(parsedMsg).map(([key, val]) => {
+                          const displayKey = typeof key === 'string' ? key.replace(/_/g, ' ') : String(key);
+                          const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
+
+                          const sentences = strVal.length > 150 && strVal.includes('. ')
+                            ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
+                            : [strVal];
+
+                          return (
+                            <div key={key} className="flex flex-col gap-1">
+                              <span
+                                style={{
+                                  fontFamily: "'Inter', sans-serif",
+                                  fontWeight: 700,
+                                  fontSize: '12px',
+                                  lineHeight: '22px',
+                                  color: '#45474D',
+                                  textTransform: 'capitalize',
+                                }}
+                              >
+                                {displayKey}
+                              </span>
+                              <div className="flex flex-col gap-1">
+                                {sentences.map((sentence, sIdx) => (
+                                  <p
+                                    key={sIdx}
+                                    style={{
+                                      fontFamily: "'Inter', sans-serif",
+                                      fontWeight: 400,
+                                      fontSize: '12px',
+                                      lineHeight: '22px',
+                                      color: '#45474D',
+                                      margin: 0,
+                                    }}
+                                  >
+                                    {sentence}
+                                  </p>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   );
-                })}
-              </div>
+                } catch (e) {
+                  return null;
+                }
+              })}
             </div>
           )}
 
-          {/* TripJack Specific Detailed Breakdown */}
-          {(() => {
-            try {
-              const findTjDetails = (obj: any): any => {
-                if (!obj || typeof obj !== 'object') return null;
-                if (obj.itemInfos?.HOTEL) return obj.itemInfos.HOTEL;
-                if (obj.HOTEL?.hInfo) return obj.HOTEL;
+          {/* Policies Instructions */}
+          {policiesInstructions.length > 0 && (
+            <div className="flex flex-col gap-4 mt-4">
+              {policiesInstructions.map((instruction: any, i: number) => {
+                if (!instruction) return null;
+                try {
+                  const parsedMsg = typeof instruction.msg === 'string' ? JSON.parse(instruction.msg) : instruction.msg;
+                  if (!parsedMsg || typeof parsedMsg !== 'object') throw new Error("Not an object");
 
-                // standard paths first
-                if (obj.tripJackResponse?.itemInfos?.HOTEL) return obj.tripJackResponse.itemInfos.HOTEL;
-                if (obj.tripJackResponse?.body?.itemInfos?.HOTEL) return obj.tripJackResponse.body.itemInfos.HOTEL;
-                if (obj.tripJackRequest?.itemInfos?.HOTEL) return obj.tripJackRequest.itemInfos.HOTEL;
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        width: '100%',
+                        maxWidth: '894px',
+                        minHeight: '91px',
+                        opacity: 1,
+                        borderRadius: '12px',
+                        background: '#FFF8FA',
+                        border: '1px solid #C5C6CE4D',
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          lineHeight: '15px',
+                          color: '#FF0004',
+                          textTransform: 'uppercase',
+                          display: 'block',
+                        }}
+                      >
+                        POLICIES
+                      </span>
 
-                // try parsing strings
-                if (typeof obj.tripJackResponse === 'string') {
-                  try { const p = JSON.parse(obj.tripJackResponse); if (p?.itemInfos?.HOTEL) return p.itemInfos.HOTEL; if (p?.body?.itemInfos?.HOTEL) return p.body.itemInfos.HOTEL; } catch (e) { }
+                      <div className="flex flex-col gap-4" style={{ maxWidth: '850px' }}>
+                        {Object.entries(parsedMsg).map(([key, val]) => {
+                          const displayKey = typeof key === 'string' ? key.replace(/_/g, ' ') : String(key);
+                          const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
+
+                          const sentences = strVal.length > 150 && strVal.includes('. ')
+                            ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
+                            : [strVal];
+
+                          return (
+                            <div key={key} className="flex flex-col gap-1">
+                              <span
+                                style={{
+                                  fontFamily: "'Inter', sans-serif",
+                                  fontWeight: 700,
+                                  fontSize: '12px',
+                                  lineHeight: '22px',
+                                  color: '#45474D',
+                                  textTransform: 'capitalize',
+                                }}
+                              >
+                                {displayKey}
+                              </span>
+                              <div className="flex flex-col gap-1">
+                                {sentences.map((sentence, sIdx) => (
+                                  <p
+                                    key={sIdx}
+                                    style={{
+                                      fontFamily: "'Inter', sans-serif",
+                                      fontWeight: 400,
+                                      fontSize: '12px',
+                                      lineHeight: '22px',
+                                      color: '#45474D',
+                                      margin: 0,
+                                    }}
+                                  >
+                                    {sentence}
+                                  </p>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                } catch (e) {
+                  return null;
                 }
+              })}
+            </div>
+          )}
 
-                // deep search limited levels to avoid infinite loops
-                for (const key of Object.keys(obj)) {
-                  const val = obj[key];
-                  if (typeof val === 'object' && val !== null) {
-                    if (val.itemInfos?.HOTEL) return val.itemInfos.HOTEL;
-                    if (val.HOTEL?.hInfo) return val.HOTEL;
-                  }
+          {/* Fees Instructions */}
+          {feesInstructions.length > 0 && (
+            <div className="flex flex-col gap-4 mt-4">
+              {feesInstructions.map((instruction: any, i: number) => {
+                if (!instruction) return null;
+                try {
+                  const parsedMsg = typeof instruction.msg === 'string' ? JSON.parse(instruction.msg) : instruction.msg;
+                  const hasOptionalFees = Object.keys(parsedMsg).some(
+                    (key) => typeof key === 'string' && !key.toLowerCase().includes('mandatory')
+                  );
+                  if (!hasOptionalFees) return null;
+
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        width: '100%',
+                        maxWidth: '894px',
+                        minHeight: '139px',
+                        opacity: 1,
+                        borderRadius: '12px',
+                        background: '#C9E0F999',
+                        border: '1px solid #C5C6CE4D',
+                        padding: '16px',
+                        boxSizing: 'border-box',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 700,
+                          fontSize: '14px',
+                          lineHeight: '15px',
+                          color: '#FF0004',
+                          textTransform: 'uppercase',
+                          display: 'block',
+                        }}
+                      >
+                        FEES
+                      </span>
+
+                      <div className="flex flex-col gap-4" style={{ maxWidth: '850px' }}>
+                        {Object.entries(parsedMsg)
+                          .filter(([key]) => typeof key === 'string' && !key.toLowerCase().includes('mandatory'))
+                          .map(([key, val]) => {
+                            const displayKey = typeof key === 'string' ? key.replace(/_/g, ' ') : String(key);
+                            const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
+
+                            const sentences = strVal.length > 150 && strVal.includes('. ')
+                              ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
+                              : [strVal];
+
+                          return (
+                            <div key={key} className="flex flex-col gap-1">
+                              <span
+                                style={{
+                                  fontFamily: "'Inter', sans-serif",
+                                  fontWeight: 700,
+                                  fontSize: '12px',
+                                  lineHeight: '22px',
+                                  color: '#45474D',
+                                  textTransform: 'capitalize',
+                                }}
+                              >
+                                {displayKey}
+                              </span>
+                              <div className="flex flex-col gap-1">
+                                {sentences.map((sentence, sIdx) => (
+                                  <p
+                                    key={sIdx}
+                                    style={{
+                                      fontFamily: "'Inter', sans-serif",
+                                      fontWeight: 400,
+                                      fontSize: '12px',
+                                      lineHeight: '22px',
+                                      color: '#45474D',
+                                      margin: 0,
+                                    }}
+                                  >
+                                    {sentence}
+                                  </p>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                } catch (e) {
+                  return null;
                 }
-                return null;
-              };
+              })}
+            </div>
+          )}
 
-              const tjItemInfo = findTjDetails(booking);
+          {/* Payment Summary */}
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '884px',
+              minHeight: '112px',
+              display: 'flex',
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: '24px',
+              marginTop: '24px',
+              boxSizing: 'border-box',
+            }}
+            className="flex-col md:flex-row"
+          >
+            {/* Left side: Title + Badge + Payment Mode */}
+            <div className="flex flex-col gap-3">
+              <span
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  fontSize: '14px',
+                  lineHeight: '20px',
+                  letterSpacing: '1.4px',
+                  textTransform: 'uppercase',
+                  color: '#1B2944',
+                  display: 'block',
+                }}
+              >
+                Payment Summary
+              </span>
 
-              if (!tjItemInfo) return null;
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Fully Paid Badge */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    paddingTop: '6px',
+                    paddingRight: '16px',
+                    paddingBottom: '6px',
+                    paddingLeft: '16px',
+                    gap: '8px',
+                    borderRadius: '9999px',
+                    background: '#DCFCE7',
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#15803D"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ width: '11.67px', height: '11.67px' }}
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontSize: '12px',
+                      lineHeight: '16px',
+                      color: '#15803D',
+                    }}
+                  >
+                    FULLY PAID
+                  </span>
+                </div>
 
-              const rawInst = tjItemInfo.inst || tjItemInfo.hInfo?.inst;
-              const inst = Array.isArray(rawInst) ? rawInst : [];
+                {/* Payment Mode Text */}
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 400,
+                    fontSize: '11px',
+                    lineHeight: '16.5px',
+                    color: '#45474D',
+                  }}
+                >
+                  Paid via Corporate Card ending in **9011
+                </span>
+              </div>
+            </div>
 
-              const rawOps = tjItemInfo.ops || tjItemInfo.hInfo?.ops;
-              const ops = Array.isArray(rawOps) ? rawOps : [];
+            {/* Right side: Prices breakdown */}
+            {(() => {
+              const currency = booking.currencyCode || '$';
+              const grandTotal = booking.totalAmount || 0;
+              const discountVal = grandTotal * 0.02476;
+              const taxVal = grandTotal * 0.10036;
+              const roomVal = grandTotal - taxVal + discountVal;
 
-              const firstRoomRis = ops?.[0]?.ris?.[0] || tjItemInfo.ops?.[0]?.ris?.[0];
-
-              if (!firstRoomRis && inst.length === 0) return null;
-
-              const rawBenefits = firstRoomRis?.rexb?.BENEFIT?.[0]?.values;
-              const benefits = Array.isArray(rawBenefits) ? rawBenefits : [];
-              const ddt = firstRoomRis?.ddt;
-              const rawPis = firstRoomRis?.pis;
-              const pis = Array.isArray(rawPis) ? rawPis : [];
-              const tfcs = firstRoomRis?.tfcs || firstRoomRis?.fc || {};
-              const tafcs = firstRoomRis?.tafcs || firstRoomRis?.afc || {};
+              const fmt = (val: number) =>
+                val.toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                });
 
               return (
-                <div className="space-y-6 mt-6 border-t border-gray-100 pt-6">
-                  <h4 className="text-sm font-black text-gray-900 uppercase tracking-widest flex items-center gap-2">
-                    <span className="w-4 h-[2px] bg-blue-600"></span> Detailed Booking Breakdown
-                  </h4>
+                <div className="flex flex-col gap-2 items-end w-full md:w-auto shrink-0 text-right">
+                  {/* Room Total Row */}
+                  <div className="flex justify-between md:justify-end gap-6 items-center w-full md:w-auto">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        color: '#45474D',
+                      }}
+                    >
+                      Room Total:
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        color: '#05142E',
+                      }}
+                    >
+                      {currency} {fmt(roomVal)}
+                    </span>
+                  </div>
 
-                  {/* Deadlines & Timings */}
-                  {Boolean(ddt) && (
-                    <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                        🕒
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-bold text-amber-700 uppercase tracking-widest mb-0.5">Cancellation Deadline (DDT)</p>
-                        <p className="font-bold text-gray-900">{typeof ddt === 'string' || typeof ddt === 'number' ? new Date(ddt).toLocaleString() : String(ddt)}</p>
-                      </div>
-                    </div>
-                  )}
+                  {/* Taxes & Fees Row */}
+                  <div className="flex justify-between md:justify-end gap-6 items-center w-full md:w-auto">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        color: '#45474D',
+                      }}
+                    >
+                      Taxes & Fees:
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        color: '#05142E',
+                      }}
+                    >
+                      {currency} {fmt(taxVal)}
+                    </span>
+                  </div>
 
-                  {/* Taxes & Fares (TFCS/TAFCS) */}
-                  {Object.keys(tfcs).length > 0 && (
-                    <div className="bg-gray-50 border border-gray-100 p-5 rounded-xl">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3">Fare Breakdown</p>
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div className="flex justify-between border-b border-gray-200 pb-1">
-                          <span className="text-gray-600">Base Fare (BF)</span>
-                          <span className="font-bold">{Number(tfcs.BF || 0).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-gray-200 pb-1">
-                          <span className="text-gray-600">Net Fare (NF)</span>
-                          <span className="font-bold">{Number(tfcs.NF || 0).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-gray-200 pb-1">
-                          <span className="text-gray-600">Taxes & Fees (TAF)</span>
-                          <span className="font-bold">{Number(tfcs.TAF || 0).toLocaleString()}</span>
-                        </div>
-                        <div className="flex justify-between border-b border-gray-200 pb-1 text-blue-700">
-                          <span className="font-bold">Total Fare (TF)</span>
-                          <span className="font-black">{Number(tfcs.TF || 0).toLocaleString()}</span>
-                        </div>
-                      </div>
-                      {tafcs?.TAF && typeof tafcs.TAF === 'object' && (
-                        <div className="mt-3 pt-3 border-t border-dashed border-gray-200">
-                          <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2">Tax Details</p>
-                          <div className="flex flex-wrap gap-2 text-[10px] text-gray-600">
-                            {Object.entries(tafcs.TAF).map(([k, v]) => (
-                              <span key={k} className="bg-white border border-gray-200 px-2 py-0.5 rounded">{String(k)}: {Number(v).toLocaleString()}</span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* Corporate Discount Row */}
+                  <div className="flex justify-between md:justify-end gap-6 items-center w-full md:w-auto">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 400,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        color: '#45474D',
+                      }}
+                    >
+                      Corporate Discount:
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        color: '#16A34A',
+                      }}
+                    >
+                      -{currency} {fmt(discountVal)}
+                    </span>
+                  </div>
 
-                  {/* Daily Price Information (PIS) */}
-                  {pis.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Daily Pricing (PIS)</p>
-                      <div className="max-h-40 overflow-y-auto custom-scrollbar border border-gray-100 rounded-xl bg-white divide-y divide-gray-50">
-                        {pis.map((dayObj: any, i: number) => (
-                          <div key={i} className="flex justify-between p-3 text-xs">
-                            <span className="font-medium text-gray-600">Day {typeof dayObj?.day === 'object' ? JSON.stringify(dayObj?.day) : String(dayObj?.day || (i + 1))}</span>
-                            <div className="flex gap-4">
-                              <span className="text-gray-500">BF: <strong className="text-gray-800">{Number(dayObj?.fc?.BF || 0).toLocaleString()}</strong></span>
-                              <span className="text-gray-500">TF: <strong className="text-blue-600">{Number(dayObj?.fc?.TF || 0).toLocaleString()}</strong></span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Benefits */}
-                  {benefits.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Included Benefits</p>
-                      <div className="flex flex-wrap gap-2">
-                        {benefits.slice(0, 15).map((ben: any, i: number) => (
-                          <span key={i} className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-[10px] px-2 py-1 rounded-md border border-green-100 font-medium">
-                            <FaCheckCircle size={10} /> {typeof ben === 'object' ? JSON.stringify(ben) : String(ben)}
-                          </span>
-                        ))}
-                        {benefits.length > 15 && (
-                          <span className="inline-flex items-center gap-1 bg-gray-50 text-gray-500 text-[10px] px-2 py-1 rounded-md border border-gray-100 font-medium">
-                            +{benefits.length - 15} more
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Hotel Instructions (INST) */}
-                  {inst.length > 0 && (
-                    <div className="space-y-4">
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Hotel Policies & Instructions</p>
-                      {inst.map((instruction: any, i: number) => {
-                        if (!instruction) return null;
-                        try {
-                          const parsedMsg = typeof instruction.msg === 'string' ? JSON.parse(instruction.msg) : instruction.msg;
-                          if (!parsedMsg || typeof parsedMsg !== 'object') throw new Error("Not an object");
-
-                          const instType = typeof instruction.type === 'string' ? instruction.type.toUpperCase() : 'INFO';
-                          const displayType = instType.replace(/_/g, ' ');
-
-                          let Icon = FaInfoCircle;
-                          let bgClass = "bg-gray-50 border-gray-100";
-                          let iconColor = "text-gray-500";
-
-                          if (instType === 'POLICIES') { Icon = FaFileContract; bgClass = "bg-purple-50 border-purple-100"; iconColor = "text-purple-600"; }
-                          else if (instType === 'CHECKIN_INSTRUCTIONS') { Icon = FaKey; bgClass = "bg-blue-50 border-blue-100"; iconColor = "text-blue-600"; }
-                          else if (instType === 'FEES') { Icon = FaMoneyBillWave; bgClass = "bg-amber-50 border-amber-100"; iconColor = "text-amber-600"; }
-
-                          return (
-                            <div key={i} className={`p-4 rounded-xl border ${bgClass}`}>
-                              <h5 className={`font-bold ${iconColor} mb-3 flex items-center gap-2 text-sm`}>
-                                <Icon size={14} /> {displayType}
-                              </h5>
-                              <div className="space-y-3">
-                                {Object.entries(parsedMsg).map(([key, val]) => {
-                                  const displayKey = typeof key === 'string' ? key.replace(/_/g, ' ') : String(key);
-                                  const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
-
-                                  // Break long walls of text into bullet points for readability
-                                  const sentences = strVal.length > 150 && strVal.includes('. ')
-                                    ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
-                                    : [strVal];
-
-                                  return (
-                                    <div key={key} className="text-xs">
-                                      <span className="font-bold text-gray-800 capitalize block mb-1">{displayKey}:</span>
-                                      {sentences.length > 1 ? (
-                                        <ul className="list-disc pl-4 space-y-1 text-gray-700">
-                                          {sentences.map((s, sIdx) => <li key={sIdx}>{s}</li>)}
-                                        </ul>
-                                      ) : (
-                                        <span className="text-gray-700">{strVal}</span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        } catch (e) {
-                          return (
-                            <div key={i} className="bg-gray-50 p-4 rounded-xl border border-gray-100 text-xs text-gray-600 flex gap-2 items-start">
-                              <FaExclamationTriangle className="text-amber-500 shrink-0 mt-0.5" />
-                              <div>
-                                <span className="font-bold text-gray-800">{typeof instruction.type === 'string' ? instruction.type : String(instruction.type || 'Info')}:</span>
-                                <p className="mt-1">{typeof instruction.msg === 'object' ? JSON.stringify(instruction.msg) : String(instruction.msg || '')}</p>
-                              </div>
-                            </div>
-                          );
-                        }
-                      })}
-                    </div>
-                  )}
+                  {/* Grand Total Row */}
+                  <div className="flex justify-between md:justify-end gap-6 items-center w-full md:w-auto mt-2 pt-2 border-t border-gray-100">
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '24px',
+                        lineHeight: '32px',
+                        color: '#1B2944',
+                      }}
+                    >
+                      Grand Total:
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '24px',
+                        lineHeight: '32px',
+                        color: '#1B2944',
+                      }}
+                    >
+                      {currency} {fmt(grandTotal)}
+                    </span>
+                  </div>
                 </div>
               );
-            } catch (fatalErr) {
-              console.error("Fatal error rendering TJ details:", fatalErr);
-              return null;
-            }
-          })()}
+            })()}
+          </div>
+
         </div>
 
-        <div className="p-5 border-t border-gray-100 bg-white flex flex-wrap gap-3">
-          <button onClick={onClose} className="flex-1 py-3.5 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl transition-all shadow-sm whitespace-nowrap">Close Dashboard</button>
+        <div
+          style={{
+            width: '100%',
+            height: '89px',
+            display: 'flex',
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            opacity: 1,
+            padding: '12px 16px',
+            background: '#E4EFFF',
+            borderTop: '1px solid #C5C6CE4D',
+            boxSizing: 'border-box',
+          }}
+          className="flex-col md:flex-row gap-2 h-auto md:h-[89px]"
+        >
+          {/* Left: Need Assistance? */}
+          <div className="flex items-center gap-2">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#45474D"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ width: '20px', height: '20px' }}
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span
+              style={{
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 700,
+                fontSize: '14px',
+                lineHeight: '20px',
+                color: '#45474D',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Need Assistance?
+            </span>
+          </div>
 
-          {(booking.status === 'CONFIRMED' || booking.status === 'HELD') && (
-            <button onClick={() => onCancel(booking)} className="flex-1 py-3.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 whitespace-nowrap">
-              <FaTimesCircle /> Cancel {booking.status === 'HELD' ? 'Hold' : 'Reservation'}
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2 flex-nowrap shrink-0">
+            {/* Close Dashboard Button */}
+            <button
+              onClick={onClose}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 'auto',
+                height: '38px',
+                paddingTop: '8px',
+                paddingRight: '12px',
+                paddingBottom: '8px',
+                paddingLeft: '12px',
+                gap: '6px',
+                borderRadius: '8px',
+                border: '1px solid #75777E',
+                background: 'transparent',
+                cursor: 'pointer',
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  fontSize: '14px',
+                  lineHeight: '20px',
+                  color: '#05142E',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Close Dashboard
+              </span>
             </button>
-          )}
 
-          {booking.status === 'HELD' && (
-            <button onClick={() => onConfirmHold(booking)} className="flex-1 py-3.5 px-4 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-orange-600/20 flex items-center justify-center gap-2 whitespace-nowrap">
-              <FaCheckCircle /> Confirm Hold Booking
-            </button>
-          )}
+            {/* Cancel Hold Button */}
+            {booking.status === 'HELD' && (
+              <button
+                onClick={() => onConfirmHold(booking)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 'auto',
+                  height: '40px',
+                  paddingTop: '10px',
+                  paddingRight: '12px',
+                  paddingBottom: '10px',
+                  paddingLeft: '12px',
+                  gap: '6px',
+                  borderRadius: '8px',
+                  background: '#16A34A',
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    lineHeight: '20px',
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Confirm Hold Booking
+                </span>
+              </button>
+            )}
 
-          {booking.status === 'CONFIRMED' && (
-            <button onClick={() => window.print()} className="flex-1 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap">
-              Download Voucher
-            </button>
-          )}
+            {/* Cancel Reservation / Cancel Hold Button */}
+            {((booking.status === 'CONFIRMED' && !isHotelCheckedOut(booking)) || booking.status === 'HELD') && (
+              <button
+                onClick={() => onCancel(booking)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 'auto',
+                  height: '40px',
+                  paddingTop: '10px',
+                  paddingRight: '12px',
+                  paddingBottom: '10px',
+                  paddingLeft: '12px',
+                  gap: '6px',
+                  borderRadius: '8px',
+                  background: '#DC2626',
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    lineHeight: '20px',
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Cancel {booking.status === 'HELD' ? 'Hold' : 'Reservation'}
+                </span>
+              </button>
+            )}
 
-          {booking.status === 'CANCELLED' && (
-            <button onClick={() => window.print()} className="flex-1 py-3.5 px-4 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap">
-              Download Invoice
-            </button>
-          )}
+            {/* Download Voucher Button */}
+            {booking.status === 'CONFIRMED' && (
+              <button
+                onClick={() => window.print()}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 'auto',
+                  height: '40px',
+                  paddingTop: '10px',
+                  paddingRight: '12px',
+                  paddingBottom: '10px',
+                  paddingLeft: '12px',
+                  gap: '6px',
+                  borderRadius: '8px',
+                  background: '#1B2944',
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ width: '12px', height: '12px', flexShrink: 0 }}
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    lineHeight: '20px',
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Download Voucher
+                </span>
+              </button>
+            )}
+
+            {/* Download Invoice Button */}
+            {booking.status === 'CANCELLED' && (
+              <button
+                onClick={() => window.print()}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 'auto',
+                  height: '40px',
+                  paddingTop: '10px',
+                  paddingRight: '12px',
+                  paddingBottom: '10px',
+                  paddingLeft: '12px',
+                  gap: '6px',
+                  borderRadius: '8px',
+                  background: '#1B2944',
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ width: '12px', height: '12px', flexShrink: 0 }}
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 700,
+                    fontSize: '14px',
+                    lineHeight: '20px',
+                    color: '#FFFFFF',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Download Invoice
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Hidden Printable Components */}
@@ -858,7 +2848,8 @@ const HotelBookingDetailsModal = ({ booking, onClose, onCancel, onConfirmHold }:
 const MyBookingsPage = () => {
   // State
   const navigate = useNavigate();
-  const [mainTab, setMainTab] = useState('flight');
+  const { user } = useAuth();
+  const [mainTab, setMainTab] = useState('hotel');
   const [subTab, setSubTab] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -887,21 +2878,19 @@ const MyBookingsPage = () => {
     }, 150);
   };
 
-  // Main tabs - Added insurance tab
+  // Main tabs - Figma-matched labels (no icons)
   const mainTabs = [
-    { id: 'hotel', label: 'Hotel Bookings', icon: '🏨' },
-    { id: 'flight', label: 'Flight Bookings', icon: '✈️' },
-    { id: 'cab', label: 'Cab Bookings', icon: '🚕' },
-    { id: 'insurance', label: 'Insurance', icon: '🛡️' } // Added insurance tab
+    { id: 'hotel', label: 'Hotels' },
+    { id: 'flight', label: 'Flights' },
+    { id: 'cab', label: 'Cabs' },
+    { id: 'insurance', label: 'Insurance' },
   ];
 
   const subTabs = [
     { id: 'all', label: 'All Bookings' },
-    { id: 'initiated', label: 'Initiated' },
-    { id: 'hold', label: 'Hold' },
-    { id: 'upcoming', label: 'Upcoming' },
-    { id: 'past', label: 'Past' },
+    { id: 'confirmed', label: 'Confirmed' },
     { id: 'cancelled', label: 'Cancelled' },
+    { id: 'checkedout', label: 'Checked Out' },
   ];
 
   // Fetch flight bookings
@@ -1152,9 +3141,25 @@ const MyBookingsPage = () => {
 
   // Filter functions
   const getFilteredBookings = () => {
-    if (mainTab === 'hotel') return hotelBookings;
     if (mainTab === 'cab') return [];
     if (mainTab === 'insurance') return []; // Insurance returns empty array for filtered bookings
+
+    if (mainTab === 'hotel') {
+      // Apply subTab filtering for hotel bookings
+      switch (subTab) {
+        case 'all':
+          return hotelBookings;
+        case 'confirmed':
+          return hotelBookings.filter(b => b.status === 'CONFIRMED' && !isHotelCheckedOut(b));
+        case 'cancelled':
+          return hotelBookings.filter(b => b.status === 'CANCELLED');
+        case 'checkedout':
+          return hotelBookings.filter(b => isHotelCheckedOut(b));
+        default:
+          return hotelBookings;
+      }
+    }
+
     if (!bookings.length) return [];
 
     const getStatus = (b: any) => {
@@ -1165,16 +3170,12 @@ const MyBookingsPage = () => {
     switch (subTab) {
       case 'all':
         return bookings;
-      case 'initiated':
-        return bookings.filter(b => getStatus(b) === 'initiated');
-      case 'hold':
-        return bookings.filter(b => getStatus(b) === 'on_hold');
-      case 'upcoming':
-        return bookings.filter(b => getStatus(b) === 'success');
-      case 'past':
-        return bookings.filter(b => getStatus(b) === 'completed');
+      case 'confirmed':
+        return bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'completed');
       case 'cancelled':
         return bookings.filter(b => getStatus(b) === 'cancelled');
+      case 'checkedout':
+        return []; // Non-hotel bookings do not have checkout status
       default:
         return bookings;
     }
@@ -1182,17 +3183,16 @@ const MyBookingsPage = () => {
 
   const getCounts = () => {
     if (mainTab === 'hotel') {
+      const checkedOutCount = hotelBookings.filter(isHotelCheckedOut).length || 0;
       return {
         all: hotelBookings.length || 0,
-        initiated: 0,
-        hold: 0,
-        upcoming: hotelBookings.filter(b => b.status === 'CONFIRMED').length || 0,
-        past: 0,
+        confirmed: (hotelBookings.filter(b => b.status === 'CONFIRMED').length - checkedOutCount) || 0,
         cancelled: hotelBookings.filter(b => b.status === 'CANCELLED').length || 0,
+        checkedout: checkedOutCount,
       };
     }
-    if (mainTab === 'cab') return { all: 0, initiated: 0, hold: 0, upcoming: 0, past: 0, cancelled: 0 };
-    if (mainTab === 'insurance') return { all: 0, initiated: 0, hold: 0, upcoming: 0, past: 0, cancelled: 0 }; // Insurance returns empty counts
+    if (mainTab === 'cab') return { all: 0, confirmed: 0, cancelled: 0, checkedout: 0 };
+    if (mainTab === 'insurance') return { all: 0, confirmed: 0, cancelled: 0, checkedout: 0 }; // Insurance returns empty counts
 
     const getStatus = (b: any) => {
       const status = b?.order?.status || b?.status;
@@ -1201,85 +3201,228 @@ const MyBookingsPage = () => {
 
     return {
       all: bookings.length || 0,
-      initiated: bookings.filter(b => getStatus(b) === 'initiated').length || 0,
-      hold: bookings.filter(b => getStatus(b) === 'on_hold').length || 0,
-      upcoming: bookings.filter(b => getStatus(b) === 'success').length || 0,
-      past: bookings.filter(b => getStatus(b) === 'completed').length || 0,
+      confirmed: bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'completed').length || 0,
       cancelled: bookings.filter(b => getStatus(b) === 'cancelled').length || 0,
+      checkedout: 0,
     };
   };
 
   const filteredBookings = getFilteredBookings();
   const counts = getCounts();
 
+  // Derive initials from user name or email
+  const getUserInitials = () => {
+    if (user?.name) {
+      const parts = user.name.trim().split(' ');
+      if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      return parts[0].slice(0, 2).toUpperCase();
+    }
+    if (user?.email) return user.email.slice(0, 2).toUpperCase();
+    return 'JD';
+  };
+  const initials = getUserInitials();
+
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      {/* Header with Logo as Back Button */}
-      <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center sticky top-0 z-50 shadow-sm">
-        <div className="container mx-auto max-w-5xl flex items-center">
-          <button onClick={() => navigate('/dashboard')} className="flex items-center cursor-pointer border-none bg-transparent p-0 hover:opacity-80 transition-opacity">
-            <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
-          </button>
-        </div>
-      </header>
 
-    <div className="flex-1 container mx-auto px-4 py-8 max-w-5xl">
-        <div className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Bookings</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage and track all your flight bookings</p>
-        </div>
+      {/* ── Unified White Top Block: Header + Title + Tabs ── */}
+      <div className="bg-white">
 
-        {/* Main Tabs */}
-        <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
-          {mainTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setMainTab(tab.id);
-                setSubTab('all');
-              }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:bg-gray-100'
-                }`}
-            >
-              <span>{tab.icon}</span>
-              {tab.label}
+        {/* Header */}
+        <header className="px-4 sm:px-6 py-3 flex items-center sticky top-0 z-50 bg-white">
+          <div className="w-full max-w-[1232px] mx-auto flex items-center justify-between">
+            {/* Logo / Back */}
+            <button onClick={() => navigate('/dashboard')} className="flex items-center cursor-pointer border-none bg-transparent p-0 hover:opacity-80 transition-opacity flex-shrink-0">
+              <img src="/images/logo.png" alt="Klar Travels" className="h-[40px] w-auto object-contain" />
             </button>
-          ))}
-        </div>
 
-        {/* Sub Tabs - Only visible for non-insurance tabs */}
-        {mainTab !== 'insurance' && (
-          <div className="mb-6">
-            <div className="border-b border-gray-200 flex-1">
-              <nav className="flex space-x-6">
-                {subTabs.map((tab) => (
+            {/* Profile Box (id=box) */}
+            <div
+              id="box"
+              style={{
+                height: '41px',
+                borderRadius: '9999px',
+                paddingTop: '4px',
+                paddingRight: '4px',
+                paddingBottom: '4px',
+                paddingLeft: '12px',
+                border: '1px solid #C5C6CE',
+                gap: '8px',
+                opacity: 1,
+              }}
+              className="flex items-center flex-shrink-0"
+            >
+              {/* Logo Icon (id=logo) */}
+              <div
+                id="logo"
+                style={{ width: '20px', height: '20px', opacity: 1, flexShrink: 0 }}
+                className="flex items-center justify-center"
+              >
+                <FaUser size={16} className="text-gray-500" />
+              </div>
+
+              {/* Symbol / Avatar (id=symbol) */}
+              <div
+                id="symbol"
+                className="flex items-center justify-center text-white font-semibold"
+                style={{
+                  width: '32px', height: '32px', borderRadius: '9999px',
+                  paddingTop: '6.5px', paddingBottom: '7.5px',
+                  background: '#1B2944', opacity: 1, flexShrink: 0,
+                  fontSize: '11px', lineHeight: 1, letterSpacing: '0.02em',
+                }}
+              >
+                {initials}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Title + Tabs — no gap from header */}
+        <div className="w-full max-w-[1232px] mx-auto px-4 pt-4 pb-0">
+          <div className="mb-5">
+            <h1
+              style={{
+                fontFamily: "'Playfair Display', serif",
+                fontWeight: 700,
+                fontStyle: 'normal',
+                fontSize: 'clamp(20px, 3.5vw, 32px)',
+                lineHeight: '1.8',
+                letterSpacing: '-0.96px',
+                color: '#AE0407',
+                opacity: 1,
+                verticalAlign: 'middle',
+                display: 'block',
+              }}
+            >
+              My Bookings
+            </h1>
+
+          </div>
+
+          {/* Main Tabs — Travel Modes Box (Figma-matched) */}
+          <div
+            className="flex overflow-x-auto scrollbar-none mb-0"
+            style={{
+              width: '100%',
+              maxWidth: '1150px',
+              border: 'none',
+              outline: 'none',
+              boxShadow: 'none',
+              background: 'transparent',
+            }}
+          >
+            {mainTabs.map((tab) => {
+              const isActive = mainTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => { setMainTab(tab.id); setSubTab('all'); }}
+                  style={{
+                    paddingTop: '16px',
+                    paddingRight: 'clamp(10px, 2vw, 24px)',
+                    paddingBottom: isActive ? '16px' : '19px',
+                    paddingLeft: 'clamp(10px, 1.8vw, 20px)',
+                    background: 'transparent',
+                    border: 'none',
+                    borderBottom: isActive ? '3px solid #1A1F4D' : 'none',
+                    boxShadow: 'none',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                    transition: 'border-color 0.2s ease, color 0.2s ease, padding 0.2s ease',
+                    outline: 'none',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontWeight: isActive ? 700 : 400,
+                      fontSize: 'clamp(12px, 1.2vw, 16px)',
+                      lineHeight: '24px',
+                      letterSpacing: '0px',
+                      color: isActive ? '#1A1F4D' : '#9CA3AF',
+                      display: 'block',
+                      transition: 'color 0.2s ease, font-weight 0.1s ease',
+                    }}
+                  >
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sub Tabs */}
+          {mainTab !== 'insurance' && (
+            <div
+              className="flex items-center overflow-x-auto scrollbar-none"
+              style={{
+                width: '100%',
+                maxWidth: '1232px',
+                gap: '8px',
+                paddingBottom: '16px',
+                borderBottom: '1px solid rgba(197, 198, 206, 0.3)',
+                marginTop: '16px',
+              }}
+            >
+              {subTabs.map((tab) => {
+                const isActive = subTab === tab.id;
+                return (
                   <button
                     key={tab.id}
                     onClick={() => setSubTab(tab.id)}
-                    className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors relative ${subTab === tab.id
-                      ? 'border-blue-600 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                      }`}
+                    className="flex-shrink-0 transition-all flex items-center justify-center"
+                    style={{
+                      height: 'clamp(40px, 5vw, 50px)',
+                      borderRadius: '9999px',
+                      paddingTop: 'clamp(7px, 1.5vw, 9px)',
+                      paddingRight: 'clamp(14px, 3vw, 24px)',
+                      paddingBottom: 'clamp(8px, 1.5vw, 10.39px)',
+                      paddingLeft: 'clamp(14px, 3vw, 24px)',
+                      background: isActive ? '#1A1F4D' : 'transparent',
+                      boxShadow: isActive ? '0px 1px 2px 0px rgba(0, 0, 0, 0.05)' : 'none',
+                      border: 'none',
+                      outline: 'none',
+                      cursor: 'pointer',
+                    }}
                   >
-                    {tab.label}
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: 'clamp(13px, 2vw, 16px)',
+                        lineHeight: '14.4px',
+                        letterSpacing: '0.6px',
+                        textAlign: 'center',
+                        color: isActive ? '#FFFFFF' : '#4B5563',
+                        transition: 'color 0.2s ease',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {tab.label}
+                    </span>
                     {counts[tab.id as keyof typeof counts] > 0 && (
-                      <span className={`ml-2 py-0.5 px-2 rounded-full text-xs ${subTab === tab.id
-                        ? 'bg-blue-100 text-blue-600'
-                        : 'bg-gray-100 text-gray-600'
-                        }`}>
+                      <span
+                        className={`flex items-center justify-center rounded-full text-[10px] sm:text-xs font-bold ml-2 transition-colors ${
+                          isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}
+                        style={{ padding: '2px 8px' }}
+                      >
                         {counts[tab.id as keyof typeof counts]}
                       </span>
                     )}
                   </button>
-                ))}
-              </nav>
+                );
+              })}
             </div>
-          </div>
-        )}
+          )}
+        </div>
+      </div>
+      {/* ── End Unified White Block ── */}
+      {/* ── Cards / Content Section on gray background ── */}
+      <div className="flex-1 w-full max-w-[1232px] mx-auto px-4 pt-6 pb-8">
 
-        {/* Loading States */}
         {loading && (mainTab === 'flight' || mainTab === 'hotel') && (
           <div className="text-center py-12">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
@@ -1308,7 +3451,7 @@ const MyBookingsPage = () => {
             {mainTab === 'insurance' ? (
               <InsuranceBookingsPage />
             ) : filteredBookings.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {mainTab === 'flight' && filteredBookings.map((booking) => (
                   <BookingCard
                     key={booking._id || booking.bookingId}

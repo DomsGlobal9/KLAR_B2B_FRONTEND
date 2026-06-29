@@ -2251,82 +2251,249 @@ const HotelDetailPage: React.FC = () => {
             </span>
           </div>
 
-          {/* ── Hotel Name + Location Block ── */}
+          {/* ── Hero Header Box: Full-bleed image with all info overlaid (Figma spec) ── */}
           <div
-            className="mb-4 md:mb-6"
+            className="relative w-full mb-4 md:mb-6 rounded-[12px] overflow-hidden"
             style={{
-              width: '100%',
-              maxWidth: '1210px',
+              maxWidth: '960px',
+              /* Figma: 260px fixed height on desktop, scales down gracefully */
+              height: 'clamp(160px, 27.08vw, 260px)',
             }}
           >
-            {/* Name + Stars row */}
+            {/* Background hotel image */}
+            <img
+              src={sortedImages[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=960&q=80'}
+              alt={hotelData.name}
+              className="absolute inset-0 w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=960&q=80'; }}
+            />
+
+            {/* Figma: #00000080 overlay (opacity 50%) */}
             <div
-              className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-2"
-              style={{ gap: '15px' }}
-            >
-              {/* Stars */}
-              <div className="flex text-[#FFC107] text-sm order-1 sm:order-2 flex-shrink-0">
+              className="absolute inset-0"
+              style={{ background: '#00000080' }}
+            />
+            {/* Extra gradient for text legibility at bottom */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+
+            {/* ── Top Row: Stars (left) + X button (right) ── */}
+            <div className="absolute top-0 left-0 right-0 flex items-start justify-between px-3 pt-3 sm:px-5 sm:pt-4 md:px-6 md:pt-5">
+
+              {/* Star rating – Figma: 8.75×8.31 #FACC15 */}
+              <div className="flex items-center gap-[3px]">
                 {[...Array(Math.min(hotelData.rating || 5, 5))].map((_, i) => (
-                  <FaStar key={i} />
+                  <svg
+                    key={i}
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    className="shrink-0"
+                    style={{
+                      width: 'clamp(7px, 0.91vw, 8.75px)',
+                      height: 'clamp(6.5px, 0.87vw, 8.31px)',
+                    }}
+                  >
+                    <path
+                      d="M5 0.5L6.12 3.56L9.39 3.56L6.82 5.44L7.94 8.5L5 6.62L2.06 8.5L3.18 5.44L0.61 3.56L3.88 3.56L5 0.5Z"
+                      fill="#FACC15"
+                    />
+                  </svg>
                 ))}
               </div>
-              {/* Hotel Name */}
-              <h1
-                className="text-xl sm:text-2xl xl:text-[29px] font-bold text-gray-900 leading-tight order-2 sm:order-1"
-                style={{ fontFamily: 'Inter, sans-serif', lineHeight: '100%' }}
+
+              {/* X close button – Figma: 14×14 white, opacity 1 */}
+              <button
+                onClick={() => window.history.back()}
+                className="flex items-center justify-center rounded-full bg-white/10 hover:bg-white/25 active:scale-95 transition-all"
+                style={{ width: 'clamp(24px, 2.9vw, 28px)', height: 'clamp(24px, 2.9vw, 28px)', flexShrink: 0 }}
+                aria-label="Close"
               >
-                {hotelData.name}
-              </h1>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  style={{ opacity: 1 }}
+                >
+                  <path d="M13 1L1 13M1 1L13 13" stroke="#FFFFFF" strokeWidth="1.75" strokeLinecap="round" />
+                </svg>
+              </button>
             </div>
 
-            {/* Offers badges */}
-            {hotelData.offers && hotelData.offers.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-2">
-                {hotelData.offers.map((offer: any, idx: number) => (
-                  <div key={idx} className="bg-green-100/50 border border-green-200 rounded-lg px-3 py-1.5 flex items-center gap-2">
-                    <FaCheckCircle className="text-green-600 text-[10px]" />
-                    <span className="text-[10px] font-bold text-green-700 uppercase tracking-tight">
-                      {offer.name || 'Special Offer'}
-                    </span>
+            {/* ── Bottom Row: Hotel info (left) + Badge + REF (right) ── */}
+            <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-2 px-3 pb-3 sm:px-5 sm:pb-4 md:px-6 md:pb-5">
+
+              {/* Left: Hotel name + location */}
+              <div className="flex-1 min-w-0 pr-2">
+                {/* Offers badges on hero */}
+                {hotelData.offers && hotelData.offers.length > 0 && (
+                  <div className="mb-1.5 flex flex-wrap gap-1.5">
+                    {hotelData.offers.map((offer: any, idx: number) => (
+                      <div key={idx} className="bg-green-600/80 backdrop-blur-sm text-white px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest flex items-center gap-1 border border-white/20">
+                        <FaCheckCircle className="text-[7px]" />
+                        {(offer.name || 'Special Offer').replace(/\s?\(\d+\)/g, '')}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
+                )}
 
-            {/* Badges / Discount */}
-            <div className="flex flex-wrap gap-2 mb-2">
-              {hotelData.badges &&
-                hotelData.badges.map((badge: string, i: number) => (
-                  <span key={i} className="bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded-md font-semibold">
-                    {badge}
-                  </span>
-                ))}
-              {hotelData.discount && (
-                <span className="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-md font-bold">
-                  {hotelData.discount}% OFF
-                </span>
-              )}
-            </div>
-
-            {/* Location row */}
-            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 font-medium">
-              <div className="flex items-center">
-                <FaMapMarkerAlt className="text-[#E81919] mr-1.5 flex-shrink-0" />
-                <span
-                  className="truncate"
+                {/* Hotel name – Figma: 396.25×40 white, Inter Bold (using Playfair for premium look) */}
+                <h1
+                  className="text-white leading-tight truncate"
                   style={{
-                    fontFamily: 'Inter, sans-serif',
-                    fontSize: '14px',
-                    lineHeight: '100%',
-                    color: '#555',
+                    fontFamily: "'Playfair Display', serif",
+                    fontWeight: 600,
+                    /* Figma desktop: 40px line-height; scales with container */
+                    fontSize: 'clamp(15px, 3.75vw, 36px)',
+                    lineHeight: 'clamp(20px, 4.17vw, 40px)',
+                    letterSpacing: '0px',
+                    maxWidth: '396.25px',
+                    opacity: 1,
+                    color: '#FFFFFF',
                   }}
                 >
-                  {hotelData.address || hotelData.location || hotelData.city || ''}
+                  {hotelData.name}
+                </h1>
+
+                {/* Badges / Discount */}
+                {(hotelData.badges?.length > 0 || hotelData.discount) && (
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {hotelData.badges?.map((badge: string, i: number) => (
+                      <span key={i} className="bg-purple-500/80 text-white text-[9px] px-2 py-0.5 rounded font-semibold">
+                        {badge}
+                      </span>
+                    ))}
+                    {hotelData.discount && (
+                      <span className="bg-red-500/80 text-white text-[9px] px-2 py-0.5 rounded font-bold">
+                        {hotelData.discount}% OFF
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Location – Figma: Inter Regular 14px/20px, #FFFFFF, 262.39×20 */}
+                <div className="flex items-center gap-1 mt-[5px]">
+                  <svg
+                    viewBox="0 0 12 14"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="shrink-0"
+                    style={{ width: '10px', height: '13px', opacity: 0.85 }}
+                  >
+                    <path d="M6 0C3.24 0 1 2.24 1 5C1 8.75 6 14 6 14C6 14 11 8.75 11 5C11 2.24 8.76 0 6 0ZM6 6.5C5.17 6.5 4.5 5.83 4.5 5C4.5 4.17 5.17 3.5 6 3.5C6.83 3.5 7.5 4.17 7.5 5C7.5 5.83 6.83 6.5 6 6.5Z" fill="#FFFFFF" />
+                  </svg>
+                  <p
+                    className="truncate"
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 400,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(10px, 1.46vw, 14px)',
+                      lineHeight: '20px',
+                      letterSpacing: '0px',
+                      verticalAlign: 'middle',
+                      color: '#FFFFFF',
+                      opacity: 1,
+                      maxWidth: '262.39px',
+                    }}
+                  >
+                    {hotelData.address || hotelData.location || hotelData.city || ''}
+                    {hotelData.distance && <span className="ml-1 opacity-75">• {hotelData.distance}</span>}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: CONFIRMED badge + REF text */}
+              <div className="flex flex-col items-end gap-[6px] shrink-0">
+
+                {/* CONFIRMED pill – Figma: 115×26 #22C55E, border 1px #22C55E4D, radius 9999px */}
+                {/* padding: 4px 12px, gap: 8px */}
+                <div
+                  className="flex items-center rounded-[9999px]"
+                  style={{
+                    background: '#22C55E',
+                    border: '1px solid #22C55E4D',
+                    paddingTop: '4px',
+                    paddingBottom: '4px',
+                    paddingLeft: '12px',
+                    paddingRight: '12px',
+                    gap: '8px',
+                    width: 'clamp(90px, 11.98vw, 115px)',
+                    height: '26px',
+                    opacity: 1,
+                    flexShrink: 0,
+                  }}
+                >
+                  {/* 8px white dot */}
+                  <span
+                    className="shrink-0 rounded-full"
+                    style={{ width: '8px', height: '8px', background: '#FFFFFF', display: 'inline-block' }}
+                  />
+                  {/* Confirmed text – Figma: Inter Bold 12px/16px #FFFFFF, 73×16 */}
+                  <span
+                    style={{
+                      fontFamily: "'Inter', sans-serif",
+                      fontWeight: 700,
+                      fontStyle: 'normal',
+                      fontSize: 'clamp(9px, 1.25vw, 12px)',
+                      lineHeight: '16px',
+                      letterSpacing: '0px',
+                      textAlign: 'right',
+                      verticalAlign: 'middle',
+                      color: '#FFFFFF',
+                      whiteSpace: 'nowrap',
+                      opacity: 1,
+                    }}
+                  >
+                    CONFIRMED
+                  </span>
+                </div>
+
+                {/* REF – Figma: Inter Regular 10px/15px, letter-spacing 1px, uppercase, #FFFFFF, 148.08×15 */}
+                <span
+                  style={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 400,
+                    fontStyle: 'normal',
+                    fontSize: 'clamp(7px, 1.04vw, 10px)',
+                    lineHeight: '15px',
+                    letterSpacing: '1px',
+                    textAlign: 'right',
+                    verticalAlign: 'middle',
+                    textTransform: 'uppercase',
+                    color: '#FFFFFF',
+                    opacity: 1,
+                    whiteSpace: 'nowrap',
+                    maxWidth: '148.08px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  REF: {hotelData.id || hotelData.propertyCode || 'N/A'}
                 </span>
               </div>
-              {hotelData.distance && <span className="text-blue-600">• {hotelData.distance}</span>}
             </div>
           </div>
+
+          {/* Secondary images row (thumbnails) — visible on md+ */}
+          {sortedImages.length > 1 && (
+            <div className="hidden md:flex gap-2 w-full max-w-[960px] mb-4 h-[110px]">
+              {sortedImages.slice(1, 4).map((img: string, idx: number) => (
+                <div key={idx} className="flex-1 rounded-[8px] overflow-hidden relative">
+                  <img src={img} alt={`view ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
+                  {idx === 2 && sortedImages.length > 4 && (
+                    <button
+                      onClick={() => setIsGalleryOpen(true)}
+                      className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-bold"
+                    >
+                      +{sortedImages.length - 4} Photos
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Image Grid + Room Card – stacked on mobile, side-by-side on desktop */}
           <div className="flex flex-col md:flex-row items-stretch justify-between w-full max-w-[1210px] mx-auto mb-4 font-sans gap-3">
@@ -2482,13 +2649,91 @@ const HotelDetailPage: React.FC = () => {
               </button>
             </div>
             {displayAmenities.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-3 md:gap-y-6">
-                {displayAmenities.slice(0, 8).map((amenity: string, i: number) => (
-                  <div key={i} className="flex items-center gap-3 md:gap-4 group bg-white md:bg-transparent p-2.5 md:p-0 rounded-lg md:rounded-none border border-gray-100 md:border-none shadow-sm md:shadow-none">
-                    <div className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-[#F3F4F6] rounded-md text-gray-700 shadow-sm transition-transform group-hover:scale-105 flex-shrink-0">
-                      {getAmenityIcon(amenity)}
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: '400px',
+                  minHeight: '377px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 194px))',
+                  gridTemplateRows: 'repeat(5, minmax(0, 54px))',
+                  rowGap: '12px',
+                  columnGap: '12px',
+                  opacity: 1,
+                  boxSizing: 'border-box',
+                }}
+              >
+                {displayAmenities.slice(0, 10).map((amenity: string, i: number) => (
+                  <div
+                    key={i}
+                    style={{
+                      width: '100%',
+                      maxWidth: '194px',
+                      height: '54px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: '1px solid #C5C6CE80',
+                      background: '#EEF4FF',
+                      boxSizing: 'border-box',
+                      opacity: 1,
+                    }}
+                  >
+                    {/* Tick Icon – 16.67×16.67 #00A63E */}
+                    <div
+                      style={{
+                        width: '16.67px',
+                        height: '16.67px',
+                        borderRadius: '9999px',
+                        background: '#00A63E',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        opacity: 1,
+                      }}
+                    >
+                      <svg
+                        width="9"
+                        height="7"
+                        viewBox="0 0 9 7"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M1 3L3.5 5.5L8 1"
+                          stroke="white"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </div>
-                    <span className="text-gray-900 text-[12px] md:text-sm font-medium leading-snug">{amenity}</span>
+
+                    {/* Benefit Text – Inter 500 14px/24px #0E1D2B */}
+                    <span
+                      className="line-clamp-2"
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 500,
+                        fontStyle: 'normal',
+                        fontSize: 'clamp(11px, 1.46vw, 14px)',
+                        lineHeight: '16px', // adjusted slightly from 24px so two lines fit nicely within 48px max height
+                        letterSpacing: '0px',
+                        color: '#0E1D2B',
+                        maxWidth: '151px',
+                        maxHeight: '48px',
+                        overflow: 'hidden',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                      }}
+                      title={amenity}
+                    >
+                      {amenity}
+                    </span>
                   </div>
                 ))}
               </div>
