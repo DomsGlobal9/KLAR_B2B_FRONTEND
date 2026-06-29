@@ -45,31 +45,37 @@ const Navbar: React.FC = () => {
             <a href="#" className="text-white hover:text-indigo-300 transition">About</a>
             <a href="#" className="text-white hover:text-indigo-300 transition">Contact</a>
 
-            {/* Profile Icon with Rounded Transparent Background */}
-            <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer"
-              onClick={() => navigate('/b2b')}
-            >
-              <img
-                src={Profile}
-                alt="Profile"
-                className="w-5 h-5 object-contain"
-              />
-            </div>
+            {/* Profile Icon - Only visible when logged OUT */}
+            {!isLoggedIn && (
+              <div 
+                className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer"
+                onClick={() => navigate('/login')}
+              >
+                <img
+                  src={Profile}
+                  alt="Profile"
+                  className="w-5 h-5 object-contain"
+                />
+              </div>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-4">
-            {/* Profile Icon for Mobile */}
-            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
-              }`}
-              onClick={() => navigate('/b2b')}
-            >
-              <img
-                src={Profile}
-                alt="Profile"
-                className="w-5 h-5 object-contain"
-              />
-            </div>
+            {/* Profile Icon for Mobile - Only visible when logged OUT */}
+            {!isLoggedIn && (
+              <div 
+                className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
+                  }`}
+                onClick={() => navigate('/login')}
+              >
+                <img
+                  src={Profile}
+                  alt="Profile"
+                  className="w-5 h-5 object-contain"
+                />
+              </div>
+            )}
 
             {/* Menu Button with Rounded Transparent Background */}
             <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
@@ -95,11 +101,11 @@ const Navbar: React.FC = () => {
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-gray-200 bg-white rounded-b-lg shadow-lg">
             <div className="flex flex-col space-y-3">
-              {/* <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Home</a> */}
               <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Destinations</a>
               <a href="/about-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">About</a>
               <a href="/contact-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Contact</a>
 
+              {/* Logout button only shows when logged in */}
               {isLoggedIn && (
                 <button
                   onClick={handleLogout}
