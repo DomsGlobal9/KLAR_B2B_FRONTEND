@@ -460,18 +460,18 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       contactDetails: {
         email: email,
         phone: `${countryCode}${mobileNumber}`,
-        countryCode: countryCode
+        countryCode: countryCode,
       },
       gstInfo: showGST ? gstInfo : null,
       emergencyContact: emergencyContact,
       passengerCounts: {
         adult: travelerCounts.ADULT,
         child: travelerCounts.CHILD,
-        infant: travelerCounts.INFANT
+        infant: travelerCounts.INFANT,
       },
       showGST: showGST,
       bookingId: bookingId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
 
     sessionStorage.setItem('pendingTravellerData', JSON.stringify(currentState));
@@ -523,7 +523,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
           setTravelerCounts({
             ADULT: parsedData.passengerCounts.adult || 1,
             CHILD: parsedData.passengerCounts.child || 0,
-            INFANT: parsedData.passengerCounts.infant || 0
+            INFANT: parsedData.passengerCounts.infant || 0,
           });
         }
 
@@ -566,7 +566,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         const tripInfoArray =
           parsedData?.TripInformation || parsedData?.mappedData?.TripInformation || [];
 
-        const searchType = parsedData?.mappedData?.searchQuery?.searchType ||
+        const searchType =
+          parsedData?.mappedData?.searchQuery?.searchType ||
           parsedData?.searchQuery?.searchType ||
           tripTypeFromStorage;
 
@@ -929,10 +930,9 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       email: email.trim().toLowerCase(),
       phone: `${countryCode}${mobileNumber.replace(/\s/g, '')}`,
       isHold: false,
-      travellers: travelers.map(traveler => {
-        const hasPassportData = traveler.passportNumber ||
-          traveler.passportIssueDate ||
-          traveler.passportExpiryDate;
+      travellers: travelers.map((traveler) => {
+        const hasPassportData =
+          traveler.passportNumber || traveler.passportIssueDate || traveler.passportExpiryDate;
 
         return {
           title: traveler.title,
@@ -944,27 +944,28 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
             passportNumber: traveler.passportNumber?.toUpperCase(),
             passportNationality: traveler.passportNationality || 'IN',
             passportIssueDate: traveler.passportIssueDate,
-            passportExpiryDate: traveler.passportExpiryDate
+            passportExpiryDate: traveler.passportExpiryDate,
           }),
           ssrSeatInfos: [],
           ssrMealInfos: [],
-          ssrBaggageInfos: []
+          ssrBaggageInfos: [],
         };
       }),
-      ...(showGST && gstInfo.gstNumber && {
-        gstInfo: {
-          gstNumber: gstInfo.gstNumber,
-          registeredName: gstInfo.registeredName,
-          email: gstInfo.email || email,
-          mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
-          address: gstInfo.address
-        }
-      }),
+      ...(showGST &&
+        gstInfo.gstNumber && {
+          gstInfo: {
+            gstNumber: gstInfo.gstNumber,
+            registeredName: gstInfo.registeredName,
+            email: gstInfo.email || email,
+            mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
+            address: gstInfo.address,
+          },
+        }),
       emergencyContact: {
         name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
         email: emergencyContact.email || email,
-        phone: emergencyContact.phone || `${countryCode}${mobileNumber}`
-      }
+        phone: emergencyContact.phone || `${countryCode}${mobileNumber}`,
+      },
     };
 
     // Store all traveller details in a single key
@@ -973,7 +974,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       contactDetails: {
         email: payload.email,
         phone: payload.phone,
-        countryCode: countryCode
+        countryCode: countryCode,
       },
       gstInfo: payload.gstInfo || null,
       emergencyContact: payload.emergencyContact,
@@ -981,20 +982,23 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       passengerCounts: {
         adult: travelerCounts.ADULT,
         child: travelerCounts.CHILD,
-        infant: travelerCounts.INFANT
+        infant: travelerCounts.INFANT,
       },
       timestamp: new Date().toISOString(),
-      bookingId: finalBookingId
+      bookingId: finalBookingId,
     };
 
     // STORE ALL DATA FIRST
     sessionStorage.setItem('allTravellerDetails', JSON.stringify(allTravellerDetails));
     sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
     sessionStorage.setItem('travelerInfo', JSON.stringify(payload.travellers));
-    sessionStorage.setItem('currentContactDetails', JSON.stringify({
-      email: payload.email,
-      phone: payload.phone
-    }));
+    sessionStorage.setItem(
+      'currentContactDetails',
+      JSON.stringify({
+        email: payload.email,
+        phone: payload.phone,
+      }),
+    );
     sessionStorage.setItem('travellerInfoValidated', 'true');
 
     // ===== STORE CURRENT ROUTE BEFORE LOGIN CHECK =====
@@ -1010,8 +1014,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
       navigate('/b2b', {
         state: {
           from: currentPath,
-          message: 'Please login to continue with your booking'
-        }
+          message: 'Please login to continue with your booking',
+        },
       });
       return;
     }
@@ -1045,7 +1049,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         sessionStorage.setItem('bookingId', responseBookingId);
         const updatedDetails = {
           ...allTravellerDetails,
-          bookingId: responseBookingId
+          bookingId: responseBookingId,
         };
         sessionStorage.setItem('allTravellerDetails', JSON.stringify(updatedDetails));
       }
@@ -1086,8 +1090,8 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
         navigate('/b2b', {
           state: {
             from: window.location.pathname,
-            message: 'Your session has expired. Please login again.'
-          }
+            message: 'Your session has expired. Please login again.',
+          },
         });
       } else {
         alert('An error occurred while processing your request. Please try again.');
@@ -1125,7 +1129,7 @@ export default function TravellerInfo({ onBack, onContinue }: TravellerInfoProps
                 child: travelerCounts.CHILD,
                 infant: travelerCounts.INFANT,
               }}
-              onContinue={(travellerData) => { }}
+              onContinue={(travellerData) => {}}
             />
 
             <div className="mt-8">

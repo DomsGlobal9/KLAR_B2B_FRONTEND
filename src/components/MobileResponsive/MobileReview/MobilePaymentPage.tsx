@@ -32,11 +32,7 @@ type SelectedSeatsMap = {
   };
 };
 
-const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
-  onBack,
-  onPay,
-  onContinue
-}) => {
+const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, onContinue }) => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -45,7 +41,9 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
   const [priceDetails, setPriceDetails] = useState<any>(null);
   const [flightSegments, setFlightSegments] = useState<any[]>([]);
   const [tripType, setTripType] = useState<'oneway' | 'roundtrip' | 'multicity'>('oneway');
-  const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: SelectedItem | null }>({});
+  const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: SelectedItem | null }>(
+    {},
+  );
   const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: SelectedItem | null }>({});
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeatsMap>({});
   const [bookingId, setBookingId] = useState('');
@@ -152,31 +150,41 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
                 toCity: segmentInfo.ArrivalAirport?.city || 'N/A',
                 fromAirportCode: segmentInfo.DepartureAirport?.AirlineCode || '',
                 toAirportCode: segmentInfo.ArrivalAirport?.AirlineCode || '',
-                date: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric'
-                }) : 'N/A',
-                departureTime: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                }) : 'N/A',
-                departureDate: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: '2-digit',
-                  day: '2-digit',
-                  year: 'numeric'
-                }) : 'N/A',
-                arrivalTime: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                }) : 'N/A',
-                arrivalDate: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: '2-digit',
-                  day: '2-digit',
-                  year: 'numeric'
-                }) : 'N/A',
+                date: segmentInfo.DepartureTime
+                  ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : 'N/A',
+                departureTime: segmentInfo.DepartureTime
+                  ? new Date(segmentInfo.DepartureTime).toLocaleTimeString('en-US', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'N/A',
+                departureDate: segmentInfo.DepartureTime
+                  ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: '2-digit',
+                      day: '2-digit',
+                      year: 'numeric',
+                    })
+                  : 'N/A',
+                arrivalTime: segmentInfo.ArrivalTime
+                  ? new Date(segmentInfo.ArrivalTime).toLocaleTimeString('en-US', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'N/A',
+                arrivalDate: segmentInfo.ArrivalTime
+                  ? new Date(segmentInfo.ArrivalTime).toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: '2-digit',
+                      day: '2-digit',
+                      year: 'numeric',
+                    })
+                  : 'N/A',
                 airline: segmentInfo.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
                 flightNumber: `${segmentInfo.FlightDetails?.AirlineInfo?.AirlineCode || ''}-${segmentInfo.FlightDetails?.FlightNumber || ''}`,
                 cabin: segmentInfo.FlightDetails?.CabinClass || 'Economy',
@@ -187,7 +195,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
                 stops: segmentInfo.NumberOfStops || 0,
                 departureAirport: segmentInfo.DepartureAirport,
                 arrivalAirport: segmentInfo.ArrivalAirport,
-                segmentInfo: segmentInfo
+                segmentInfo: segmentInfo,
               };
 
               allSegments.push(segment);
@@ -275,7 +283,9 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
             if (Array.isArray(info)) {
               info.forEach((_, index) => passengerKeysList.push(`P${index + 1}`));
             } else if (info.travellers && Array.isArray(info.travellers)) {
-              info.travellers.forEach((_: any, index: number) => passengerKeysList.push(`P${index + 1}`));
+              info.travellers.forEach((_: any, index: number) =>
+                passengerKeysList.push(`P${index + 1}`),
+              );
             }
           } catch (e) {
             console.error('Error getting passenger keys:', e);
@@ -283,19 +293,25 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
         }
         if (passengerKeysList.length === 0) {
           const travellerIdsList = travellerIdsStr ? JSON.parse(travellerIdsStr) : [];
-          travellerIdsList.forEach((_: any, index: number) => passengerKeysList.push(`P${index + 1}`));
+          travellerIdsList.forEach((_: any, index: number) =>
+            passengerKeysList.push(`P${index + 1}`),
+          );
         }
         setPassengerKeys(passengerKeysList);
 
         let addonsTotalCalc = 0;
         const baggageItems = selectedBaggage || {};
-        Object.values(baggageItems).forEach(item => { if (item) addonsTotalCalc += item.price; });
+        Object.values(baggageItems).forEach((item) => {
+          if (item) addonsTotalCalc += item.price;
+        });
         const mealItems = selectedMeals || {};
-        Object.values(mealItems).forEach(item => { if (item) addonsTotalCalc += item.price; });
+        Object.values(mealItems).forEach((item) => {
+          if (item) addonsTotalCalc += item.price;
+        });
         const seatItems = selectedSeats || {};
-        Object.values(seatItems).forEach(passengerSeats => {
+        Object.values(seatItems).forEach((passengerSeats) => {
           if (passengerSeats) {
-            Object.values(passengerSeats).forEach(seat => {
+            Object.values(passengerSeats).forEach((seat) => {
               if (seat) addonsTotalCalc += seat.price;
             });
           }
@@ -308,8 +324,8 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           bookingId,
           travelerInfo: !!travelerInfo,
           travellerIds: travellerIds.length,
-          selectedBaggage: Object.keys(selectedBaggage).filter(k => selectedBaggage[k]).length,
-          selectedMeals: Object.keys(selectedMeals).filter(k => selectedMeals[k]).length,
+          selectedBaggage: Object.keys(selectedBaggage).filter((k) => selectedBaggage[k]).length,
+          selectedMeals: Object.keys(selectedMeals).filter((k) => selectedMeals[k]).length,
           selectedSeats: Object.keys(selectedSeats).length,
           baseFare,
           taxesFees,
@@ -318,7 +334,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           addonsTotal: addonsTotalCalc,
           holdBooking,
           passengerKeys: passengerKeysList,
-          segmentIds: segIds
+          segmentIds: segIds,
         });
       } catch (error) {
         console.error('❌ Error loading data:', error);
@@ -334,11 +350,15 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
     const totalFareVal = totalFare || 0;
 
     let addonsTotalCalc = 0;
-    Object.values(selectedBaggage).forEach(item => { if (item) addonsTotalCalc += item.price; });
-    Object.values(selectedMeals).forEach(item => { if (item) addonsTotalCalc += item.price; });
-    Object.values(selectedSeats).forEach(passengerSeats => {
+    Object.values(selectedBaggage).forEach((item) => {
+      if (item) addonsTotalCalc += item.price;
+    });
+    Object.values(selectedMeals).forEach((item) => {
+      if (item) addonsTotalCalc += item.price;
+    });
+    Object.values(selectedSeats).forEach((passengerSeats) => {
       if (passengerSeats) {
-        Object.values(passengerSeats).forEach(seat => {
+        Object.values(passengerSeats).forEach((seat) => {
           if (seat) addonsTotalCalc += seat.price;
         });
       }
@@ -507,7 +527,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
             console.log(`💺 Seat selected for ${passengerKey} in segment ${segId}:`, selectedSeat);
             ssrSeatInfos.push({
               key: selectedSeat.segmentId || segId,
-              code: selectedSeat.code || '2A'
+              code: selectedSeat.code || '2A',
             });
           }
         }
@@ -523,17 +543,25 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           );
           ssrMealInfos.push({
             key: selectedMeal.segmentId || segmentId,
-            code: actualMealCode
+            code: actualMealCode,
           });
         }
 
         const selectedBaggageItem = baggageItems[passengerKey] || baggageItems[travellerId];
         if (selectedBaggageItem) {
-          const actualBaggageCode = getActualBaggageCode(selectedBaggageItem.code, selectedBaggageItem.segmentId);
-          console.log(`🧳 Baggage selected for ${passengerKey}:`, selectedBaggageItem, 'Actual code:', actualBaggageCode);
+          const actualBaggageCode = getActualBaggageCode(
+            selectedBaggageItem.code,
+            selectedBaggageItem.segmentId,
+          );
+          console.log(
+            `🧳 Baggage selected for ${passengerKey}:`,
+            selectedBaggageItem,
+            'Actual code:',
+            actualBaggageCode,
+          );
           ssrBaggageInfos.push({
             key: selectedBaggageItem.segmentId || segmentId,
-            code: actualBaggageCode
+            code: actualBaggageCode,
           });
         }
 
@@ -636,7 +664,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           type: 'baggage',
           key,
           value,
-          label: `${key} - Baggage`
+          label: `${key} - Baggage`,
         });
       }
     });
@@ -647,7 +675,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
           type: 'meal',
           key,
           value,
-          label: `${key} - Meal`
+          label: `${key} - Meal`,
         });
       }
     });
@@ -662,7 +690,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
               value: seat,
               label: `${passengerKey} - Seat ${seat.seatNo}`,
               passengerKey,
-              segmentId
+              segmentId,
             });
           }
         });
@@ -710,11 +738,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
         <h1 className="text-2xl font-bold text-gray-800 mb-6">Review Booking</h1>
 
         <div className="block md:hidden lg:hidden">
-          <PaymentHeader
-            segments={flightSegments}
-            tripType={tripType}
-            {...flightDetails}
-          />
+          <PaymentHeader segments={flightSegments} tripType={tripType} {...flightDetails} />
         </div>
 
         <div className="block md:hidden lg:hidden bg-white rounded-xl border border-[#E7E2D9] p-4 sm:p-5 mb-4">
@@ -727,7 +751,10 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({
               {displayItems.map((item, index) => {
                 const value = item.value;
                 return (
-                  <div key={`${item.type}-${item.key}-${index}`} className="flex justify-between text-sm border-b border-gray-100 pb-2">
+                  <div
+                    key={`${item.type}-${item.key}-${index}`}
+                    className="flex justify-between text-sm border-b border-gray-100 pb-2"
+                  >
                     <div>
                       <span className="text-gray-600">{item.label}</span>
                       <span className="text-xs text-gray-400 ml-2">(Seg: {value.segmentId})</span>

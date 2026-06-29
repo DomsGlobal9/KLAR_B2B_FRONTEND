@@ -1,5 +1,5 @@
 import { setItemWithTTL } from '@/utils/localStorageWithTTL';
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
 import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
@@ -554,9 +554,7 @@ export default function Login({
             {/* Success Message with Redirect */}
             {isSuccess && user && token && !showOtpInput && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
-                <p className="text-sm text-green-700">
-                  Login successful! Redirecting...
-                </p>
+                <p className="text-sm text-green-700">Login successful! Redirecting...</p>
               </div>
             )}
 

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface VisaSearchSectionProps {
-    activeTab?: string;
+  activeTab?: string;
 }
 
 export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSectionProps) {
@@ -40,48 +40,48 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
         });
     };
 
-    // Get today's date in YYYY-MM-DD format for min date
-    const today = new Date().toISOString().split('T')[0];
+  // Get today's date in YYYY-MM-DD format for min date
+  const today = new Date().toISOString().split('T')[0];
 
-    // Format date for display (dd/mm/yyyy)
-    const formatDateDisplay = (dateString: string) => {
-        if (!dateString) return '';
-        const parts = dateString.split('-');
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    };
+  // Format date for display (dd/mm/yyyy)
+  const formatDateDisplay = (dateString: string) => {
+    if (!dateString) return '';
+    const parts = dateString.split('-');
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  };
 
-    // Format date for input display (dd/mm/yyyy)
-    const formatDateForInput = (dateString: string) => {
-        if (!dateString) return '';
-        const parts = dateString.split('-');
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    };
+  // Format date for input display (dd/mm/yyyy)
+  const formatDateForInput = (dateString: string) => {
+    if (!dateString) return '';
+    const parts = dateString.split('-');
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  };
 
-    // Handle departure date change from picker
-    const handleDepartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        setDepartDate(value);
-        // If return date exists and is before or equal to new departure date, clear it
-        if (returnDate && value >= returnDate) {
-            setReturnDate('');
-        }
-        setShowDepartPicker(false);
-    };
+  // Handle departure date change from picker
+  const handleDepartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setDepartDate(value);
+    // If return date exists and is before or equal to new departure date, clear it
+    if (returnDate && value >= returnDate) {
+      setReturnDate('');
+    }
+    setShowDepartPicker(false);
+  };
 
-    // Handle return date change from picker
-    const handleReturnDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        // Only allow return date if it's after departure date
-        if (departDate && value > departDate) {
-            setReturnDate(value);
-        } else if (!departDate) {
-            setReturnDate(value);
-        } else {
-            alert('Return date must be after departure date');
-            setReturnDate('');
-        }
-        setShowReturnPicker(false);
-    };
+  // Handle return date change from picker
+  const handleReturnDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Only allow return date if it's after departure date
+    if (departDate && value > departDate) {
+      setReturnDate(value);
+    } else if (!departDate) {
+      setReturnDate(value);
+    } else {
+      alert('Return date must be after departure date');
+      setReturnDate('');
+    }
+    setShowReturnPicker(false);
+  };
 
     return (
         <>

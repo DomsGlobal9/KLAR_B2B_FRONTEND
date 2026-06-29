@@ -23,7 +23,13 @@ interface InflightMealsProps {
   selectedMeals?: { [key: string]: SelectedItem | null };
   onSegmentChange?: (index: number) => void;
   currentSegmentId?: string;
-  onSelect?: (passengerKey: string, mealCode: string, segmentId: string, price: number, description: string) => void;
+  onSelect?: (
+    passengerKey: string,
+    mealCode: string,
+    segmentId: string,
+    price: number,
+    description: string,
+  ) => void;
   onViewMenu?: () => void;
   passengerKeys?: string[];
   activePassenger?: number;
@@ -73,7 +79,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
     onViewMenu?.();
   };
 
-  const selectedCount = Object.values(selectedMeals).filter(v => v !== null).length;
+  const selectedCount = Object.values(selectedMeals).filter((v) => v !== null).length;
 
   return (
     <div>
@@ -98,8 +104,11 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
                     e.stopPropagation();
                     onSegmentChange?.(index);
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${isActive ? 'bg-[#001B85] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all duration-200 ${
+                    isActive
+                      ? 'bg-[#001B85] text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
                 >
                   Segment {index + 1}
                 </button>
@@ -119,12 +128,13 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
             <button
               key={key}
               onClick={() => setActivePassenger?.(index)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                ? 'bg-[#001B85] text-white shadow-md'
-                : isComplete
-                  ? 'bg-green-100 text-green-700 border border-green-300'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
+                isActive
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
             >
               {key}
               {isComplete && <CheckCircle className="w-3 h-3" />}
@@ -174,42 +184,47 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
           <div className="space-y-3">
             {currentMealOptions.map((meal) => {
               const isSelected = currentSelection && currentSelection.code === meal.AirlineCode;
-              const hasSelectionForCurrentSegment = currentSelection !== null && currentSelection.segmentId === currentSegmentId;
+              const hasSelectionForCurrentSegment =
+                currentSelection !== null && currentSelection.segmentId === currentSegmentId;
               const isDisabled = hasSelectionForCurrentSegment && !isSelected;
 
               return (
                 <div
                   key={meal.AirlineCode}
-                  className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${isSelected
-                    ? 'border-[#001B85] bg-blue-50'
-                    : isDisabled
-                      ? 'border-gray-200 bg-gray-50 opacity-60'
-                      : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
-                    }`}
+                  className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-200 ${
+                    isSelected
+                      ? 'border-[#001B85] bg-blue-50'
+                      : isDisabled
+                        ? 'border-gray-200 bg-gray-50 opacity-60'
+                        : 'border-[#E7E2D9] bg-white hover:border-[#001B85]'
+                  }`}
                 >
-                  <span className="text-base font-semibold text-gray-800">
-                    {meal.Description}
-                  </span>
+                  <span className="text-base font-semibold text-gray-800">{meal.Description}</span>
                   <div className="flex items-center space-x-4">
-                    <span className="text-sm font-bold text-gray-800">
-                      INR {meal.amount}
-                    </span>
+                    <span className="text-sm font-bold text-gray-800">INR {meal.amount}</span>
                     <button
                       onClick={(e) => {
                         if (isSelected) {
                           e.stopPropagation();
-                          onSelect?.(currentPassenger, meal.AirlineCode, currentSegmentId, meal.amount, meal.Description);
+                          onSelect?.(
+                            currentPassenger,
+                            meal.AirlineCode,
+                            currentSegmentId,
+                            meal.amount,
+                            meal.Description,
+                          );
                         } else {
                           handleAddClick(e, meal.AirlineCode, meal.amount, meal.Description);
                         }
                       }}
                       disabled={isDisabled}
-                      className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${isSelected
-                        ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
-                        : isDisabled
-                          ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
-                          : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
-                        }`}
+                      className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                        isSelected
+                          ? 'bg-[#7F0909] text-white border border-[#ECBDBD]'
+                          : isDisabled
+                            ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                            : 'border border-[#ECBDBD] text-[#7F0909] bg-white hover:bg-[#ECBDBD] hover:text-white'
+                      }`}
                     >
                       {isSelected ? 'REMOVE' : '+ ADD'}
                     </button>
@@ -219,7 +234,7 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
             })}
           </div>
 
-          {selectedMeals && Object.values(selectedMeals).some(v => v !== null) && (
+          {selectedMeals && Object.values(selectedMeals).some((v) => v !== null) && (
             <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
               <p className="text-sm font-medium text-green-700 mb-2">Selected Meals:</p>
               <div className="space-y-1">
@@ -228,7 +243,9 @@ const MobileInflightMeals: React.FC<InflightMealsProps> = ({
                   return (
                     <div key={key} className="flex justify-between text-xs">
                       <span className="text-gray-700">{key}:</span>
-                      <span className="text-gray-800 font-medium">{value.description || value.code} (INR {value.price})</span>
+                      <span className="text-gray-800 font-medium">
+                        {value.description || value.code} (INR {value.price})
+                      </span>
                     </div>
                   );
                 })}

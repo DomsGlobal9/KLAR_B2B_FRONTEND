@@ -53,7 +53,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   selectedSeats = {},
   segmentIds = [],
   currentSegmentId = segmentIds[0] || '',
-  onSegmentChange
+  onSegmentChange,
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const passengerSeats = selectedSeats[currentPassenger] || {};
@@ -65,7 +65,8 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
     if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
-    if (seat.isLegroom || seat.isExitRow) return 'bg-green-100 border-green-400 hover:border-green-600';
+    if (seat.isLegroom || seat.isExitRow)
+      return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
     return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
   };
@@ -86,7 +87,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         AirlineCode: passengerSeats[segmentId]!.code,
         amount: passengerSeats[segmentId]!.price,
         isEmdResynced: false,
-        iswca: false
+        iswca: false,
       };
       onSelect?.(currentPassenger, seatToRemove, segmentId);
       return;
@@ -123,7 +124,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     }
   };
 
-  const hasAnySeats = Object.values(seats).some(seatArray => seatArray && seatArray.length > 0);
+  const hasAnySeats = Object.values(seats).some((seatArray) => seatArray && seatArray.length > 0);
 
   const getSelectedCount = () => {
     let count = 0;
@@ -286,7 +287,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
                   return (
                     <div key={row} className="grid grid-cols-6 gap-2 mb-2">
-                      {sortedSeats.map(seat => {
+                      {sortedSeats.map((seat) => {
                         const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
 
                         return (
@@ -349,17 +350,13 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
           <div>
             <span className="text-sm text-gray-600">Selected Seat:</span>
             <span className="text-lg font-bold text-green-700 ml-2">{currentSelection.seatNo}</span>
-            <span className="text-sm text-gray-500 ml-2">
-              ₹{currentSelection.price}
-            </span>
+            <span className="text-sm text-gray-500 ml-2">₹{currentSelection.price}</span>
             <span className="text-xs text-gray-400 ml-2">
               {currentSelection.isLegroom && 'Extra Legroom'}
               {currentSelection.isExitRow && 'Exit Row'}
               {currentSelection.isAisle && 'Aisle'}
             </span>
-            <span className="text-xs text-gray-400 ml-2">
-              Segment {currentSelection.segmentId}
-            </span>
+            <span className="text-xs text-gray-400 ml-2">Segment {currentSelection.segmentId}</span>
           </div>
           <button
             onClick={handleRemoveSelectedSeat}

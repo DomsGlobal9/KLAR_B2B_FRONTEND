@@ -42,7 +42,6 @@ import DomesticFareSelectionPage from '@/components/MobileResponsive/ReturnTripF
 import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareSelectionPage';
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 
-
 // Loading component
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -157,8 +156,14 @@ export const AppRouter = () => {
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
                 <Route path="/package/booking" element={<PackageBookingScreen />} />
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
-                <Route path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
-                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen />} />
+                <Route
+                  path="/package/booking_confirmed"
+                  element={<PackageBookingConfirmedScreen />}
+                />
+                <Route
+                  path="/package/booking_cancellation"
+                  element={<PackageBookingCancellationScreen />}
+                />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -187,9 +192,10 @@ export const AppRouter = () => {
               <Route path="/insurance/search" element={<InsuranceSearchPage />} />
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
-              <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
-
-
+              <Route
+                path="/insurance/confirmation"
+                element={<InsuranceBookingConfirmationDossier />}
+              />
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
 
@@ -214,8 +220,14 @@ export const AppRouter = () => {
               />
               <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
-              <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
-              <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route
+                path={ROUTES.RETURN_FLIGHT_FARE_CARD}
+                element={<DomesticFareSelectionPage />}
+              />
+              <Route
+                path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD}
+                element={<DomesticFareRulesPage />}
+              />
               <Route path={ROUTES.MULTICITY_FARE_CARD} element={<MultiCityFareSelectionPage />} />
               <Route path={ROUTES.MULTICITY_FARE_RULES} element={<MultiCityFareRulesPage />} />
 

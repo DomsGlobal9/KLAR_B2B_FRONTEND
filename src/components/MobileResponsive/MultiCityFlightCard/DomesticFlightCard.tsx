@@ -168,8 +168,8 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
                   isComplete
                     ? 'bg-green-500 text-white cursor-default'
                     : isSelecting
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-[#060E49] hover:bg-blue-800 text-white'
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-[#060E49] hover:bg-blue-800 text-white'
                 }`}
               >
                 {isComplete ? '✓ Done' : isSelecting ? 'Selecting...' : 'Select'}

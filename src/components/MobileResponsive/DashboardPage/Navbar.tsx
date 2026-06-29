@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import KlarLogo from "../../../../public/klar-logo.png";
-import Profile from "../../../../public/logo/Profile.png";
-import KlarLogoDark from "../../../../public/logo/KLARBlue.png";
+import KlarLogo from '../../../../public/klar-logo.png';
+import Profile from '../../../../public/logo/Profile.png';
+import KlarLogoDark from '../../../../public/logo/KLARBlue.png';
 
 const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -22,10 +22,18 @@ const Navbar: React.FC = () => {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center space-x-8">
-            <a href="/" className="text-white hover:text-indigo-300 transition">Home</a>
-            <a href="#" className="text-white hover:text-indigo-300 transition">Destinations</a>
-            <a href="#" className="text-white hover:text-indigo-300 transition">About</a>
-            <a href="#" className="text-white hover:text-indigo-300 transition">Contact</a>
+            <a href="/" className="text-white hover:text-indigo-300 transition">
+              Home
+            </a>
+            <a href="#" className="text-white hover:text-indigo-300 transition">
+              Destinations
+            </a>
+            <a href="#" className="text-white hover:text-indigo-300 transition">
+              About
+            </a>
+            <a href="#" className="text-white hover:text-indigo-300 transition">
+              Contact
+            </a>
 
             {/* Profile Icon with Rounded Transparent Background */}
             <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer">
@@ -80,9 +88,24 @@ const Navbar: React.FC = () => {
           <div className="md:hidden py-4 border-t border-gray-200 bg-white rounded-b-lg shadow-lg">
             <div className="flex flex-col space-y-3">
               {/* <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Home</a> */}
-              <a href="#" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Destinations</a>
-              <a href="/about-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">About</a>
-              <a href="/contact-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Contact</a>
+              <a
+                href="#"
+                className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium"
+              >
+                Destinations
+              </a>
+              <a
+                href="/about-us"
+                className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium"
+              >
+                About
+              </a>
+              <a
+                href="/contact-us"
+                className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium"
+              >
+                Contact
+              </a>
             </div>
           </div>
         )}

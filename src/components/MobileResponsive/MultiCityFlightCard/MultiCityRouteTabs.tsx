@@ -55,13 +55,9 @@ const MultiCityRouteTabs: React.FC<MultiCityRouteTabsProps> = ({
             <span className="font-semibold">{city.from}</span>
             <span className={isActive ? 'text-white' : 'text-gray-400'}>→</span>
             <span className="font-semibold">{city.to}</span>
-            <span className="text-[10px] opacity-75">
-              ({flightCount})
-            </span>
-            {isComplete && (  // NEW
-              <span className="text-green-600 text-xs">
-                ✓
-              </span>
+            <span className="text-[10px] opacity-75">({flightCount})</span>
+            {isComplete && ( // NEW
+              <span className="text-green-600 text-xs">✓</span>
             )}
           </button>
         );

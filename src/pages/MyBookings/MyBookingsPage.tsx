@@ -258,7 +258,7 @@ const HotelBookingCard = ({
         inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : dbIn || inTime;
         outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : dbOut || outTime;
       }
-    } catch (e) { }
+    } catch (e) {}
 
     const formatTimeStr = (t: string) => {
       const clean = t.trim();
@@ -640,7 +640,7 @@ const HotelBookingDetailsModal = ({
         inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : dbIn || inTime;
         outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : dbOut || outTime;
       }
-    } catch (e) { }
+    } catch (e) {}
 
     const formatTimeStr = (t: string) => {
       const clean = t.trim();

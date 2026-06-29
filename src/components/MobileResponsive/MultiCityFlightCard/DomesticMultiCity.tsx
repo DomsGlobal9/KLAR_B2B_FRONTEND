@@ -64,7 +64,7 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
   const [activeTab, setActiveTab] = useState<number>(0);
   const [expandedFlight, setExpandedFlight] = useState<string | null>(null);
 
-  const currentRouteState = routeStates.find(r => r.routeIndex === activeTab);
+  const currentRouteState = routeStates.find((r) => r.routeIndex === activeTab);
 
   const isFlightSelected = (flightKey: string) => {
     return currentRouteState?.selectedFlight?.flightKey === flightKey;
@@ -117,7 +117,11 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
           {isRouteComplete && (
             <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full flex items-center">
               <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                <path
+                  fillRule="evenodd"
+                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                  clipRule="evenodd"
+                />
               </svg>
               Completed
             </span>
@@ -129,7 +133,7 @@ const DomesticMultiCity: React.FC<DomesticMultiCityProps> = ({
           )}
         </div>
         <div className="text-xs text-gray-400">
-          {routeStates.filter(s => s.isComplete).length} of {routeStates.length} complete
+          {routeStates.filter((s) => s.isComplete).length} of {routeStates.length} complete
         </div>
       </div>
 

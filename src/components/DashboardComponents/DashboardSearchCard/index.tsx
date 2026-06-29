@@ -6,7 +6,6 @@ import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
 import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
 
-
 interface DashboardSearchCardProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
@@ -70,9 +69,7 @@ export default function DashboardSearchCard({
                 className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isActive ? 'text-[#8B1A1A]' : 'text-black'
                   }`}
               />
-              <span className={isActive ? 'text-[#8B1A1A]' : 'text-black'}>
-                {tab.label}
-              </span>
+              <span className={isActive ? 'text-[#8B1A1A]' : 'text-black'}>{tab.label}</span>
             </button>
           );
         })}
@@ -82,7 +79,7 @@ export default function DashboardSearchCard({
         {activeTab === 'flights' && <FlightSearchSection onFlightSearch={onFlightSearch} />}
         {activeTab === 'hotels' && <HotelSearchSection />}
         {activeTab === 'cabs' && <CabSearchSection />}
-        {activeTab === "tours" && <ToursAndPackagesSearchSection onToursSearch={undefined} />}
+        {activeTab === 'tours' && <ToursAndPackagesSearchSection onToursSearch={undefined} />}
         {activeTab === 'visa' && <VisaSearchSection />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
       </div>
