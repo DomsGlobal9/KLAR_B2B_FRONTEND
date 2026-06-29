@@ -92,7 +92,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
 
     // Default to dashboard
     console.log('6. No valid redirect path found, going to dashboard');
-    return '';
+    return '/dashboard';
   };
 
   // Handle successful login and redirect
