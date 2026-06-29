@@ -278,7 +278,7 @@ const HotelBookingCard = ({
         inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : dbIn || inTime;
         outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : dbOut || outTime;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const formatTimeStr = (t: string) => {
       const clean = t.trim();
@@ -874,7 +874,7 @@ const HotelBookingDetailsModal = ({
         inTime = typeof dbIn === 'object' && dbIn !== null ? dbIn.beginTime : dbIn || inTime;
         outTime = typeof dbOut === 'object' && dbOut !== null ? dbOut.beginTime : dbOut || outTime;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const formatTimeStr = (t: string) => {
       const clean = t.trim();
@@ -2103,14 +2103,14 @@ const HotelBookingDetailsModal = ({
                     const currency = booking.currencyCode || 'INR';
                     const totalVal = booking.totalAmount || 0;
                     const perNight = totalVal / numNights;
-                    
+
                     const rows = [];
                     for (let n = 0; n < numNights; n++) {
                       const d1 = new Date(checkIn);
                       d1.setDate(checkIn.getDate() + n);
                       const d2 = new Date(d1);
                       d2.setDate(d1.getDate() + 1);
-                      
+
                       const dateStr = `${d1.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - ${d2.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
                       rows.push(
                         <div key={n} className="flex justify-between items-center w-full">
@@ -2203,7 +2203,7 @@ const HotelBookingDetailsModal = ({
                     <line x1="12" y1="16" x2="12" y2="12" />
                     <line x1="12" y1="8" x2="12.01" y2="8" />
                   </svg>
-                  
+
                   <div className="flex flex-col gap-0.5">
                     <span
                       style={{
@@ -2623,40 +2623,40 @@ const HotelBookingDetailsModal = ({
                               ? strVal.split(/(?<=[a-zA-Z])\.\s+/).filter(Boolean).map(s => s.trim() + (s.trim().endsWith('.') ? '' : '.'))
                               : [strVal];
 
-                          return (
-                            <div key={key} className="flex flex-col gap-1">
-                              <span
-                                style={{
-                                  fontFamily: "'Inter', sans-serif",
-                                  fontWeight: 700,
-                                  fontSize: '12px',
-                                  lineHeight: '22px',
-                                  color: '#45474D',
-                                  textTransform: 'capitalize',
-                                }}
-                              >
-                                {displayKey}
-                              </span>
-                              <div className="flex flex-col gap-1">
-                                {sentences.map((sentence, sIdx) => (
-                                  <p
-                                    key={sIdx}
-                                    style={{
-                                      fontFamily: "'Inter', sans-serif",
-                                      fontWeight: 400,
-                                      fontSize: '12px',
-                                      lineHeight: '22px',
-                                      color: '#45474D',
-                                      margin: 0,
-                                    }}
-                                  >
-                                    {sentence}
-                                  </p>
-                                ))}
+                            return (
+                              <div key={key} className="flex flex-col gap-1">
+                                <span
+                                  style={{
+                                    fontFamily: "'Inter', sans-serif",
+                                    fontWeight: 700,
+                                    fontSize: '12px',
+                                    lineHeight: '22px',
+                                    color: '#45474D',
+                                    textTransform: 'capitalize',
+                                  }}
+                                >
+                                  {displayKey}
+                                </span>
+                                <div className="flex flex-col gap-1">
+                                  {sentences.map((sentence, sIdx) => (
+                                    <p
+                                      key={sIdx}
+                                      style={{
+                                        fontFamily: "'Inter', sans-serif",
+                                        fontWeight: 400,
+                                        fontSize: '12px',
+                                        lineHeight: '22px',
+                                        color: '#45474D',
+                                        margin: 0,
+                                      }}
+                                    >
+                                      {sentence}
+                                    </p>
+                                  ))}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
                       </div>
                     </div>
                   );
@@ -3714,9 +3714,8 @@ const MyBookingsPage = () => {
                     </span>
                     {counts[tab.id as keyof typeof counts] > 0 && (
                       <span
-                        className={`flex items-center justify-center rounded-full text-[10px] sm:text-xs font-bold ml-2 transition-colors ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
+                        className={`flex items-center justify-center rounded-full text-[10px] sm:text-xs font-bold ml-2 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
+                          }`}
                         style={{ padding: '2px 8px' }}
                       >
                         {counts[tab.id as keyof typeof counts]}
@@ -3836,8 +3835,8 @@ const MyBookingsPage = () => {
               <button
                 disabled={!pagination.hasPrevPage}
                 className={`px-3 py-2 rounded-lg border ${pagination.hasPrevPage
-                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                  ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  : 'border-gray-200 text-gray-400 cursor-not-allowed'
                   }`}
               >
                 Previous
@@ -3848,8 +3847,8 @@ const MyBookingsPage = () => {
               <button
                 disabled={!pagination.hasNextPage}
                 className={`px-3 py-2 rounded-lg border ${pagination.hasNextPage
-                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                  ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                  : 'border-gray-200 text-gray-400 cursor-not-allowed'
                   }`}
               >
                 Next

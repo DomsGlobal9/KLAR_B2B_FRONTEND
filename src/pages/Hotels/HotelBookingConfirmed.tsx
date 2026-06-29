@@ -400,15 +400,14 @@ const HotelBookingConfirmed = () => {
       <div className="max-w-6xl mx-auto px-4 mt-6">
         {/* TOP BANNER */}
         <div
-          className={`rounded-2xl p-10 mb-6 text-center border shadow-sm ${
-            isSuccess
+          className={`rounded-2xl p-10 mb-6 text-center border shadow-sm ${isSuccess
               ? 'bg-[#F0FDF4] border-green-100'
               : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD'
                 ? 'bg-yellow-50 border-yellow-100'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'bg-red-50 border-red-100'
                   : 'bg-blue-50 border-blue-100'
-          }`}
+            }`}
         >
           {isSuccess ? (
             <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
@@ -554,29 +553,29 @@ const HotelBookingConfirmed = () => {
               {/* Amenities */}
               {((roomsToBook[0]?.amenities && roomsToBook[0].amenities.length > 0) ||
                 (roomsToBook[0]?.features && roomsToBook[0].features.length > 0)) && (
-                <>
-                  <div>
-                    <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
-                      Amenities Included
-                    </h3>
-                    <div className="grid grid-cols-2 gap-y-4 gap-x-8 text-sm text-gray-700">
-                      {(roomsToBook[0]?.amenities || roomsToBook[0]?.features || [])
-                        .slice(0, 6)
-                        .map((amenity: string, idx: number) => (
-                          <div key={idx} className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center text-green-600">
-                              <FaCheck />
+                  <>
+                    <div>
+                      <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                        Amenities Included
+                      </h3>
+                      <div className="grid grid-cols-2 gap-y-4 gap-x-8 text-sm text-gray-700">
+                        {(roomsToBook[0]?.amenities || roomsToBook[0]?.features || [])
+                          .slice(0, 6)
+                          .map((amenity: string, idx: number) => (
+                            <div key={idx} className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center text-green-600">
+                                <FaCheck />
+                              </div>
+                              <span className="font-medium capitalize">
+                                {amenity.toLowerCase().replace(/_/g, ' ')}
+                              </span>
                             </div>
-                            <span className="font-medium capitalize">
-                              {amenity.toLowerCase().replace(/_/g, ' ')}
-                            </span>
-                          </div>
-                        ))}
+                          ))}
+                      </div>
                     </div>
-                  </div>
-                  <hr className="border-gray-100" />
-                </>
-              )}
+                    <hr className="border-gray-100" />
+                  </>
+                )}
 
               {/* Guest Details */}
               {traveler?.firstName && (
@@ -638,7 +637,7 @@ const HotelBookingConfirmed = () => {
                         Agent Profit / Markup (
                         {Math.round(
                           (pricingData.markupAmount / (pricingData.netAmount || baseFare || 1)) *
-                            100,
+                          100,
                         )}
                         %)
                       </span>
@@ -673,7 +672,7 @@ const HotelBookingConfirmed = () => {
                 </h3>
                 <div className="space-y-3">
                   {roomsToBook[0]?.cancellationPolicies &&
-                  roomsToBook[0].cancellationPolicies.length > 0 ? (
+                    roomsToBook[0].cancellationPolicies.length > 0 ? (
                     roomsToBook[0].cancellationPolicies.map((p: any, i: number) => (
                       <div
                         key={i}

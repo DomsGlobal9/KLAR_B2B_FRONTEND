@@ -788,9 +788,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
               {allImages.slice(0, 5).map((_, idx) => (
                 <div
                   key={idx}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'
-                  }`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'
+                    }`}
                 />
               ))}
             </div>
@@ -1458,12 +1457,12 @@ const DescriptionRenderer = ({
     ) {
       try {
         trimmed = JSON.parse(trimmed);
-      } catch (e) {}
+      } catch (e) { }
     }
     if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       try {
         content = JSON.parse(trimmed);
-      } catch (e) {}
+      } catch (e) { }
     } else {
       content = trimmed;
     }
@@ -1667,7 +1666,7 @@ const HotelDetailPage: React.FC = () => {
               });
               return;
             }
-          } catch (e) {}
+          } catch (e) { }
         }
         if (item && typeof item === 'string') {
           list.push(item.trim());
@@ -1704,10 +1703,10 @@ const HotelDetailPage: React.FC = () => {
 
       console.log(
         `%c  Room Slot ${Number(slotIdx) + 1}:%c\n` +
-          `     - Name:         ${room.title || room.roomTypeName || 'Room'}\n` +
-          `     - Board/Meal:   ${room.boardName || room.mealBasis || 'Room Only'}\n` +
-          `     - Price/Night:  INR ${perNightPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` +
-          `     - Total Stay:   INR ${roomTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${roomNights} night${roomNights > 1 ? 's' : ''})`,
+        `     - Name:         ${room.title || room.roomTypeName || 'Room'}\n` +
+        `     - Board/Meal:   ${room.boardName || room.mealBasis || 'Room Only'}\n` +
+        `     - Price/Night:  INR ${perNightPrice.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n` +
+        `     - Total Stay:   INR ${roomTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${roomNights} night${roomNights > 1 ? 's' : ''})`,
         'color: #bebed6ff; font-weight: bold;',
         'color: #f0e7e7ff;',
       );
@@ -1729,13 +1728,13 @@ const HotelDetailPage: React.FC = () => {
     const roomsArray = overrideFirstRoom
       ? isTJ && isMultiRoom && overrideFirstRoom.roomInfo
         ? overrideFirstRoom.roomInfo.map((ri: any, idx: number) => ({
-            ...overrideFirstRoom,
-            title: ri.name,
-            roomTypeName: ri.name,
-            boardName: ri.mealBasis || overrideFirstRoom.boardName || overrideFirstRoom.mealBasis,
-            roomIndex: idx,
-            price: overrideFirstRoom.price,
-          }))
+          ...overrideFirstRoom,
+          title: ri.name,
+          roomTypeName: ri.name,
+          boardName: ri.mealBasis || overrideFirstRoom.boardName || overrideFirstRoom.mealBasis,
+          roomIndex: idx,
+          price: overrideFirstRoom.price,
+        }))
         : [overrideFirstRoom]
       : Array.from({ length: totalSlots }, (_, i) => selectedRooms[i]).filter(Boolean);
 
@@ -1748,10 +1747,10 @@ const HotelDetailPage: React.FC = () => {
     searchParamsUrl.set(
       'optionId',
       overrideFirstRoom?.optionId ||
-        firstRoom?.optionId ||
-        firstRoom?.rateKey ||
-        firstRoom?.RoomSelectionKey ||
-        '',
+      firstRoom?.optionId ||
+      firstRoom?.rateKey ||
+      firstRoom?.RoomSelectionKey ||
+      '',
     );
     searchParamsUrl.set('rooms', encodeRoomsToUrl(searchParams?.rooms || []));
     if (searchParams.destinationCode) searchParamsUrl.set('destCode', searchParams.destinationCode);
@@ -1773,19 +1772,19 @@ const HotelDetailPage: React.FC = () => {
       currency: hotelData.currency || 'INR',
       ...(isTJ
         ? {
-            tjContext: {
-              optionId: overrideFirstRoom?.optionId || firstRoom?.optionId || '',
-              reviewHash: reviewHash || '',
-              correlationId: correlationId || '',
-              bookingId: '',
-            },
-          }
+          tjContext: {
+            optionId: overrideFirstRoom?.optionId || firstRoom?.optionId || '',
+            reviewHash: reviewHash || '',
+            correlationId: correlationId || '',
+            bookingId: '',
+          },
+        }
         : {
-            rgContext: {
-              roomSelectionKeys: roomsArray.map((r) => r.rateKey || r.RoomSelectionKey),
-              allocationDetails: firstRoom?.allocationDetails || '',
-            },
-          }),
+          rgContext: {
+            roomSelectionKeys: roomsArray.map((r) => r.rateKey || r.RoomSelectionKey),
+            allocationDetails: firstRoom?.allocationDetails || '',
+          },
+        }),
     };
 
     const selectedOptionId =
@@ -2007,7 +2006,7 @@ const HotelDetailPage: React.FC = () => {
             try {
               const parsed = JSON.parse(data);
               if (Array.isArray(parsed)) return parsed.map((d: any) => d.name || d).filter(Boolean);
-            } catch (e) {}
+            } catch (e) { }
           }
           if (Array.isArray(data)) return data.map((d: any) => d.name || d).filter(Boolean);
           if (typeof data === 'string' && data.trim()) {
@@ -2029,10 +2028,10 @@ const HotelDetailPage: React.FC = () => {
 
           const segments = parseNames(
             detailedInfo?.hotelSegments ||
-              detailedInfo?.categoryName ||
-              detailedInfo?.segment ||
-              detailedInfo?.hotelSegment ||
-              prev?.hotelSegment,
+            detailedInfo?.categoryName ||
+            detailedInfo?.segment ||
+            detailedInfo?.hotelSegment ||
+            prev?.hotelSegment,
           );
           segments.forEach((seg: string) => {
             if (!finalAmenities.some((a: string) => a.toLowerCase() === seg.toLowerCase())) {
@@ -2042,9 +2041,9 @@ const HotelDetailPage: React.FC = () => {
 
           const boards = parseNames(
             detailedInfo?.hotelBoard ||
-              detailedInfo?.boardName ||
-              detailedInfo?.board ||
-              prev?.hotelBoard,
+            detailedInfo?.boardName ||
+            detailedInfo?.board ||
+            prev?.hotelBoard,
           );
           boards.forEach((brd: string) => {
             if (!finalAmenities.some((a: string) => a.toLowerCase() === brd.toLowerCase())) {
@@ -2153,16 +2152,16 @@ const HotelDetailPage: React.FC = () => {
               pricingObj && pricingObj.taxes != null
                 ? (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0)
                 : rate.taxAmount ||
-                  rate.tax ||
-                  rate.totalTax ||
-                  (Array.isArray(rate.taxes?.taxes)
-                    ? rate.taxes.taxes.reduce(
-                        (sum: number, t: any) => sum + Number(t.clientAmount || t.amount || 0),
-                        0,
-                      )
-                    : typeof rate.taxes === 'number'
-                      ? rate.taxes
-                      : 0);
+                rate.tax ||
+                rate.totalTax ||
+                (Array.isArray(rate.taxes?.taxes)
+                  ? rate.taxes.taxes.reduce(
+                    (sum: number, t: any) => sum + Number(t.clientAmount || t.amount || 0),
+                    0,
+                  )
+                  : typeof rate.taxes === 'number'
+                    ? rate.taxes
+                    : 0);
 
             // Discount from offers
             const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
@@ -2200,18 +2199,18 @@ const HotelDetailPage: React.FC = () => {
               // taxesInfo: for RoomCard tax display — TJ uses pricing breakdown, RG uses taxesInfo
               taxesInfo: pricingObj
                 ? {
-                    taxes:
-                      taxOnTop > 0
-                        ? [
-                            {
-                              description: 'Taxes & Fees',
-                              clientAmount: taxOnTop,
-                              clientCurrency: 'INR',
-                              included: false,
-                            },
-                          ]
-                        : [],
-                  }
+                  taxes:
+                    taxOnTop > 0
+                      ? [
+                        {
+                          description: 'Taxes & Fees',
+                          clientAmount: taxOnTop,
+                          clientCurrency: 'INR',
+                          included: false,
+                        },
+                      ]
+                      : [],
+                }
                 : rate.taxesInfo || rate.taxes || room.taxes || null,
               isMandatory: rate.isMandatory || room.isMandatory || false,
               reviewHash:
@@ -2434,16 +2433,16 @@ const HotelDetailPage: React.FC = () => {
           <span className="text-[11px] text-[#c4c7eb] truncate mt-0.5">
             {searchParams?.checkIn
               ? new Date(searchParams.checkIn).toLocaleDateString('en-GB', {
-                  day: 'numeric',
-                  month: 'short',
-                })
+                day: 'numeric',
+                month: 'short',
+              })
               : 'In'}{' '}
             -{' '}
             {searchParams?.checkOut
               ? new Date(searchParams.checkOut).toLocaleDateString('en-GB', {
-                  day: 'numeric',
-                  month: 'short',
-                })
+                day: 'numeric',
+                month: 'short',
+              })
               : 'Out'}{' '}
             • {getRoomsGuestsSummary()}
           </span>
@@ -2905,8 +2904,8 @@ const HotelDetailPage: React.FC = () => {
                   selectedRoomType === 'All'
                     ? roomProducts
                     : roomProducts.filter(
-                        (r) => (r.roomTypeName || r.roomType) === selectedRoomType,
-                      );
+                      (r) => (r.roomTypeName || r.roomType) === selectedRoomType,
+                    );
                 if (availableRooms.length > 0) {
                   const nights =
                     calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
@@ -3160,7 +3159,7 @@ const HotelDetailPage: React.FC = () => {
                 ) {
                   try {
                     trimmed = JSON.parse(trimmed);
-                  } catch (e) {}
+                  } catch (e) { }
                 }
                 if (trimmed.startsWith('{')) {
                   knowBefore = JSON.parse(trimmed);
@@ -3390,8 +3389,8 @@ const HotelDetailPage: React.FC = () => {
                             ) as any;
                             const otherBoard = otherSelected
                               ? (otherSelected.boardName || otherSelected.mealBasis || '')
-                                  .trim()
-                                  .toLowerCase()
+                                .trim()
+                                .toLowerCase()
                               : null;
 
                             return (
@@ -3441,8 +3440,8 @@ const HotelDetailPage: React.FC = () => {
                                   {(selectedRoomType === 'All'
                                     ? markedUpRoomProducts
                                     : markedUpRoomProducts.filter(
-                                        (r) => (r.roomTypeName || r.roomType) === selectedRoomType,
-                                      )
+                                      (r) => (r.roomTypeName || r.roomType) === selectedRoomType,
+                                    )
                                   ).map((room: any, index: number) => {
                                     const currentBoard = (room.boardName || room.mealBasis || '')
                                       .trim()
@@ -3525,22 +3524,22 @@ const HotelDetailPage: React.FC = () => {
                               const matchedTjCombo =
                                 isTJ && isMultiRoom && allTjOptions && allTjOptions.length > 0
                                   ? allTjOptions.find((opt) => {
-                                      if (!opt.roomInfo || opt.roomInfo.length !== totalSlots)
-                                        return false;
-                                      return opt.roomInfo.every((ri: any, idx: number) => {
-                                        const sel = selectedRooms[idx];
-                                        if (!sel) return false;
-                                        const selBoard = (sel.boardName || sel.mealBasis || '')
-                                          .trim()
-                                          .toLowerCase();
-                                        const optBoard = (ri.mealBasis || opt.mealBasis || '')
-                                          .trim()
-                                          .toLowerCase();
-                                        const selCode = sel.roomTypeCode || '';
-                                        const optCode = ri.roomCode || '';
-                                        return selCode === optCode && selBoard === optBoard;
-                                      });
-                                    })
+                                    if (!opt.roomInfo || opt.roomInfo.length !== totalSlots)
+                                      return false;
+                                    return opt.roomInfo.every((ri: any, idx: number) => {
+                                      const sel = selectedRooms[idx];
+                                      if (!sel) return false;
+                                      const selBoard = (sel.boardName || sel.mealBasis || '')
+                                        .trim()
+                                        .toLowerCase();
+                                      const optBoard = (ri.mealBasis || opt.mealBasis || '')
+                                        .trim()
+                                        .toLowerCase();
+                                      const selCode = sel.roomTypeCode || '';
+                                      const optCode = ri.roomCode || '';
+                                      return selCode === optCode && selBoard === optBoard;
+                                    });
+                                  })
                                   : null;
 
                               const isComboUnavailable = isTJ && isMultiRoom && !matchedTjCombo;
@@ -3606,8 +3605,8 @@ const HotelDetailPage: React.FC = () => {
                           {(selectedRoomType === 'All'
                             ? markedUpRoomProducts
                             : markedUpRoomProducts.filter(
-                                (r) => (r.roomTypeName || r.roomType) === selectedRoomType,
-                              )
+                              (r) => (r.roomTypeName || r.roomType) === selectedRoomType,
+                            )
                           ).map((room: any, index: number) => (
                             <RoomCard
                               onRequireLogin={() => setShowLoginModal(true)}
@@ -3729,11 +3728,10 @@ const HotelDetailPage: React.FC = () => {
                           setActiveAttractionTab(tab);
                           setSelectedAttraction(null);
                         }}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 border whitespace-nowrap ${
-                          isActive
-                            ? 'border-transparent shadow-md transform scale-[1.02]'
-                            : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50 text-gray-600'
-                        }`}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 border whitespace-nowrap ${isActive
+                          ? 'border-transparent shadow-md transform scale-[1.02]'
+                          : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50 text-gray-600'
+                          }`}
                         style={isActive ? { backgroundColor: meta.color, color: 'white' } : {}}
                       >
                         <span
@@ -3792,11 +3790,10 @@ const HotelDetailPage: React.FC = () => {
                           <button
                             key={idx}
                             onClick={() => setSelectedAttraction(isSelected ? null : attr.name)}
-                            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-left transition-all duration-300 border ${
-                              isSelected
-                                ? 'bg-blue-50/40 border-blue-200 shadow-sm'
-                                : 'bg-transparent border-transparent hover:bg-gray-50'
-                            }`}
+                            className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-left transition-all duration-300 border ${isSelected
+                              ? 'bg-blue-50/40 border-blue-200 shadow-sm'
+                              : 'bg-transparent border-transparent hover:bg-gray-50'
+                              }`}
                           >
                             {/* Category Icon Circle */}
                             <div
@@ -3823,9 +3820,8 @@ const HotelDetailPage: React.FC = () => {
                             <div className="flex items-center gap-3 flex-shrink-0">
                               {attr.dist !== 'Check map' && (
                                 <span
-                                  className={`text-[12px] font-extrabold px-3 py-1 rounded-lg transition-colors ${
-                                    isSelected ? 'bg-blue-600 text-white shadow-md' : ''
-                                  }`}
+                                  className={`text-[12px] font-extrabold px-3 py-1 rounded-lg transition-colors ${isSelected ? 'bg-blue-600 text-white shadow-md' : ''
+                                    }`}
                                   style={
                                     !isSelected ? { background: meta.bg, color: meta.color } : {}
                                   }
