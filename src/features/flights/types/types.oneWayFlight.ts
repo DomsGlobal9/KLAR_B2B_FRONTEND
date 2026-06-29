@@ -139,4 +139,3 @@ export interface ApiResponse {
   sessionId: string;
   flights: FlightData[];
 }
-

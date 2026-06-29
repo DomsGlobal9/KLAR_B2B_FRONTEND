@@ -8,7 +8,9 @@ import { SignupStep1Data } from './types/signup.types';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 const AuthContainer: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'login' | 'signup' | 'signup-step2' | 'verification-pending'>('login');
+  const [currentView, setCurrentView] = useState<
+    'login' | 'signup' | 'signup-step2' | 'verification-pending'
+  >('login');
   const [step1Data, setStep1Data] = useState<SignupStep1Data | null>(null);
   const [loginState, setLoginState] = useState<LoginResult | null>(null);
   const navigate = useNavigate();
@@ -71,31 +73,20 @@ const AuthContainer: React.FC = () => {
   return (
     <div>
       {currentView === 'login' && (
-        <Login 
-          onNavigateToSignup={handleNavigateToSignup}
-          onLoginResult={handleLoginResult}
-        />
+        <Login onNavigateToSignup={handleNavigateToSignup} onLoginResult={handleLoginResult} />
       )}
-      
+
       {currentView === 'signup' && (
-        <Signup 
-          onNext={handleSignupStep1}
-          onNavigateToLogin={handleNavigateToLogin}
-        />
+        <Signup onNext={handleSignupStep1} onNavigateToLogin={handleNavigateToLogin} />
       )}
-      
+
       {currentView === 'signup-step2' && step1Data && (
-        <SignupStep2
-          step1Data={step1Data}
-          onSuccess={handleSignupStep2Success}
-        />
+        <SignupStep2 step1Data={step1Data} onSuccess={handleSignupStep2Success} />
       )}
-      
+
       {currentView === 'verification-pending' && (
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
-          <VerificationPending
-            onGoToDashboard={handleGoToLogin}
-          />
+          <VerificationPending onGoToDashboard={handleGoToLogin} />
         </div>
       )}
 

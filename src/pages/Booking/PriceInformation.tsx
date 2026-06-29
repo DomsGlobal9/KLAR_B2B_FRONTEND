@@ -17,14 +17,14 @@ export default function PriceInformation({ price }: PriceInformationProps) {
       style: 'currency',
       currency: 'INR',
       minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      maximumFractionDigits: 2,
     }).format(amount);
   };
 
   return (
     <div className="bg-white shadow-lg p-6 mt-4 rounded-b-lg">
       <h2 className="text-lg font-bold text-gray-800 mb-4">Price Information</h2>
-      
+
       <div className="space-y-3">
         <div className="flex justify-between items-center py-2 border-b border-gray-100">
           <span className="text-gray-600">Base Fare</span>

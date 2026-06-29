@@ -29,11 +29,14 @@ export const formatRateComments = (comments: string | null | undefined): string[
 
   return clean
     .split(splitPattern)
-    .map(comment => {
+    .map((comment) => {
       // Clean up leading/trailing semicolons or hyphens if any
-      return comment.trim().replace(/^;+|;+$/g, '').trim();
+      return comment
+        .trim()
+        .replace(/^;+|;+$/g, '')
+        .trim();
     })
-    .filter(comment => comment.length > 1 && comment !== '-' && comment !== '•');
+    .filter((comment) => comment.length > 1 && comment !== '-' && comment !== '•');
 };
 
 /**
@@ -56,8 +59,19 @@ export const formatHotelImageUrl = (imagePath: any): string => {
       // Try to extract URL from common object structures
       const links = imagePath.links || {};
       const firstLink = Object.values(links)[0] as any;
-      pathStr = imagePath.href || imagePath.url || imagePath.src || imagePath.link ||
-        links['1000px']?.href || links['XXL']?.href || links['XL']?.href || links['L']?.href || links['original']?.href || links['default']?.href || firstLink?.href || '';
+      pathStr =
+        imagePath.href ||
+        imagePath.url ||
+        imagePath.src ||
+        imagePath.link ||
+        links['1000px']?.href ||
+        links['XXL']?.href ||
+        links['XL']?.href ||
+        links['L']?.href ||
+        links['original']?.href ||
+        links['default']?.href ||
+        firstLink?.href ||
+        '';
     }
   } else {
     // Number, boolean, etc.
@@ -92,7 +106,10 @@ export const formatHotelImageUrl = (imagePath: any): string => {
  * Calculates the number of nights between two dates.
  * Returns 1 if dates are missing, same, or invalid.
  */
-export const calculateNights = (checkIn: string | null | undefined, checkOut: string | null | undefined): number => {
+export const calculateNights = (
+  checkIn: string | null | undefined,
+  checkOut: string | null | undefined,
+): number => {
   if (!checkIn || !checkOut) return 1;
 
   try {
@@ -119,7 +136,9 @@ export const encodeRoomsToUrl = (rooms: any[]): string => {
   try {
     return encodeURIComponent(JSON.stringify(rooms));
   } catch (e) {
-    return encodeURIComponent(JSON.stringify([{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }]));
+    return encodeURIComponent(
+      JSON.stringify([{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }]),
+    );
   }
 };
 
@@ -149,7 +168,7 @@ export const saveRecentSearch = (search: {
   try {
     const existing = getRecentSearches();
     // Remove duplicates (same name and type)
-    const filtered = existing.filter(s => !(s.name === search.name && s.type === search.type));
+    const filtered = existing.filter((s) => !(s.name === search.name && s.type === search.type));
     // Add new search to the beginning
     const updated = [search, ...filtered].slice(0, 5);
     localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated));
@@ -231,22 +250,25 @@ export const formatBedConfig = (bed: any): string => {
 
     // 2. If configuration is an object
     if (bed.configuration && typeof bed.configuration === 'object') {
-      const isNumericKeys = Object.keys(bed.configuration).some(k => !isNaN(Number(k)));
+      const isNumericKeys = Object.keys(bed.configuration).some((k) => !isNaN(Number(k)));
       if (isNumericKeys) {
-        const keys = Object.keys(bed.configuration).filter(k => !isNaN(Number(k)));
-        const formatted = keys.map(k => {
-          const c = bed.configuration[k];
-          if (!c) return '';
-          const count = c.quantity || c.count || 1;
-          const bedType = formatSingleBedType(c.type || c.bed_type);
-          return `${count} ${bedType}`;
-        }).filter(Boolean).join(', ');
-        
+        const keys = Object.keys(bed.configuration).filter((k) => !isNaN(Number(k)));
+        const formatted = keys
+          .map((k) => {
+            const c = bed.configuration[k];
+            if (!c) return '';
+            const count = c.quantity || c.count || 1;
+            const bedType = formatSingleBedType(c.type || c.bed_type);
+            return `${count} ${bedType}`;
+          })
+          .filter(Boolean)
+          .join(', ');
+
         if (formatted && !formatted.includes('[object Object]')) {
           return formatted;
         }
       }
-      
+
       // Fallback for single object structure
       const c = bed.configuration;
       const count = c.count || c.bed_count || 1;
@@ -263,7 +285,11 @@ export const formatBedConfig = (bed: any): string => {
     }
 
     // 4. Fallback if configuration is present but primitive
-    if (bed.configuration !== undefined && bed.configuration !== null && typeof bed.configuration !== 'object') {
+    if (
+      bed.configuration !== undefined &&
+      bed.configuration !== null &&
+      typeof bed.configuration !== 'object'
+    ) {
       const formatted = String(bed.configuration);
       if (!formatted.includes('[object Object]')) {
         return formatted;
@@ -299,4 +325,3 @@ export const formatBedConfig = (bed: any): string => {
 
   return String(bed).includes('[object Object]') ? '' : String(bed);
 };
-

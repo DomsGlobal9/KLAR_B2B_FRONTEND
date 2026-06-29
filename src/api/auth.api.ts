@@ -1,16 +1,32 @@
 import {
-  B2BAuthResponse, B2BLoginPayload, B2BSignupPayload,
-  Company, CreateCompanyPayload, CreateRMPayload,
-  GetAllCompaniesResponse, GetAllRMsResponse, GetCompanyByIdResponse,
-  GetRMByIdResponse, RequestLoginOTPPayload, RequestLoginOTPResponse,
-  RequestSignupOTPPayload, RequestSignupOTPResponse, RMResponse,
-  RMStatsResponse, UpdateCompanyPayload, UpdateCompanyResponse,
-  UpdateRMPayload, UpdateRMResponse, VerifyCreateCompanyPayload,
-  VerifyCreateRMOTPPayload, VerifyLoginOTPPayload, VerifyLoginOTPResponse,
-  VerifySignupOTPPayload, VerifySignupOTPResponse
+  B2BAuthResponse,
+  B2BLoginPayload,
+  B2BSignupPayload,
+  Company,
+  CreateCompanyPayload,
+  CreateRMPayload,
+  GetAllCompaniesResponse,
+  GetAllRMsResponse,
+  GetCompanyByIdResponse,
+  GetRMByIdResponse,
+  RequestLoginOTPPayload,
+  RequestLoginOTPResponse,
+  RequestSignupOTPPayload,
+  RequestSignupOTPResponse,
+  RMResponse,
+  RMStatsResponse,
+  UpdateCompanyPayload,
+  UpdateCompanyResponse,
+  UpdateRMPayload,
+  UpdateRMResponse,
+  VerifyCreateCompanyPayload,
+  VerifyCreateRMOTPPayload,
+  VerifyLoginOTPPayload,
+  VerifyLoginOTPResponse,
+  VerifySignupOTPPayload,
+  VerifySignupOTPResponse,
 } from '@/types/auth.type';
 import API from './api';
-
 
 // ============= API CALLS =============
 
@@ -56,7 +72,7 @@ export const b2bLogin = (payload: B2BLoginPayload) => {
 export const createRM = (payload: CreateRMPayload) => {
   return API.post<{ success: boolean; message: string; data: { email: string } }>(
     '/user/rm/create',
-    payload
+    payload,
   );
 };
 
@@ -102,7 +118,7 @@ export const getRMStats = () => {
 export const createCompany = (payload: CreateCompanyPayload) => {
   return API.post<{ success: boolean; message: string; data: { email: string } }>(
     '/user/company/create',
-    payload
+    payload,
   );
 };
 
@@ -112,7 +128,7 @@ export const createCompany = (payload: CreateCompanyPayload) => {
 export const verifyCreateCompany = (payload: VerifyCreateCompanyPayload) => {
   return API.post<{ success: boolean; message: string; data: Company }>(
     '/user/company/verify-create-otp',
-    payload
+    payload,
   );
 };
 
@@ -157,7 +173,7 @@ export const updateCompany = (companyId: string, payload: UpdateCompanyPayload) 
 export const requestForgotPasswordOTP = async (payload: { email: string; mobile: string }) => {
   const response = await API.post<{ success: boolean; message: string; otp: string }>(
     '/user/auth/forgot-password/request-otp',
-    payload
+    payload,
   );
   return response.data;
 };
@@ -165,15 +181,19 @@ export const requestForgotPasswordOTP = async (payload: { email: string; mobile:
 export const verifyForgotPasswordOTP = async (payload: { email: string; otp: string }) => {
   const response = await API.post<{ success: boolean; message: string; resetToken: string }>(
     '/user/auth/forgot-password/verify-otp',
-    payload
+    payload,
   );
   return response.data;
 };
 
-export const resetPassword = async (payload: { resetToken: string; newPassword: string; confirmPassword: string }) => {
+export const resetPassword = async (payload: {
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}) => {
   const response = await API.post<{ success: boolean; message: string }>(
     '/user/auth/forgot-password/reset',
-    payload
+    payload,
   );
   return response.data;
 };

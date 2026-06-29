@@ -71,9 +71,7 @@ const OnewayFlightSearchEditSection: React.FC<OnewayFlightSearchEditSectionProps
             </label>
             <select
               value={traveller.count}
-              onChange={(e) =>
-                onTravellerChange(traveller.type, Number(e.target.value))
-              }
+              onChange={(e) => onTravellerChange(traveller.type, Number(e.target.value))}
               className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1 sm:px-2 py-0.5 sm:py-1 w-12 sm:w-16 focus:outline-none focus:border-blue-500"
             >
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (

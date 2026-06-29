@@ -13,7 +13,7 @@ const QuickLinks: React.FC = () => {
   return (
     <div className="mb-6">
       <h2 className="text-xl font-bold text-black mb-3 text-center">Popular Flight Routes</h2>
-      
+
       {/* Divider with Star in middle */}
       <div className="flex items-center gap-4 mb-4">
         <div className="flex-1 h-[2px] bg-[#D4AF37]"></div>

@@ -14,11 +14,17 @@ import {
   Trash2,
   Plus,
   X,
-  Save
+  Save,
 } from 'lucide-react';
 import MarkupCard from './MarkupCard';
 import DisplayCard from './DisplayCard';
-import { createMarkup, getMyMarkup, CreateMarkupPayload, MarkupServiceResponse, deleteMarkupByServiceType } from '@/api/user.api';
+import {
+  createMarkup,
+  getMyMarkup,
+  CreateMarkupPayload,
+  MarkupServiceResponse,
+  deleteMarkupByServiceType,
+} from '@/api/user.api';
 
 interface MarkupData {
   serviceType: string;
@@ -48,17 +54,19 @@ const MarkupSection: React.FC = () => {
         const markupData = response.data.data;
 
         // Transform the API response to match our MarkupData interface
-        const transformedMarkups: MarkupData[] = markupData.services.map((service: MarkupServiceResponse) => ({
-          serviceType: service.serviceType,
-          percentageMarkup: service.percentageMarkup,
-          fixedMarkup: service.fixedMarkup,
-          appliedTo: markupData.appliedTo || "BASE_FARE"
-        }));
+        const transformedMarkups: MarkupData[] = markupData.services.map(
+          (service: MarkupServiceResponse) => ({
+            serviceType: service.serviceType,
+            percentageMarkup: service.percentageMarkup,
+            fixedMarkup: service.fixedMarkup,
+            appliedTo: markupData.appliedTo || 'BASE_FARE',
+          }),
+        );
 
         setMarkups(transformedMarkups);
         setExistingMarkupId(markupData._id);
 
-        console.log("✅ Fetched existing markups:", transformedMarkups);
+        console.log('✅ Fetched existing markups:', transformedMarkups);
       } else {
         setMarkups([]);
         setExistingMarkupId(null);
@@ -74,8 +82,8 @@ const MarkupSection: React.FC = () => {
 
   /**
    * Delete Markup function
-   * @param serviceType 
-   * @returns 
+   * @param serviceType
+   * @returns
    */
   const handleDeleteMarkup = async (serviceType: string) => {
     if (!serviceType) return;
@@ -86,12 +94,11 @@ const MarkupSection: React.FC = () => {
     try {
       await deleteMarkupByServiceType(serviceType);
 
-      setMarkups(prev => prev.filter(m => m.serviceType !== serviceType));
+      setMarkups((prev) => prev.filter((m) => m.serviceType !== serviceType));
 
-      setEditMarkups(prev => prev.filter(m => m.serviceType !== serviceType));
-
+      setEditMarkups((prev) => prev.filter((m) => m.serviceType !== serviceType));
     } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete markup");
+      alert(err.response?.data?.message || 'Failed to delete markup');
     }
   };
 
@@ -107,18 +114,16 @@ const MarkupSection: React.FC = () => {
     VISA_SERVICES: <Briefcase className="w-5 h-5 text-indigo-600" />,
     CHARTER_SERVICES: <Plane className="w-5 h-5 text-yellow-600" />,
     YACHT_CHARTER: <Ship className="w-5 h-5 text-cyan-600" />,
-    GROUP_BOOKINGS: <Users className="w-5 h-5 text-red-600" />
+    GROUP_BOOKINGS: <Users className="w-5 h-5 text-red-600" />,
   };
 
   /**
    * Helper Function - Service Icon
-   * @param serviceType 
-   * @returns 
+   * @param serviceType
+   * @returns
    */
   const getServiceIcon = (serviceType: string) => {
-    return SERVICE_ICON_MAP[serviceType] || (
-      <HelpCircle className="w-5 h-5 text-gray-400" />
-    );
+    return SERVICE_ICON_MAP[serviceType] || <HelpCircle className="w-5 h-5 text-gray-400" />;
   };
 
   useEffect(() => {
@@ -139,7 +144,7 @@ const MarkupSection: React.FC = () => {
   };
 
   const handleEditMarkupChange = (index: number, updatedMarkup: MarkupData) => {
-    setEditMarkups(prev => {
+    setEditMarkups((prev) => {
       const updated = [...prev];
       updated[index] = updatedMarkup;
       return updated;
@@ -147,21 +152,21 @@ const MarkupSection: React.FC = () => {
   };
 
   const addNewMarkup = (): void => {
-    setEditMarkups(prev => [
+    setEditMarkups((prev) => [
       ...prev,
       {
-        serviceType: "",
+        serviceType: '',
         percentageMarkup: 0,
         fixedMarkup: 0,
-        appliedTo: "BASE_FARE"
-      }
+        appliedTo: 'BASE_FARE',
+      },
     ]);
     setShowValidationErrors(false);
   };
 
   const removeMarkup = async (index: number, serviceType: string) => {
     if (!serviceType) {
-      setEditMarkups(prev => prev.filter((_, i) => i !== index));
+      setEditMarkups((prev) => prev.filter((_, i) => i !== index));
       return;
     }
 
@@ -171,11 +176,10 @@ const MarkupSection: React.FC = () => {
     try {
       await deleteMarkupByServiceType(serviceType);
 
-      setEditMarkups(prev => prev.filter((_, i) => i !== index));
-      setMarkups(prev => prev.filter(m => m.serviceType !== serviceType));
-
+      setEditMarkups((prev) => prev.filter((_, i) => i !== index));
+      setMarkups((prev) => prev.filter((m) => m.serviceType !== serviceType));
     } catch (err: any) {
-      alert(err.response?.data?.message || "Delete failed");
+      alert(err.response?.data?.message || 'Delete failed');
     }
   };
 
@@ -187,7 +191,10 @@ const MarkupSection: React.FC = () => {
       if (markup.percentageMarkup === 0 && markup.fixedMarkup === 0) {
         return false;
       }
-      if (markup.percentageMarkup > 0 && (markup.percentageMarkup < 0 || markup.percentageMarkup > 100)) {
+      if (
+        markup.percentageMarkup > 0 &&
+        (markup.percentageMarkup < 0 || markup.percentageMarkup > 100)
+      ) {
         return false;
       }
       if (markup.fixedMarkup < 0) {
@@ -200,12 +207,12 @@ const MarkupSection: React.FC = () => {
   const saveAllMarkups = async (): Promise<void> => {
     if (!validateMarkups(editMarkups)) {
       setShowValidationErrors(true);
-      alert("Please fill in all required fields correctly (Service Type and Markup value)");
+      alert('Please fill in all required fields correctly (Service Type and Markup value)');
       return;
     }
 
     if (editMarkups.length === 0) {
-      alert("Please add at least one markup configuration");
+      alert('Please add at least one markup configuration');
       return;
     }
 
@@ -213,21 +220,21 @@ const MarkupSection: React.FC = () => {
 
     try {
       const payload: CreateMarkupPayload = {
-        services: editMarkups.map(markup => ({
+        services: editMarkups.map((markup) => ({
           serviceType: markup.serviceType,
           percentageMarkup: markup.percentageMarkup,
-          fixedMarkup: markup.fixedMarkup
+          fixedMarkup: markup.fixedMarkup,
         })),
-        appliedTo: "BASE_FARE"
+        appliedTo: 'BASE_FARE',
       };
 
-      console.log("📤 Sending markup payload:", JSON.stringify(payload, null, 2));
+      console.log('📤 Sending markup payload:', JSON.stringify(payload, null, 2));
 
       const response = await createMarkup(payload);
 
       if (response.data.success) {
         alert(`✅ Markup configuration saved successfully!\n\n${response.data.message}`);
-        console.log("✅ Markup creation response:", response.data);
+        console.log('✅ Markup creation response:', response.data);
 
         if (response.data.data?._id) {
           setExistingMarkupId(response.data.data._id);
@@ -238,18 +245,18 @@ const MarkupSection: React.FC = () => {
         setIsEditing(false); // Exit edit mode after successful save
         setEditMarkups([]);
       } else {
-        throw new Error(response.data.message || "Failed to save markups");
+        throw new Error(response.data.message || 'Failed to save markups');
       }
     } catch (err: any) {
       console.error('❌ Error saving markups:', err);
 
       if (err.response) {
-        const errorMessage = err.response.data?.message || "Server error occurred";
+        const errorMessage = err.response.data?.message || 'Server error occurred';
         alert(`❌ Failed to save markups: ${errorMessage}`);
       } else if (err.request) {
-        alert("❌ Network error: Unable to connect to server");
+        alert('❌ Network error: Unable to connect to server');
       } else {
-        alert(`❌ Error: ${err.message || "Failed to save markups"}`);
+        alert(`❌ Error: ${err.message || 'Failed to save markups'}`);
       }
     } finally {
       setSaving(false);
@@ -270,9 +277,7 @@ const MarkupSection: React.FC = () => {
   return (
     <div className="bg-white rounded-2xl shadow p-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">
-          Additional Markup Configuration
-        </h2>
+        <h2 className="text-xl font-semibold">Additional Markup Configuration</h2>
 
         {!isEditing ? (
           <button
@@ -318,7 +323,6 @@ const MarkupSection: React.FC = () => {
       {!isEditing && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-
             {markups.map((markup, index) => (
               <div key={index} className="relative group">
                 <DisplayCard
@@ -339,7 +343,8 @@ const MarkupSection: React.FC = () => {
 
           {markups.length === 0 && (
             <div className="text-center text-gray-500 py-8">
-              No markups configured yet. Click "Edit Markups" to add your first markup configuration.
+              No markups configured yet. Click "Edit Markups" to add your first markup
+              configuration.
             </div>
           )}
 
@@ -374,11 +379,11 @@ const MarkupSection: React.FC = () => {
             {editMarkups.map((markup, index) => (
               <div key={index} className="relative group">
                 <MarkupCard
-                  title={`${markup.serviceType || "New Service"} Markup`}
+                  title={`${markup.serviceType || 'New Service'} Markup`}
                   icon={getServiceIcon(markup.serviceType)}
                   data={markup}
                   onChange={(updated: MarkupData) => handleEditMarkupChange(index, updated)}
-                  selectedServices={editMarkups.map(m => m.serviceType).filter(Boolean)}
+                  selectedServices={editMarkups.map((m) => m.serviceType).filter(Boolean)}
                   showErrors={showValidationErrors}
                 />
                 <button

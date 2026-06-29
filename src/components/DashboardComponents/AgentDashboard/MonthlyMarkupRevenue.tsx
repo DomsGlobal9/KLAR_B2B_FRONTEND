@@ -7,7 +7,7 @@ const MonthlyMarkupRevenue: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-   console.log("montly revenu")
+    console.log('montly revenu');
   }, []);
 
   return (

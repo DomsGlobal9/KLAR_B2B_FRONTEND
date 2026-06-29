@@ -13,7 +13,7 @@ const getStatusColor = (status) => {
     success: 'bg-green-100 text-green-800',
     SUCCESS: 'bg-green-100 text-green-800',
     initiated: 'bg-yellow-100 text-yellow-800',
-    INITIATED: 'bg-yellow-100 text-yellow-800'
+    INITIATED: 'bg-yellow-100 text-yellow-800',
   };
   return colors[statusString] || colors[statusString?.toUpperCase()] || 'bg-gray-100 text-gray-800';
 };
@@ -22,7 +22,9 @@ const getTypeIcon = () => '🛡️';
 
 const getPassengerNames = (travellers) => {
   if (!travellers || travellers.length === 0) return 'N/A';
-  return travellers.map((t) => `${t.fn || t.firstName || ''} ${t.ln || t.lastName || ''}`.trim()).join(', ');
+  return travellers
+    .map((t) => `${t.fn || t.firstName || ''} ${t.ln || t.lastName || ''}`.trim())
+    .join(', ');
 };
 
 const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
@@ -40,7 +42,7 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
   const totalAmount = booking?.amount || booking?.totalPrice || 0;
   const status = booking?.status || 'Unknown';
   const bookingStatus = typeof status === 'string' ? status.toLowerCase() : status;
-  const bookingId = booking?.bookingId
+  const bookingId = booking?.bookingId;
   console.log('44 InsuranceBookingCard Booking ID:', bookingId);
 
   const canShowCancelButton = bookingStatus !== 'cancelled' && bookingStatus !== 'CANCELLED';
@@ -76,7 +78,9 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
             <span className="text-gray-800">Insurance</span>
           </div>
           <div className="absolute top-3 right-3">
-            <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}>
+            <span
+              className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}
+            >
               {status}
             </span>
           </div>
@@ -88,7 +92,11 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
             <p className="text-xs text-gray-500">Policy ID: {bookingId}</p>
             <p className="text-xs text-gray-500 mt-1">Insured: {passengerNames}</p>
             <p className="text-lg font-bold text-green-600 mt-2">
-              ₹ {totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₹{' '}
+              {totalAmount.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
             </p>
           </div>
 

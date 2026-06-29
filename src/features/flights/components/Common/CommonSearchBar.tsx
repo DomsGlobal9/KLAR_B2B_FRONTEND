@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Plus, Minus, X, ArrowRightLeft, MapPin, Calendar, Users } from 'lucide-react';
 import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
-import { Button } from "../../../../../@/components/ui/button";
+import { Button } from '../../../../../@/components/ui/button';
 
 /**
  * 1. TRIP TYPE FIELD
@@ -15,17 +15,28 @@ interface TripTypeFieldProps {
 export const TripTypeField = ({ tripType, className = '' }: TripTypeFieldProps) => {
   const getTripTypeLabel = () => {
     switch (tripType) {
-      case 'oneway': return 'One Way';
-      case 'return': return 'Round Trip';
-      case 'multicity': return 'Multi City';
-      default: return 'One Way';
+      case 'oneway':
+        return 'One Way';
+      case 'return':
+        return 'Round Trip';
+      case 'multicity':
+        return 'Multi City';
+      default:
+        return 'One Way';
     }
   };
 
   return (
-    <div className={`flex-shrink-0 flex flex-col ${className}`} style={{ width: '8%', minWidth: '70px' }}>
-      <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 mb-0.5 sm:mb-1 uppercase leading-[14px] sm:leading-[15.77px]">Trip Type</div>
-      <div className="text-[13px] sm:text-[14px] font-semibold truncate leading-[19px] sm:leading-[22.08px]">{getTripTypeLabel()}</div>
+    <div
+      className={`flex-shrink-0 flex flex-col ${className}`}
+      style={{ width: '8%', minWidth: '70px' }}
+    >
+      <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 mb-0.5 sm:mb-1 uppercase leading-[14px] sm:leading-[15.77px]">
+        Trip Type
+      </div>
+      <div className="text-[13px] sm:text-[14px] font-semibold truncate leading-[19px] sm:leading-[22.08px]">
+        {getTripTypeLabel()}
+      </div>
     </div>
   );
 };
@@ -40,7 +51,12 @@ interface FromFieldProps {
   placeholder?: string;
 }
 
-export const FromField = ({ value, onChange, className = '', placeholder = 'From' }: FromFieldProps) => {
+export const FromField = ({
+  value,
+  onChange,
+  className = '',
+  placeholder = 'From',
+}: FromFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -58,7 +74,11 @@ export const FromField = ({ value, onChange, className = '', placeholder = 'From
   };
 
   return (
-    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+    <div
+      className={`flex-1 flex flex-col ${className}`}
+      style={{ minWidth: '70px' }}
+      ref={containerRef}
+    >
       <div
         className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
@@ -79,7 +99,9 @@ export const FromField = ({ value, onChange, className = '', placeholder = 'From
           </div>
         ) : (
           <div className="flex flex-col w-full">
-            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">From</div>
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+              From
+            </div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
               <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
               <span>{getCityName(value)}</span>
@@ -140,7 +162,11 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
   };
 
   return (
-    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+    <div
+      className={`flex-1 flex flex-col ${className}`}
+      style={{ minWidth: '70px' }}
+      ref={containerRef}
+    >
       <div
         className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
@@ -161,7 +187,9 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
           </div>
         ) : (
           <div className="flex flex-col w-full">
-            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">To</div>
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+              To
+            </div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
               <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
               <span>{getCityName(value)}</span>
@@ -187,7 +215,7 @@ export const DepartureDateField = ({
   value,
   onChange,
   minDate,
-  className = ''
+  className = '',
 }: DepartureDateFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -215,7 +243,11 @@ export const DepartureDateField = ({
   };
 
   return (
-    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+    <div
+      className={`flex-1 flex flex-col ${className}`}
+      style={{ minWidth: '70px' }}
+      ref={containerRef}
+    >
       <div
         className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
@@ -236,7 +268,9 @@ export const DepartureDateField = ({
           </div>
         ) : (
           <div className="flex flex-col w-full">
-            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+              Depart
+            </div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
               <span>{formatDisplayDate(value)}</span>
@@ -249,7 +283,7 @@ export const DepartureDateField = ({
 };
 
 /**
- * 6. RETURN DATE FIELD 
+ * 6. RETURN DATE FIELD
  */
 interface ReturnDateFieldProps {
   value: string;
@@ -262,7 +296,7 @@ export const ReturnDateField = ({
   value,
   onChange,
   minDate,
-  className = ''
+  className = '',
 }: ReturnDateFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -288,7 +322,11 @@ export const ReturnDateField = ({
   };
 
   return (
-    <div className={`flex-1 flex flex-col ${className}`} style={{ minWidth: '70px' }} ref={containerRef}>
+    <div
+      className={`flex-1 flex flex-col ${className}`}
+      style={{ minWidth: '70px' }}
+      ref={containerRef}
+    >
       <div
         className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
@@ -309,7 +347,9 @@ export const ReturnDateField = ({
           </div>
         ) : (
           <div className="flex flex-col w-full">
-            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Return</div>
+            <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+              Return
+            </div>
             <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
               <span>{formatDisplayDate(value)}</span>
@@ -392,18 +432,25 @@ export const PassengerClassField = ({
     if (paxInfo.INFANT > 0) {
       display += `, ${paxInfo.INFANT} Infant${paxInfo.INFANT > 1 ? 's' : ''}`;
     }
-    const formattedCabin = cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ');
+    const formattedCabin =
+      cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase().replace('_', ' ');
     return `${display}, ${formattedCabin}`;
   };
 
   return (
-    <div className={`flex-1 relative flex flex-col ${className}`} style={{ minWidth: '80px' }} ref={travelerRef}>
+    <div
+      className={`flex-1 relative flex flex-col ${className}`}
+      style={{ minWidth: '80px' }}
+      ref={travelerRef}
+    >
       <div
         className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleFieldClick}
       >
-        <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Passenger & Class</div>
+        <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+          Passenger & Class
+        </div>
         <div className="text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]">
           <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
           <span>{formatPaxDisplay()}</span>
@@ -420,25 +467,37 @@ export const PassengerClassField = ({
                   <div>
                     <div className="font-medium text-xs sm:text-sm">{type}</div>
                     <div className="text-[10px] sm:text-xs text-gray-500">
-                      {type === 'ADULT' ? '12+ years' : type === 'CHILD' ? '2-12 years' : 'Under 2 years'}
+                      {type === 'ADULT'
+                        ? '12+ years'
+                        : type === 'CHILD'
+                          ? '2-12 years'
+                          : 'Under 2 years'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => {
-                        const newPax = { ...paxInfo, [type]: Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1) };
+                        const newPax = {
+                          ...paxInfo,
+                          [type]: Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1),
+                        };
                         onPaxChange(newPax);
                       }}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                     >
                       <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                     </button>
-                    <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">{paxInfo[type as keyof typeof paxInfo]}</span>
+                    <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">
+                      {paxInfo[type as keyof typeof paxInfo]}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
-                        const newPax = { ...paxInfo, [type]: paxInfo[type as keyof typeof paxInfo] + 1 };
+                        const newPax = {
+                          ...paxInfo,
+                          [type]: paxInfo[type as keyof typeof paxInfo] + 1,
+                        };
                         onPaxChange(newPax);
                       }}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
@@ -501,10 +560,11 @@ export const SearchButton = ({
       disabled={isLoading}
       className={`flex-shrink-0 text-[#1A1A1A] font-bold text-[14px] sm:text-[16px] px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg transition-opacity flex items-center hover:opacity-80 ${className}`}
       style={{
-        background: 'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)',
+        background:
+          'linear-gradient(90deg, rgba(248, 169, 13, 0.7) 0%, rgba(239, 194, 105, 0.7) 41.65%)',
         minWidth: '120px',
         width: 'auto',
-        height: '44px'
+        height: '44px',
       }}
       aria-label="Search Results"
     >
@@ -614,7 +674,7 @@ export default function CommonSearchBarEnhanced({
       const validSegments = initialParams.segments.map((seg: any) => ({
         from: seg.from || '',
         to: seg.to || '',
-        date: seg.date || ''
+        date: seg.date || '',
       }));
       setSegments(validSegments);
     }
@@ -666,7 +726,7 @@ export default function CommonSearchBarEnhanced({
     let routeInfos: any[] = [];
 
     if (tripType === 'multicity') {
-      const validSegments = segments.filter(seg => seg.from && seg.to && seg.date);
+      const validSegments = segments.filter((seg) => seg.from && seg.to && seg.date);
 
       if (validSegments.length === 0) {
         console.error('No valid segments to search');
@@ -726,7 +786,7 @@ export default function CommonSearchBarEnhanced({
         adults: paxInfo.ADULT,
         children: paxInfo.CHILD,
         infants: paxInfo.INFANT,
-        total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
+        total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT,
       },
       segments: tripType === 'multicity' ? segments : undefined,
     };
@@ -734,18 +794,21 @@ export default function CommonSearchBarEnhanced({
     sessionStorage.setItem('flightSearchParams', JSON.stringify(searchParamsToStore));
 
     if (tripType === 'multicity') {
-      sessionStorage.setItem('multiCitySearchParams', JSON.stringify({
-        segments: segments,
-        travelers: `${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT} Traveler${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT > 1 ? 's' : ''}, ${cabinClass}`,
-        class: cabinClass,
-        travelerDetails: {
-          adults: paxInfo.ADULT,
-          children: paxInfo.CHILD,
-          infants: paxInfo.INFANT,
-          total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT
-        },
-        paxInfo: { ADULT: paxInfo.ADULT, CHILD: paxInfo.CHILD, INFANT: paxInfo.INFANT }
-      }));
+      sessionStorage.setItem(
+        'multiCitySearchParams',
+        JSON.stringify({
+          segments: segments,
+          travelers: `${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT} Traveler${paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT > 1 ? 's' : ''}, ${cabinClass}`,
+          class: cabinClass,
+          travelerDetails: {
+            adults: paxInfo.ADULT,
+            children: paxInfo.CHILD,
+            infants: paxInfo.INFANT,
+            total: paxInfo.ADULT + paxInfo.CHILD + paxInfo.INFANT,
+          },
+          paxInfo: { ADULT: paxInfo.ADULT, CHILD: paxInfo.CHILD, INFANT: paxInfo.INFANT },
+        }),
+      );
     } else {
       sessionStorage.setItem('flightSearchParams', JSON.stringify(searchParamsToStore));
     }
@@ -771,7 +834,10 @@ export default function CommonSearchBarEnhanced({
     const showRemoveButton = !isFirst;
 
     return (
-      <div key={index} className="bg-white px-2 sm:px-3 py-2 rounded-lg border-1 border-gray-500 w-full">
+      <div
+        key={index}
+        className="bg-white px-2 sm:px-3 py-2 rounded-lg border-1 border-gray-500 w-full"
+      >
         <div className="flex items-center gap-2 w-full">
           {/* Trip Type - Only show on first row */}
           {isFirst ? (
@@ -782,8 +848,13 @@ export default function CommonSearchBarEnhanced({
 
           {/* From */}
           <div className="flex-1 min-w-[70px] flex flex-col">
-            <div className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
-              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">From</div>
+            <div
+              className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center"
+              style={{ borderWidth: '0.79px', height: '44px' }}
+            >
+              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+                From
+              </div>
               {editingSegmentIndex === index && editingSegmentField === 'from' ? (
                 <LocationAutocomplete
                   value={segment.from || ''}
@@ -806,12 +877,17 @@ export default function CommonSearchBarEnhanced({
           </div>
 
           {/* Swap Arrow */}
-          <SwapArrow onSwap={() => { }} />
+          <SwapArrow onSwap={() => {}} />
 
           {/* To */}
           <div className="flex-1 min-w-[70px] flex flex-col">
-            <div className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
-              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">To</div>
+            <div
+              className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center"
+              style={{ borderWidth: '0.79px', height: '44px' }}
+            >
+              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+                To
+              </div>
               {editingSegmentIndex === index && editingSegmentField === 'to' ? (
                 <LocationAutocomplete
                   value={segment.to || ''}
@@ -835,8 +911,13 @@ export default function CommonSearchBarEnhanced({
 
           {/* Depart Date */}
           <div className="flex-1 min-w-[70px] flex flex-col">
-            <div className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center" style={{ borderWidth: '0.79px', height: '44px' }}>
-              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">Depart</div>
+            <div
+              className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center"
+              style={{ borderWidth: '0.79px', height: '44px' }}
+            >
+              <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
+                Depart
+              </div>
               {editingSegmentIndex === index && editingSegmentField === 'date' ? (
                 <input
                   type="date"
@@ -881,7 +962,10 @@ export default function CommonSearchBarEnhanced({
           {isFirst ? (
             <SearchButton onClick={handleSearch} isLoading={isLoading} />
           ) : (
-            <div className="flex-shrink-0" style={{ minWidth: '120px', width: 'auto', height: '44px' }}></div>
+            <div
+              className="flex-shrink-0"
+              style={{ minWidth: '120px', width: 'auto', height: '44px' }}
+            ></div>
           )}
 
           {/* Action Buttons */}
@@ -899,7 +983,10 @@ export default function CommonSearchBarEnhanced({
    */
   const renderOneWay = () => {
     return (
-      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full" style={{ padding: '10px' }}>
+      <div
+        className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full"
+        style={{ padding: '10px' }}
+      >
         <div className="flex items-center gap-2 w-full">
           <TripTypeField tripType="oneway" />
           <FromField value={from} onChange={setFrom} />
@@ -928,7 +1015,10 @@ export default function CommonSearchBarEnhanced({
    */
   const renderReturn = () => {
     return (
-      <div className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full" style={{ padding: '10px' }}>
+      <div
+        className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full"
+        style={{ padding: '10px' }}
+      >
         <div className="flex items-center gap-2 w-full">
           <TripTypeField tripType="return" />
           <FromField value={from} onChange={setFrom} />

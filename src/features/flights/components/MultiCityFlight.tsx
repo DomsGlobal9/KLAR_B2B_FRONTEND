@@ -8,7 +8,11 @@ import FlightFilterSidebar from '../components/Common/filterSidebar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import InternationalMultiFlightComboList from './MultiCity/InternationalMultiFlightComboList';
-import { FlightOption, FlightSegment, InternationalItinerary } from '../types/types.multiCityFlight';
+import {
+  FlightOption,
+  FlightSegment,
+  InternationalItinerary,
+} from '../types/types.multiCityFlight';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,7 +20,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "../../../../@/components/ui/breadcrumb";
+} from '../../../../@/components/ui/breadcrumb';
 
 interface MultiCityFlightProps {
   onBack: () => void;
@@ -28,7 +32,7 @@ const SortOptions = ({
   sortBy,
   onSortChange,
   sortOrder,
-  onSortOrderChange
+  onSortOrderChange,
 }: {
   sortBy: string;
   onSortChange: (value: string) => void;
@@ -47,7 +51,7 @@ const SortOptions = ({
     { key: 'airline', label: 'Airline' },
   ];
 
-  const currentSortLabel = sortOptions.find(option => option.key === sortBy)?.label || 'Sort By';
+  const currentSortLabel = sortOptions.find((option) => option.key === sortBy)?.label || 'Sort By';
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -74,7 +78,9 @@ const SortOptions = ({
         >
           <ArrowUpDown className="h-4 w-4 text-gray-500" />
           <span className="font-medium text-gray-700">Sort: {currentSortLabel}</span>
-          <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            className={`h-4 w-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          />
         </button>
 
         {isOpen && (
@@ -83,8 +89,9 @@ const SortOptions = ({
               <div key={option.key}>
                 <button
                   onClick={() => handleSortSelect(option.key)}
-                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
-                    }`}
+                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${
+                    sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                  }`}
                 >
                   <span>{option.label}</span>
                   {sortBy === option.key && <Check className="h-4 w-4" />}
@@ -97,10 +104,11 @@ const SortOptions = ({
                         onSortOrderChange('asc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                        sortOrder === 'asc'
                           ? 'bg-[#1A1F4D] text-white'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
+                      }`}
                     >
                       Low→High
                     </button>
@@ -109,10 +117,11 @@ const SortOptions = ({
                         onSortOrderChange('desc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                        sortOrder === 'desc'
                           ? 'bg-[#1A1F4D] text-white'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
+                      }`}
                     >
                       High→Low
                     </button>
@@ -126,10 +135,11 @@ const SortOptions = ({
                         onSortOrderChange('asc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                        sortOrder === 'asc'
                           ? 'bg-[#1A1F4D] text-white'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
+                      }`}
                     >
                       A→Z
                     </button>
@@ -138,10 +148,11 @@ const SortOptions = ({
                         onSortOrderChange('desc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                        sortOrder === 'desc'
                           ? 'bg-[#1A1F4D] text-white'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
+                      }`}
                     >
                       Z→A
                     </button>
@@ -157,20 +168,22 @@ const SortOptions = ({
         <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-md overflow-hidden">
           <button
             onClick={() => onSortOrderChange('asc')}
-            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'asc'
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${
+              sortOrder === 'asc'
                 ? 'bg-[#1A1F4D] text-white'
                 : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
+            }`}
             title="Ascending"
           >
             ↑
           </button>
           <button
             onClick={() => onSortOrderChange('desc')}
-            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'desc'
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${
+              sortOrder === 'desc'
                 ? 'bg-[#1A1F4D] text-white'
                 : 'bg-white text-gray-600 hover:bg-gray-50'
-              }`}
+            }`}
             title="Descending"
           >
             ↓
@@ -197,7 +210,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           segmentsData = segmentsData.map((seg: any) => ({
             from: seg.from,
             to: seg.to,
-            date: seg.date
+            date: seg.date,
           }));
         }
         if (segmentsData.length > 0) {
@@ -224,17 +237,24 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const [sortBy, setSortBy] = useState('cheapest');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  const [internationalItineraries, setInternationalItineraries] = useState<InternationalItinerary[]>([]);
-  const [selectedInternationalItinerary, setSelectedInternationalItinerary] = useState<InternationalItinerary | null>(null);
+  const [internationalItineraries, setInternationalItineraries] = useState<
+    InternationalItinerary[]
+  >([]);
+  const [selectedInternationalItinerary, setSelectedInternationalItinerary] =
+    useState<InternationalItinerary | null>(null);
   const [isInternationalFlight, setIsInternationalFlight] = useState(false);
 
-  const [airlineStats, setAirlineStats] = useState<{ airline: string; airlineCode: string; flights: number }[]>([]);
+  const [airlineStats, setAirlineStats] = useState<
+    { airline: string; airlineCode: string; flights: number }[]
+  >([]);
 
   const [showFlightDetailsModal, setShowFlightDetailsModal] = useState(false);
   const [modalFlight, setModalFlight] = useState<any>(null);
   const [showFareOptionsModal, setShowFareOptionsModal] = useState(false);
   const FlightDetailsModal = React.lazy(() => import('./modals/FlightDetailsModal'));
-  const [filteredFlightsPerSegment, setFilteredFlightsPerSegment] = useState<Map<number, FlightOption[]>>(new Map());
+  const [filteredFlightsPerSegment, setFilteredFlightsPerSegment] = useState<
+    Map<number, FlightOption[]>
+  >(new Map());
 
   const getInitialCabinClass = () => {
     const paramsString = sessionStorage.getItem('flightSearchParams');
@@ -293,24 +313,26 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         return match && match[1] ? match[1] : locationString;
       };
 
-      const updatedRouteInfos = searchPayload.searchQuery.routeInfos.map((route: any, index: number) => {
-        if (segments[index]) {
-          return {
-            ...route,
-            fromCityOrAirport: { code: extractCodeFromLocation(segments[index].from) },
-            toCityOrAirport: { code: extractCodeFromLocation(segments[index].to) },
-            travelDate: segments[index].date
-          };
-        }
-        return route;
-      });
+      const updatedRouteInfos = searchPayload.searchQuery.routeInfos.map(
+        (route: any, index: number) => {
+          if (segments[index]) {
+            return {
+              ...route,
+              fromCityOrAirport: { code: extractCodeFromLocation(segments[index].from) },
+              toCityOrAirport: { code: extractCodeFromLocation(segments[index].to) },
+              travelDate: segments[index].date,
+            };
+          }
+          return route;
+        },
+      );
 
       const updatedPayload = {
         ...searchPayload,
         searchQuery: {
           ...searchPayload.searchQuery,
-          routeInfos: updatedRouteInfos
-        }
+          routeInfos: updatedRouteInfos,
+        },
       };
 
       setSearchPayload(updatedPayload);
@@ -349,16 +371,17 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     if (storedFares && legFlights.size > 0 && !isInternationalFlight) {
       try {
         const parsedFares = JSON.parse(storedFares);
-        console.log("Loading stored fares into selected flights:", parsedFares);
+        console.log('Loading stored fares into selected flights:', parsedFares);
 
         const newSelectedFlights = new Map<number, FlightOption>();
 
         parsedFares.forEach((storedFare: any) => {
-          const segmentIndex = segments.findIndex(seg => {
+          const segmentIndex = segments.findIndex((seg) => {
             const fromCode = extractCodeFromLocation(seg.from || '');
             const toCode = extractCodeFromLocation(seg.to || '');
-            return fromCode === storedFare.fromLocation?.code &&
-              toCode === storedFare.toLocation?.code;
+            return (
+              fromCode === storedFare.fromLocation?.code && toCode === storedFare.toLocation?.code
+            );
           });
 
           if (segmentIndex !== -1) {
@@ -367,7 +390,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             } else {
               const segmentFlights = legFlights.get(segmentIndex) || [];
               const matchingFlight = segmentFlights.find(
-                flight => flight.id === storedFare.selectedFareId
+                (flight) => flight.id === storedFare.selectedFareId,
               );
 
               if (matchingFlight) {
@@ -401,19 +424,19 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setFilteredFlightsPerSegment(new Map());
       setInternationalItineraries([]);
       setIsInternationalFlight(false);
-      
+
       const payloadWithSort = {
         ...searchPayload,
         searchQuery: {
           ...searchPayload.searchQuery,
-          searchType: 'MULTICITY'
+          searchType: 'MULTICITY',
         },
         page: 1,
         limit: itemsPerPage,
         sortBy: newSortBy,
-        sortOrder: sortOrder
+        sortOrder: sortOrder,
       };
-      
+
       loadFlights(payloadWithSort);
     }
   };
@@ -426,116 +449,127 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       setFilteredFlightsPerSegment(new Map());
       setInternationalItineraries([]);
       setIsInternationalFlight(false);
-      
+
       const payloadWithSort = {
         ...searchPayload,
         searchQuery: {
           ...searchPayload.searchQuery,
-          searchType: 'MULTICITY'
+          searchType: 'MULTICITY',
         },
         page: 1,
         limit: itemsPerPage,
         sortBy: sortBy,
-        sortOrder: newSortOrder
+        sortOrder: newSortOrder,
       };
-      
+
       loadFlights(payloadWithSort);
     }
   };
 
-  const loadFlights = useCallback(async (payload: any) => {
-    setIsFetching(true);
-    setLegFlights(new Map());
-    setInternationalItineraries([]);
-    setIsInternationalFlight(false);
+  const loadFlights = useCallback(
+    async (payload: any) => {
+      setIsFetching(true);
+      setLegFlights(new Map());
+      setInternationalItineraries([]);
+      setIsInternationalFlight(false);
 
-    try {
-      const response = await searchMultiCityFlights(payload.searchQuery);
-      sessionStorage.setItem("multiCitySessionId", response.data.sessionId);
+      try {
+        const response = await searchMultiCityFlights(payload.searchQuery);
+        sessionStorage.setItem('multiCitySessionId', response.data.sessionId);
 
-      if (response.data?.airlineStats) {
-        const stats = response.data.airlineStats.map((stat: any) => ({
-          airline: stat.airline,
-          airlineCode: stat.airlineCode || stat.airline?.substring(0, 2).toUpperCase() || '',
-          flights: stat.flights
-        }));
-        setAirlineStats(stats);
-      }
+        if (response.data?.airlineStats) {
+          const stats = response.data.airlineStats.map((stat: any) => ({
+            airline: stat.airline,
+            airlineCode: stat.airlineCode || stat.airline?.substring(0, 2).toUpperCase() || '',
+            flights: stat.flights,
+          }));
+          setAirlineStats(stats);
+        }
 
-      if (response.success && response.data) {
-        if (response.data.flights && Array.isArray(response.data.flights) && response.data.flights.length > 0) {
-          if (response.data.flights[0]?.legs) {
-            const itineraries: InternationalItinerary[] = response.data.flights;
-            setInternationalItineraries(itineraries);
-            setIsInternationalFlight(true);
-          }
-          else if (response.data.flights[0]?.legIndex !== undefined && response.data.flights[0]?.flights) {
-            const newLegFlights = new Map<number, FlightOption[]>();
-            const newFilteredMap = new Map<number, FlightOption[]>();
+        if (response.success && response.data) {
+          if (
+            response.data.flights &&
+            Array.isArray(response.data.flights) &&
+            response.data.flights.length > 0
+          ) {
+            if (response.data.flights[0]?.legs) {
+              const itineraries: InternationalItinerary[] = response.data.flights;
+              setInternationalItineraries(itineraries);
+              setIsInternationalFlight(true);
+            } else if (
+              response.data.flights[0]?.legIndex !== undefined &&
+              response.data.flights[0]?.flights
+            ) {
+              const newLegFlights = new Map<number, FlightOption[]>();
+              const newFilteredMap = new Map<number, FlightOption[]>();
 
-            response.data.flights.forEach((leg: any) => {
-              const legIndex = leg.legIndex;
-              const flightOptions = leg.flights || [];
+              response.data.flights.forEach((leg: any) => {
+                const legIndex = leg.legIndex;
+                const flightOptions = leg.flights || [];
 
-              const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
-                flightId: `${flight.flightKey}-${idx}`,
-                segmentId: flight.flightKey,
-                searchId: flight.searchId || flight.flightKey,
-                id: flight.id || `${flight.flightKey}-${idx}`,
-                airline: {
-                  name: flight.airline,
-                  code: flight.airlineCode || flight.airline?.substring(0, 2).toUpperCase() || ''
-                },
-                flightNumber: flight.flightNumber,
-                departure: {
-                  airportCode: flight.from.airportCode,
-                  city: flight.from.city,
-                  time: flight.from.time,
-                  date: flight.from.date
-                },
-                arrival: {
-                  airportCode: flight.to.airportCode,
-                  city: flight.to.city,
-                  time: flight.to.time,
-                  date: flight.to.date
-                },
-                duration: parseDuration(flight.duration),
-                stops: flight.stops,
-                price: flight.price,
-                fareOptions: [{
-                  fareIdentifier: flight.cabinClass,
-                  totalFare: flight.price
-                }],
-                cabinClass: flight.cabinClass,
-                legIndex: legIndex
-              }));
+                const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
+                  flightId: `${flight.flightKey}-${idx}`,
+                  segmentId: flight.flightKey,
+                  searchId: flight.searchId || flight.flightKey,
+                  id: flight.id || `${flight.flightKey}-${idx}`,
+                  airline: {
+                    name: flight.airline,
+                    code: flight.airlineCode || flight.airline?.substring(0, 2).toUpperCase() || '',
+                  },
+                  flightNumber: flight.flightNumber,
+                  departure: {
+                    airportCode: flight.from.airportCode,
+                    city: flight.from.city,
+                    time: flight.from.time,
+                    date: flight.from.date,
+                  },
+                  arrival: {
+                    airportCode: flight.to.airportCode,
+                    city: flight.to.city,
+                    time: flight.to.time,
+                    date: flight.to.date,
+                  },
+                  duration: parseDuration(flight.duration),
+                  stops: flight.stops,
+                  price: flight.price,
+                  fareOptions: [
+                    {
+                      fareIdentifier: flight.cabinClass,
+                      totalFare: flight.price,
+                    },
+                  ],
+                  cabinClass: flight.cabinClass,
+                  legIndex: legIndex,
+                }));
 
-              newLegFlights.set(legIndex, mappedFlights);
-              newFilteredMap.set(legIndex, mappedFlights);
-            });
+                newLegFlights.set(legIndex, mappedFlights);
+                newFilteredMap.set(legIndex, mappedFlights);
+              });
 
-            setLegFlights(newLegFlights);
-            setFilteredFlightsPerSegment(newFilteredMap);
-            const currentSegmentFlights = newLegFlights.get(currentSegment) || [];
-            setTotalFlights(currentSegmentFlights.length);
+              setLegFlights(newLegFlights);
+              setFilteredFlightsPerSegment(newFilteredMap);
+              const currentSegmentFlights = newLegFlights.get(currentSegment) || [];
+              setTotalFlights(currentSegmentFlights.length);
+            }
+          } else {
+            setLegFlights(new Map());
+            setTotalFlights(0);
           }
         } else {
           setLegFlights(new Map());
           setTotalFlights(0);
         }
-      } else {
+      } catch (err) {
+        console.error('Error fetching flights:', err);
         setLegFlights(new Map());
         setTotalFlights(0);
+      } finally {
+        setIsFetching(false);
+        setIsLoading(false);
       }
-    } catch (err) {
-      console.error('Error fetching flights:', err);
-      setLegFlights(new Map());
-      setTotalFlights(0);
-    } finally {
-      setIsFetching(false);
-      setIsLoading(false);
-    }
-  }, [currentSegment]);
+    },
+    [currentSegment],
+  );
 
   useEffect(() => {
     if (isEditingSearch.current) {
@@ -574,7 +608,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           segmentsData = segmentsData.map((seg: any) => ({
             from: seg.from,
             to: seg.to,
-            date: seg.date
+            date: seg.date,
           }));
         }
       } else if (parsedParams.tripType === 'return') {
@@ -582,21 +616,21 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           {
             from: parsedParams.from,
             to: parsedParams.to,
-            date: parsedParams.departureDate
+            date: parsedParams.departureDate,
           },
           {
             from: parsedParams.to,
             to: parsedParams.from,
-            date: parsedParams.returnDate
-          }
+            date: parsedParams.returnDate,
+          },
         ];
       } else {
         segmentsData = [
           {
             from: parsedParams.from,
             to: parsedParams.to,
-            date: parsedParams.departureDate
-          }
+            date: parsedParams.departureDate,
+          },
         ];
       }
 
@@ -625,7 +659,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           paxInfo: {
             ADULT: travelerDetails?.adults || 1,
             CHILD: travelerDetails?.children || 0,
-            INFANT: travelerDetails?.infants || 0
+            INFANT: travelerDetails?.infants || 0,
           },
           routeInfos: routeInfos,
           searchModifiers: { isDirectFlight: true, isConnectingFlight: true },
@@ -633,7 +667,6 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       };
 
       setSearchPayload(payload);
-
     } catch (error) {
       console.error('Error parsing flightSearchParams:', error);
     }
@@ -642,9 +675,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   useEffect(() => {
     if (searchPayload) {
       const isValid = searchPayload.searchQuery.routeInfos.every(
-        (route: any) => route.fromCityOrAirport?.code &&
-          route.toCityOrAirport?.code &&
-          route.travelDate
+        (route: any) =>
+          route.fromCityOrAirport?.code && route.toCityOrAirport?.code && route.travelDate,
       );
 
       if (!isValid) {
@@ -662,12 +694,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         ...searchPayload,
         searchQuery: {
           ...searchPayload.searchQuery,
-          searchType: 'MULTICITY'
+          searchType: 'MULTICITY',
         },
         page: currentPage,
         limit: itemsPerPage,
         sortBy: sortBy,
-        sortOrder: sortOrder
+        sortOrder: sortOrder,
       };
 
       loadFlights(payloadWithSort);
@@ -691,7 +723,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }));
 
     const hasEmptySegments = newSegments.some(
-      (seg: { from: any; to: any; date: any; }) => !seg.from || !seg.to || !seg.date
+      (seg: { from: any; to: any; date: any }) => !seg.from || !seg.to || !seg.date,
     );
 
     if (hasEmptySegments) {
@@ -714,7 +746,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       adults,
       children,
       infants,
-      total: adults + children + infants
+      total: adults + children + infants,
     };
 
     setInitialCabinClass(sq.cabinClass?.toUpperCase() || 'ECONOMY');
@@ -730,7 +762,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       travelers: `${travelerDetails.total} Traveler${travelerDetails.total > 1 ? 's' : ''}, ${sq.cabinClass}`,
       class: sq.cabinClass,
       travelerDetails: travelerDetails,
-      paxInfo: { ADULT: adults, CHILD: children, INFANT: infants }
+      paxInfo: { ADULT: adults, CHILD: children, INFANT: infants },
     };
 
     sessionStorage.setItem('flightSearchParams', JSON.stringify(updatedSearchParams));
@@ -800,7 +832,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   const getAllSelectedFareIds = useCallback(() => {
     const fareIds: string[] = [];
 
-    selectedFlights.forEach(flight => {
+    selectedFlights.forEach((flight) => {
       if (flight.id) {
         fareIds.push(flight.id);
       }
@@ -827,7 +859,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const fareIds = getAllSelectedFareIds();
     if (fareIds.length > 0) {
       sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
-      console.log("Synced fare IDs to sessionStorage:", fareIds);
+      console.log('Synced fare IDs to sessionStorage:', fareIds);
     }
   }, [selectedFlights, getAllSelectedFareIds]);
 
@@ -880,7 +912,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         if (storedFares) {
           try {
             storedSelectionsData = JSON.parse(storedFares);
-            console.log("Stored selections data:", storedSelectionsData);
+            console.log('Stored selections data:', storedSelectionsData);
           } catch (e) {
             console.error('Error parsing stored fares:', e);
           }
@@ -897,15 +929,22 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           segmentId: selection.selectedFareId,
           fareIdentifier: selection.fareType || 'STANDARD',
           fromLocation: selection.fromLocation,
-          toLocation: selection.toLocation
+          toLocation: selection.toLocation,
         }));
 
-        const travelerDetails = searchPayload?.searchQuery?.paxInfo || { ADULT: '1', CHILD: '0', INFANT: '0' };
+        const travelerDetails = searchPayload?.searchQuery?.paxInfo || {
+          ADULT: '1',
+          CHILD: '0',
+          INFANT: '0',
+        };
         const adults = parseInt(travelerDetails.ADULT) || 1;
         const children = parseInt(travelerDetails.CHILD) || 0;
         const infants = parseInt(travelerDetails.INFANT) || 0;
 
-        const totalPriceFromStored = storedSelectionsData.reduce((sum: number, selection: any) => sum + (selection.totalFare || 0), 0);
+        const totalPriceFromStored = storedSelectionsData.reduce(
+          (sum: number, selection: any) => sum + (selection.totalFare || 0),
+          0,
+        );
 
         const bookingData = {
           tripType: 'multicity',
@@ -914,9 +953,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           from: firstSegment?.from,
           to: lastSegment?.to,
           departureDate: firstSegment?.date,
-          departureTime: firstFlight?.departure?.time || storedSelectionsData[0]?.flight?.departure?.time,
+          departureTime:
+            firstFlight?.departure?.time || storedSelectionsData[0]?.flight?.departure?.time,
           arrivalDate: lastSegment?.date,
-          arrivalTime: lastFlight?.arrival?.time || storedSelectionsData[storedSelectionsData.length - 1]?.flight?.arrival?.time,
+          arrivalTime:
+            lastFlight?.arrival?.time ||
+            storedSelectionsData[storedSelectionsData.length - 1]?.flight?.arrival?.time,
           duration: firstFlight?.duration || storedSelectionsData[0]?.flight?.duration,
           stops: `Multi-City (${segments.length} segments)`,
           basefare: totalPriceFromStored,
@@ -929,7 +971,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             flight: flight,
             from: segments[index]?.from,
             to: segments[index]?.to,
-            date: segments[index]?.date
+            date: segments[index]?.date,
           })),
           storedSelections: storedSelectionsData,
           reviewDetailsResponse: parsedReviewResponse,
@@ -938,18 +980,18 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             adults,
             children,
             infants,
-            total: adults + children + infants
+            total: adults + children + infants,
           },
-          cabinClass: searchPayload?.searchQuery?.cabinClass || ''
+          cabinClass: searchPayload?.searchQuery?.cabinClass || '',
         };
 
         sessionStorage.setItem('selectedFlight', JSON.stringify(bookingData));
 
         if (onBookNow) {
-          console.log("Calling onBookNow prop");
+          console.log('Calling onBookNow prop');
           onBookNow();
         } else {
-          console.log("Navigating directly to /traveller-info");
+          console.log('Navigating directly to /traveller-info');
           navigate('/traveller-info');
         }
         return;
@@ -961,7 +1003,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
 
     if (selectedFlights.size !== segments.length) {
-      alert(`Please select a flight for all ${segments.length} segments before booking. You have selected ${selectedFlights.size} segment(s).`);
+      alert(
+        `Please select a flight for all ${segments.length} segments before booking. You have selected ${selectedFlights.size} segment(s).`,
+      );
       return;
     }
 
@@ -972,8 +1016,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const lastFlight = Array.from(selectedFlights.values())[selectedFlights.size - 1];
 
     if (!firstFlight || !lastFlight) {
-      console.error("Missing flight data");
-      alert("Unable to proceed. Please select flights again.");
+      console.error('Missing flight data');
+      alert('Unable to proceed. Please select flights again.');
       return;
     }
 
@@ -986,10 +1030,14 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       duration: flight.duration,
       price: getFlightPrice(flight),
       segmentId: flight.segmentId,
-      fareIdentifier: flight.fareOptions?.[0]?.fareIdentifier || 'STANDARD'
+      fareIdentifier: flight.fareOptions?.[0]?.fareIdentifier || 'STANDARD',
     }));
 
-    const travelerDetails = searchPayload?.searchQuery?.paxInfo || { ADULT: '1', CHILD: '0', INFANT: '0' };
+    const travelerDetails = searchPayload?.searchQuery?.paxInfo || {
+      ADULT: '1',
+      CHILD: '0',
+      INFANT: '0',
+    };
     const adults = parseInt(travelerDetails.ADULT) || 1;
     const children = parseInt(travelerDetails.CHILD) || 0;
     const infants = parseInt(travelerDetails.INFANT) || 0;
@@ -1016,25 +1064,25 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         flight: flight,
         from: segments[index]?.from,
         to: segments[index]?.to,
-        date: segments[index]?.date
+        date: segments[index]?.date,
       })),
       totalPrice: totalPrice,
       travelerDetails: {
         adults,
         children,
         infants,
-        total: adults + children + infants
+        total: adults + children + infants,
       },
-      cabinClass: searchPayload?.searchQuery?.cabinClass || ''
+      cabinClass: searchPayload?.searchQuery?.cabinClass || '',
     };
 
     sessionStorage.setItem('selectedFlight', JSON.stringify(bookingData));
 
     if (onBookNow) {
-      console.log("Calling onBookNow prop");
+      console.log('Calling onBookNow prop');
       onBookNow();
     } else {
-      console.log("Navigating directly to /traveller-info");
+      console.log('Navigating directly to /traveller-info');
       navigate('/traveller-info');
     }
   };
@@ -1049,7 +1097,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   };
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId: string) => {
-    console.log("Fare rule loaded:", fareRuleData, flightType, fareId);
+    console.log('Fare rule loaded:', fareRuleData, flightType, fareId);
     if (flightType === 'departure') {
       sessionStorage.setItem('selectedDepartureFareId', fareId);
     }
@@ -1057,7 +1105,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   const handleFilterChange = (filteredResponse: any) => {
     setIsFilterLoading(true);
-    
+
     if (filteredResponse?.type === 'international') {
       if (filteredResponse.data?.itineraries) {
         setInternationalItineraries(filteredResponse.data.itineraries);
@@ -1088,9 +1136,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       const flightOptions = leg.flights || [];
 
       const originalFlights = legFlights.get(legIndex) || [];
-      const originalFlightMap = new Map(
-        originalFlights.map(flight => [flight.flightId, flight])
-      );
+      const originalFlightMap = new Map(originalFlights.map((flight) => [flight.flightId, flight]));
 
       return flightOptions.map((flight: any, idx: number) => {
         const flightId = `${flight.flightKey}-${idx}`;
@@ -1103,7 +1149,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           id: originalFlight?.id || flight.id || `${flight.flightKey}-${idx}`,
           airline: {
             name: flight.airline,
-            code: flight.airlineCode || flight.airline?.substring(0, 2).toUpperCase() || ''
+            code: flight.airlineCode || flight.airline?.substring(0, 2).toUpperCase() || '',
           },
           flightNumber: flight.flightNumber,
           departure: {
@@ -1111,24 +1157,27 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             city: flight.from?.city,
             time: flight.from?.time,
             date: flight.from?.date,
-            day: flight.from?.day
+            day: flight.from?.day,
           },
           arrival: {
             airportCode: flight.to?.airportCode,
             city: flight.to?.city,
             time: flight.to?.time,
             date: flight.to?.date,
-            day: flight.to?.day
+            day: flight.to?.day,
           },
-          duration: typeof flight.duration === 'string' ? parseDuration(flight.duration) : flight.duration,
+          duration:
+            typeof flight.duration === 'string' ? parseDuration(flight.duration) : flight.duration,
           stops: flight.stops,
           price: flight.price,
-          fareOptions: [{
-            fareIdentifier: flight.cabinClass,
-            totalFare: flight.price
-          }],
+          fareOptions: [
+            {
+              fareIdentifier: flight.cabinClass,
+              totalFare: flight.price,
+            },
+          ],
           cabinClass: flight.cabinClass,
-          legIndex: legIndex
+          legIndex: legIndex,
         };
       });
     };
@@ -1139,7 +1188,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         const mappedFlights = mapFlightsWithSearchId(leg, legIndex);
         flightsByLeg.set(legIndex, mappedFlights);
       });
-    } else if (filteredResponse && filteredResponse.flights && Array.isArray(filteredResponse.flights)) {
+    } else if (
+      filteredResponse &&
+      filteredResponse.flights &&
+      Array.isArray(filteredResponse.flights)
+    ) {
       filteredResponse.flights.forEach((leg: any) => {
         const legIndex = leg.legIndex;
         const mappedFlights = mapFlightsWithSearchId(leg, legIndex);
@@ -1172,14 +1225,14 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       const newSelectedFlights = new Map(selectedFlights);
       for (const [segmentIndex, selectedFlight] of selectedFlights) {
         const segmentFlights = flightsByLeg.get(segmentIndex) || [];
-        const stillExists = segmentFlights.some(f => f.id === selectedFlight.id);
+        const stillExists = segmentFlights.some((f) => f.id === selectedFlight.id);
         if (!stillExists) {
           newSelectedFlights.delete(segmentIndex);
         }
       }
       setSelectedFlights(newSelectedFlights);
     }
-    
+
     setIsFilterLoading(false);
   };
 
@@ -1198,7 +1251,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       <div className="mt-20">
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10">
           <CommonSearchBar
-            key={segments.map(s => `${s.from}-${s.to}-${s.date}`).join('|')}
+            key={segments.map((s) => `${s.from}-${s.to}-${s.date}`).join('|')}
             onSearch={handleSearch}
             isLoading={isFetching || isLoading}
             initialParams={{
@@ -1247,10 +1300,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       </div>
 
       {/* Main Content - Full Width */}
-      <div
-        ref={mainContentRef}
-        className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6"
-      >
+      <div ref={mainContentRef} className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6">
         <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
           {/* Sidebar - Fixed width with sticky positioning */}
           <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
@@ -1272,7 +1322,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
           {/* Flight List - Takes remaining space */}
           <div className="flex-1 min-w-0">
-            {(isFetching || isFilterLoading) ? (
+            {isFetching || isFilterLoading ? (
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
@@ -1330,11 +1380,16 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                   </div>
                 )}
 
-                {!isLoading && !isInternationalFlight && legFlights.size === 0 && currentFlights.length === 0 && (
-                  <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-                    <p className="text-gray-500">No flights found. Try different search criteria.</p>
-                  </div>
-                )}
+                {!isLoading &&
+                  !isInternationalFlight &&
+                  legFlights.size === 0 &&
+                  currentFlights.length === 0 && (
+                    <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
+                      <p className="text-gray-500">
+                        No flights found. Try different search criteria.
+                      </p>
+                    </div>
+                  )}
               </div>
             )}
           </div>

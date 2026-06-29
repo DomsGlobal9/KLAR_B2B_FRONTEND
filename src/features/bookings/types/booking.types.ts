@@ -11,7 +11,7 @@ export interface ChildInfo {
 }
 
 export interface BookingPayload {
-  BookReservation: any; 
+  BookReservation: any;
 }
 
 export interface PrecheckResponse {

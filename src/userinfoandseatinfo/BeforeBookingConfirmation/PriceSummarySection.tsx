@@ -43,9 +43,8 @@ export default function PriceSummarySection({
   holdBooking,
   setHoldBooking,
   isConfirmationPage,
-  totalAmount
+  totalAmount,
 }: PriceSummarySectionProps) {
-
   return (
     <div className="top-4">
       <PriceInformation

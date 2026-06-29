@@ -66,8 +66,9 @@ export default function BookingConfirmation() {
           totalAmount: parsedData.addonsTotal || 0,
           deliveryEmail: travelerInfo?.contactDetails?.email || travelerInfo?.email || '',
           deliveryPhone: travelerInfo?.contactDetails?.mobileNumber
-            ? (travelerInfo.contactDetails.countryCode || '') + travelerInfo.contactDetails.mobileNumber
-            : (travelerInfo?.phone || ''),
+            ? (travelerInfo.contactDetails.countryCode || '') +
+              travelerInfo.contactDetails.mobileNumber
+            : travelerInfo?.phone || '',
           travellers: parsedData.travelers || [],
         });
       } catch (error) {
@@ -106,9 +107,11 @@ Payment Status: ${bookingResponse?.data?.paymentStatus || 'Completed'}
 
 PASSENGER DETAILS
 -----------------
-${bookingData?.travellers?.map((t, index) =>
-  `${index + 1}. ${t.title} ${t.firstName} ${t.lastName} (${t.type})`
-).join('\n') || 'No passenger details'}
+${
+  bookingData?.travellers
+    ?.map((t, index) => `${index + 1}. ${t.title} ${t.firstName} ${t.lastName} (${t.type})`)
+    .join('\n') || 'No passenger details'
+}
 
 CONTACT INFORMATION
 -------------------
@@ -146,7 +149,11 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
     );
   }
 
-  const refNumber = bookingResponse?.data?.bookingReference || bookingResponse?.data?.pnr || bookingData?.bookingId || 'N/A';
+  const refNumber =
+    bookingResponse?.data?.bookingReference ||
+    bookingResponse?.data?.pnr ||
+    bookingData?.bookingId ||
+    'N/A';
   const status = bookingResponse?.data?.status || 'Confirmed';
   const baseFare = bookingData?.totalAmount ? bookingData.totalAmount * 0.85 : 0;
   const taxes = bookingData?.totalAmount ? bookingData.totalAmount * 0.15 : 0;
@@ -184,7 +191,6 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
 
       {/* ── Main ─────────────────────────────────────────────────────── */}
       <div className="max-w-3xl mx-auto px-4 py-12 space-y-6">
-
         {/* Success Banner */}
         <div className="text-center">
           <div className="relative inline-flex items-center justify-center mb-5">
@@ -195,7 +201,8 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
           </div>
           <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Booking Confirmed! 🎉</h1>
           <p className="text-gray-500">
-            Your booking has been successfully confirmed. A confirmation email has been sent to your email address.
+            Your booking has been successfully confirmed. A confirmation email has been sent to your
+            email address.
           </p>
         </div>
 
@@ -229,9 +236,12 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
           <div className="px-6 py-4 space-y-3">
             {bookingData?.travellers && bookingData.travellers.length > 0 ? (
               bookingData.travellers.map((traveller, index) => (
-                <div key={index} className="flex items-center gap-4 p-3 bg-gray-50 rounded-xl hover:bg-blue-50 transition-colors">
+                <div
+                  key={index}
+                  className="flex items-center gap-4 p-3 bg-gray-50 rounded-xl hover:bg-blue-50 transition-colors"
+                >
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold shrink-0">
-                    {traveller.firstName?.[0]?.toUpperCase() || (index + 1)}
+                    {traveller.firstName?.[0]?.toUpperCase() || index + 1}
                   </div>
                   <div>
                     <p className="font-semibold text-gray-900">
@@ -269,14 +279,18 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
                 <Mail className="w-4 h-4 text-gray-400 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-[10px] uppercase tracking-wide text-gray-400">Email</p>
-                  <p className="text-sm font-medium text-gray-900 truncate">{bookingData?.deliveryEmail || 'N/A'}</p>
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {bookingData?.deliveryEmail || 'N/A'}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
                 <Phone className="w-4 h-4 text-gray-400 shrink-0" />
                 <div>
                   <p className="text-[10px] uppercase tracking-wide text-gray-400">Phone</p>
-                  <p className="text-sm font-medium text-gray-900">{bookingData?.deliveryPhone || 'N/A'}</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {bookingData?.deliveryPhone || 'N/A'}
+                  </p>
                 </div>
               </div>
             </div>
@@ -299,7 +313,9 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
               </div>
               <div className="border-t border-gray-100 pt-2 mt-2 flex justify-between font-bold">
                 <span className="text-gray-900">Total Paid</span>
-                <span className="text-blue-600 text-lg">₹{bookingData?.totalAmount?.toFixed(2) || '0.00'}</span>
+                <span className="text-blue-600 text-lg">
+                  ₹{bookingData?.totalAmount?.toFixed(2) || '0.00'}
+                </span>
               </div>
               {bookingResponse?.data?.paymentStatus && (
                 <div className="mt-2 flex items-center gap-1.5 text-xs text-green-600 font-medium">
@@ -334,8 +350,8 @@ This is your electronic ticket. Please carry a valid ID proof during travel.
           <span className="text-xl shrink-0">📌</span>
           <p className="text-sm text-amber-800">
             <span className="font-bold">Important: </span>
-            Please carry a valid government ID proof (Aadhar, Passport, or Driver's License) for all passengers during check-in.
-            Web check-in will be available 48 hours before departure.
+            Please carry a valid government ID proof (Aadhar, Passport, or Driver's License) for all
+            passengers during check-in. Web check-in will be available 48 hours before departure.
           </p>
         </div>
       </div>

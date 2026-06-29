@@ -16,7 +16,10 @@ const mapHotelToCardProps = (hotel: Hotel, index: number) => {
   return {
     id: hotel.id || `hotel-${index}`,
     name: hotel.name || 'Unnamed Property',
-    location: hotel.city && hotel.address ? `${hotel.address}, ${hotel.city}` : hotel.address || hotel.city || 'Location details unavailable',
+    location:
+      hotel.city && hotel.address
+        ? `${hotel.address}, ${hotel.city}`
+        : hotel.address || hotel.city || 'Location details unavailable',
     distance: hotel.distance || '',
     rating: hotel.starRating || hotel.rating || 0,
     reviews: hotel.reviews || 0,
@@ -125,29 +128,38 @@ const HotelList = ({
       if (isLoading) return;
       if (observer.current) observer.current.disconnect();
 
-      observer.current = new IntersectionObserver((entries) => {
-        // Compare against unfiltered count if provided, otherwise fallback to hotels.length
-        const currentLoadedCount = unfilteredCount || (hotels?.length || 0);
+      observer.current = new IntersectionObserver(
+        (entries) => {
+          // Compare against unfiltered count if provided, otherwise fallback to hotels.length
+          const currentLoadedCount = unfilteredCount || hotels?.length || 0;
 
-        // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
-        if (!hasScrolledRef.current) {
-          hasScrolledRef.current = true;
-          return; // Skip the first intersection (mount)
-        }
+          // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
+          if (!hasScrolledRef.current) {
+            hasScrolledRef.current = true;
+            return; // Skip the first intersection (mount)
+          }
 
-        // Throttling: only allow one trigger every 800ms
-        const now = Date.now();
-        if (entries[0]!.isIntersecting && !isFetchingMoreRef.current && hotels && currentLoadedCount < totalRecords && (now - lastFetchTimeRef.current > 800)) {
-          lastFetchTimeRef.current = now;
-          onPageChange?.(currentPage + 1);
-        }
-      }, {
-        rootMargin: '400px' // Load next page when within 400px of the bottom (fast but not over-eager)
-      });
+          // Throttling: only allow one trigger every 800ms
+          const now = Date.now();
+          if (
+            entries[0]!.isIntersecting &&
+            !isFetchingMoreRef.current &&
+            hotels &&
+            currentLoadedCount < totalRecords &&
+            now - lastFetchTimeRef.current > 800
+          ) {
+            lastFetchTimeRef.current = now;
+            onPageChange?.(currentPage + 1);
+          }
+        },
+        {
+          rootMargin: '400px', // Load next page when within 400px of the bottom (fast but not over-eager)
+        },
+      );
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount]
+    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount],
   );
 
   if (isLoading && currentPage === 1) {

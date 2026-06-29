@@ -6,9 +6,9 @@
 //   className?: string;
 // }
 
-// export default function BookingActionButtons({ 
-//   bookingId, 
-//   className = '' 
+// export default function BookingActionButtons({
+//   bookingId,
+//   className = ''
 // }: BookingActionButtonsProps) {
 //   const navigate = useNavigate();
 
