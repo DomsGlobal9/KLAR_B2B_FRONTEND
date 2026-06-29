@@ -34,7 +34,7 @@ interface DashboardProps {
 export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) {
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  
+
   const [activeTab, setActiveTab] = useState(tabParam || 'flights');
   const [isSearchMode, setIsSearchMode] = useState(!!tabParam);
   const { user } = useAuth();
@@ -84,7 +84,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
   /**
    * Desktop Content Component
-   * @returns 
+   * @returns
    */
   const DesktopContent = () => (
     <div className="hidden md:block">
@@ -97,15 +97,14 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
   /**
    * Header Component
-   * @returns 
+   * @returns
    */
   const Header = () => (
     <div className="relative z-10">
       <nav className="bg-transparent backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
-            <div className="flex items-center gap-12">
-            </div>
+            <div className="flex items-center gap-12"></div>
 
             <div className="absolute left-14 top-1/2 transform -translate-y-1/2">
               <img src={KlarLogo} alt="Klar Travel" className="h-14 w-auto" />
@@ -121,7 +120,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   fontSize: '15px',
                   lineHeight: '20px',
                   letterSpacing: '0px',
-                  color: '#000000'
+                  color: '#000000',
                 }}
               >
                 Contact Us
@@ -136,7 +135,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   fontSize: '15px',
                   lineHeight: '20px',
                   letterSpacing: '0px',
-                  color: '#000000'
+                  color: '#000000',
                 }}
               >
                 About Us
@@ -161,7 +160,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 700,
                       fontSize: '16px',
-                      lineHeight: '20px'
+                      lineHeight: '20px',
                     }}
                   >
                     Login
@@ -175,7 +174,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 600,
                       fontSize: '14px',
-                      lineHeight: '20px'
+                      lineHeight: '20px',
                     }}
                   >
                     Sign Up
@@ -203,7 +202,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                 letterSpacing: '0px',
                 textAlign: 'center',
                 color: '#1A1F4D',
-                backgroundColor: '#FFFFFF'
+                backgroundColor: '#FFFFFF',
               }}
             >
               Premium Travel Experiences Since 2020
@@ -220,10 +219,14 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
               lineHeight: '75px',
               letterSpacing: '0px',
               fontWeight: 700,
-              fontStyle: 'normal'
+              fontStyle: 'normal',
             }}
           >
-            <span style={{ color: '#1A1F4DF2' }}>Extraordinary Journeys,<br />Unforgettable </span>
+            <span style={{ color: '#1A1F4DF2' }}>
+              Extraordinary Journeys,
+              <br />
+              Unforgettable{' '}
+            </span>
             <span style={{ color: '#D38F0C' }}>Luxury.</span>
           </h1>
           <p
@@ -235,7 +238,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
               fontSize: '24px',
               lineHeight: '35px',
               letterSpacing: '0px',
-              color: '#000000'
+              color: '#000000',
             }}
           >
             Handpicked luxury travel experiences crafted around you
@@ -267,10 +270,8 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
       {/* Desktop View */}
       <div className="hidden md:block">
-        
         {/* Header Section with Airplane Wing Background */}
         <div className="relative">
-          
           {/* Background Image - Airplane Wing Sunset */}
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -278,7 +279,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
               backgroundImage: `url(${BackGroundImage})`,
             }}
           />
-          
+
           <Header />
         </div>
 
@@ -293,10 +294,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
 
       {/* Dropdown - Rendered at root level with higher z-index */}
       {showProfileDropdown && user && (
-        <div
-          className="fixed top-8 right-8 z-50"
-          ref={dropdownRef}
-        >
+        <div className="fixed top-8 right-8 z-50" ref={dropdownRef}>
           <ProfileDropdown onLogout={onLogout} />
         </div>
       )}

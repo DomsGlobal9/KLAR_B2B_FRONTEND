@@ -4,7 +4,7 @@ import { AppRouter } from './routes';
 import { Provider } from 'react-redux';
 import { createRoot } from 'react-dom/client';
 import { store, persistor } from './app/store';
-import { TooltipProvider } from "../@/components/ui/tooltip"
+import { TooltipProvider } from '../@/components/ui/tooltip';
 import { PersistGate } from 'redux-persist/integration/react';
 
 createRoot(document.getElementById('root')!).render(

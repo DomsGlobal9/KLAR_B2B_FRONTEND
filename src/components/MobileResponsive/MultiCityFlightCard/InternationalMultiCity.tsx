@@ -46,11 +46,7 @@ const InternationalMultiCity: React.FC<InternationalMultiCityProps> = ({
 }) => {
   return (
     <>
-      <MultiCityHeader
-        cities={cities}
-        searchParams={searchParams}
-        onBack={onBack}
-      />
+      <MultiCityHeader cities={cities} searchParams={searchParams} onBack={onBack} />
 
       <div className="space-y-3 sm:space-y-4">
         {itineraries.map((itinerary) => (

@@ -13,7 +13,13 @@ interface Traveller {
 interface CancellationModalProps {
   booking: any;
   onClose: () => void;
-  onProceed: (data: { charges: any; remarks: string; selectedTravellers?: string[]; bookingDetails?: any; cancellationPayload?: any }) => void;
+  onProceed: (data: {
+    charges: any;
+    remarks: string;
+    selectedTravellers?: string[];
+    bookingDetails?: any;
+    cancellationPayload?: any;
+  }) => void;
   isOpen: boolean;
 }
 
@@ -77,40 +83,42 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         }
       }
 
-      const trips = tripInformation.map((trip: any) => {
-        const segments = trip?.SegmentInformation || [];
-        if (segments.length === 0) return null;
+      const trips = tripInformation
+        .map((trip: any) => {
+          const segments = trip?.SegmentInformation || [];
+          if (segments.length === 0) return null;
 
-        const firstSegment = segments[0];
-        const lastSegment = segments[segments.length - 1];
+          const firstSegment = segments[0];
+          const lastSegment = segments[segments.length - 1];
 
-        const departureDate = firstSegment?.DepartureTime
-          ? firstSegment.DepartureTime.split('T')[0]
-          : '';
+          const departureDate = firstSegment?.DepartureTime
+            ? firstSegment.DepartureTime.split('T')[0]
+            : '';
 
-        const travellers = finalTravellers.map((traveller: any) => ({
-          firstName: traveller?.FirstName || '',
-          lastName: traveller?.LastName || '',
-          title: traveller?.Title || 'Mr',
-          paxType: traveller?.PaxType || 'ADULT',
-          dateOfBirth: traveller?.DateOfBirth || ''
-        }));
+          const travellers = finalTravellers.map((traveller: any) => ({
+            firstName: traveller?.FirstName || '',
+            lastName: traveller?.LastName || '',
+            title: traveller?.Title || 'Mr',
+            paxType: traveller?.PaxType || 'ADULT',
+            dateOfBirth: traveller?.DateOfBirth || '',
+          }));
 
-        return {
-          src: firstSegment?.DepartureAirport?.SSRCode || '',
-          dest: lastSegment?.ArrivalAirport?.SSRCode || '',
-          departureDate: departureDate,
-          travellers: travellers
-        };
-      }).filter((trip: any) => trip !== null);
+          return {
+            src: firstSegment?.DepartureAirport?.SSRCode || '',
+            dest: lastSegment?.ArrivalAirport?.SSRCode || '',
+            departureDate: departureDate,
+            travellers: travellers,
+          };
+        })
+        .filter((trip: any) => trip !== null);
 
       const bookingId = data?.order?.BookingId || '';
 
       return {
         bookingId: bookingId,
-        remarks: "",
-        type: "CANCELLATION",
-        trips: trips
+        remarks: '',
+        type: 'CANCELLATION',
+        trips: trips,
       };
     } catch (error) {
       console.error('Error transforming booking data:', error);
@@ -130,7 +138,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
           lN: traveller.lastName,
           pt: 'ADULT',
           dob: '',
-          pnrDetails: {}
+          pnrDetails: {},
         }));
       }
     }
@@ -141,14 +149,16 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
     if (travellerInfosFromBooking.length === 0 && itemInfos?.TripInformation) {
       const tripInfo = itemInfos.TripInformation[0];
       if (tripInfo?.SegmentInformation?.[0]?.BaggageInfo?.tI) {
-        return tripInfo.SegmentInformation[0].BaggageInfo.tI.map((traveller: any, index: number) => ({
-          ti: traveller.Title || 'Mr',
-          fN: traveller.FirstName,
-          lN: traveller.LastName,
-          pt: traveller.PaxType || 'ADULT',
-          dob: traveller.DateOfBirth || '',
-          pnrDetails: {}
-        }));
+        return tripInfo.SegmentInformation[0].BaggageInfo.tI.map(
+          (traveller: any, index: number) => ({
+            ti: traveller.Title || 'Mr',
+            fN: traveller.FirstName,
+            lN: traveller.LastName,
+            pt: traveller.PaxType || 'ADULT',
+            dob: traveller.DateOfBirth || '',
+            pnrDetails: {},
+          }),
+        );
       }
     }
 
@@ -184,29 +194,34 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       let travellerInfosFromBooking = itemInfos?.travellerInfos || booking?.travellerInfo || [];
 
       if (travellerInfosFromBooking.length === 0 && finalBookingDetails?.trips?.[0]?.travellers) {
-        travellerInfosFromBooking = finalBookingDetails.trips[0].travellers.map((traveller: any, index: number) => ({
-          fN: traveller.firstName,
-          lN: traveller.lastName,
-          ti: traveller.title,
-          pt: traveller.paxType,
-          dob: traveller.dateOfBirth
-        }));
+        travellerInfosFromBooking = finalBookingDetails.trips[0].travellers.map(
+          (traveller: any, index: number) => ({
+            fN: traveller.firstName,
+            lN: traveller.lastName,
+            ti: traveller.title,
+            pt: traveller.paxType,
+            dob: traveller.dateOfBirth,
+          }),
+        );
       }
 
-      const selectedTravellersDetails = travellerInfosFromBooking.filter((traveller: Traveller, index: number) => {
-        const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
-        return selectedTravellers.includes(travellerId);
-      });
+      const selectedTravellersDetails = travellerInfosFromBooking.filter(
+        (traveller: Traveller, index: number) => {
+          const travellerId = `${traveller.fN}_${traveller.lN}_${index}`;
+          return selectedTravellers.includes(travellerId);
+        },
+      );
 
-      const updatedTrips = finalBookingDetails?.trips?.map((trip: any) => ({
-        src: trip.src,
-        dest: trip.dest,
-        departureDate: trip.departureDate,
-        travellers: selectedTravellersDetails.map((traveller: Traveller) => ({
-          firstName: traveller.fN || '',
-          lastName: traveller.lN || ''
-        }))
-      })) || [];
+      const updatedTrips =
+        finalBookingDetails?.trips?.map((trip: any) => ({
+          src: trip.src,
+          dest: trip.dest,
+          departureDate: trip.departureDate,
+          travellers: selectedTravellersDetails.map((traveller: Traveller) => ({
+            firstName: traveller.fN || '',
+            lastName: traveller.lN || '',
+          })),
+        })) || [];
 
       if (updatedTrips.length === 0 || updatedTrips[0].travellers.length === 0) {
         setError('No valid travellers selected for cancellation.');
@@ -218,28 +233,35 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       const cancellationPayload = {
         bookingId: bookingId,
         remarks: remarks.trim(),
-        type: "CANCELLATION",
-        trips: updatedTrips
+        type: 'CANCELLATION',
+        trips: updatedTrips,
       };
 
-      console.log("Sending cancel charge payload:", cancellationPayload);
+      console.log('Sending cancel charge payload:', cancellationPayload);
 
       const response = await cancelCharge(cancellationPayload);
       const responseData = response?.data || response;
 
-      if (responseData?.success === false && responseData?.errors && responseData.errors.length > 0) {
-        const errorDetails = responseData.errors[0].details || responseData.errors[0].message || 'Unable to process cancellation request';
+      if (
+        responseData?.success === false &&
+        responseData?.errors &&
+        responseData.errors.length > 0
+      ) {
+        const errorDetails =
+          responseData.errors[0].details ||
+          responseData.errors[0].message ||
+          'Unable to process cancellation request';
         onProceed({
           charges: {
             error: true,
             message: errorDetails,
             errorCode: responseData.errors[0].errCode,
-            allowCancellation: false
+            allowCancellation: false,
           },
           remarks: remarks.trim(),
           selectedTravellers: selectedTravellers,
           bookingDetails: finalBookingDetails,
-          cancellationPayload: cancellationPayload 
+          cancellationPayload: cancellationPayload,
         });
         return;
       }
@@ -249,9 +271,8 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         remarks: remarks.trim(),
         selectedTravellers: selectedTravellers,
         bookingDetails: finalBookingDetails,
-        cancellationPayload: cancellationPayload 
+        cancellationPayload: cancellationPayload,
       });
-
     } catch (err: any) {
       console.error('Error in cancelCharge API call:', err);
 
@@ -259,7 +280,10 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       let errorCode = null;
 
       if (err.response?.data?.errors && err.response.data.errors.length > 0) {
-        errorMessage = err.response.data.errors[0].details || err.response.data.errors[0].message || errorMessage;
+        errorMessage =
+          err.response.data.errors[0].details ||
+          err.response.data.errors[0].message ||
+          errorMessage;
         errorCode = err.response.data.errors[0].errCode;
       } else if (err.response?.data?.data?.errors?.[0]?.details) {
         errorMessage = err.response.data.data.errors[0].details;
@@ -269,7 +293,8 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         errorMessage = err.message;
       }
 
-      const isCriticalError = errorMessage.toLowerCase().includes('autocancellation is not enabled') ||
+      const isCriticalError =
+        errorMessage.toLowerCase().includes('autocancellation is not enabled') ||
         errorMessage.toLowerCase().includes('contact support') ||
         errorCode === '2563';
 
@@ -278,12 +303,12 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
           error: true,
           message: errorMessage,
           errorCode: errorCode,
-          allowCancellation: !isCriticalError
+          allowCancellation: !isCriticalError,
         },
         remarks: remarks.trim(),
         selectedTravellers: selectedTravellers,
         bookingDetails: bookingDetails,
-        cancellationPayload: null
+        cancellationPayload: null,
       });
     } finally {
       setLoading(false);
@@ -302,9 +327,9 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
   };
 
   const handleTravellerSelection = (travellerId: string) => {
-    setSelectedTravellers(prev => {
+    setSelectedTravellers((prev) => {
       if (prev.includes(travellerId)) {
-        return prev.filter(id => id !== travellerId);
+        return prev.filter((id) => id !== travellerId);
       } else {
         return [...prev, travellerId];
       }
@@ -317,15 +342,34 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center">
-              <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              <svg
+                className="w-5 h-5 text-red-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                />
               </svg>
             </div>
             <h3 className="text-lg font-bold text-gray-900">Cancel Booking</h3>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors" disabled={loading}>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+            disabled={loading}
+          >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -342,13 +386,24 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
             {error && (
               <div className="bg-red-50 border border-red-200 rounded-xl p-4">
                 <div className="flex items-start gap-2">
-                  <svg className="w-5 h-5 text-red-500 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  <svg
+                    className="w-5 h-5 text-red-500 mt-0.5"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                   <div>
                     <p className="text-sm font-medium text-red-800">Error</p>
                     <p className="text-sm text-red-700 mt-1">{error}</p>
-                    <button onClick={handleViewCharges} className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium">
+                    <button
+                      onClick={handleViewCharges}
+                      className="mt-2 text-sm text-red-600 hover:text-red-700 font-medium"
+                    >
                       Try Again
                     </button>
                   </div>
@@ -359,15 +414,21 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
             {/* Traveller Details Section */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                  1
+                </span>
                 <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
                   Traveller Details
-                  <span className="text-red-500 normal-case font-normal text-xs ml-2">* select at least one</span>
+                  <span className="text-red-500 normal-case font-normal text-xs ml-2">
+                    * select at least one
+                  </span>
                 </h4>
               </div>
 
               {travellerInfos.length === 0 ? (
-                <p className="text-sm text-gray-500 italic pl-8">No traveller information available.</p>
+                <p className="text-sm text-gray-500 italic pl-8">
+                  No traveller information available.
+                </p>
               ) : (
                 <div className="space-y-3 pl-8">
                   {travellerInfos.map((traveller, index) => {
@@ -393,7 +454,9 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                           <div className="flex-1">
                             <div className="flex items-center justify-between mb-2">
                               <p className="font-semibold text-gray-900 text-sm">
-                                {[traveller.ti, traveller.fN, traveller.lN].filter(Boolean).join(' ') || `Passenger ${index + 1}`}
+                                {[traveller.ti, traveller.fN, traveller.lN]
+                                  .filter(Boolean)
+                                  .join(' ') || `Passenger ${index + 1}`}
                               </p>
                               {traveller.pt && (
                                 <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
@@ -410,7 +473,8 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                   {selectedTravellers.length > 0 && (
                     <div className="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-3">
                       <p className="text-sm text-blue-800">
-                        <strong>{selectedTravellers.length}</strong> traveller(s) selected for cancellation
+                        <strong>{selectedTravellers.length}</strong> traveller(s) selected for
+                        cancellation
                       </p>
                     </div>
                   )}
@@ -423,9 +487,12 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
             {/* Remark Section */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                  2
+                </span>
                 <h4 className="font-semibold text-gray-800 text-sm uppercase tracking-wide">
-                  Cancellation Remark <span className="text-red-500 normal-case font-normal text-xs">* required</span>
+                  Cancellation Remark{' '}
+                  <span className="text-red-500 normal-case font-normal text-xs">* required</span>
                 </h4>
               </div>
 
@@ -443,7 +510,11 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
                 {remarksError && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
                     <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                      <path
+                        fillRule="evenodd"
+                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                        clipRule="evenodd"
+                      />
                     </svg>
                     {remarksError}
                   </p>
@@ -453,11 +524,20 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
 
             {/* Warning */}
             <div className="pl-0 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-4">
-              <svg className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              <svg
+                className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
+                />
               </svg>
               <p className="text-xs text-amber-700">
-                Proceeding will show you the cancellation charges. The booking will <strong>not</strong> be cancelled until you confirm on the next step.
+                Proceeding will show you the cancellation charges. The booking will{' '}
+                <strong>not</strong> be cancelled until you confirm on the next step.
               </p>
             </div>
           </div>
@@ -465,7 +545,10 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
 
         {!loading && (
           <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
-            <button onClick={onClose} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm">
+            <button
+              onClick={onClose}
+              className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm"
+            >
               Go Back
             </button>
             <button

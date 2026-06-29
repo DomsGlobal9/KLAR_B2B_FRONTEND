@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Mail,
-  Phone,
-  Calendar,
-  Shield,
-  User,
-  BadgeCheck,
-  Clock,
-  UserCheck,
-} from 'lucide-react';
+import { Mail, Phone, Calendar, Shield, User, BadgeCheck, Clock, UserCheck } from 'lucide-react';
 import { RM } from '@/api/auth.api';
 
 interface RMDetailsModalProps {
@@ -17,11 +8,7 @@ interface RMDetailsModalProps {
   rm: RM | null;
 }
 
-export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
-  isOpen,
-  onClose,
-  rm,
-}) => {
+export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({ isOpen, onClose, rm }) => {
   if (!isOpen || !rm) return null;
 
   const formatDate = (dateString: string) => {
@@ -67,17 +54,12 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
     return createdBy || 'System';
   };
 
-  const statusConfig = getStatusConfig(
-    rm?.status?.toLowerCase() || 'pending'
-  );
+  const statusConfig = getStatusConfig(rm?.status?.toLowerCase() || 'pending');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative w-full max-w-md mx-4 bg-white rounded-2xl shadow-2xl animate-in fade-in zoom-in duration-200 overflow-hidden">
@@ -94,9 +76,7 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
 
             {/* User Info */}
             <div className="flex-1 min-w-0 ml-3">
-              <h3 className="text-lg font-bold text-white truncate">
-                {rm?.memberName || 'N/A'}
-              </h3>
+              <h3 className="text-lg font-bold text-white truncate">{rm?.memberName || 'N/A'}</h3>
 
               <p className="text-sm text-white/90 flex items-center gap-1 mt-1">
                 <Phone size={12} />
@@ -135,9 +115,7 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
               <User size={16} />
               <span>Created By</span>
             </div>
-            <span className="text-sm text-gray-800">
-              {getCreatedByName(rm.createdBy)}
-            </span>
+            <span className="text-sm text-gray-800">{getCreatedByName(rm.createdBy)}</span>
           </div>
 
           {/* Created At */}
@@ -146,9 +124,7 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
               <Calendar size={16} />
               <span>Created At</span>
             </div>
-            <span className="text-sm text-gray-800">
-              {formatDate(rm.createdAt)}
-            </span>
+            <span className="text-sm text-gray-800">{formatDate(rm.createdAt)}</span>
           </div>
 
           {/* Updated At */}
@@ -158,9 +134,7 @@ export const RMDetailsModal: React.FC<RMDetailsModalProps> = ({
                 <Calendar size={16} />
                 <span>Last Updated</span>
               </div>
-              <span className="text-sm text-gray-800">
-                {formatDate(rm.updatedAt)}
-              </span>
+              <span className="text-sm text-gray-800">{formatDate(rm.updatedAt)}</span>
             </div>
           )}
         </div>

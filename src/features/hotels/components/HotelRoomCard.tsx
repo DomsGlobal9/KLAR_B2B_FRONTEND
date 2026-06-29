@@ -14,7 +14,7 @@ export const HotelRoomCard: React.FC<HotelRoomCardProps> = ({ room, nights, onSe
       */}
       <h3 className="font-bold text-lg">Room Name Placeholder</h3>
       <div>Price and Details Placeholder</div>
-      <button 
+      <button
         className="bg-blue-600 text-white py-2 px-4 rounded mt-auto hover:bg-blue-700"
         onClick={() => onSelect(room)}
       >

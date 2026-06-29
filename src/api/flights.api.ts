@@ -15,30 +15,40 @@ const flightsAPI = axios.create({
 let latestPayload: any = null;
 
 export const searchFlights = async (params: any) => {
-  console.log("Print inside API", params);
+  console.log('Print inside API', params);
   latestPayload = params;
   const page = params.page || 1;
   const limit = params.limit || 10;
   const payload = formatFlightSearchPayload(params);
-  const response = await flightsAPI.post(`/api/flights/search?page=${page}&limit=${limit}`, payload);
+  const response = await flightsAPI.post(
+    `/api/flights/search?page=${page}&limit=${limit}`,
+    payload,
+  );
   return response.data;
 };
 
 export const MultiCitySearchFlights = async (params: any) => {
-  console.log("Print inside API", params);
+  console.log('Print inside API', params);
   latestPayload = params;
   const page = params.page || 1;
   const limit = params.limit || 10;
   const payload = formatFlightSearchPayload(params);
-  const response = await flightsAPI.post(`/api/flights/multi-city/search?page=${page}&limit=${limit}`, payload);
+  const response = await flightsAPI.post(
+    `/api/flights/multi-city/search?page=${page}&limit=${limit}`,
+    payload,
+  );
   return response.data;
 };
 
 // CORRECTED getMultiCityNextPage function
-export const getMultiCityNextPage = async (sessionId: string, cursor: string, limit: number = 10) => {
+export const getMultiCityNextPage = async (
+  sessionId: string,
+  cursor: string,
+  limit: number = 10,
+) => {
   try {
     const response = await flightsAPI.get(`/api/multi-city/next/${sessionId}`, {
-      params: { cursor, limit }
+      params: { cursor, limit },
     });
     return response.data;
   } catch (error) {
@@ -48,10 +58,15 @@ export const getMultiCityNextPage = async (sessionId: string, cursor: string, li
 };
 
 // CORRECTED getMultiCityLegFlights function
-export const getMultiCityLegFlights = async (sessionId: string, legKey: string, cursor?: string, limit: number = 10) => {
+export const getMultiCityLegFlights = async (
+  sessionId: string,
+  legKey: string,
+  cursor?: string,
+  limit: number = 10,
+) => {
   try {
     const response = await flightsAPI.get(`/api/multi-city/leg/${sessionId}/${legKey}`, {
-      params: { cursor, limit }
+      params: { cursor, limit },
     });
     return response.data;
   } catch (error) {
@@ -94,16 +109,13 @@ export async function getFlightDetailsBySegmentId(segmentId: string) {
   const payload = formatFlightSearchPayload(latestPayload);
 
   try {
-    const response = await fetch(
-      `${apiUrl}/api/flights/segment/${segmentId}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      }
-    );
+    const response = await fetch(`${apiUrl}/api/flights/segment/${segmentId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
 
     if (!response.ok) {
       throw new Error('Failed to fetch flight details');
@@ -148,57 +160,60 @@ export const getFareRule = async (fareRuleId: string) => {
 /**
  * Get booking details and store user form data
  */
-export const getBookingDetails = async (bookingData: {
-  bookingId: string;
-  status: "CONFIRMED",
-  paymentInfos: Array<{
-    amount: number;
-  }>;
-  travellerInfo: Array<{
-    ti: string;
-    fN: string;
-    lN: string;
-    pt: 'ADULT' | 'CHILD' | 'INFANT';
-    dob: string;
-    pNat: string;
-    pNum: string;
-    eD: string;
-    pid?: string;
-    di?: string;
-    ssrBaggageInfos?: Array<{
-      key: string;
-      code: string;
+export const getBookingDetails = async (
+  bookingData: {
+    bookingId: string;
+    status: 'CONFIRMED';
+    paymentInfos: Array<{
+      amount: number;
     }>;
-    ssrMealInfos?: Array<{
-      key: string;
-      code: string;
+    travellerInfo: Array<{
+      ti: string;
+      fN: string;
+      lN: string;
+      pt: 'ADULT' | 'CHILD' | 'INFANT';
+      dob: string;
+      pNat: string;
+      pNum: string;
+      eD: string;
+      pid?: string;
+      di?: string;
+      ssrBaggageInfos?: Array<{
+        key: string;
+        code: string;
+      }>;
+      ssrMealInfos?: Array<{
+        key: string;
+        code: string;
+      }>;
+      ssrSeatInfos?: Array<{
+        key: string;
+        code: string;
+      }>;
+      ssrExtraServiceInfos?: Array<{
+        key: string;
+        code: string;
+      }>;
     }>;
-    ssrSeatInfos?: Array<{
-      key: string;
-      code: string;
-    }>;
-    ssrExtraServiceInfos?: Array<{
-      key: string;
-      code: string;
-    }>;
-  }>;
-  gstInfo?: {
-    gstNumber: string;
-    registeredName: string;
-    email: string;
-    mobile: string;
-    address: string;
-  };
-  deliveryInfo: {
-    emails: string[];
-    contacts: string[];
-  };
-  contactInfo: {
-    emails: string[];
-    contacts: string[];
-    ecn?: string;
-  };
-}, token?: string) => {
+    gstInfo?: {
+      gstNumber: string;
+      registeredName: string;
+      email: string;
+      mobile: string;
+      address: string;
+    };
+    deliveryInfo: {
+      emails: string[];
+      contacts: string[];
+    };
+    contactInfo: {
+      emails: string[];
+      contacts: string[];
+      ecn?: string;
+    };
+  },
+  token?: string,
+) => {
   try {
     const headers: any = {
       'Content-Type': 'application/json',
@@ -212,7 +227,7 @@ export const getBookingDetails = async (bookingData: {
       headers: headers,
     });
 
-    console.log("booking details response we got", response);
+    console.log('booking details response we got', response);
     return response.data;
   } catch (error: any) {
     console.warn('Failed to get booking details:', error);
@@ -228,7 +243,7 @@ export const checkPriceAvailability = async (priceIds: string[], searchId?: stri
     const payload: any = { priceIds };
     if (searchId) payload.searchId = searchId;
     const response = await flightsAPI.post('/api/flights/review', payload);
-    console.log("review api response we got", response);
+    console.log('review api response we got', response);
     return response.data;
   } catch (error: any) {
     console.warn('Price availability check failed:', error);
@@ -242,7 +257,7 @@ export const checkPriceAvailability = async (priceIds: string[], searchId?: stri
 export const getSeatMap = async (bookingId: string) => {
   try {
     const response = await flightsAPI.post('/api/flights/seat', { bookingId });
-    console.log("seat map api response we got", response);
+    console.log('seat map api response we got', response);
     return response.data;
   } catch (error: any) {
     console.warn('Failed to fetch seat map:', error);
@@ -287,12 +302,12 @@ export const createInstantBooking = async (bookingData: {
       return 'guest@example.com';
     };
 
-    const cleanedTravellers = bookingData.travellers.map(traveller => ({
+    const cleanedTravellers = bookingData.travellers.map((traveller) => ({
       ...traveller,
       title: cleanTitle(traveller.title),
       firstName: traveller.firstName?.trim() || '',
       lastName: traveller.lastName?.trim() || '',
-      dateOfBirth: traveller.dateOfBirth || ''
+      dateOfBirth: traveller.dateOfBirth || '',
     }));
 
     const enrichedBookingData = {
@@ -302,10 +317,10 @@ export const createInstantBooking = async (bookingData: {
       deliveryPhone: bookingData.deliveryPhone?.trim() || '+1234567890',
     };
 
-    console.log("Cleaned booking payload:", JSON.stringify(enrichedBookingData, null, 2));
+    console.log('Cleaned booking payload:', JSON.stringify(enrichedBookingData, null, 2));
 
     const response = await flightsAPI.post('/api/flights/booking/instant', enrichedBookingData);
-    console.log("instant booking response we got", response);
+    console.log('instant booking response we got', response);
     return response.data;
   } catch (error: any) {
     console.warn('Failed to create instant booking:', error);
@@ -327,7 +342,7 @@ export const getMyFlightBookings = async (token?: string, id?: string) => {
       headers: Object.keys(headers).length ? headers : undefined,
     });
 
-    console.log("My flight bookings response:", response);
+    console.log('My flight bookings response:', response);
     return response.data;
   } catch (error: any) {
     console.warn('Failed to fetch flight bookings:', error);
@@ -341,7 +356,7 @@ export const getMyFlightBookings = async (token?: string, id?: string) => {
 export const getTripJackBooking = async (bookingId: string) => {
   try {
     const response = await flightsAPI.get(`/api/flights/my-booking/tripjack/${bookingId}`);
-    console.log("TripJack booking response:", response);
+    console.log('TripJack booking response:', response);
     return response.data;
   } catch (error: any) {
     console.warn('Failed to fetch TripJack booking:', error);
@@ -366,22 +381,22 @@ export const getCancellationCharges = async (
         ln: string;
       }>;
     }>;
-  }
+  },
 ) => {
   try {
-    console.log("The cancellation data we get", JSON.stringify(cancellationData, null, 2));
+    console.log('The cancellation data we get', JSON.stringify(cancellationData, null, 2));
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
       {
         remarks: cancellationData.remarks,
-        trips: cancellationData.trips
-      }
+        trips: cancellationData.trips,
+      },
     );
 
-    console.log("Cancellation charges response:", response);
+    console.log('Cancellation charges response:', response);
     return response.data;
   } catch (error: any) {
-    console.warn("Failed to fetch cancellation charges:", error);
+    console.warn('Failed to fetch cancellation charges:', error);
     throw error;
   }
 };
@@ -403,21 +418,21 @@ export const confirmCancellation = async (
         ln: string;
       }>;
     }>;
-  }
+  },
 ) => {
   try {
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation`,
       {
         remarks: cancellationData.remarks,
-        trips: cancellationData.trips
-      }
+        trips: cancellationData.trips,
+      },
     );
 
-    console.log("Cancellation confirmation response:", response);
+    console.log('Cancellation confirmation response:', response);
     return response.data;
   } catch (error: any) {
-    console.warn("Failed to confirm cancellation:", error);
+    console.warn('Failed to confirm cancellation:', error);
     throw error;
   }
 };
@@ -484,7 +499,7 @@ export const searchFlightsWithFilters = async (params: any) => {
 
   const response = await flightsAPI.post(
     `/api/flights/search?page=${page}&limit=${limit}&${queryParams.toString()}`,
-    payload
+    payload,
   );
 
   return response.data;
@@ -512,11 +527,11 @@ export const searchOneWayFlights = async (params: {
   };
 }) => {
   try {
-    console.log("Search one-way flights payload:", params);
-    
+    console.log('Search one-way flights payload:', params);
+
     const response = await flightsAPI.post('/api/search/oneway', params);
-    
-    console.log("One-way search response:", response);
+
+    console.log('One-way search response:', response);
     return response.data;
   } catch (error: any) {
     console.error('Error searching one-way flights:', error);

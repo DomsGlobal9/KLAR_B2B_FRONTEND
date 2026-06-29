@@ -12,7 +12,7 @@ export const CabBookingConfirmed: React.FC = () => {
         <h3 className="text-lg font-semibold mb-4">Booking Details</h3>
         {/* TODO: Display booking ID banner, route info (pickup -> drop), vehicle card, passenger details, fare summary */}
         <p>Booking ID: CAB_BOOKING_SUCCESS</p>
-        
+
         <div className="flex gap-4 mt-8">
           <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
             View My Bookings

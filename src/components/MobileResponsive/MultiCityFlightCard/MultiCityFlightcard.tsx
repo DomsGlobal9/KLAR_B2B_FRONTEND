@@ -151,14 +151,18 @@ const MultiCityFlightcard: React.FC = () => {
 
   const getCities = () => {
     if (searchParams?.segments && searchParams.segments.length > 0) {
-      return searchParams.segments.map(seg => ({
+      return searchParams.segments.map((seg) => ({
         from: seg.from || seg.fromCode || '',
         to: seg.to || seg.toCode || '',
-        date: seg.departureDate || ''
+        date: seg.departureDate || '',
       }));
     }
     return [
-      { from: searchParams?.from || 'From', to: searchParams?.to || 'To', date: searchParams?.departureDate || '' }
+      {
+        from: searchParams?.from || 'From',
+        to: searchParams?.to || 'To',
+        date: searchParams?.departureDate || '',
+      },
     ];
   };
 
@@ -183,7 +187,7 @@ const MultiCityFlightcard: React.FC = () => {
       const payload = {
         sessionId: sessionId,
         legIndex: [0],
-        flightKey: flight.flightKey
+        flightKey: flight.flightKey,
       };
 
       const response = await getMultiCityFareDetails(payload);
@@ -217,13 +221,13 @@ const MultiCityFlightcard: React.FC = () => {
         return;
       }
 
-      const legIndices = itinerary.legs.map(leg => leg.legIndex);
+      const legIndices = itinerary.legs.map((leg) => leg.legIndex);
       const flightKey = itinerary.legs[0]?.flightKey || itinerary.itineraryKey;
 
       const payload = {
         sessionId: sessionId,
         legIndex: legIndices,
-        flightKey: flightKey
+        flightKey: flightKey,
       };
 
       const response = await getMultiCityFareDetails(payload);
@@ -233,21 +237,27 @@ const MultiCityFlightcard: React.FC = () => {
         sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
 
         // ✅ CRITICAL: Store fare details in the format expected by FareSelectionPage
-        sessionStorage.setItem('fareDetails', JSON.stringify({
-          success: true,
-          data: response.data  // This matches the one-way fare response
-        }));
+        sessionStorage.setItem(
+          'fareDetails',
+          JSON.stringify({
+            success: true,
+            data: response.data, // This matches the one-way fare response
+          }),
+        );
 
         // ✅ Store selected flight
-        sessionStorage.setItem('selectedFlight', JSON.stringify({
-          flightKey: itinerary.itineraryKey,
-          // Add basic flight info for header
-          origin: itinerary.legs[0]?.from?.city || '',
-          destination: itinerary.legs[itinerary.legs.length - 1]?.to?.city || '',
-          airline: itinerary.legs[0]?.airline || '',
-          // Store all legs for display
-          legs: itinerary.legs
-        }));
+        sessionStorage.setItem(
+          'selectedFlight',
+          JSON.stringify({
+            flightKey: itinerary.itineraryKey,
+            // Add basic flight info for header
+            origin: itinerary.legs[0]?.from?.city || '',
+            destination: itinerary.legs[itinerary.legs.length - 1]?.to?.city || '',
+            airline: itinerary.legs[0]?.airline || '',
+            // Store all legs for display
+            legs: itinerary.legs,
+          }),
+        );
 
         // ✅ Store flow type to identify as multi-city
         sessionStorage.setItem('flowType', 'multicity');
@@ -280,7 +290,8 @@ const MultiCityFlightcard: React.FC = () => {
     );
   }
 
-  const hasData = flightType === 'domestic' ? domesticData.length > 0 : internationalData.length > 0;
+  const hasData =
+    flightType === 'domestic' ? domesticData.length > 0 : internationalData.length > 0;
 
   if (!hasData) {
     return (
@@ -290,8 +301,8 @@ const MultiCityFlightcard: React.FC = () => {
             <div className="text-6xl mb-4">✈️</div>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Flights Found</h3>
             <p className="text-gray-600 mb-6">
-              We couldn't find any flights matching your search criteria.
-              Please try different dates or routes.
+              We couldn't find any flights matching your search criteria. Please try different dates
+              or routes.
             </p>
             <button
               onClick={() => navigate('/flights')}

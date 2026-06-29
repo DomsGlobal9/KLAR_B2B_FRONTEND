@@ -67,9 +67,7 @@ const FlightCard: React.FC<FlightCardProps> = ({
           <div>
             <div className="flex items-center space-x-1">
               <PlaneTakeoff className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
-              <div className="font-bold text-gray-800 text-lg sm:text-xl">
-                {flight.departure}
-              </div>
+              <div className="font-bold text-gray-800 text-lg sm:text-xl">{flight.departure}</div>
             </div>
             <div className="text-base sm:text-lg font-bold text-gray-700 mt-0.5 ml-5 sm:ml-6">
               {flight.origin}
@@ -77,26 +75,20 @@ const FlightCard: React.FC<FlightCardProps> = ({
           </div>
 
           <div className="text-center flex-1 px-2 sm:px-4">
-            <div className="text-[10px] sm:text-xs text-gray-400">
-              {flight.duration}
-            </div>
+            <div className="text-[10px] sm:text-xs text-gray-400">{flight.duration}</div>
             <div className="relative my-1 sm:my-1.5">
               <div className="border-t border-gray-300"></div>
               <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
                 <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-red-500 rounded-full"></div>
               </div>
             </div>
-            <div className="text-[10px] sm:text-xs text-[#EF4444]">
-              {flight.stops}
-            </div>
+            <div className="text-[10px] sm:text-xs text-[#EF4444]">{flight.stops}</div>
           </div>
 
           <div>
             <div className="flex items-center space-x-1">
               <PlaneLanding className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-              <div className="font-bold text-gray-800 text-lg sm:text-xl">
-                {flight.arrival}
-              </div>
+              <div className="font-bold text-gray-800 text-lg sm:text-xl">{flight.arrival}</div>
             </div>
             <div className="text-base sm:text-lg font-bold text-gray-700 mt-0.5 ml-5 sm:ml-6">
               {flight.destination}
@@ -111,20 +103,14 @@ const FlightCard: React.FC<FlightCardProps> = ({
           <div>
             <div className="flex items-center space-x-1.5">
               <Luggage className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
-              <span className="text-xs sm:text-sm text-gray-600">
-                {flight.baggage}
-              </span>
+              <span className="text-xs sm:text-sm text-gray-600">{flight.baggage}</span>
             </div>
           </div>
 
           <div className="flex items-center space-x-2 sm:space-x-4">
             <div className="text-right">
-              <div className="font-bold text-[#EF4444] text-lg sm:text-xl">
-                {flight.price}
-              </div>
-              <div className="text-[10px] sm:text-xs text-gray-400">
-                {flight.perAdult}
-              </div>
+              <div className="font-bold text-[#EF4444] text-lg sm:text-xl">{flight.price}</div>
+              <div className="text-[10px] sm:text-xs text-gray-400">{flight.perAdult}</div>
             </div>
             <button
               onClick={() => onSelect(flight)}

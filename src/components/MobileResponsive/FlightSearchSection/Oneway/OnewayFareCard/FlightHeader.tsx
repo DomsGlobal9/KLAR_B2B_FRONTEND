@@ -53,7 +53,7 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
   departureTerminal = '',
   arrivalTerminal = '',
   segments = [],
-  departureAirportName = ''
+  departureAirportName = '',
 }) => {
   const formatTime = (time: string) => {
     if (!time) return { time: '', period: '' };
@@ -79,7 +79,7 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
         weekday: 'short',
         month: '2-digit',
         day: '2-digit',
-        year: 'numeric'
+        year: 'numeric',
       });
     } catch {
       return '';
@@ -104,10 +104,14 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
   const getDaySuffix = (day: number) => {
     if (day > 3 && day < 21) return 'th';
     switch (day % 10) {
-      case 1: return 'st';
-      case 2: return 'nd';
-      case 3: return 'rd';
-      default: return 'th';
+      case 1:
+        return 'st';
+      case 2:
+        return 'nd';
+      case 3:
+        return 'rd';
+      default:
+        return 'th';
     }
   };
 
@@ -129,10 +133,10 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
 
   const getCabinDisplay = (cabin: string) => {
     const cabinMap: Record<string, string> = {
-      'ECONOMY': 'Economy',
-      'PREMIUM_ECONOMY': 'Premium Economy',
-      'BUSINESS': 'Business',
-      'FIRST': 'First Class'
+      ECONOMY: 'Economy',
+      PREMIUM_ECONOMY: 'Premium Economy',
+      BUSINESS: 'Business',
+      FIRST: 'First Class',
     };
     return cabinMap[cabin] || cabin || 'Economy';
   };
@@ -149,16 +153,21 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
   };
 
   return (
-    <div className="block md:hidden lg:hidden bg-white rounded-lg p-3 sm:p-5 mb-3 sm:mb-4" style={{ border: '1px solid #1D1B16' }}>
+    <div
+      className="block md:hidden lg:hidden bg-white rounded-lg p-3 sm:p-5 mb-3 sm:mb-4"
+      style={{ border: '1px solid #1D1B16' }}
+    >
       <div
         className="flex justify-between items-start p-2 sm:p-3 rounded-t-lg -mx-3 sm:-mx-5 -mt-3 sm:-mt-5 mb-2 sm:mb-3"
         style={{
-          background: 'linear-gradient(90deg, rgba(219, 122, 123, 0.5) 0%, rgba(213, 127, 129, 0.5) 100%)',
-          borderBottom: '1px solid #1D1B16'
+          background:
+            'linear-gradient(90deg, rgba(219, 122, 123, 0.5) 0%, rgba(213, 127, 129, 0.5) 100%)',
+          borderBottom: '1px solid #1D1B16',
         }}
       >
         <div className="text-xs sm:text-sm font-semibold text-gray-800">
-          Flights depart from {departureAirportName} {departureTerminal ? `(${departureTerminal})` : ''}
+          Flights depart from {departureAirportName}{' '}
+          {departureTerminal ? `(${departureTerminal})` : ''}
         </div>
         {isRefundable ? (
           <span className="text-[10px] sm:text-xs font-bold bg-green-100 text-green-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">
@@ -176,7 +185,9 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
           <h2 className="text-lg sm:text-xl font-bold text-gray-800">
             {fromCity} → {toCity}
           </h2>
-          <p className="text-xs font-medium text-gray-600 mt-0.5">{fromCode} to {toCode}</p>
+          <p className="text-xs font-medium text-gray-600 mt-0.5">
+            {fromCode} to {toCode}
+          </p>
         </div>
         <div className="text-right">
           <div className="text-xs sm:text-sm font-bold text-gray-800">{airline}</div>
@@ -188,15 +199,23 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
         </div>
       </div>
 
-      <p className="text-xs sm:text-sm font-medium text-gray-600 mt-1 mb-3 sm:mb-4">{displayDate}</p>
+      <p className="text-xs sm:text-sm font-medium text-gray-600 mt-1 mb-3 sm:mb-4">
+        {displayDate}
+      </p>
 
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-baseline space-x-0.5 sm:space-x-1">
-            <span className="text-xl sm:text-2xl font-bold text-gray-800">{departureFormatted.time}</span>
-            <span className="text-xs sm:text-sm font-bold text-gray-700">{departureFormatted.period}</span>
+            <span className="text-xl sm:text-2xl font-bold text-gray-800">
+              {departureFormatted.time}
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-gray-700">
+              {departureFormatted.period}
+            </span>
           </div>
-          <div className="text-[10px] sm:text-xs font-medium text-gray-500">{formattedDepartureDate}</div>
+          <div className="text-[10px] sm:text-xs font-medium text-gray-500">
+            {formattedDepartureDate}
+          </div>
           <div className="text-[10px] sm:text-xs font-bold text-gray-600">{fromCode}</div>
         </div>
 
@@ -217,10 +236,16 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
 
         <div className="text-right">
           <div className="flex items-baseline justify-end space-x-0.5 sm:space-x-1">
-            <span className="text-xl sm:text-2xl font-bold text-gray-800">{arrivalFormatted.time}</span>
-            <span className="text-xs sm:text-sm font-bold text-gray-700">{arrivalFormatted.period}</span>
+            <span className="text-xl sm:text-2xl font-bold text-gray-800">
+              {arrivalFormatted.time}
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-gray-700">
+              {arrivalFormatted.period}
+            </span>
           </div>
-          <div className="text-[10px] sm:text-xs font-medium text-gray-500">{formattedArrivalDate}</div>
+          <div className="text-[10px] sm:text-xs font-medium text-gray-500">
+            {formattedArrivalDate}
+          </div>
           <div className="text-[10px] sm:text-xs font-bold text-gray-600">{toCode}</div>
         </div>
       </div>
@@ -244,12 +269,18 @@ const FlightHeader: React.FC<FlightHeaderProps> = ({
 
       <div className="flex justify-between items-center mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-gray-100">
         <div>
-          <div className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wide">BAGGAGE</div>
+          <div className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wide">
+            BAGGAGE
+          </div>
           <div className="text-xs sm:text-sm font-bold text-gray-700">{baggage || '7 Kg'}</div>
         </div>
         <div className="text-right">
-          <div className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wide">CHECK-IN</div>
-          <div className="text-xs sm:text-sm font-bold text-gray-700">{checkIn || '15 Kg (01 Piece only)'}</div>
+          <div className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wide">
+            CHECK-IN
+          </div>
+          <div className="text-xs sm:text-sm font-bold text-gray-700">
+            {checkIn || '15 Kg (01 Piece only)'}
+          </div>
         </div>
       </div>
 

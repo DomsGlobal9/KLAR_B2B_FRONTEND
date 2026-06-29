@@ -25,16 +25,16 @@ const PopularDestinations: React.FC = () => {
   ];
 
   const getTomorrowStr = () => {
-      const date = new Date();
-      date.setDate(date.getDate() + 1);
-      return date.toISOString().split('T')[0];
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    return date.toISOString().split('T')[0];
   };
 
   const getDayAfterStr = (dateStr: string) => {
-      const date = new Date(dateStr);
-      if (isNaN(date.getTime())) return getTomorrowStr();
-      date.setDate(date.getDate() + 1);
-      return date.toISOString().split('T')[0];
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return getTomorrowStr();
+    date.setDate(date.getDate() + 1);
+    return date.toISOString().split('T')[0];
   };
 
   const handleDestinationClick = (destName: string) => {
@@ -44,12 +44,12 @@ const PopularDestinations: React.FC = () => {
     const roomsStr = encodeRoomsToUrl(rooms);
 
     const searchParams = {
-        location: destName,
-        destinationCode: '',
-        checkIn,
-        checkOut,
-        rooms,
-        bookForGroup: false,
+      location: destName,
+      destinationCode: '',
+      checkIn,
+      checkOut,
+      rooms,
+      bookForGroup: false,
     };
 
     sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
@@ -59,15 +59,18 @@ const PopularDestinations: React.FC = () => {
     const recentSearchStr = localStorage.getItem('recentHotelSearches');
     let recentSearches = recentSearchStr ? JSON.parse(recentSearchStr) : [];
     const newSearch = {
-        name: destName,
-        type: 'city',
-        checkIn,
-        checkOut,
-        rooms,
-        destCode: '',
-        timestamp: Date.now()
+      name: destName,
+      type: 'city',
+      checkIn,
+      checkOut,
+      rooms,
+      destCode: '',
+      timestamp: Date.now(),
     };
-    recentSearches = [newSearch, ...recentSearches.filter((s: any) => s.name !== destName)].slice(0, 5);
+    recentSearches = [newSearch, ...recentSearches.filter((s: any) => s.name !== destName)].slice(
+      0,
+      5,
+    );
     localStorage.setItem('recentHotelSearches', JSON.stringify(recentSearches));
 
     const searchUrl = `/hotels/search?city=${encodeURIComponent(destName)}&destCode=&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;

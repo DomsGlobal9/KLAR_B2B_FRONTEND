@@ -39,12 +39,12 @@ export default function TravellerFormCard({
   isDateValidForType,
   validateNameInput,
   nameErrors,
-  setNameErrors
+  setNameErrors,
 }: TravellerFormCardProps) {
   const titleOptions = {
     ADULT: ['Mr', 'Mrs', 'Ms'],
     CHILD: ['Master', 'Miss'],
-    INFANT: ['Master', 'Miss']
+    INFANT: ['Master', 'Miss'],
   };
 
   const getTravelerTypeLabel = (type: string, idx: number) => {
@@ -54,9 +54,10 @@ export default function TravellerFormCard({
   };
 
   const dateRange = getDateRangeForType(traveler.type);
-  const travelerIndex = travelers.slice(0, index).filter(t => t.type === traveler.type).length;
+  const travelerIndex = travelers.slice(0, index).filter((t) => t.type === traveler.type).length;
 
-  const hasPassportData = traveler.passportNumber ||
+  const hasPassportData =
+    traveler.passportNumber ||
     traveler.passportNationality ||
     traveler.passportIssueDate ||
     traveler.passportExpiryDate;
@@ -64,25 +65,40 @@ export default function TravellerFormCard({
   const validatePassportFields = () => {
     if (traveler.passportNumber || traveler.passportIssueDate || traveler.passportExpiryDate) {
       if (!traveler.passportNumber) {
-        setNameErrors(prev => ({ ...prev, [`passport_${index}`]: 'Passport number is required when filling passport details' }));
+        setNameErrors((prev) => ({
+          ...prev,
+          [`passport_${index}`]: 'Passport number is required when filling passport details',
+        }));
         return false;
       }
       if (traveler.passportNumber.length < 6 || traveler.passportNumber.length > 9) {
-        setNameErrors(prev => ({ ...prev, [`passport_${index}`]: 'Passport number must be between 6-9 characters' }));
+        setNameErrors((prev) => ({
+          ...prev,
+          [`passport_${index}`]: 'Passport number must be between 6-9 characters',
+        }));
         return false;
       }
       if (!traveler.passportIssueDate) {
-        setNameErrors(prev => ({ ...prev, [`passport_issue_${index}`]: 'Passport issue date is required' }));
+        setNameErrors((prev) => ({
+          ...prev,
+          [`passport_issue_${index}`]: 'Passport issue date is required',
+        }));
         return false;
       }
       if (!traveler.passportExpiryDate) {
-        setNameErrors(prev => ({ ...prev, [`passport_expiry_${index}`]: 'Passport expiry date is required' }));
+        setNameErrors((prev) => ({
+          ...prev,
+          [`passport_expiry_${index}`]: 'Passport expiry date is required',
+        }));
         return false;
       }
       const issueDate = new Date(traveler.passportIssueDate);
       const expiryDate = new Date(traveler.passportExpiryDate);
       if (expiryDate <= issueDate) {
-        setNameErrors(prev => ({ ...prev, [`passport_dates_${index}`]: 'Expiry date must be after issue date' }));
+        setNameErrors((prev) => ({
+          ...prev,
+          [`passport_dates_${index}`]: 'Expiry date must be after issue date',
+        }));
         return false;
       }
     }
@@ -108,7 +124,7 @@ export default function TravellerFormCard({
             </label>
             <select
               value={traveler.title}
-              onChange={(e) => updateTraveler(index, "title", e.target.value)}
+              onChange={(e) => updateTraveler(index, 'title', e.target.value)}
               className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
             >
               {titleOptions[traveler.type as keyof typeof titleOptions].map((option) => (
@@ -126,9 +142,9 @@ export default function TravellerFormCard({
               value={traveler.firstName}
               onChange={(e) => {
                 const cleaned = validateNameInput(e.target.value, 'firstName');
-                updateTraveler(index, "firstName", cleaned);
+                updateTraveler(index, 'firstName', cleaned);
                 if (cleaned.length > 0 && nameErrors[`firstName_${index}`]) {
-                  setNameErrors(prev => {
+                  setNameErrors((prev) => {
                     const newErrors = { ...prev };
                     delete newErrors[`firstName_${index}`];
                     return newErrors;
@@ -137,19 +153,26 @@ export default function TravellerFormCard({
               }}
               onBlur={(e) => {
                 if (!e.target.value.trim()) {
-                  setNameErrors(prev => ({ ...prev, [`firstName_${index}`]: 'First name is required' }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`firstName_${index}`]: 'First name is required',
+                  }));
                 } else if (e.target.value.length < 2) {
-                  setNameErrors(prev => ({ ...prev, [`firstName_${index}`]: 'Name must be at least 2 characters' }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`firstName_${index}`]: 'Name must be at least 2 characters',
+                  }));
                 } else {
-                  setNameErrors(prev => {
+                  setNameErrors((prev) => {
                     const newErrors = { ...prev };
                     delete newErrors[`firstName_${index}`];
                     return newErrors;
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
-                }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
+              }`}
               placeholder="Enter first name"
               maxLength={50}
             />
@@ -167,9 +190,9 @@ export default function TravellerFormCard({
               value={traveler.lastName}
               onChange={(e) => {
                 const cleaned = validateNameInput(e.target.value, 'lastName');
-                updateTraveler(index, "lastName", cleaned);
+                updateTraveler(index, 'lastName', cleaned);
                 if (cleaned.length > 0 && nameErrors[`lastName_${index}`]) {
-                  setNameErrors(prev => {
+                  setNameErrors((prev) => {
                     const newErrors = { ...prev };
                     delete newErrors[`lastName_${index}`];
                     return newErrors;
@@ -178,21 +201,31 @@ export default function TravellerFormCard({
               }}
               onBlur={(e) => {
                 if (!e.target.value.trim()) {
-                  setNameErrors(prev => ({ ...prev, [`lastName_${index}`]: 'Last name is required' }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`lastName_${index}`]: 'Last name is required',
+                  }));
                 } else if (e.target.value.length < 2) {
-                  setNameErrors(prev => ({ ...prev, [`lastName_${index}`]: 'Name must be at least 2 characters' }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`lastName_${index}`]: 'Name must be at least 2 characters',
+                  }));
                 } else if (/\s/.test(e.target.value)) {
-                  setNameErrors(prev => ({ ...prev, [`lastName_${index}`]: 'Last name cannot contain spaces' }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`lastName_${index}`]: 'Last name cannot contain spaces',
+                  }));
                 } else {
-                  setNameErrors(prev => {
+                  setNameErrors((prev) => {
                     const newErrors = { ...prev };
                     delete newErrors[`lastName_${index}`];
                     return newErrors;
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
-                }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
+              }`}
               placeholder="Enter last name"
               maxLength={30}
             />
@@ -214,9 +247,9 @@ export default function TravellerFormCard({
               min={dateRange.min}
               max={dateRange.max}
               onChange={(e) => {
-                updateTraveler(index, "dateOfBirth", e.target.value);
+                updateTraveler(index, 'dateOfBirth', e.target.value);
                 if (nameErrors[`dob_${index}`]) {
-                  setNameErrors(prev => {
+                  setNameErrors((prev) => {
                     const newErrors = { ...prev };
                     delete newErrors[`dob_${index}`];
                     return newErrors;
@@ -225,19 +258,26 @@ export default function TravellerFormCard({
               }}
               onBlur={(e) => {
                 if (!e.target.value) {
-                  setNameErrors(prev => ({ ...prev, [`dob_${index}`]: 'Date of birth is required' }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`dob_${index}`]: 'Date of birth is required',
+                  }));
                 } else if (!isDateValidForType(e.target.value, traveler.type)) {
-                  setNameErrors(prev => ({ ...prev, [`dob_${index}`]: `Invalid date of birth for ${traveler.type.toLowerCase()}` }));
+                  setNameErrors((prev) => ({
+                    ...prev,
+                    [`dob_${index}`]: `Invalid date of birth for ${traveler.type.toLowerCase()}`,
+                  }));
                 } else {
-                  setNameErrors(prev => {
+                  setNameErrors((prev) => {
                     const newErrors = { ...prev };
                     delete newErrors[`dob_${index}`];
                     return newErrors;
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
-                }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
+              }`}
             />
           </div>
           {nameErrors[`dob_${index}`] && (
@@ -255,12 +295,15 @@ export default function TravellerFormCard({
               </label>
               <input
                 type="text"
-                value={traveler.passportNumber || ""}
+                value={traveler.passportNumber || ''}
                 onChange={(e) => {
-                  const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 9);
-                  updateTraveler(index, "passportNumber", value);
+                  const value = e.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, '')
+                    .slice(0, 9);
+                  updateTraveler(index, 'passportNumber', value);
                   if (nameErrors[`passport_${index}`]) {
-                    setNameErrors(prev => {
+                    setNameErrors((prev) => {
                       const newErrors = { ...prev };
                       delete newErrors[`passport_${index}`];
                       return newErrors;
@@ -268,8 +311,9 @@ export default function TravellerFormCard({
                   }
                 }}
                 onBlur={handlePassportBlur}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                  nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
                 placeholder="Enter passport number"
                 maxLength={9}
               />
@@ -279,29 +323,30 @@ export default function TravellerFormCard({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Nationality
-              </label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Nationality</label>
               <input
                 type="text"
-                value={traveler.passportNationality || ""}
-                onChange={(e) => updateTraveler(index, "passportNationality", e.target.value.toUpperCase())}
+                value={traveler.passportNationality || ''}
+                onChange={(e) =>
+                  updateTraveler(index, 'passportNationality', e.target.value.toUpperCase())
+                }
                 className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
                 maxLength={2}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Issue Date
-              </label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Issue Date</label>
               <input
                 type="date"
-                value={traveler.passportIssueDate || ""}
+                value={traveler.passportIssueDate || ''}
                 onChange={(e) => {
-                  updateTraveler(index, "passportIssueDate", e.target.value);
-                  if (nameErrors[`passport_issue_${index}`] || nameErrors[`passport_dates_${index}`]) {
-                    setNameErrors(prev => {
+                  updateTraveler(index, 'passportIssueDate', e.target.value);
+                  if (
+                    nameErrors[`passport_issue_${index}`] ||
+                    nameErrors[`passport_dates_${index}`]
+                  ) {
+                    setNameErrors((prev) => {
                       const newErrors = { ...prev };
                       delete newErrors[`passport_issue_${index}`];
                       delete newErrors[`passport_dates_${index}`];
@@ -310,8 +355,9 @@ export default function TravellerFormCard({
                   }
                 }}
                 onBlur={handlePassportBlur}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`passport_issue_${index}`] ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                  nameErrors[`passport_issue_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
               />
               {nameErrors[`passport_issue_${index}`] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors[`passport_issue_${index}`]}</p>
@@ -319,16 +365,17 @@ export default function TravellerFormCard({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Expiry Date
-              </label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Expiry Date</label>
               <input
                 type="date"
-                value={traveler.passportExpiryDate || ""}
+                value={traveler.passportExpiryDate || ''}
                 onChange={(e) => {
-                  updateTraveler(index, "passportExpiryDate", e.target.value);
-                  if (nameErrors[`passport_expiry_${index}`] || nameErrors[`passport_dates_${index}`]) {
-                    setNameErrors(prev => {
+                  updateTraveler(index, 'passportExpiryDate', e.target.value);
+                  if (
+                    nameErrors[`passport_expiry_${index}`] ||
+                    nameErrors[`passport_dates_${index}`]
+                  ) {
+                    setNameErrors((prev) => {
                       const newErrors = { ...prev };
                       delete newErrors[`passport_expiry_${index}`];
                       delete newErrors[`passport_dates_${index}`];
@@ -337,11 +384,14 @@ export default function TravellerFormCard({
                   }
                 }}
                 onBlur={handlePassportBlur}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`passport_expiry_${index}`] ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                  nameErrors[`passport_expiry_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
               />
               {nameErrors[`passport_expiry_${index}`] && (
-                <p className="text-xs text-red-500 mt-1">{nameErrors[`passport_expiry_${index}`]}</p>
+                <p className="text-xs text-red-500 mt-1">
+                  {nameErrors[`passport_expiry_${index}`]}
+                </p>
               )}
             </div>
           </div>

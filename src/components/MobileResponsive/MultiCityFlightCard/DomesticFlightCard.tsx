@@ -41,7 +41,8 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
   onToggleExpand,
   onSelect,
 }) => {
-  const stopsText = flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`;
+  const stopsText =
+    flight.stops === 0 ? 'Non-stop' : `${flight.stops} Stop${flight.stops > 1 ? 's' : ''}`;
 
   const renderAirlineLogo = (airlineCode: string, airline: string) => {
     const airlineLogo = airlineCode ? `/airline-logos/${airlineCode}.png` : null;
@@ -84,9 +85,7 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
               <div className="font-semibold text-gray-800 text-sm sm:text-base">
                 {flight.airline}
               </div>
-              <div className="text-xs text-gray-500">
-                {flight.flightNumber}
-              </div>
+              <div className="text-xs text-gray-500">{flight.flightNumber}</div>
             </div>
           </div>
           <div className="flex items-center space-x-2">
@@ -104,48 +103,28 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
         {/* Route Info */}
         <div className="flex items-center justify-between py-2">
           <div className="flex-1">
-            <div className="font-bold text-gray-800 text-lg sm:text-xl">
-              {flight.from.time}
-            </div>
-            <div className="text-xs text-gray-600 font-medium">
-              {flight.from.airportCode}
-            </div>
-            <div className="text-[10px] text-gray-400">
-              {flight.from.city}
-            </div>
-            <div className="text-[10px] text-gray-400">
-              {flight.from.date}
-            </div>
+            <div className="font-bold text-gray-800 text-lg sm:text-xl">{flight.from.time}</div>
+            <div className="text-xs text-gray-600 font-medium">{flight.from.airportCode}</div>
+            <div className="text-[10px] text-gray-400">{flight.from.city}</div>
+            <div className="text-[10px] text-gray-400">{flight.from.date}</div>
           </div>
 
           <div className="flex-1 text-center px-2">
-            <div className="text-xs text-gray-500 font-medium">
-              {flight.duration}
-            </div>
+            <div className="text-xs text-gray-500 font-medium">{flight.duration}</div>
             <div className="relative my-2">
               <div className="border-t border-gray-300 w-full"></div>
               <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
                 <div className="w-2 h-2 bg-[#EF4444] rounded-full"></div>
               </div>
             </div>
-            <div className="text-[10px] text-[#EF4444] font-medium">
-              {stopsText}
-            </div>
+            <div className="text-[10px] text-[#EF4444] font-medium">{stopsText}</div>
           </div>
 
           <div className="flex-1 text-right">
-            <div className="font-bold text-gray-800 text-lg sm:text-xl">
-              {flight.to.time}
-            </div>
-            <div className="text-xs text-gray-600 font-medium">
-              {flight.to.airportCode}
-            </div>
-            <div className="text-[10px] text-gray-400">
-              {flight.to.city}
-            </div>
-            <div className="text-[10px] text-gray-400">
-              {flight.to.date}
-            </div>
+            <div className="font-bold text-gray-800 text-lg sm:text-xl">{flight.to.time}</div>
+            <div className="text-xs text-gray-600 font-medium">{flight.to.airportCode}</div>
+            <div className="text-[10px] text-gray-400">{flight.to.city}</div>
+            <div className="text-[10px] text-gray-400">{flight.to.date}</div>
           </div>
         </div>
 
@@ -200,7 +179,8 @@ const DomesticFlightCard: React.FC<DomesticFlightCardProps> = ({
                 <div className="col-span-2">
                   <span className="text-gray-500">Route:</span>
                   <span className="ml-1 text-gray-700">
-                    {flight.from.city} ({flight.from.airportCode}) → {flight.to.city} ({flight.to.airportCode})
+                    {flight.from.city} ({flight.from.airportCode}) → {flight.to.city} (
+                    {flight.to.airportCode})
                   </span>
                 </div>
               </div>

@@ -29,7 +29,7 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
   airline = 'Indigo',
   flightNumber = '6E-6045',
   cabin = 'Economy',
-  isRefundable = true
+  isRefundable = true,
 }) => {
   useEffect(() => {
     console.log('✈️ PaymentHeader component mounted with props:', {
@@ -45,7 +45,7 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
       airline,
       flightNumber,
       cabin,
-      isRefundable
+      isRefundable,
     });
   }, []);
 
@@ -55,8 +55,9 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
       <div
         className="flex justify-between items-center -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 p-3 sm:p-4 rounded-t-xl mb-4"
         style={{
-          background: 'linear-gradient(90deg, rgba(219, 122, 123, 0.5) 0%, rgba(213, 127, 129, 0.5) 100%)',
-          borderBottom: '1px solid #E7E2D9'
+          background:
+            'linear-gradient(90deg, rgba(219, 122, 123, 0.5) 0%, rgba(213, 127, 129, 0.5) 100%)',
+          borderBottom: '1px solid #E7E2D9',
         }}
       >
         <div className="text-xs sm:text-sm text-gray-700 font-medium">
@@ -75,7 +76,9 @@ const PaymentHeader: React.FC<PaymentHeaderProps> = ({
 
       {/* Route */}
       <div className="flex justify-between items-start mb-1">
-        <h2 className="text-lg sm:text-xl font-bold text-gray-800">{fromCity} To {toCity}</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-gray-800">
+          {fromCity} To {toCity}
+        </h2>
         <div className="text-right">
           <div className="text-xs sm:text-sm font-semibold text-gray-800">{airline}</div>
           <div className="flex items-center justify-end space-x-1 sm:space-x-2 text-[10px] sm:text-xs text-gray-500">

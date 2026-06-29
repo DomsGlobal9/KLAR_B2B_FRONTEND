@@ -10,12 +10,12 @@ interface InternationalFlightCardProps {
   onSelect?: (onward: Flight, returnFlight: Flight) => void;
 }
 
-const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({ 
-  onward, 
-  return: returnFlight, 
+const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
+  onward,
+  return: returnFlight,
   totalPrice,
   isSelected = false,
-  onSelect 
+  onSelect,
 }) => {
   const getStopDisplay = (flight: Flight) => {
     if (flight.stops === 0) return 'Non-stop';
@@ -29,10 +29,10 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
 
   const getCabinDisplay = (cabinClass: string) => {
     const cabinMap: Record<string, string> = {
-      'ECONOMY': 'Economy',
-      'PREMIUM_ECONOMY': 'Premium Economy',
-      'BUSINESS': 'Business',
-      'FIRST': 'First Class'
+      ECONOMY: 'Economy',
+      PREMIUM_ECONOMY: 'Premium Economy',
+      BUSINESS: 'Business',
+      FIRST: 'First Class',
     };
     return cabinMap[cabinClass] || cabinClass;
   };
@@ -46,12 +46,18 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
   const renderFlightSegment = (flight: Flight, label: string, isOnward: boolean) => {
     return (
       <div className="flex-1">
-        <div className="text-[8px] sm:text-[10px] font-bold text-[#060E49] mb-0.5 uppercase">{label}</div>
+        <div className="text-[8px] sm:text-[10px] font-bold text-[#060E49] mb-0.5 uppercase">
+          {label}
+        </div>
 
         <div className="flex items-center justify-between mb-0.5">
           <div>
-            <span className="font-semibold text-gray-800 text-[10px] sm:text-xs">{flight.airline}</span>
-            <span className="text-[8px] sm:text-[9px] text-gray-500 ml-1">({flight.airlineCode})</span>
+            <span className="font-semibold text-gray-800 text-[10px] sm:text-xs">
+              {flight.airline}
+            </span>
+            <span className="text-[8px] sm:text-[9px] text-gray-500 ml-1">
+              ({flight.airlineCode})
+            </span>
           </div>
           <span className="text-[6px] sm:text-[7px] bg-blue-100 text-blue-700 px-1 sm:px-1.5 py-0.5 rounded-full font-medium">
             {getCabinDisplay(flight.cabinClass)}
@@ -72,7 +78,9 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           <div className="text-[8px] sm:text-[9px] text-gray-500 font-medium pl-5">
             {flight.from.airportCode} • {flight.from.city}
           </div>
-          <div className="text-[6px] sm:text-[7px] text-gray-400 pl-5">{flight.from.day}, {flight.from.date}</div>
+          <div className="text-[6px] sm:text-[7px] text-gray-400 pl-5">
+            {flight.from.day}, {flight.from.date}
+          </div>
         </div>
 
         <div className="relative my-0.5 sm:my-1">
@@ -80,7 +88,9 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white px-0.5 sm:px-1">
             <div className="text-center">
               <div className="text-[8px] sm:text-[9px] text-gray-400">{flight.duration}</div>
-              <div className="text-[6px] sm:text-[7px] text-[#EF4444]">{getStopDisplay(flight)}</div>
+              <div className="text-[6px] sm:text-[7px] text-[#EF4444]">
+                {getStopDisplay(flight)}
+              </div>
             </div>
           </div>
         </div>
@@ -93,14 +103,18 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
           <div className="text-[8px] sm:text-[9px] text-gray-500 font-medium pr-5">
             {flight.to.airportCode} • {flight.to.city}
           </div>
-          <div className="text-[6px] sm:text-[7px] text-gray-400 pr-5">{flight.to.day}, {flight.to.date}</div>
+          <div className="text-[6px] sm:text-[7px] text-gray-400 pr-5">
+            {flight.to.day}, {flight.to.date}
+          </div>
         </div>
       </div>
     );
   };
 
   return (
-    <div className={`bg-white rounded-xl border ${isSelected ? 'border-green-500 border-2' : 'border-[#0A2662]'} shadow-lg overflow-hidden hover:shadow-xl transition-shadow relative`}>
+    <div
+      className={`bg-white rounded-xl border ${isSelected ? 'border-green-500 border-2' : 'border-[#0A2662]'} shadow-lg overflow-hidden hover:shadow-xl transition-shadow relative`}
+    >
       {isSelected && (
         <div className="absolute top-2 right-2 z-10 bg-green-500 text-white text-[8px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
           <Check size={10} />
@@ -108,29 +122,25 @@ const InternationalFlightCard: React.FC<InternationalFlightCardProps> = ({
         </div>
       )}
       <div className="p-2 sm:p-3">
-        <div className="mb-2 sm:mb-3">
-          {renderFlightSegment(onward, 'Departure', true)}
-        </div>
+        <div className="mb-2 sm:mb-3">{renderFlightSegment(onward, 'Departure', true)}</div>
 
         <div className="border-t border-gray-200 my-2 sm:my-3"></div>
 
-        <div className="mb-2 sm:mb-3">
-          {renderFlightSegment(returnFlight, 'Return', false)}
-        </div>
+        <div className="mb-2 sm:mb-3">{renderFlightSegment(returnFlight, 'Return', false)}</div>
 
         <div className="border-t border-gray-200 my-1 sm:my-2"></div>
 
         <div className="flex items-center justify-between">
-          <div className="text-[8px] sm:text-[9px] text-gray-500">
-            Total Price
-          </div>
+          <div className="text-[8px] sm:text-[9px] text-gray-500">Total Price</div>
           <div className="text-right">
-            <div className="font-bold text-[#EF4444] text-sm sm:text-base">{formatPrice(totalPrice)}</div>
+            <div className="font-bold text-[#EF4444] text-sm sm:text-base">
+              {formatPrice(totalPrice)}
+            </div>
             <div className="text-[6px] sm:text-[7px] text-gray-400">PER ADULT</div>
           </div>
         </div>
 
-        <button 
+        <button
           onClick={handleSelectClick}
           disabled={isSelected}
           className={`w-full mt-1 sm:mt-2 ${isSelected ? 'bg-green-500 cursor-default' : 'bg-[#060E49] hover:bg-blue-700'} text-white py-1 sm:py-1.5 rounded-md text-[8px] sm:text-[9px] font-medium transition-colors`}

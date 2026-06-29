@@ -60,7 +60,7 @@ const RoomGuestSelector = ({
       Adults: room.Adults,
       Children: room.Children,
       childrenAges: room.childrenAges || [],
-      paxes: room.paxes || []
+      paxes: room.paxes || [],
     };
 
     if (field === 'Adults') updatedRoom.Adults = Math.max(1, value);
@@ -69,7 +69,10 @@ const RoomGuestSelector = ({
       updatedRoom.Children = childCount;
       const currentAges = room.childrenAges || [];
       if (childCount > currentAges.length) {
-        updatedRoom.childrenAges = [...currentAges, ...Array(childCount - currentAges.length).fill(5)];
+        updatedRoom.childrenAges = [
+          ...currentAges,
+          ...Array(childCount - currentAges.length).fill(5),
+        ];
       } else {
         updatedRoom.childrenAges = currentAges.slice(0, childCount);
       }
@@ -90,7 +93,7 @@ const RoomGuestSelector = ({
         childrenAges,
         Adults: room.Adults,
         Children: room.Children,
-        paxes: room.paxes || []
+        paxes: room.paxes || [],
       };
       onChange(newRooms);
     }
@@ -117,29 +120,27 @@ const RoomGuestSelector = ({
         className={`w-full flex items-center text-left transition-all ${className}`}
         style={style}
       >
-        <span className="truncate">
-          {getSummaryText()}
-        </span>
+        <span className="truncate">{getSummaryText()}</span>
       </button>
 
       {isOpen && (
         <div
-          className={`absolute left-1/2 -translate-x-1/2 z-50 mt-2 bg-white border border-gray-200 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-4 transition-all duration-300 ${rooms.length > 1 ? 'w-[95vw] sm:w-[600px]' : 'w-[320px]'
-            }`}
+          className={`absolute left-1/2 -translate-x-1/2 z-50 mt-2 bg-white border border-gray-200 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-4 transition-all duration-300 ${
+            rooms.length > 1 ? 'w-[95vw] sm:w-[600px]' : 'w-[320px]'
+          }`}
         >
           <div className="flex flex-col max-h-[70vh]">
             <div className="flex-1 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 hover:scrollbar-thumb-gray-300">
               <div className="space-y-5">
                 <div
-                  className={`grid gap-x-8 gap-y-6 ${rooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
-                    }`}
+                  className={`grid gap-x-8 gap-y-6 ${
+                    rooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+                  }`}
                 >
                   {rooms.map((room, index) => (
                     <div key={index} className="relative">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-bold text-gray-900 text-sm">
-                          ROOM {index + 1}
-                        </h4>
+                        <h4 className="font-bold text-gray-900 text-sm">ROOM {index + 1}</h4>
                         {index > 0 && (
                           <button
                             type="button"

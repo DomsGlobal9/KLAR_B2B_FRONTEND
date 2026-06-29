@@ -30,15 +30,13 @@ const MobileFlightHeader: React.FC<FlightHeaderProps> = ({
   flightNumber = 'BE-6045',
   airline = 'Indigo',
   cabin = 'Economy',
-  isRefundable = true
+  isRefundable = true,
 }) => {
   return (
     <div>
       {/* Flight departs from... & Refundable Badge */}
       <div className="flex justify-between items-start mb-3">
-        <div className="text-sm text-gray-500">
-          Flight departs from Kempegowda Int.
-        </div>
+        <div className="text-sm text-gray-500">Flight departs from Kempegowda Int.</div>
         {isRefundable ? (
           <span className="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">
             REFUNDABLE
@@ -52,7 +50,9 @@ const MobileFlightHeader: React.FC<FlightHeaderProps> = ({
 
       {/* Route & Flight Info */}
       <div className="flex justify-between items-start mb-2">
-        <h2 className="text-xl font-bold text-gray-800">{fromCity} To {toCity}</h2>
+        <h2 className="text-xl font-bold text-gray-800">
+          {fromCity} To {toCity}
+        </h2>
         <div className="text-right">
           <div className="text-sm font-semibold text-gray-800">{airline}</div>
           <div className="flex items-center justify-end space-x-2 text-xs text-gray-500 mt-0.5">

@@ -40,7 +40,6 @@ import MobileAncillaryDetailsPage from '@/components/MobileResponsive/FlightDeta
 import DomesticFareRulesPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareRulesPage';
 import DomesticFareSelectionPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareSelectionPage';
 
-
 // Loading component
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -69,17 +68,17 @@ const InsuranceBookingsPage = lazy(() => import('../pages/Insurance/InsuranceBoo
 const NotFoundPage = lazy(() => import('../pages/Error'));
 const TermsAndConditions = lazy(() => import('../pages/Terms/TermsAndConditions'));
 const PrivacyPolicy = lazy(() => import('../pages/Terms/PrivacyPolicy'));
-const FareRulesPage = lazy(() => import('../features/flights/components/OneWayFlights/FareRuleDetails'));
+const FareRulesPage = lazy(
+  () => import('../features/flights/components/OneWayFlights/FareRuleDetails'),
+);
 const CustomerSupport = lazy(() => import('../pages/Terms/CustomerSupport'));
 const PaymentSecurity = lazy(() => import('../pages/Terms/PaymentSecurity'));
 const EscalationPage = lazy(() => import('../pages/Terms/Escalation'));
 const ReportSecurityIssue = lazy(() => import('../pages/Terms/Report&SecurityIssue'));
 
-
 // Visa Pages
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
 const VisaApplicationForm = lazy(() => import('../pages/Visa/VisaApplicationForm'));
-
 
 // Hotel Pages
 const HotelSearchPage = lazy(() => import('../pages/Hotels/HotelSearchPage'));
@@ -155,8 +154,14 @@ export const AppRouter = () => {
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
                 <Route path="/package/booking" element={<PackageBookingScreen />} />
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
-                <Route  path="/package/booking_confirmed" element={<PackageBookingConfirmedScreen />} />
-                <Route path="/package/booking_cancellation" element={<PackageBookingCancellationScreen/>} />
+                <Route
+                  path="/package/booking_confirmed"
+                  element={<PackageBookingConfirmedScreen />}
+                />
+                <Route
+                  path="/package/booking_cancellation"
+                  element={<PackageBookingCancellationScreen />}
+                />
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -169,7 +174,10 @@ export const AppRouter = () => {
                   <Route path={ROUTES.HOTEL_SEARCH} element={<HotelSearchPage />} />
                   <Route path={ROUTES.HOTEL_DETAILS} element={<HotelDetailPage />} />
                   <Route path={ROUTES.HOTEL_REVIEW_BOOKING} element={<HotelReviewBooking />} />
-                  <Route path={ROUTES.HOTEL_BOOKING_CONFIRMED} element={<HotelBookingConfirmed />} />
+                  <Route
+                    path={ROUTES.HOTEL_BOOKING_CONFIRMED}
+                    element={<HotelBookingConfirmed />}
+                  />
                 </Route>
               </Route>
               <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
@@ -182,20 +190,18 @@ export const AppRouter = () => {
               <Route path="/insurance/search" element={<InsuranceSearchPage />} />
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
-              <Route path="/insurance/confirmation" element={<InsuranceBookingConfirmationDossier />} />
-              
-              
+              <Route
+                path="/insurance/confirmation"
+                element={<InsuranceBookingConfirmationDossier />}
+              />
 
               <Route path="/fare-rules" element={<FareRulesPage />} />
-
-
 
               <Route path={ROUTES.CUSTOMER_SUPPORT} element={<CustomerSupport />} />
               <Route path={ROUTES.PAYMENT_SECURITY} element={<PaymentSecurity />} />
               <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
               <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
               <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
-
 
               {/*Mobile Responsive routes*/}
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
@@ -206,11 +212,20 @@ export const AppRouter = () => {
               <Route path={ROUTES.MULTICITY_FLIGHT_CARD} element={<MultiCityFlightcard />} />
               <Route path={ROUTES.ONEWAY_FARE_CARD} element={<FareSelectionPage />} />
               <Route path={ROUTES.ONEWAY_FARE_RULE} element={<MobileFareRulesPage />} />
-              <Route path={ROUTES.MOBILE_ANCILLARY_FLIGHT_DETAILS} element={<MobileAncillaryDetailsPage />} />
+              <Route
+                path={ROUTES.MOBILE_ANCILLARY_FLIGHT_DETAILS}
+                element={<MobileAncillaryDetailsPage />}
+              />
               <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
-              <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
-              <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route
+                path={ROUTES.RETURN_FLIGHT_FARE_CARD}
+                element={<DomesticFareSelectionPage />}
+              />
+              <Route
+                path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD}
+                element={<DomesticFareRulesPage />}
+              />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />

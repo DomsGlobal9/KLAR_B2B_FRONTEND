@@ -22,11 +22,10 @@ export const ROUTES = {
   // Booking routes
   TRAVELLER_INFO: '/booking/traveller-info',
   SEAT_SELECTION: '/booking/seat-selection',
-  BEFORE_BOOKING:'/before/booking',
+  BEFORE_BOOKING: '/before/booking',
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
   WALLET: '/b2b/wallet',
-  
 
   // Visa routes
   VISA_SELECTION: '/visa',
@@ -44,14 +43,13 @@ export const ROUTES = {
   AGENT_DASHBOARD: '/agent-dashboard',
   CUSTOMER_SUPPORT: '/customer-support',
   PAYMENT_SECURITY: '/payment-security',
-  COOKIE_POLICY: '/cookie-policy', 
+  COOKIE_POLICY: '/cookie-policy',
   ESCALATION: '/escalation',
   REPORT_SECURITY: '/report-security',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',
   CAB_REVIEW: '/cabs/review',
-
 
   //Mobile Responsive for flight
   MOBILE_HOME: '/mobile-home',
@@ -69,15 +67,13 @@ export const ROUTES = {
   MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
 
   MOBILE_ANCILLARY_FLIGHT_DETAILS: '/mobile-ancillary-flight-details',
-  
+
   MOBILE_REVIEW: '/mobile-review-page',
   MOBILE_CONFIRMATION: '/mobile-confirmation',
-
 
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
-
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

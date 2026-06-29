@@ -9,7 +9,6 @@ interface MainNavbarProps {
 }
 
 const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
-
   // const location = useLocation();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -50,7 +49,6 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
           maxWidth: '1215px',
           height: '58px',
         }}
-
       >
         {/* Logo */}
         <Link to="/" className="flex-shrink-0 flex items-center gap-2 group mr-auto">
@@ -72,18 +70,20 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                 <Link
                   key={item.id}
                   to={item.path}
-                  className={`flex items-center gap-1.5 px-2 lg:px-4 py-1 lg:py-1.5 rounded-full transition-all duration-500 font-semibold group text-sm ${active
-                    ? 'text-white shadow-lg scale-105'
-                    : 'text-gray-500 hover:text-white hover:bg-white/10'
-                    }`}
+                  className={`flex items-center gap-1.5 px-2 lg:px-4 py-1 lg:py-1.5 rounded-full transition-all duration-500 font-semibold group text-sm ${
+                    active
+                      ? 'text-white shadow-lg scale-105'
+                      : 'text-gray-500 hover:text-white hover:bg-white/10'
+                  }`}
                   style={{
-                    backgroundColor: active ? '#1A1F4D' : 'transparent'
+                    backgroundColor: active ? '#1A1F4D' : 'transparent',
                   }}
                 >
                   <Icon
                     size={14}
-                    className={`transition-colors duration-500 sm:size-[16px] lg:size-[18px] ${active ? 'text-white' : 'text-gray-500'
-                      }`}
+                    className={`transition-colors duration-500 sm:size-[16px] lg:size-[18px] ${
+                      active ? 'text-white' : 'text-gray-500'
+                    }`}
                   />
                   <span className="tracking-wide">{item.name}</span>
                 </Link>
@@ -112,7 +112,6 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
         </div>
       </div>
 
-
       {/* Mobile Navigation - Bottom Bar */}
       <div className="md:hidden fixed bottom-4 left-4 right-4 pointer-events-auto z-50">
         <div className="bg-white/90 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl flex justify-around items-center h-12 px-1.5">
@@ -124,16 +123,19 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
               <Link
                 key={item.id}
                 to={item.path}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-xl transition-all duration-300 ${active ? 'text-white scale-105' : 'text-gray-400 hover:text-gray-900'
-                  }`}
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-xl transition-all duration-300 ${
+                  active ? 'text-white scale-105' : 'text-gray-400 hover:text-gray-900'
+                }`}
                 style={{
-                  backgroundColor: active ? '#1A1F4D' : 'transparent'
+                  backgroundColor: active ? '#1A1F4D' : 'transparent',
                 }}
               >
                 <div className={`p-1.5 rounded-lg ${active ? 'bg-white/10' : ''}`}>
                   <Icon size={18} />
                 </div>
-                <span className="text-[8px] font-semibold mt-0.5 uppercase tracking-wider">{item.name}</span>
+                <span className="text-[8px] font-semibold mt-0.5 uppercase tracking-wider">
+                  {item.name}
+                </span>
               </Link>
             );
           })}

@@ -43,14 +43,14 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
       `}
     >
       <div className="w-12 h-12 flex items-center justify-center rounded-xl bg-gray-50 group-hover:bg-white transition-colors mb-4">
-        {typeof icon === 'function' ? React.createElement(icon as LucideIcon, { 
-          className: "w-6 h-6 text-gray-700 group-hover:text-red-600 transition-colors" 
-        }) : icon}
+        {typeof icon === 'function'
+          ? React.createElement(icon as LucideIcon, {
+              className: 'w-6 h-6 text-gray-700 group-hover:text-red-600 transition-colors',
+            })
+          : icon}
       </div>
-      
-      <p className="font-medium text-gray-800 text-center text-sm leading-tight">
-        {label}
-      </p>
+
+      <p className="font-medium text-gray-800 text-center text-sm leading-tight">{label}</p>
     </button>
   );
 };

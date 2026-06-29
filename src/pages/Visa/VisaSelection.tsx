@@ -1,9 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import VisaContent from '../../features/visa/components/VisaContent';
-import {
-  ChevronRight,
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 // ─── VisaSelection Component ──────────────────────────────────────────────────
 

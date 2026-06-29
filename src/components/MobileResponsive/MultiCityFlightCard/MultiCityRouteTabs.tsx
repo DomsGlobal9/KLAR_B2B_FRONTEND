@@ -32,9 +32,7 @@ const MultiCityRouteTabs: React.FC<MultiCityRouteTabsProps> = ({
             <span className="font-semibold">{city.from}</span>
             <span className="mx-1">→</span>
             <span className="font-semibold">{city.to}</span>
-            <span className="ml-1 text-[10px] opacity-75">
-              ({flightCount})
-            </span>
+            <span className="ml-1 text-[10px] opacity-75">({flightCount})</span>
           </button>
         );
       })}

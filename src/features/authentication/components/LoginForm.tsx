@@ -1,15 +1,19 @@
-import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
-import React, { useState, useEffect } from "react";
+import {
+  setItemWithTTL,
+  getItemWithTTL,
+  removeItem as removeTTLItem,
+} from '@/utils/localStorageWithTTL';
+import React, { useState, useEffect } from 'react';
 import { Mail, Lock, Eye, EyeOff, Shield } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../hooks/reduxHooks';
 import { clearMessages, clearLoginResult, verifyLoginOTP } from '../authSlice';
 import { RootState } from '../../../app/store';
 import { useNavigate, Link } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
-import ForgotPassword from "./ForgotPassword";
-import LoginBackground from "../../../../public/images/login_background.png";
-import OverlayImage from "../../../../public/images/OverlayImage.jpg";
-import KlarLogo from "../../../../public/logo/KLARBlue.png";
+import ForgotPassword from './ForgotPassword';
+import LoginBackground from '../../../../public/images/login_background.png';
+import OverlayImage from '../../../../public/images/OverlayImage.jpg';
+import KlarLogo from '../../../../public/logo/KLARBlue.png';
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -28,7 +32,11 @@ interface LoginProps {
   disableRedirect?: boolean;
 }
 
-export default function Login({ onNavigateToSignup, onLoginResult, disableRedirect = false }: LoginProps) {
+export default function Login({
+  onNavigateToSignup,
+  onLoginResult,
+  disableRedirect = false,
+}: LoginProps) {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { isError, isSuccess, message, user, token } = useAppSelector(
@@ -309,11 +317,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           </div>
           <div className="absolute inset-0 flex items-center justify-center p-4">
             <div className="w-[70%] h-[65%] rounded-3xl overflow-hidden">
-              <img
-                src={OverlayImage}
-                alt="Boarding Pass"
-                className="w-full h-full object-cover"
-              />
+              <img src={OverlayImage} alt="Boarding Pass" className="w-full h-full object-cover" />
             </div>
           </div>
         </div>

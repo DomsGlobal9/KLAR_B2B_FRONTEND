@@ -6,7 +6,10 @@ import Success from '../../public/logo/book.png';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
-import { getFlightBookingsByBookingId, getFlightBookingsByBookingIdFromTripjack } from '../api/flightService.api';
+import {
+  getFlightBookingsByBookingId,
+  getFlightBookingsByBookingIdFromTripjack,
+} from '../api/flightService.api';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 export default function BookingConfirmation() {
@@ -54,7 +57,7 @@ export default function BookingConfirmation() {
         // Call both APIs in parallel
         const [localBooking, tripjackBooking] = await Promise.all([
           getFlightBookingsByBookingId(bookingId),
-          getFlightBookingsByBookingIdFromTripjack(bookingId)
+          getFlightBookingsByBookingIdFromTripjack(bookingId),
         ]);
 
         console.log('✅ Local Booking Data:', localBooking);
@@ -82,7 +85,7 @@ export default function BookingConfirmation() {
     return date.toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
-      year: 'numeric'
+      year: 'numeric',
     });
   };
 
@@ -92,7 +95,7 @@ export default function BookingConfirmation() {
     return date.toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit',
-      hour12: true
+      hour12: true,
     });
   };
 
@@ -160,14 +163,15 @@ export default function BookingConfirmation() {
         departureDate: formatDate(segment?.DepartureTime),
         arrival: formatTime(segment?.ArrivalTime),
         arrivalDate: formatDate(segment?.ArrivalTime),
-        baggage: segment?.BaggageInfo?.CheckInBaggage ||
+        baggage:
+          segment?.BaggageInfo?.CheckInBaggage ||
           travellerInfoArray[0]?.FareDetails?.BaggageInfo?.CheckInBaggage ||
           '',
         adult: `Adult x ${travellerInfoArray.length || 1}`,
         tripNumber: tripIndex + 1,
         segmentNumber: segIndex + 1,
         totalSegments: segments.length,
-        airlineCode: segment?.FlightDetails?.AirlineInfo?.SSRCode || ''
+        airlineCode: segment?.FlightDetails?.AirlineInfo?.SSRCode || '',
       };
       console.log(`📊 Flight data for segment ${segIndex + 1}:`, flightData);
       return flightData;
@@ -183,19 +187,34 @@ export default function BookingConfirmation() {
       : traveller?.FirstName
         ? `${traveller.FirstName} ${traveller.LastName || ''}`
         : 'Guest',
-    email: localData?.email || tripjackResponse?.order?.DeliveryInformation?.Emails?.[0] || 'guest@email.com',
-    phone: localData?.phone || tripjackResponse?.order?.DeliveryInformation?.Contacts?.[0] || 'Not provided',
+    email:
+      localData?.email ||
+      tripjackResponse?.order?.DeliveryInformation?.Emails?.[0] ||
+      'guest@email.com',
+    phone:
+      localData?.phone ||
+      tripjackResponse?.order?.DeliveryInformation?.Contacts?.[0] ||
+      'Not provided',
     employeeId: localData?.userInfo?.id || 'Not provided',
     paxType: traveller?.PaxType || 'ADULT',
     title: traveller?.Title || '',
-    dob: traveller?.DateOfBirth || ''
+    dob: traveller?.DateOfBirth || '',
   }));
 
   // Use first flight for display
   const flightData = allFlightData[0] || {
-    from: 'N/A', to: 'N/A', airline: 'N/A', flightNo: 'N/A',
-    class: 'ECONOMY', date: '', departure: '', departureDate: '',
-    arrival: '', arrivalDate: '', baggage: '15 Kg', adult: 'Adult x 1'
+    from: 'N/A',
+    to: 'N/A',
+    airline: 'N/A',
+    flightNo: 'N/A',
+    class: 'ECONOMY',
+    date: '',
+    departure: '',
+    departureDate: '',
+    arrival: '',
+    arrivalDate: '',
+    baggage: '15 Kg',
+    adult: 'Adult x 1',
   };
 
   // Use first guest for display
@@ -203,7 +222,7 @@ export default function BookingConfirmation() {
     name: 'Guest',
     email: tripjackResponse?.order?.DeliveryInformation?.Emails?.[0] || 'guest@email.com',
     phone: tripjackResponse?.order?.DeliveryInformation?.Contacts?.[0] || 'Not provided',
-    employeeId: 'Not provided'
+    employeeId: 'Not provided',
   };
 
   // Prepare pricing data
@@ -212,17 +231,15 @@ export default function BookingConfirmation() {
     taxes: additionalFare?.OtherTaxes || 0,
     commission: localData?.markupPrice || 0,
     commissionTDS: 0,
-    total: fareDetails?.TotalFare || localData?.totalPrice || 0
+    total: fareDetails?.TotalFare || localData?.totalPrice || 0,
   };
 
   // Calculate commission rate (percentage)
-  const commissionRate = pricingData.total > 0
-    ? Math.round((pricingData.commission / pricingData.total) * 100)
-    : 0;
+  const commissionRate =
+    pricingData.total > 0 ? Math.round((pricingData.commission / pricingData.total) * 100) : 0;
 
   return (
     <div className="min-h-screen bg-gray-50">
-
       {/* MainNavbar */}
       <MainNavbar activeService="flights" />
 
@@ -234,26 +251,29 @@ export default function BookingConfirmation() {
               <div key={step.id} className="flex items-center flex-1">
                 <div className="flex flex-col items-center flex-1">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${step.id < currentStep
-                      ? 'bg-orange-500 text-white'
-                      : step.id === currentStep
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
+                      step.id < currentStep
                         ? 'bg-orange-500 text-white'
-                        : 'bg-gray-200 text-gray-600'
-                      }`}
+                        : step.id === currentStep
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-gray-200 text-gray-600'
+                    }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center ${step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
-                      }`}
+                    className={`text-xs mt-2 text-center ${
+                      step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
+                    }`}
                   >
                     {step.name}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-1 mx-2 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
-                      }`}
+                    className={`flex-1 h-1 mx-2 ${
+                      step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                    }`}
                   />
                 )}
               </div>
@@ -267,15 +287,9 @@ export default function BookingConfirmation() {
         {/* Success Header */}
         <div className="mb-8 text-center bg-green-50 rounded-2xl p-8 border border-green-100">
           <div className="flex justify-center mb-4">
-            <img
-              src={Success}
-              alt="Success"
-              className="w-20 h-20 object-contain"
-            />
+            <img src={Success} alt="Success" className="w-20 h-20 object-contain" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">
-            Booking Confirmed!
-          </h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Booking Confirmed!</h1>
           <p className="text-gray-600 text-lg">
             Thank you for your booking! Your trip is confirmed.
           </p>

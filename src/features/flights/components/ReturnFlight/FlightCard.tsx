@@ -35,7 +35,20 @@ const formatDateDisplay = (dateStr: string) => {
       const day = parts[0];
       const month = parts[1];
       const year = parts[2];
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthNames = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
       const monthIndex = monthNames.indexOf(month as string);
       const monthNum = (monthIndex + 1).toString().padStart(2, '0');
       const dateObj = new Date(parseInt('20' + year), monthIndex, parseInt(day as string));
@@ -89,10 +102,10 @@ const getStopDisplay = (stopDetails: any) => {
 const getCabinClassDisplay = (cabinClass: string) => {
   if (!cabinClass) return 'Economy';
   const classMap: Record<string, string> = {
-    'ECONOMY': 'Economy',
-    'PREMIUM_ECONOMY': 'Premium Economy',
-    'BUSINESS': 'Business',
-    'FIRST': 'First Class'
+    ECONOMY: 'Economy',
+    PREMIUM_ECONOMY: 'Premium Economy',
+    BUSINESS: 'Business',
+    FIRST: 'First Class',
   };
   return classMap[cabinClass] || cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase();
 };
@@ -118,8 +131,7 @@ const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: Airline
             className="w-5 h-5 sm:w-6 md:w-7 object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
-              e.currentTarget.parentElement!.innerHTML =
-                `<span className="text-[10px] sm:text-xs md:text-sm font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
+              e.currentTarget.parentElement!.innerHTML = `<span className="text-[10px] sm:text-xs md:text-sm font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
             }}
           />
         ) : (
@@ -130,7 +142,9 @@ const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: Airline
       </div>
       <div className="flex flex-col gap-0.5">
         <p className="font-semibold text-[10px] sm:text-xs md:text-sm">{airline || 'N/A'}</p>
-        <p className="text-[8px] sm:text-[10px] md:text-xs text-gray-500">{flightNumber || 'N/A'}</p>
+        <p className="text-[8px] sm:text-[10px] md:text-xs text-gray-500">
+          {flightNumber || 'N/A'}
+        </p>
         <p className="text-[8px] sm:text-[10px] md:text-xs text-gray-500">{cabinClassDisplay}</p>
       </div>
     </div>
@@ -194,17 +208,22 @@ const PriceAction = ({ price, isLoading, isSelected, onSelect, onDeselect }: Pri
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="text-left">
-        <p className="text-base sm:text-lg md:text-xl font-bold text-black text-left -ml-20 sm:-ml-24 md:-ml-28">₹ {price?.toFixed(0) || '0'}</p>
-        <p className="text-[10px] text-gray-500 uppercase tracking-wide text-left -ml-16 sm:-ml-20 md:-ml-24">PER ADULT</p>
+        <p className="text-base sm:text-lg md:text-xl font-bold text-black text-left -ml-20 sm:-ml-24 md:-ml-28">
+          ₹ {price?.toFixed(0) || '0'}
+        </p>
+        <p className="text-[10px] text-gray-500 uppercase tracking-wide text-left -ml-16 sm:-ml-20 md:-ml-24">
+          PER ADULT
+        </p>
       </div>
       <div className="flex flex-col items-end gap-1 w-full">
         <button
           onClick={isSelected ? onDeselect : onSelect}
           disabled={isLoading}
-          className={`px-8 py-1.5 rounded text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${isSelected
-            ? 'bg-gray-900 text-white hover:bg-gray-800'
-            : 'bg-blue-950 text-white hover:bg-blue-800'
-            }`}
+          className={`px-8 py-1.5 rounded text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto ${
+            isSelected
+              ? 'bg-gray-900 text-white hover:bg-gray-800'
+              : 'bg-blue-950 text-white hover:bg-blue-800'
+          }`}
         >
           {isLoading ? 'Loading...' : isSelected ? 'Selected' : 'Select'}
         </button>
@@ -235,11 +254,7 @@ const FooterInfo = ({ onViewDetails }: FooterInfoProps) => {
         </div>
 
         <div className="flex items-center gap-1">
-          <img
-            src="/logo/luggage.png"
-            alt="Baggage"
-            className="w-4 h-4 object-contain"
-          />
+          <img src="/logo/luggage.png" alt="Baggage" className="w-4 h-4 object-contain" />
           <span className="text-gray-600">15 KG / 7 KG</span>
         </div>
       </div>
@@ -263,9 +278,8 @@ export default function FlightCard({
   onViewDetails,
   type,
   onFareRuleLoaded,
-  isReturnFlightSearch = false
+  isReturnFlightSearch = false,
 }: FlightCardProps) {
-
   const [showFareDetailsPopup, setShowFareDetailsPopup] = useState(false);
   const [flightDetailsData, setFlightDetailsData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -279,13 +293,14 @@ export default function FlightCard({
   const arrivalTime = flight.arrival?.time || '--:--';
   const arrivalDate = flight.arrival?.date || '';
 
-  const duration = typeof flight.duration === 'number'
-    ? `${Math.floor(flight.duration / 60)}h ${flight.duration % 60}m`
-    : flight.duration || '0h 0m';
+  const duration =
+    typeof flight.duration === 'number'
+      ? `${Math.floor(flight.duration / 60)}h ${flight.duration % 60}m`
+      : flight.duration || '0h 0m';
 
   const getCheapestFare = () => {
     if (flight.fareOptions && flight.fareOptions.length > 0) {
-      const cheapest = Math.min(...flight.fareOptions.map(f => f.totalFare));
+      const cheapest = Math.min(...flight.fareOptions.map((f) => f.totalFare));
       return cheapest;
     }
     return flight.price || 0;
@@ -326,19 +341,18 @@ export default function FlightCard({
         const fareDetailsResponse = await getReturnFareDetails({
           sessionId,
           flightKey,
-          segment
+          segment,
         });
-
 
         if (fareDetailsResponse?.success !== false && fareDetailsResponse?.data) {
           setFlightDetailsData({
-            data: fareDetailsResponse.data
+            data: fareDetailsResponse.data,
           });
           setShowFareDetailsPopup(true);
           onSelect();
         } else {
           setFareSelectionError(
-            fareDetailsResponse?.message || 'Unable to load fare details. Please try again.'
+            fareDetailsResponse?.message || 'Unable to load fare details. Please try again.',
           );
           onDeselect();
         }
@@ -364,22 +378,28 @@ export default function FlightCard({
 
     if (type === 'departure') {
       sessionStorage.setItem('selectedDepartureFareId', selectedFareId);
-      sessionStorage.setItem('selectedDepartureFareData', JSON.stringify({
-        fareId: selectedFareId,
-        fareDetails: selectedFareDetails,
-        flightType: 'departure',
-        flightId: flight.flightId,
-        timestamp: new Date().toISOString()
-      }));
+      sessionStorage.setItem(
+        'selectedDepartureFareData',
+        JSON.stringify({
+          fareId: selectedFareId,
+          fareDetails: selectedFareDetails,
+          flightType: 'departure',
+          flightId: flight.flightId,
+          timestamp: new Date().toISOString(),
+        }),
+      );
     } else if (type === 'return') {
       sessionStorage.setItem('selectedReturnFareId', selectedFareId);
-      sessionStorage.setItem('selectedReturnFareData', JSON.stringify({
-        fareId: selectedFareId,
-        fareDetails: selectedFareDetails,
-        flightType: 'return',
-        flightId: flight.flightId,
-        timestamp: new Date().toISOString()
-      }));
+      sessionStorage.setItem(
+        'selectedReturnFareData',
+        JSON.stringify({
+          fareId: selectedFareId,
+          fareDetails: selectedFareDetails,
+          flightType: 'return',
+          flightId: flight.flightId,
+          timestamp: new Date().toISOString(),
+        }),
+      );
     }
 
     setShowFareDetailsPopup(false);
@@ -388,13 +408,20 @@ export default function FlightCard({
 
   return (
     <>
-      <div className={`bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border ${isSelected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-100'
-        }`}>
+      <div
+        className={`bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border ${
+          isSelected ? 'border-blue-500 ring-2 ring-blue-200' : 'border-gray-100'
+        }`}
+      >
         <div className="p-4 pb-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
               <AirlineInfo
-                airline={typeof flight.airline === 'string' ? flight.airline : flight.airline?.name || 'N/A'}
+                airline={
+                  typeof flight.airline === 'string'
+                    ? flight.airline
+                    : flight.airline?.name || 'N/A'
+                }
                 airlineCode={flight.airlineCode || ''}
                 flightNumber={flight.flightNumber || ''}
                 cabinClass={cabinClass || 'Economy'}
@@ -417,11 +444,7 @@ export default function FlightCard({
             </div>
 
             <div className="flex-1">
-              <FlightPoint
-                time={arrivalTime}
-                airportCode={arrivalAirportCode}
-                date={arrivalDate}
-              />
+              <FlightPoint time={arrivalTime} airportCode={arrivalAirportCode} date={arrivalDate} />
             </div>
 
             <div className="flex-1 flex justify-end">
@@ -435,10 +458,7 @@ export default function FlightCard({
             </div>
           </div>
 
-          <FooterInfo
-            onViewDetails={onViewDetails}
-            flightType={type}
-          />
+          <FooterInfo onViewDetails={onViewDetails} flightType={type} />
         </div>
       </div>
 
