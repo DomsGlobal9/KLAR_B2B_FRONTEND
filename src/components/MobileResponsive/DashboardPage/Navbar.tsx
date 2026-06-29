@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import KlarLogo from "../../../../public/klar-logo.png";
 import Profile from "../../../../public/logo/Profile.png";
 import KlarLogoDark from "../../../../public/logo/KLARBlue.png";
+import { useNavigate } from 'react-router-dom';
 
 const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   return (
-    <nav className={`bg-transparent backdrop-blur-sm shadow-none fixed w-full z-50 transition-colors duration-300 ${
-      isMenuOpen ? 'bg-white !important' : ''
-    }`}>
+    <nav className={`bg-transparent backdrop-blur-sm shadow-none fixed w-full z-50 transition-colors duration-300 ${isMenuOpen ? 'bg-white !important' : ''
+      }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo - NOW SWITCHES BETWEEN LIGHT AND DARK */}
@@ -29,7 +30,9 @@ const Navbar: React.FC = () => {
             <a href="#" className="text-white hover:text-indigo-300 transition">Contact</a>
 
             {/* Profile Icon with Rounded Transparent Background */}
-            <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer">
+            <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer"
+              onClick={() => navigate('/b2b')}
+            >
               <img
                 src={Profile}
                 alt="Profile"
@@ -41,9 +44,10 @@ const Navbar: React.FC = () => {
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-4">
             {/* Profile Icon for Mobile */}
-            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${
-              isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
-            }`}>
+            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
+              }`}
+              onClick={() => navigate('/b2b')}
+            >
               <img
                 src={Profile}
                 alt="Profile"
@@ -52,14 +56,12 @@ const Navbar: React.FC = () => {
             </div>
 
             {/* Menu Button with Rounded Transparent Background */}
-            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition ${
-              isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
-            }`}>
+            <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
+              }`}>
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className={`focus:outline-none flex items-center justify-center ${
-                  isMenuOpen ? 'text-gray-800' : 'text-white'
-                }`}
+                className={`focus:outline-none flex items-center justify-center ${isMenuOpen ? 'text-gray-800' : 'text-white'
+                  }`}
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   {isMenuOpen ? (
