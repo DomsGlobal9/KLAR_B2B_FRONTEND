@@ -3,7 +3,7 @@ import { User, Building2, Mail, Phone, Lock, Eye, EyeOff, Shield } from 'lucide-
 import { SignupStep1Data, SignupStep1Props } from '../types/signup.types';
 import { requestSignupOTPService } from '../authService';
 import LoginBackground from '/images/login_background.png';
-import OverlayImage from '../../../../public/images/OverlayImage.jpg';
+import OverlayImage from '/images/OverlayImage.jpg?url';
 
 export default function SignupStep1({ onNext, onNavigateToLogin }: SignupStep1Props) {
   const [formData, setFormData] = useState<SignupStep1Data>({

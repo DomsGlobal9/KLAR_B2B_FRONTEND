@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import OnewayLogo from '../../../../public/logo/OnewayLogo.png';
-import Round from '../../../../public/logo/RoundLogo.png';
+import OnewayLogo from '/logo/OnewayLogo.png?url';
+import Round from '/logo/RoundLogo.png?url';
 import Multi from '../../../../public/logo/MultiLogo.png';
-import SearchLogo from '../../../../public/logo/si_inflight-line.png';
-import BestPrice from '../../../../public/logo/BestPrice.png';
+import SearchLogo from '/logo/si_inflight-line.png?url';
+import BestPrice from '/logo/BestPrice.png?url';
 import Flexible from '../../../../public/logo/Flexible.png';
-import Secure from '../../../../public/logo/Secure.png';
+import Secure from '/logo/Secure.png?url';
 import OneWayForm from './SearchForm/OneWayForm';
 import RoundTripForm from './SearchForm/RoundTripForm';
 import { DateField, TravellerOptions, TravellerField } from './SearchForm/IndividualComp';

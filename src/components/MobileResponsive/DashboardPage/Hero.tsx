@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import LandingBg from '../../../../public/images/MobileBg.png';
+import LandingBg from '/images/MobileBg.png?url';
 import FlightLogo from '/logo/Flight2.png';
 import CabLogo from '/logo/Cab.png';
 import ToursLogo from '/logo/Tours.png';

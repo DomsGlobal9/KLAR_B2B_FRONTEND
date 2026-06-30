@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackgroundImage from '/images/MobileBg.png'; // Using MobileBg for now
-import Arrow from '../../../../public/logo/Icon.png';
+import Arrow from '/logo/Icon.png?url';
 import { MoreHorizontal } from 'lucide-react';
 
 const HeroSection: React.FC = () => {

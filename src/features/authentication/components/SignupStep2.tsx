@@ -4,7 +4,7 @@ import { MapPin, FileText, Globe } from 'lucide-react';
 import { SignupStep1Data } from '../types/signup.types';
 import { b2bSignup } from '../../../api/auth.api';
 import LoginBackground from '/images/login_background.png';
-import OverlayImage from '../../../../public/images/OverlayImage.jpg';
+import OverlayImage from '/images/OverlayImage.jpg?url';
 
 interface SignupStep2Props {
   step1Data: SignupStep1Data;

@@ -11,13 +11,13 @@ import {
   Shield,
 } from 'lucide-react';
 import Footer from '@/components/layout/Footer';
-import Calender from '../../../../public/logo/Calender.png';
-import Headset from '../../../../public/logo/HeadSet.png';
-import Lock from '../../../../public/logo/Lock.png';
-import Pentagon2 from '../../../../public/logo/Pentagon2.png';
-import Flight1 from '../../../../public/images/Flight1.png';
+import Calender from '/logo/Calender.png';
+import Headset from '/logo/HeadSet.png';
+import Lock from '/logo/Lock.png';
+import Pentagon2 from '/logo/Pentagon2.png';
+import Flight1 from '/images/Flight1.png';
 import Flight2 from '/images/Flight2.png';
-import Flight3 from '../../../../public/images/Flight3.png';
+import Flight3 from '/images/Flight3.png';
 import Flight4 from '/images/Flight4.png';
 import { useNavigate } from 'react-router-dom';
 import HelpSection from './HelpSection';
