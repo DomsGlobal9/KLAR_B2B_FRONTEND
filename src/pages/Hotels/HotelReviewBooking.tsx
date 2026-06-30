@@ -855,8 +855,6 @@ const HotelReviewBooking = () => {
         : {
             BookReservation: {
               ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
-              GuaranteeMethod: 'Agency',
-              GuaranteeType: 'Deposit',
               DemandBookingId: demandBookingId,
               TimeStamp: timestamp,
               ReservationDate: timestamp,
