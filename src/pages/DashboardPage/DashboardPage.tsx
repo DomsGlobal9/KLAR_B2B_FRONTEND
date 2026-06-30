@@ -9,8 +9,8 @@ import { User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
-import LuxuryFeatures from './LuxuryFeatures';
-import ToursAndPackagesContent from '@/features/flights/components/ToursAndPackage/ToursAndPackagesContent';
+// import LuxuryFeatures from './LuxuryFeatures';
+// import ToursAndPackagesContent from '@/features/flights/components/ToursAndPackage/ToursAndPackagesContent';
 
 
 interface DashboardProps {
@@ -215,9 +215,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   >
                     Handpicked luxury travel experiences crafted around you
                   </p>
-                  <div className="mt-8 pb-5 pt-5">
+                  {/* <div className="mt-8 pb-5 pt-5">
                     <LuxuryFeatures />
-                  </div>
+                  </div> */}
                 </div>
 
                 <DashboardSearchCard
@@ -283,7 +283,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
           {activeTab === 'hotels' && <HotelsContent />}
           {activeTab === 'visa' && <VisaContent />}
           {activeTab === 'cabs' && <CabsContent />}
-          {activeTab === 'tours' && <ToursAndPackagesContent />}
+          {/* {activeTab === 'tours' && <ToursAndPackagesContent />} */}
         </div>
       </div>
 
