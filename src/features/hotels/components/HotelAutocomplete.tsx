@@ -259,7 +259,7 @@ export default function HotelAutocomplete({
       </div>
 
       {isOpen && (
-        <div className="absolute z-40 w-full sm:min-w-[320px] mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto overflow-x-hidden thin-scrollbar left-1/2 -translate-x-1/2">
+        <div className="absolute z-40 w-[calc(100%+48px)] -left-6 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto overflow-x-hidden thin-scrollbar">
           {/* ── Empty / recent searches ── */}
           {value.length < 2 && (
             <div className="py-2">
@@ -275,15 +275,17 @@ export default function HotelAutocomplete({
                         e.preventDefault();
                         handleSelect({ ...search, id: search.hotelId || search.destCode || '' });
                       }}
-                      className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0"
+                      className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
                     >
-                      <div className="flex items-start gap-3">
-                        <History className="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" />
-                        <div>
-                          <p className="font-semibold text-gray-900 text-sm leading-tight">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
+                          <History className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">
                             {search.name}
                           </p>
-                          <p className="text-[11px] text-gray-500 mt-0.5">
+                          <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
                             {new Date(search.checkIn!).toLocaleDateString('en-GB', {
                               day: 'numeric',
                               month: 'short',

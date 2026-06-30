@@ -566,16 +566,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
           ? 'Refundable'
           : 'Non Refundable'
         : 'Non Refundable');
-        
+
     const isRefPolicy =
       cancellationPolicies?.some((p) => p.isRefundable) ||
       (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
-      
+
     const isNonRefPolicy =
       cancellationPolicies?.some((p) => !p.isRefundable) ||
       cancelStr.toUpperCase().includes('NFR') ||
       cancelStr.toUpperCase().includes('NON');
-        
+
     if (cancelStr.trim().toLowerCase().endsWith('from')) {
       const fromDate = cancellationPolicies?.[0]?.fromDate;
       if (fromDate) {
@@ -584,7 +584,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
       }
     }
-    
+
     const isRefundable =
       cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non');
     const formattedCancelStr = isRefundable
@@ -694,11 +694,11 @@ const RoomCard: React.FC<RoomCardProps> = ({
             {(isRefPolicy || isNonRefPolicy) && (
               <div className="flex mt-1">
                 <span
-                  className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded flex items-center leading-none shadow-sm ${
-                    isRefPolicy 
-                      ? 'bg-green-50 text-green-700 border border-green-200' 
-                      : 'bg-red-50 text-red-700 border border-red-200'
-                  }`}
+                  className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
+                      ? 'text-green-700'
+                      : 'text-red-700'
+                    }`}
+                  style={{ fontFamily: 'Inter, sans-serif' }}
                 >
                   {isRefPolicy ? '✓ Refundable' : 'X Non-Refundable'}
                 </span>
@@ -857,7 +857,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
           <div className="flex flex-col gap-1.5">
             <p
-              className="text-[#000000] text-[16px] font-medium flex flex-wrap items-center gap-x-3 gap-y-1.5"
+              className="text-[#000000] text-[12px] font-medium flex flex-wrap items-center gap-x-3 gap-y-1.5"
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
               {roomInfo && roomInfo.length > 1 ? (
@@ -877,14 +877,14 @@ const RoomCard: React.FC<RoomCardProps> = ({
               )}
             </p>
             {hasValidBedConfig && (
-              <p className="text-[#3C3B3D] text-[16px] font-medium flex items-center md:w-[398px] md:h-[19px] leading-[100%]" style={{ fontFamily: 'Inter, sans-serif' }}>
+              <p className="text-[#3C3B3D] text-[12px] font-medium flex items-center md:w-[398px] md:h-[19px] leading-[100%]" style={{ fontFamily: 'Inter, sans-serif' }}>
                 Bed: {formattedBedConfig}
               </p>
             )}
           </div>
 
           <div
-            className="flex flex-col gap-1.5 mt-1 text-[#000000] text-[14px] font-medium leading-snug"
+            className="flex flex-col gap-1.5 mt-1 text-[#000000] text-[12px] font-medium leading-snug"
             style={{ fontFamily: 'Inter, sans-serif', width: '354px', maxWidth: '100%' }}
           >
             {(() => {
@@ -903,16 +903,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     ? '✓ Refundable'
                     : 'X Non Refundable'
                   : 'X Non Refundable');
-                  
+
               const isRefPolicy =
                 cancellationPolicies?.some((p) => p.isRefundable) ||
                 (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
-                
+
               const isNonRefPolicy =
                 cancellationPolicies?.some((p) => !p.isRefundable) ||
                 cancelStr.toUpperCase().includes('NFR') ||
                 cancelStr.toUpperCase().includes('NON');
-                  
+
               if (cancelStr.trim().toLowerCase().endsWith('from')) {
                 const fromDate = cancellationPolicies?.[0]?.fromDate;
                 if (fromDate) {
@@ -921,7 +921,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
                 }
               }
-              
+
               const otherFeatures = features.filter((f) => f !== mealStr && f !== cancelStr);
               const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])];
 
@@ -953,19 +953,35 @@ const RoomCard: React.FC<RoomCardProps> = ({
                       </div>
                     )}
                   </div>
-                  
+
                   {/* Cancellation Badge */}
                   {(isRefPolicy || isNonRefPolicy) && (
                     <div className="flex mt-0.5">
                       <span
-                        className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded flex items-center leading-none shadow-sm ${
-                          isRefPolicy
-                            ? 'bg-green-50 text-green-700 border border-green-200' 
-                            : 'bg-red-50 text-red-700 border border-red-200'
-                        }`}
+                        className={`text-[12px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
+                            ? 'text-green-700'
+                            : 'text-red-700'
+                          }`}
+                        style={{ fontFamily: 'Inter, sans-serif' }}
                       >
                         {isRefPolicy ? '✓ Refundable' : 'X Non-Refundable'}
                       </span>
+                    </div>
+                  )}
+
+                  {/* Compliance Badges */}
+                  {compliance && (compliance.panRequired || compliance.passportRequired) && (
+                    <div className="flex flex-col gap-0.5 mt-1">
+                      {compliance.panRequired && (
+                        <span className="text-[12px] font-medium tracking-normal leading-[100%] flex items-center text-gray-700" style={{ fontFamily: 'Inter, sans-serif' }}>
+                          PAN Required
+                        </span>
+                      )}
+                      {compliance.passportRequired && (
+                        <span className="text-[12px] font-medium tracking-normal leading-[100%] flex items-center text-gray-700" style={{ fontFamily: 'Inter, sans-serif' }}>
+                          Passport Required
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1005,36 +1021,22 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
           )}
 
-          {compliance && (compliance.panRequired || compliance.passportRequired) && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {compliance.panRequired && (
-                <span className="bg-amber-50 text-amber-700 text-[9px] font-bold px-2 py-0.5 rounded border border-amber-200 uppercase">
-                  PAN Required
-                </span>
-              )}
-              {compliance.passportRequired && (
-                <span className="bg-purple-50 text-purple-700 text-[9px] font-bold px-2 py-0.5 rounded border border-purple-200 uppercase">
-                  Passport Required
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Right Column: Pricing & Action */}
-        <div className="flex flex-col flex-grow justify-start xl:w-[353px] relative">
-          <div className="flex flex-col items-start xl:w-[250px] gap-0.5">
+        <div className="flex flex-col flex-shrink-0 justify-start w-full lg:w-[150px] relative mt-1">
+          <div className="flex flex-col items-start w-full gap-0.5">
             <p
-              className="text-[#737474] text-[14px] font-normal leading-none"
+              className="text-[#737474] text-[12px] font-normal leading-none"
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
               {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
             </p>
             <span
-              className="flex flex-col gap-0.5 mt-[10px]"
+              className="flex flex-col gap-0.5 mt-1"
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
-              <span className="text-[18px] font-black text-[#1C1B20] leading-none">
+              <span className="text-[16px] font-black text-[#1C1B20] leading-none">
                 INR {formatPrice(perNightPrice)}
               </span>
               {taxesAmountInINR > 0 || pricingBreakdown ? (
@@ -1080,32 +1082,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <span className="text-[12px] font-medium text-gray-500">
+                  <span className="text-[10px] font-medium text-gray-500">
                     {taxesAmountInINR > 0
                       ? `+ INR ${formatPrice(taxesAmountInINR)} taxes & fees`
                       : '(Incl. taxes)'}
                   </span>
                 )
               ) : (
-                <span className="text-[12px] font-medium text-gray-500">(Incl. taxes)</span>
+                <span className="text-[10px] font-medium text-gray-500">(Incl. taxes)</span>
               )}
             </span>
-            {pricingBreakdown && pricingBreakdown.markupAmount > 0 && (
-              <div className="flex flex-col gap-[2px] mt-1">
-                <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">
-                  Base: INR {formatPrice(pricingBreakdown.basePrice || (basePriceForNight * Math.max(nights, 1)))}
-                </span>
-                <span className="text-[10px] text-green-600 font-bold uppercase tracking-wider">
-                  Markup: INR {formatPrice(pricingBreakdown.markupAmount)}
-                </span>
-              </div>
-            )}
-            {nights >= 1 && (
-              <span className="text-[#1e1e6e] text-[11px] font-bold mt-1">
-                Total INR {formatPrice(pricingBreakdown?.finalTotalPrice ?? Number(price))} (
-                {nights} night{nights > 1 ? 's' : ''})
-              </span>
-            )}
+
           </div>
 
           {precheckErrorMsg && (
@@ -1118,7 +1105,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
             <button
               onClick={handleSelect}
               disabled={isCapacityExceeded || isPrechecking}
-              className={`font-semibold rounded-[5px] text-[15px] leading-[100%] flex items-center justify-center transition-all p-[10px] xl:w-[353px] xl:h-[35px] ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
+              className={`font-normal rounded-[5px] text-[12px] leading-[100%] flex items-center justify-center transition-all p-[10px] w-[96px] h-[35px] whitespace-nowrap ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
               {isCapacityExceeded ? (
@@ -1133,7 +1120,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <FaCheckCircle size={10} /> Selected
                 </span>
               ) : (
-                buttonLabel || 'BOOK NOW'
+                'BOOK NOW'
               )}
             </button>
           </div>
@@ -1313,53 +1300,54 @@ const FacilitiesModal: React.FC<FacilitiesModalProps> = ({
 
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
+  const iconClass = "text-gray-800";
   if (lower.includes('wifi') || lower.includes('internet'))
-    return <Wifi size={18} className="text-blue-500" />;
+    return <Wifi size={18} className={iconClass} />;
   if (lower.includes('pool') || lower.includes('swimming'))
-    return <Waves size={18} className="text-cyan-500" />;
+    return <Waves size={18} className={iconClass} />;
   if (lower.includes('gym') || lower.includes('fitness') || lower.includes('health club'))
-    return <Dumbbell size={18} className="text-gray-700" />;
+    return <Dumbbell size={18} className={iconClass} />;
   if (
     lower.includes('restaurant') ||
     lower.includes('dining') ||
     lower.includes('breakfast') ||
     lower.includes('buffet')
   )
-    return <Utensils size={18} className="text-orange-500" />;
+    return <Utensils size={18} className={iconClass} />;
   if (lower.includes('bar') || lower.includes('cocktail') || lower.includes('lounge'))
-    return <Wine size={18} className="text-purple-500" />;
+    return <Wine size={18} className={iconClass} />;
   if (lower.includes('parking') || lower.includes('valet'))
-    return <Car size={18} className="text-blue-600" />;
+    return <Car size={18} className={iconClass} />;
   if (
     lower.includes('spa') ||
     lower.includes('sauna') ||
     lower.includes('massage') ||
     lower.includes('steam')
   )
-    return <Sparkles size={18} className="text-pink-500" />;
+    return <Sparkles size={18} className={iconClass} />;
   if (lower.includes('business') || lower.includes('meeting') || lower.includes('conference'))
-    return <Briefcase size={18} className="text-stone-600" />;
+    return <Briefcase size={18} className={iconClass} />;
   if (lower.includes('air conditioning') || lower.includes('ac'))
-    return <Snowflake size={18} className="text-blue-300" />;
+    return <Snowflake size={18} className={iconClass} />;
   if (lower.includes('tv') || lower.includes('television'))
-    return <Tv size={18} className="text-slate-800" />;
+    return <Tv size={18} className={iconClass} />;
   if (lower.includes('laundry') || lower.includes('dry cleaning'))
-    return <Shirt size={18} className="text-teal-500" />;
+    return <Shirt size={18} className={iconClass} />;
   if (
     lower.includes('concierge') ||
     lower.includes('reception') ||
     lower.includes('bellboy') ||
     lower.includes('room service')
   )
-    return <Bell size={18} className="text-amber-600" />;
+    return <Bell size={18} className={iconClass} />;
   if (lower.includes('shuttle') || lower.includes('transfer') || lower.includes('bus'))
-    return <Bus size={18} className="text-red-500" />;
+    return <Bus size={18} className={iconClass} />;
   if (lower.includes('coffee') || lower.includes('cafe'))
-    return <Coffee size={18} className="text-amber-800" />;
+    return <Coffee size={18} className={iconClass} />;
   if (lower.includes('board') || lower.includes('segment'))
-    return <Sparkles size={18} className="text-blue-400" />;
+    return <Sparkles size={18} className={iconClass} />;
 
-  return <CheckCircle2 size={18} className="text-green-500" />;
+  return <CheckCircle2 size={18} className={iconClass} />;
 };
 
 const categorizeAmenities = (amenities: string[]) => {
@@ -1584,6 +1572,38 @@ const HotelDetailPage: React.FC = () => {
   const [selectedRoomType, setSelectedRoomType] = useState('All');
 
   const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState('Description');
+
+  const handleTabClick = (tab: string) => {
+    setActiveTab(tab);
+    let sectionId = '';
+    switch (tab) {
+      case 'Description':
+        sectionId = 'section-description';
+        break;
+      case 'Rooms':
+        sectionId = 'section-rooms';
+        break;
+      case 'Location':
+        sectionId = 'section-location';
+        break;
+      case 'Facilities':
+        sectionId = 'section-facilities';
+        break;
+      case 'Policies':
+        sectionId = 'section-policies';
+        break;
+    }
+    if (sectionId) {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        // Offset for the navbar height + some breathing room
+        const yOffset = -100;
+        const y = el.getBoundingClientRect().top + window.scrollY + yOffset;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }
+  };
   const [isDescTruncated, setIsDescTruncated] = useState(false);
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -3007,41 +3027,29 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mb-6 md:mb-8 mt-6 md:mt-0">
-            <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-6">
-              <div className="w-1 h-6 md:h-8 bg-[#FFC107]"></div>
-              <h2 className="text-lg md:text-xl font-bold text-[#FFC107] uppercase tracking-wider">
-                Popular Facilities
-              </h2>
+          {/* Navigation Tabs */}
+          <div className="w-full max-w-[1210px] h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mx-auto mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300">
+            {['Description', 'Rooms', 'Location', 'Facilities', 'Policies'].map((tab) => (
               <button
-                onClick={() => setIsFacilitiesModalOpen(true)}
-                className="ml-auto text-[10px] md:text-xs font-bold text-gray-500 hover:text-gray-900 border-b border-gray-400 pb-0.5"
+                key={tab}
+                onClick={() => handleTabClick(tab)}
+                className={`h-[30px] flex items-center justify-center gap-[10px] p-[4px] border-b-2 transition-colors whitespace-nowrap ${activeTab === tab ? 'border-[#3771D4]' : 'border-transparent hover:border-gray-300'
+                  }`}
               >
-                + view more
+                <span
+                  className={`text-[18px] font-semibold leading-[100%] tracking-normal ${activeTab === tab ? 'text-[#3771D4]' : 'text-gray-700'
+                    }`}
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  {tab}
+                </span>
               </button>
-            </div>
-            {displayAmenities.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-3 md:gap-y-6">
-                {displayAmenities.slice(0, 8).map((amenity: string, i: number) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 md:gap-4 group bg-white md:bg-transparent p-2.5 md:p-0 rounded-lg md:rounded-none border border-gray-100 md:border-none shadow-sm md:shadow-none"
-                  >
-                    <div className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-[#F3F4F6] rounded-md text-gray-700 shadow-sm transition-transform group-hover:scale-105 flex-shrink-0">
-                      {getAmenityIcon(amenity)}
-                    </div>
-                    <span className="text-gray-900 text-[12px] md:text-sm font-medium leading-snug">
-                      {amenity}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-gray-500 italic">No facilities data available</div>
-            )}
+            ))}
           </div>
 
-          <div className="mb-8 md:mb-12">
+
+
+          <div className="mb-8 md:mb-12" id="section-description">
             <div className="flex items-center gap-2 md:gap-3 mb-4 md:mb-6">
               <div className="w-1 h-6 md:h-8 bg-[#FFC107]"></div>
               <h2 className="text-lg md:text-xl font-bold text-[#FFC107] uppercase tracking-wider">
@@ -3065,58 +3073,23 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mb-8 md:mb-12">
-            <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-6 gap-3">
-              <div className="flex items-center gap-2 md:gap-3">
-                <div className="w-1.5 h-5 md:h-6 bg-blue-600 rounded-full"></div>
-                <h2 className="text-xl md:text-2xl font-black text-gray-900 tracking-tight">
-                  Available Rooms
-                </h2>
-                {roomProducts.length > 0 && (
-                  <span className="ml-2 px-2.5 py-0.5 bg-blue-600 text-white text-xs font-bold rounded-full">
-                    {roomProducts.length} {roomProducts.length === 1 ? 'offer' : 'offers'}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-widest hidden md:flex">
-                <span>
-                  {
-                    Array.from(
-                      new Set(
-                        roomProducts.map((r) => r.roomTypeName || r.roomType).filter(Boolean),
-                      ),
-                    ).length
-                  }{' '}
-                  Categories Found
-                </span>
-                <div className="w-px h-4 bg-gray-200"></div>
-                <span>{roomProducts.length} Total Offers</span>
-              </div>
-            </div>
+          <div className="mb-8 md:mb-12" id="section-rooms">
 
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-[#ebf4fa] p-3 md:p-4 rounded-xl border border-blue-50/50 shadow-sm">
-              <div className="w-full lg:flex-1 flex overflow-x-auto gap-2 md:gap-3 items-center no-scrollbar pb-2 lg:pb-0">
-                {displayAmenities.slice(0, 15).map((amenity: string, idx: number) => (
-                  <div
-                    key={idx}
-                    className="whitespace-nowrap px-4 md:px-5 py-2 md:py-2.5 bg-white rounded-lg md:rounded-xl text-[12px] md:text-[13px] font-semibold text-[#1e1e6e] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-transparent hover:border-blue-100 flex-shrink-0 transition-all cursor-default"
-                  >
-                    {amenity}
-                  </div>
-                ))}
-              </div>
-              <div className="w-full lg:w-auto flex items-center bg-white px-4 md:px-5 py-2 md:py-3 rounded-lg md:rounded-xl shadow-[0_2px_8px_-4px_rgba(0,0,0,0.1)] border border-white flex-shrink-0 min-w-0 md:min-w-[280px]">
-                <span className="text-[13px] text-gray-500 font-medium mr-3">Room Type :</span>
-                <div className="relative flex-1" ref={dropdownRef}>
+
+            <div className="w-full max-w-[1214px] mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6 lg:h-[39px]">
+              {/* Left Side: Room Type Dropdown */}
+              <div className="flex items-center flex-shrink-0 min-w-0 relative z-20">
+                <span className="text-[16px] text-gray-600 font-medium mr-3">Room Type :</span>
+                <div className="relative" ref={dropdownRef}>
                   <div
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className="w-full flex items-center justify-between text-[14px] font-bold text-[#1e1e6e] bg-transparent cursor-pointer select-none py-0.5"
+                    className="flex items-center justify-between text-[16px] font-bold text-gray-900 bg-transparent cursor-pointer select-none"
                   >
-                    <span className="truncate pr-4">
+                    <span className="truncate pr-3">
                       {selectedRoomType === 'All' ? 'All Rooms' : selectedRoomType}
                     </span>
                     <svg
-                      className={`fill-current h-4 w-4 text-gray-600 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}
+                      className={`fill-current h-4 w-4 text-gray-900 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 20 20"
                     >
@@ -3124,7 +3097,7 @@ const HotelDetailPage: React.FC = () => {
                     </svg>
                   </div>
                   {isDropdownOpen && (
-                    <div className="absolute top-full right-[-20px] mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute top-full left-0 mt-4 w-[280px] bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 origin-top animate-in fade-in slide-in-from-top-2 duration-200">
                       <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                         <div
                           className={`px-5 py-3 cursor-pointer text-[13.5px] transition-colors flex items-center justify-between ${selectedRoomType === 'All' ? 'bg-[#1565D8] text-white font-bold' : 'text-[#1e1e6e] hover:bg-gray-50 font-medium'}`}
@@ -3162,180 +3135,25 @@ const HotelDetailPage: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {/* Right Side: Amenities Pills */}
+              <div className="flex items-center gap-4 overflow-x-auto no-scrollbar ml-auto pl-6 lg:pl-12">
+                {displayAmenities.slice(0, 5).map((amenity: string, idx: number) => (
+                  <div
+                    key={idx}
+                    className="whitespace-nowrap px-4 py-1.5 bg-white rounded-lg text-black border border-gray-200 flex-shrink-0 transition-all cursor-default shadow-sm"
+                    style={{ fontSize: '16px', fontWeight: 400, fontFamily: 'Inter, sans-serif' }}
+                  >
+                    {amenity}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
-          {(() => {
-            const pol = hotelData.policies || {};
-            const checkInCheckOut = pol.checkInCheckOut || {};
-            const checkinFrom = checkInCheckOut.checkin_from || hotelData.checkInTime || '';
-            const checkoutFrom = checkInCheckOut.checkout_from || hotelData.checkOutTime || '';
 
-            // Parse know_before_you_go — may be a JSON string or plain object
-            let knowBefore: Record<string, string> = {};
-            try {
-              const raw = pol.know_before_you_go;
-              if (typeof raw === 'string') {
-                let trimmed = raw.trim();
-                if (
-                  (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-                  (trimmed.startsWith("'") && trimmed.endsWith("'"))
-                ) {
-                  try {
-                    trimmed = JSON.parse(trimmed);
-                  } catch (e) { }
-                }
-                if (trimmed.startsWith('{')) {
-                  knowBefore = JSON.parse(trimmed);
-                } else if (trimmed) {
-                  knowBefore = { Policy: trimmed };
-                }
-              } else if (typeof raw === 'object' && raw !== null) {
-                knowBefore = raw;
-              }
-            } catch {
-              // ignore parse errors
-            }
 
-            const knowBeforeEntries = Object.entries(knowBefore).filter(([, v]) => v);
-            const hasAnyPolicy =
-              checkinFrom ||
-              checkoutFrom ||
-              knowBeforeEntries.length > 0 ||
-              hotelData.checkInInstructions ||
-              hotelData.specialInstructions ||
-              hotelData.rateComments ||
-              (hotelData.fees && hotelData.fees.length > 0);
-
-            if (!hasAnyPolicy) return null;
-            return (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 mb-10">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-                  <h2 className="text-xl font-black text-gray-900 tracking-tight">
-                    Hotel Policies & Instructions
-                  </h2>
-                </div>
-
-                {/* Check-in / Check-out */}
-                {(checkinFrom || checkoutFrom) && (
-                  <div className="grid grid-cols-2 gap-4 mb-6">
-                    {checkinFrom && (
-                      <div className="flex items-center gap-3 bg-blue-50 rounded-xl px-4 py-4 border border-blue-100/60">
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-blue-600 flex-shrink-0">
-                          <FaCalendarAlt size={16} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-blue-500 font-bold uppercase tracking-wider mb-0.5">
-                            Check-in From
-                          </p>
-                          <p className="text-gray-900 font-bold text-sm">{checkinFrom}</p>
-                        </div>
-                      </div>
-                    )}
-                    {checkoutFrom && (
-                      <div className="flex items-center gap-3 bg-amber-50 rounded-xl px-4 py-4 border border-amber-100/60">
-                        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-amber-600 flex-shrink-0">
-                          <FaCalendarAlt size={16} />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-amber-500 font-bold uppercase tracking-wider mb-0.5">
-                            Check-out By
-                          </p>
-                          <p className="text-gray-900 font-bold text-sm">{checkoutFrom}</p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Know Before You Go */}
-                {knowBeforeEntries.length > 0 && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                      <span className="text-base">📋</span> Know Before You Go
-                    </p>
-                    <div className="space-y-3">
-                      {knowBeforeEntries.map(([key, val]) => (
-                        <div key={key} className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                          <p className="text-[11px] font-bold text-[#1e1e6e] uppercase tracking-wider mb-1">
-                            {key}
-                          </p>
-                          <p className="text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                            {val}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Additional Fees & Charges */}
-                {hotelData.fees && hotelData.fees.length > 0 && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">💵</span> Additional Fees & Charges
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2">
-                      {hotelData.fees.map((fee: any, idx: number) => {
-                        const feeText =
-                          typeof fee === 'string'
-                            ? fee
-                            : fee.description || fee.name || JSON.stringify(fee);
-                        return (
-                          <div
-                            key={idx}
-                            className="text-gray-700 text-[13px] leading-relaxed flex items-start gap-2"
-                          >
-                            <span className="text-blue-500 mt-0.5">•</span>
-                            <span>{feeText}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Check-in Instructions */}
-                {hotelData.checkInInstructions && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">📝</span> Check-in Instructions
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                      {hotelData.checkInInstructions}
-                    </div>
-                  </div>
-                )}
-
-                {/* Special Instructions */}
-                {hotelData.specialInstructions && (
-                  <div className="mb-5">
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">⚠️</span> Special Instructions
-                    </p>
-                    <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                      {hotelData.specialInstructions}
-                    </div>
-                  </div>
-                )}
-
-                {/* Tariff Notes / Rate Comments */}
-                {hotelData.rateComments && (
-                  <div>
-                    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span className="text-base">💡</span> Tariff Notes
-                    </p>
-                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-gray-700 text-[13px] leading-relaxed whitespace-pre-line">
-                      {hotelData.rateComments}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          <div className="mb-20" id="rooms">
+          <div className="mb-20" id="section-rooms">
             {(() => {
               // Exact pricing – no rounding
               const markedUpRoomProducts = roomProducts.map((room: any) => {
@@ -3701,7 +3519,7 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Location & Attractions Section */}
-          <div className="mb-20" id="location">
+          <div className="mb-20" id="section-location">
             <div className="flex flex-col lg:flex-row gap-4 justify-center items-center w-full my-6 px-4 lg:px-0">
               {/* Left Column – Nearby Places */}
               <div
@@ -3919,6 +3737,168 @@ const HotelDetailPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Detailed Popular Facilities (Moved from top) */}
+          <div className="mb-20 w-full max-w-[1214px] mx-auto" id="section-facilities">
+            <div className="mb-4">
+              <h2
+                className="font-bold text-[#3771D4]"
+                style={{ fontFamily: 'Inter, sans-serif', fontSize: '24px', lineHeight: '100%' }}
+              >
+                Popular Facilities
+              </h2>
+            </div>
+
+            <div className="flex flex-col w-full">
+              {Object.keys(categorizeAmenities(hotelData.amenities || [])).length > 0 ? (
+                Object.entries(categorizeAmenities(hotelData.amenities || [])).map(([category, list]) => (
+                  <div key={category} className="pt-[24px] pb-[1px] border-b border-[#F3F4F6] flex flex-col gap-[16px] last:border-b-0">
+                    <h3
+                      className="font-bold text-[#1E2939]"
+                      style={{ fontFamily: 'Inter, sans-serif', fontSize: '20px', lineHeight: '28px' }}
+                    >
+                      {category}
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[16px] mb-[23px]">
+                      {list.map((amenity: string, i: number) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-[8px] transition-all text-[#1E2939]"
+                        >
+                          <div className="flex items-center justify-center text-gray-500 shrink-0">
+                            {getAmenityIcon(amenity)}
+                          </div>
+                          <span
+                            className="font-medium"
+                            style={{ fontFamily: 'Inter, sans-serif', fontSize: '16px', lineHeight: '16px' }}
+                          >
+                            {amenity}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-gray-500 italic py-8 text-center border-t border-gray-100 mt-6 pt-6">No facilities data available</div>
+              )}
+            </div>
+          </div>
+
+          {(() => {
+            const pol = hotelData.policies || {};
+            const checkInCheckOut = pol.checkInCheckOut || {};
+            const checkinFrom = checkInCheckOut.checkin_from || hotelData.checkInTime || '';
+            const checkoutFrom = checkInCheckOut.checkout_from || hotelData.checkOutTime || '';
+
+            // Parse know_before_you_go — may be a JSON string or plain object
+            let knowBefore: Record<string, string> = {};
+            try {
+              const raw = pol.know_before_you_go;
+              if (typeof raw === 'string') {
+                let trimmed = raw.trim();
+                if (
+                  (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+                  (trimmed.startsWith("'") && trimmed.endsWith("'"))
+                ) {
+                  try {
+                    trimmed = JSON.parse(trimmed);
+                  } catch (e) { }
+                }
+                if (trimmed.startsWith('{')) {
+                  knowBefore = JSON.parse(trimmed);
+                } else if (trimmed) {
+                  knowBefore = { Policy: trimmed };
+                }
+              } else if (typeof raw === 'object' && raw !== null) {
+                knowBefore = raw;
+              }
+            } catch {
+              // ignore parse errors
+            }
+
+            const knowBeforeEntries = Object.entries(knowBefore).filter(([, v]) => v);
+            const hasAnyPolicy =
+              checkinFrom ||
+              checkoutFrom ||
+              knowBeforeEntries.length > 0 ||
+              hotelData.checkInInstructions ||
+              hotelData.specialInstructions ||
+              hotelData.rateComments ||
+              (hotelData.fees && hotelData.fees.length > 0);
+
+            if (!hasAnyPolicy) return null;
+            return (
+              <div className="w-full max-w-[1214px] mx-auto mb-20 flex flex-col" id="section-policies">
+                <div className="mb-4">
+                  <h2
+                    className="font-bold text-[#3771D4]"
+                    style={{ fontFamily: 'Inter, sans-serif', fontSize: '24px', lineHeight: '100%' }}
+                  >
+                    Policies
+                  </h2>
+                </div>
+
+                <div
+                  className="w-full flex flex-col gap-4 text-[#4B5563]"
+                  style={{
+                    fontFamily: 'Inter, sans-serif',
+                    fontWeight: 400,
+                    fontSize: '16px',
+                    lineHeight: '24px',
+                    textAlign: 'justify'
+                  }}
+                >
+                  {(checkinFrom || checkoutFrom) && (
+                    <p>
+                      {checkinFrom && `Check-in From: ${checkinFrom}. `}
+                      {checkoutFrom && `Check-out By: ${checkoutFrom}.`}
+                    </p>
+                  )}
+
+                  {knowBeforeEntries.length > 0 && (
+                    <div>
+                      {knowBeforeEntries.map(([key, val]) => (
+                        <p key={key} className="whitespace-pre-line mb-4 last:mb-0">
+                          {val}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+
+                  {hotelData.fees && hotelData.fees.length > 0 && (
+                    <div>
+                      <p><strong>Additional Fees & Charges:</strong></p>
+                      <ul className="list-disc pl-5 mt-2">
+                        {hotelData.fees.map((fee: any, idx: number) => {
+                          const feeText = typeof fee === 'string' ? fee : fee.description || fee.name || JSON.stringify(fee);
+                          return <li key={idx}>{feeText}</li>;
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
+                  {hotelData.checkInInstructions && (
+                    <p className="whitespace-pre-line">
+                      {hotelData.checkInInstructions}
+                    </p>
+                  )}
+
+                  {hotelData.specialInstructions && (
+                    <p className="whitespace-pre-line">
+                      {hotelData.specialInstructions}
+                    </p>
+                  )}
+
+                  {hotelData.rateComments && (
+                    <p className="whitespace-pre-line">
+                      {hotelData.rateComments}
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Similar Properties Section */}
           {hotelData && (
