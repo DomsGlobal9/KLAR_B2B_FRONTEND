@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { ChevronLeft, Trash2, Upload, Plus, FileText, Loader2, ArrowLeft } from 'lucide-react';
 import { bookInsurancePlan } from '@/api/insuranceService.api';
 import InsuranceNavbar from './InsuranceNavbar';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 
 const calculateAgeAtEntry = (dob: string, startDate: string) => {
   if (!dob) return 22;
@@ -28,22 +29,114 @@ interface TravellerData {
   mobile: string;
   email: string;
   passportFile: File | null;
+  passportFileName?: string;
 }
 
 const KlarTravellerDossier: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
-  const { reviewData, selectedPlan, bookingId } = location.state || {};
-  console.log('36 KlarTravellerDossier received reviewData:', reviewData);
+  // Fallback state trackers
+  const [reviewData, setReviewDataState] = useState<any>(() => {
+    if (location.state?.reviewData) return location.state.reviewData;
+    const cached = sessionStorage.getItem('insurance_reviewData');
+    return cached ? JSON.parse(cached) : null;
+  });
+
+  const [selectedPlan, setSelectedPlanState] = useState<any>(() => {
+    if (location.state?.selectedPlan) return location.state.selectedPlan;
+    const cached = sessionStorage.getItem('insurance_selectedPlan');
+    return cached ? JSON.parse(cached) : null;
+  });
+
+  const [bookingId, setBookingIdState] = useState<string>(() => {
+    if (location.state?.bookingId) return location.state.bookingId;
+    return sessionStorage.getItem('insurance_bookingId') || '';
+  });
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
   const [travellers, setTravellers] = useState<TravellerData[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Sync cache parameters on location changes
+  useEffect(() => {
+    if (location.state?.reviewData) sessionStorage.setItem('insurance_reviewData', JSON.stringify(location.state.reviewData));
+    if (location.state?.selectedPlan) sessionStorage.setItem('insurance_selectedPlan', JSON.stringify(location.state.selectedPlan));
+    if (location.state?.bookingId) sessionStorage.setItem('insurance_bookingId', location.state.bookingId);
+  }, [location.state]);
+
+  // ===== POST-LOGIN AUTO-FORWARD TUNNEL =====
+  useEffect(() => {
+    if (isAuthenticated) {
+      const savedAuthIntent = sessionStorage.getItem('insurance_postLoginPayload');
+      if (savedAuthIntent) {
+        try {
+          const contextData = JSON.parse(savedAuthIntent);
+          
+          // Clean up cache parameters out of memory immediately
+          sessionStorage.removeItem('insurance_postLoginPayload');
+          sessionStorage.removeItem('pendingInsuranceData');
+          sessionStorage.removeItem('redirectAfterLogin');
+
+          // Directly forward the newly authenticated session down to the payment viewport
+          navigate('/insurance/payment', { 
+            state: { 
+              bookingPayload: contextData.payload,
+              amount: contextData.finalAmount,
+              selectedPlan: selectedPlan || contextData.selectedPlan,
+              reviewData: reviewData || contextData.reviewData
+            } 
+          });
+          return;
+        } catch (error) {
+          console.error('Error auto-forwarding to insurance payment layout:', error);
+        }
+      }
+    }
+  }, [isAuthenticated, navigate, selectedPlan, reviewData]);
+
+  // Restore draft state text changes if auto-forward didn't match
+  useEffect(() => {
+    try {
+      const pendingInsurance = sessionStorage.getItem('pendingInsuranceData');
+      if (pendingInsurance) {
+        const parsed = JSON.parse(pendingInsurance);
+        const ageInMins = (Date.now() - new Date(parsed.timestamp).getTime()) / 60000;
+        if (ageInMins < 10) {
+          setTravellers(parsed.travellers || []);
+          setIsAgreed(parsed.isAgreed || false);
+          return;
+        }
+        sessionStorage.removeItem('pendingInsuranceData');
+      }
+    } catch (e) {
+      console.error('Failed to restore insurance session state:', e);
+    }
+
+    const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
+    const reviewTravellers = planInfo?.iti || reviewData?.isq?.iti || [];
+
+    if (reviewTravellers.length > 0 && travellers.length === 0) {
+      const initialTravellers = reviewTravellers.map((rev: any, index: number) => ({
+        id: index + 1,
+        firstName: '',
+        lastName: '',
+        dob: rev.dob || '', 
+        gender: rev.gen === 'M' ? 'Male' : rev.gen === 'F' ? 'Female' : '',
+        passportNumber: '',
+        nomineeName: '',
+        relationship: 'Legal Heir',
+        mobile: '',
+        email: '',
+        passportFile: null,
+      }));
+      setTravellers(initialTravellers);
+    }
+  }, [reviewData]);
+
   const handleInputChange = (id: number, field: keyof TravellerData, value: any) => {
-    // Clear field specific error when user starts typing
     const errorKey = `${id}-${field}`;
     if (errors[errorKey]) {
       setErrors((prev) => {
@@ -53,19 +146,15 @@ const KlarTravellerDossier: React.FC = () => {
       });
     }
 
-    setTravellers((prev) =>
-      prev.map((t) => {
-        if (t.id !== id) return t;
-
-        if (field === 'mobile') {
-          const structuralDigits = value.replace(/\D/g, '');
-          if (structuralDigits.length > 10) return t;
-          return { ...t, [field]: structuralDigits };
-        }
-
-        return { ...t, [field]: value };
-      }),
-    );
+    setTravellers((prev) => prev.map((t) => {
+      if (t.id !== id) return t;
+      if (field === 'mobile') {
+        const structuralDigits = value.replace(/\D/g, '');
+        if (structuralDigits.length > 10) return t;
+        return { ...t, [field]: structuralDigits };
+      }
+      return { ...t, [field]: value };
+    }));
   };
 
   const handleFileUpload = (id: number, file: File | undefined) => {
@@ -76,14 +165,13 @@ const KlarTravellerDossier: React.FC = () => {
       return;
     }
 
-    // Clear previous passport error if any
     setErrors((prev) => {
       const copy = { ...prev };
       delete copy[`${id}-passportFile`];
       return copy;
     });
 
-    handleInputChange(id, 'passportFile', file);
+    setTravellers(prev => prev.map(t => t.id === id ? { ...t, passportFile: file, passportFileName: file.name } : t));
   };
 
   const addTraveller = () => {
@@ -105,32 +193,9 @@ const KlarTravellerDossier: React.FC = () => {
     ]);
   };
 
-  React.useEffect(() => {
-    const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
-    const reviewTravellers = planInfo?.iti || reviewData?.isq?.iti || [];
-
-    if (reviewTravellers.length > 0) {
-      const initialTravellers = reviewTravellers.map((rev: any, index: number) => ({
-        id: index + 1,
-        firstName: '',
-        lastName: '',
-        dob: rev.dob || '',
-        gender: rev.gen === 'M' ? 'Male' : rev.gen === 'F' ? 'Female' : '',
-        passportNumber: '',
-        nomineeName: '',
-        relationship: 'Legal Heir',
-        mobile: '',
-        email: '',
-        passportFile: null,
-      }));
-      setTravellers(initialTravellers);
-    }
-  }, [reviewData]);
-
   const removeTraveller = (id: number) => {
     if (travellers.length > 1) {
       setTravellers(travellers.filter((t) => t.id !== id));
-      // Clean up errors for removed traveller
       setErrors((prev) => {
         const nextErrors = { ...prev };
         Object.keys(nextErrors).forEach((key) => {
@@ -195,7 +260,6 @@ const KlarTravellerDossier: React.FC = () => {
 
     if (hasValidationError) {
       setErrors(nextErrors);
-      // Smooth scroll up to the first visible field error container
       const firstErrorElement = document.querySelector('.text-red-500');
       if (firstErrorElement) {
         firstErrorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -223,49 +287,80 @@ const KlarTravellerDossier: React.FC = () => {
       return;
     }
 
-    try {
-      const payload = {
-        bookingId: reviewData.bid || bookingId,
-        ict: reviewData?.isq?.ict || 'International',
-        paymentInfos: [{ paymentMedium: 'WALLET', amount: finalAmount }],
-        pli: [
-          {
-            plid: plid,
-            pi: [
-              {
-                pid: planInfo?.pid,
-                iti: travellers.map((t, index) => {
-                  const reviewedAge = reviewData?.isq?.iti?.[index]?.age;
-                  const calculatedAge = calculateAgeAtEntry(
-                    t.dob,
-                    reviewData?.isq?.sd || new Date().toISOString(),
-                  );
-
-                  return {
-                    id: index + 1,
-                    dob: t.dob,
-                    age: Number(reviewedAge || calculatedAge),
-                    fn: t.firstName.trim().toUpperCase(),
-                    ln: t.lastName.trim().toUpperCase(),
-                    eid: t.email.trim(),
-                    pnum: t.passportNumber.trim().toUpperCase(),
-                    fd: planInfo?.iti?.[index]?.fd,
-                    pincode: '500001',
-                    gen: t.gender === 'Male' ? 'M' : 'F',
-                    sc: { c: 'Higher Education' },
-                    si: { n: 'Institute of Technology' },
-                    ni: [{ nn: t.nomineeName.trim(), nr: t.relationship }],
-                  };
-                }),
-              },
-            ],
-          },
-        ],
-        deliveryInfo: {
-          emails: [travellers[0].email.trim()],
-          contacts: [travellers[0].mobile.trim()],
+    const payload = {
+      bookingId: reviewData?.bid || bookingId,
+      ict: reviewData?.isq?.ict || 'International',
+      paymentInfos: [{ paymentMedium: 'WALLET', amount: finalAmount }],
+      pli: [
+        {
+          plid: plid,
+          pi: [
+            {
+              pid: planInfo?.pid,
+              iti: travellers.map((t, index) => {
+                const reviewedAge = reviewData?.isq?.iti?.[index]?.age;
+                const calculatedAge = calculateAgeAtEntry(t.dob, reviewData?.isq?.sd || new Date().toISOString());
+                
+                return {
+                  id: index + 1,
+                  dob: t.dob,
+                  age: Number(reviewedAge || calculatedAge),
+                  fn: t.firstName.trim().toUpperCase(),
+                  ln: t.lastName.trim().toUpperCase(),
+                  eid: t.email.trim(),
+                  pnum: t.passportNumber.trim().toUpperCase(),
+                  fd: planInfo?.iti?.[index]?.fd,
+                  pincode: '500001',
+                  gen: t.gender === 'Male' ? 'M' : 'F',
+                  sc: { c: 'Higher Education' },
+                  si: { n: 'Institute of Technology' },
+                  ni: [{ nn: t.nomineeName.trim(), nr: t.relationship }],
+                };
+              }),
+            },
+          ],
         },
+      ],
+      deliveryInfo: {
+        emails: [travellers[0].email.trim()],
+        contacts: [travellers[0].mobile.trim()],
+      },
+    };
+
+    // ===== AUTHENTICATION INTERCEPTION LAYER =====
+    if (!isAuthenticated) {
+      const serializableTravellers = travellers.map(t => ({
+        ...t,
+        passportFile: null
+      }));
+
+      const stateContainer = {
+        travellers: serializableTravellers,
+        isAgreed: isAgreed,
+        timestamp: new Date().toISOString()
       };
+
+      // Cache structural data parameters & target payment settings
+      sessionStorage.setItem('pendingInsuranceData', JSON.stringify(stateContainer));
+      sessionStorage.setItem('insurance_postLoginPayload', JSON.stringify({ payload, finalAmount, selectedPlan, reviewData }));
+      sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
+
+      setIsProcessing(false);
+      
+      navigate('/b2b', {
+        state: {
+          from: window.location.pathname,
+          message: 'Please login to continue with your insurance booking'
+        }
+      });
+      return;
+    }
+
+    try {
+      sessionStorage.removeItem('insurance_reviewData');
+      sessionStorage.removeItem('insurance_selectedPlan');
+      sessionStorage.removeItem('insurance_bookingId');
+      sessionStorage.removeItem('insurance_postLoginPayload');
 
       navigate('/insurance/payment', {
         state: {
@@ -350,7 +445,6 @@ const KlarTravellerDossier: React.FC = () => {
                   </div>
 
                   <div className="p-5 md:p-6 space-y-6">
-                    {/* Passport Dropzone Container */}
                     <div>
                       <div
                         className={`flex flex-col sm:flex-row items-center gap-4 p-4 border border-dashed rounded-lg bg-[#FAFBFD] ${errors[`${traveller.id}-passportFile`] ? 'border-red-500 bg-red-50/20' : 'border-gray-300'}`}
@@ -360,9 +454,7 @@ const KlarTravellerDossier: React.FC = () => {
                         </div>
                         <div className="flex-1 text-center sm:text-left">
                           <p className="text-xs font-bold text-gray-700">
-                            {traveller.passportFile
-                              ? traveller.passportFile.name
-                              : 'Upload Passport'}
+                            {traveller.passportFile ? traveller.passportFile.name : (traveller.passportFileName || 'Upload Passport')}
                           </p>
                           <p className="text-[10px] text-gray-400 font-medium mt-0.5">
                             PNG, JPG, PDF | Size &lt; 2MB
@@ -385,9 +477,7 @@ const KlarTravellerDossier: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Dynamic Native Input Form Elements Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5">
-                      {/* First Name */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-firstName`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -418,7 +508,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Last Name */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-lastName`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -449,7 +538,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Gender Selector */}
                       <div>
                         <div
                           className={`flex items-center gap-4 px-1 min-h-[42px] border rounded ${errors[`${traveller.id}-gender`] ? 'border-red-500 bg-red-50/10' : 'border-transparent'}`}
@@ -486,7 +574,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Date of Birth */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-dob`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -510,7 +597,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Passport Number */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-passportNumber`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -541,7 +627,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Nominee Name */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-nomineeName`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -568,7 +653,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Relationship */}
                       <div>
                         <div className="relative border border-gray-300 rounded focus-within:border-[#1D2B6B] transition-colors bg-white px-3 py-2">
                           <label className="absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
@@ -592,7 +676,6 @@ const KlarTravellerDossier: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Mobile Number */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-mobile`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -620,7 +703,6 @@ const KlarTravellerDossier: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Email ID */}
                       <div>
                         <div
                           className={`relative border rounded bg-white px-3 py-2 transition-colors ${errors[`${traveller.id}-email`] ? 'border-red-500 focus-within:border-red-500' : 'border-gray-300 focus-within:border-[#1D2B6B]'}`}
@@ -659,7 +741,6 @@ const KlarTravellerDossier: React.FC = () => {
               <Plus size={14} className="stroke-[3px]" /> Add Another Traveller
             </button>
 
-            {/* Declaration Block */}
             <div>
               <div
                 className={`flex items-start gap-3 bg-white p-4 rounded-lg border shadow-sm mt-6 ${errors['declaration'] ? 'border-red-500 bg-red-50/10' : 'border-gray-200'}`}
@@ -754,7 +835,7 @@ const KlarTravellerDossier: React.FC = () => {
                           Klar
                         </span>
                         <span className="text-[10px] font-extrabold text-amber-600 bg-amber-100/80 px-1.5 py-0.5 rounded uppercase tracking-wider scale-90 origin-left">
-                          {selectedPlan.tier || 'Gold Plus'}
+                          {selectedPlan?.tier || 'Gold Plus'}
                         </span>
                       </div>
                       <p className="text-[9px] font-semibold text-slate-500 mt-1">
@@ -764,7 +845,7 @@ const KlarTravellerDossier: React.FC = () => {
 
                     <div className="text-right shrink-0">
                       <p className="text-sm font-black text-slate-900">
-                        ₹{selectedPlan.price?.toLocaleString() || '2,025'}
+                        ₹{selectedPlan?.price?.toLocaleString() || '2,025'}
                       </p>
                       <p className="text-[8px] text-gray-400 font-medium">Inc. Gst</p>
                       <div className="mt-1 bg-green-100 text-green-700 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5">
@@ -779,7 +860,7 @@ const KlarTravellerDossier: React.FC = () => {
                     Total <span className="text-[10px] text-gray-400">▼</span>
                   </span>
                   <span className="text-sm font-black text-slate-900">
-                    ₹{(selectedPlan.price * (travellers.length || 1)).toLocaleString()}
+                    ₹{((selectedPlan?.price || 0) * (travellers.length || 1)).toLocaleString()}
                   </span>
                 </div>
               </div>
