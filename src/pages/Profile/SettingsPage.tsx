@@ -7,9 +7,9 @@ import SecurityForm from '../../components/ProfileComponents/settings/SecurityFo
 import { User, Briefcase, FileText, Bell, Lock, Users, Building2 } from 'lucide-react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import RMPage from '@/components/ProfileComponents/RM/RmManagementPage';
+// import RMPage from '@/components/ProfileComponents/RM/RmManagementPage';
 import { getMyProfile } from '@/api/user.api';
-import { CompanyList } from '@/components/ProfileComponents/Company/CompanyList';
+// import { CompanyList } from '@/components/ProfileComponents/Company/CompanyList';
 
 const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('profile');
@@ -75,10 +75,10 @@ const SettingsPage: React.FC = () => {
         return <BusinessDetailsForm />;
       case 'kyc':
         return <KYCSection />;
-      case 'company':
-        return <CompanyList />;
-      case 'rm':
-        return <RMPage />;
+      // case 'company':
+      //   return <CompanyList />;
+      // case 'rm':
+      //   return <RMPage />;
       case 'notifications':
         return <NotificationsForm />;
       case 'security':
