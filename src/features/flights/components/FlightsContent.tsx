@@ -3,11 +3,8 @@ import Calender from '../../../../public/logo/Calender.png';
 import Headset from '../../../../public/logo/HeadSet.png';
 import Lock from '../../../../public/logo/Lock.png';
 import Pentagon2 from '../../../../public/logo/Pentagon2.png';
-import Flight1 from '../../../../public/images/Flight1.png';
-import Flight2 from '../../../../public/images/Flight2.png';
-import Flight3 from '../../../../public/images/Flight3.png';
-import Flight4 from '../../../../public/images/Flight4.png';
 import HelpSection from './HelpSection';
+import FlyFlight from './FlyFlight';
 
 export default function FlightsContent() {
   return (
@@ -105,130 +102,7 @@ export default function FlightsContent() {
         </div>
       </div>
 
-      {/* Images Section - 2 images per row */}
-      <div className="max-w-7xl mx-auto px-4 pb-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl mx-auto">
-          {/* Domestic Flights */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
-            <img
-              src={Flight1}
-              alt="Domestic Flights"
-              className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-            {/* Tag at top-right */}
-            <div className="absolute top-4 right-4">
-              <span className="text-xs font-semibold bg-[#272E7C] text-white px-3 py-1 rounded-full shadow-lg">
-                BEST FARES
-              </span>
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-lg font-semibold mb-2">Domestic Flights</h3>
-              </div>
-              <span className="text-xs opacity-80">
-                Explore top destinations across the country.
-              </span>
-              <button
-                onClick={() => (window.location.href = '/')}
-                className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
-              >
-                View Flights →
-              </button>
-            </div>
-          </div>
-
-          {/* International Flights */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
-            <img
-              src={Flight2}
-              alt="International Flights"
-              className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-            {/* Tag at top-right */}
-            <div className="absolute top-4 right-4">
-              <span className="text-xs font-semibold bg-[#272E7C] text-white px-3 py-1 rounded-full shadow-lg">
-                POPULAR
-              </span>
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-lg font-semibold mb-2">International Flights</h3>
-              </div>
-              <span className="text-xs opacity-80">
-                Fly to your favorite international destinations with ease.
-              </span>
-              <button
-                onClick={() => (window.location.href = '/')}
-                className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
-              >
-                View Flights →
-              </button>
-            </div>
-          </div>
-
-          {/* Business Class */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
-            <img
-              src={Flight3}
-              alt="Business Class"
-              className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-            {/* Tag at top-right */}
-            <div className="absolute top-4 right-4">
-              <span className="text-xs font-semibold bg-[#272E7C] text-white px-3 py-1 rounded-full shadow-lg">
-                PREMIUM
-              </span>
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-lg font-semibold mb-2">Business Class</h3>
-              </div>
-              <span className="text-xs opacity-80">
-                Experience luxury and comfort in every journey with us.
-              </span>
-              <button
-                onClick={() => (window.location.href = '/')}
-                className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
-              >
-                View Flights →
-              </button>
-            </div>
-          </div>
-
-          {/* Last Minute Deals */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
-            <img
-              src={Flight4}
-              alt="Last Minute Deals"
-              className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-            {/* Tag at top-right */}
-            <div className="absolute top-4 right-4">
-              <span className="text-xs font-semibold bg-[#272E7C] text-white px-3 py-1 rounded-full shadow-lg">
-                DEALS
-              </span>
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <div className="flex items-center gap-2 mb-1">
-                <h3 className="text-lg font-semibold mb-2">Last Minute Deals</h3>
-              </div>
-              <span className="text-xs opacity-80">
-                Grab exclusive last-minute deals on popular routes.
-              </span>
-              <button
-                onClick={() => (window.location.href = '/')}
-                className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
-              >
-                View Flights →
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <FlyFlight/>
 
       {/* Help Section */}
       <HelpSection />
