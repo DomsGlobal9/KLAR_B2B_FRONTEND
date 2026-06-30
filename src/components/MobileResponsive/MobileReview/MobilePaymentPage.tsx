@@ -46,7 +46,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
       [segmentId: string]: SelectedItem | null
     }
   }>({});
-  const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: SelectedItem | null }>({});
+  const [selectedMeals, setSelectedMeals] = useState<{
+    [passengerKey: string]: {
+      [segmentId: string]: SelectedItem | null
+    }
+  }>({});
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeatsMap>({});
   const [bookingId, setBookingId] = useState('');
   const [travelerInfo, setTravelerInfo] = useState<any>(null);
@@ -301,7 +305,10 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
         }
         setPassengerKeys(passengerKeysList);
 
+        // Calculate add-ons total
         let addonsTotalCalc = 0;
+
+        // Baggage - nested
         const baggageItems = selectedBaggage || {};
         Object.values(baggageItems).forEach((passengerBaggage) => {
           if (passengerBaggage) {
@@ -310,10 +317,18 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
             });
           }
         });
+
+        // MEALS - FIXED: Handle nested structure
         const mealItems = selectedMeals || {};
-        Object.values(mealItems).forEach((item) => {
-          if (item) addonsTotalCalc += item.price;
+        Object.values(mealItems).forEach((passengerMeals) => {
+          if (passengerMeals) {
+            Object.values(passengerMeals).forEach((item) => {
+              if (item) addonsTotalCalc += item.price;
+            });
+          }
         });
+
+        // Seats - nested
         const seatItems = selectedSeats || {};
         Object.values(seatItems).forEach((passengerSeats) => {
           if (passengerSeats) {
@@ -322,6 +337,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
             });
           }
         });
+
         console.log('🧳 Total Add-ons calculated:', addonsTotalCalc);
         setAddonsTotal(addonsTotalCalc);
 
@@ -356,6 +372,8 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
     const totalFareVal = totalFare || 0;
 
     let addonsTotalCalc = 0;
+
+    // Baggage - nested
     Object.values(selectedBaggage).forEach((passengerBaggage) => {
       if (passengerBaggage) {
         Object.values(passengerBaggage).forEach((item) => {
@@ -363,9 +381,17 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
         });
       }
     });
-    Object.values(selectedMeals).forEach((item) => {
-      if (item) addonsTotalCalc += item.price;
+
+    // MEALS - FIXED: Handle nested structure
+    Object.values(selectedMeals).forEach((passengerMeals) => {
+      if (passengerMeals) {
+        Object.values(passengerMeals).forEach((item) => {
+          if (item) addonsTotalCalc += item.price;
+        });
+      }
     });
+
+    // Seats - nested
     Object.values(selectedSeats).forEach((passengerSeats) => {
       if (passengerSeats) {
         Object.values(passengerSeats).forEach((seat) => {
@@ -542,18 +568,18 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           }
         }
 
+        // In handleConfirmBooking, fix the meal processing
         const selectedMeal = mealItems[passengerKey] || mealItems[travellerId];
         if (selectedMeal) {
-          const actualMealCode = getActualMealCode(selectedMeal.code, selectedMeal.segmentId);
-          console.log(
-            `🍽️ Meal selected for ${passengerKey}:`,
-            selectedMeal,
-            'Actual code:',
-            actualMealCode,
-          );
-          ssrMealInfos.push({
-            key: selectedMeal.segmentId || segmentId,
-            code: actualMealCode,
+          // selectedMeal is now an object with segmentId as key
+          Object.entries(selectedMeal).forEach(([segId, meal]) => {
+            if (meal) {
+              const actualMealCode = getActualMealCode(meal.code, meal.segmentId);
+              ssrMealInfos.push({
+                key: meal.segmentId || segId,
+                code: actualMealCode,
+              });
+            }
           });
         }
 
@@ -671,7 +697,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
   const getDisplayItems = () => {
     const items: any[] = [];
 
-    // Baggage is now nested: { passengerKey: { segmentId: SelectedItem } }
+    // Baggage - nested structure
     Object.entries(selectedBaggage).forEach(([passengerKey, passengerBaggage]) => {
       if (passengerBaggage) {
         Object.entries(passengerBaggage).forEach(([segmentId, value]) => {
@@ -680,7 +706,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
               type: 'baggage',
               key: `${passengerKey}-${segmentId}`,
               value: value,
-              label: `${passengerKey} - Baggage (Seg ${segmentId})`,
+              label: `${passengerKey} - Baggage (Seg ${segmentIds.indexOf(segmentId) + 1})`,
               passengerKey,
               segmentId,
             });
@@ -689,17 +715,25 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
       }
     });
 
-    Object.entries(selectedMeals).forEach(([key, value]) => {
-      if (value) {
-        items.push({
-          type: 'meal',
-          key,
-          value,
-          label: `${key} - Meal`,
+    // MEALS - FIXED: Handle nested structure
+    Object.entries(selectedMeals).forEach(([passengerKey, passengerMeals]) => {
+      if (passengerMeals) {
+        Object.entries(passengerMeals).forEach(([segmentId, value]) => {
+          if (value) {
+            items.push({
+              type: 'meal',
+              key: `${passengerKey}-${segmentId}`,
+              value: value,
+              label: `${passengerKey} - Meal (Seg ${segmentIds.indexOf(segmentId) + 1})`,
+              passengerKey,
+              segmentId,
+            });
+          }
         });
       }
     });
 
+    // Seats - nested structure
     Object.entries(selectedSeats).forEach(([passengerKey, passengerSeats]) => {
       if (passengerSeats) {
         Object.entries(passengerSeats).forEach(([segmentId, seat]) => {
@@ -708,7 +742,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
               type: 'seat',
               key: `${passengerKey}-${segmentId}`,
               value: seat,
-              label: `${passengerKey} - Seat ${seat.seatNo}`,
+              label: `${passengerKey} - Seat ${seat.seatNo} (Seg ${segmentIds.indexOf(segmentId) + 1})`,
               passengerKey,
               segmentId,
             });
@@ -770,6 +804,8 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
             <div className="space-y-3">
               {displayItems.map((item, index) => {
                 const value = item.value;
+                // Get segment number for display
+                const segNumber = segmentIds.indexOf(value.segmentId) + 1;
                 return (
                   <div
                     key={`${item.type}-${item.key}-${index}`}
@@ -777,7 +813,6 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
                   >
                     <div>
                       <span className="text-gray-600">{item.label}</span>
-                      <span className="text-xs text-gray-400 ml-2">(Seg: {value.segmentId})</span>
                       {value.description && (
                         <span className="text-xs text-gray-500 ml-1">- {value.description}</span>
                       )}
@@ -795,11 +830,6 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
                   </div>
                 );
               })}
-
-              <div className="flex justify-between text-sm font-bold pt-2 border-t border-gray-200">
-                <span className="text-gray-700">Total Add-ons</span>
-                <span className="text-[#EF4444]">₹{totalAddOns.toFixed(2)}</span>
-              </div>
             </div>
           )}
         </div>
