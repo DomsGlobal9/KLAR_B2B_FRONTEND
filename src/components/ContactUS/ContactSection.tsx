@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 /* ── Static Contact Data ── */
 const contactDetails = {
@@ -21,13 +21,6 @@ const contactDetails = {
 };
 
 const ContactSection: React.FC = () => {
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    destination: '',
-    email: '',
-    message: '',
-  });
 
   return (
     <section className="w-full flex flex-col items-center" style={{ paddingTop: "48px", paddingBottom: "60px" }}>
