@@ -1,14 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, HelpCircle, Check } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import Footer from '@/components/layout/Footer';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
-
-// ─── CONSTANTS ──────────────────────────────────────────────────────────────────
-
-const REDIRECT_KEY = 'redirectAfterLogin';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -47,7 +43,6 @@ const STORAGE_KEY = 'visa_draft';
 const saveDraft = (data: any) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    console.log('💾 Draft saved to localStorage:', data);
   } catch (error) {
     console.error('Error saving draft:', error);
   }
@@ -56,7 +51,6 @@ const saveDraft = (data: any) => {
 const loadDraft = () => {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
-    console.log('📦 Raw draft from localStorage:', data);
     return data ? JSON.parse(data) : null;
   } catch (error) {
     console.error('Error loading draft:', error);
@@ -67,10 +61,229 @@ const loadDraft = () => {
 const clearDraft = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
-    console.log('🗑️ Draft cleared from localStorage');
   } catch (error) {
     console.error('Error clearing draft:', error);
   }
+};
+
+// ─── DATE HELPERS ─────────────────────────────────────────────────────────────
+
+// Convert DD/MM/YYYY to YYYY-MM-DD for storage
+const formatToStorageDate = (dateStr: string): string => {
+  if (!dateStr) return '';
+  
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return dateStr;
+  }
+  
+  const parts = dateStr.split('/');
+  if (parts.length === 3) {
+    const day = parts[0].padStart(2, '0');
+    const month = parts[1].padStart(2, '0');
+    const year = parts[2];
+    if (year.length === 4 && month.length === 2 && day.length === 2) {
+      return `${year}-${month}-${day}`;
+    }
+  }
+  
+  return dateStr;
+};
+
+// Convert YYYY-MM-DD to DD/MM/YYYY for display
+const formatToDisplayDate = (dateStr: string): string => {
+  if (!dateStr) return '';
+  
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
+    return dateStr;
+  }
+  
+  const parts = dateStr.split('-');
+  if (parts.length === 3) {
+    const year = parts[0];
+    const month = parts[1];
+    const day = parts[2];
+    if (year.length === 4 && month.length === 2 && day.length === 2) {
+      return `${day}/${month}/${year}`;
+    }
+  }
+  
+  return dateStr;
+};
+
+// Validate DD/MM/YYYY format
+const isValidDDMMYYYY = (dateStr: string): boolean => {
+  if (!dateStr) return false;
+  const regex = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+  const match = dateStr.match(regex);
+  if (!match) return false;
+  
+  const day = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const year = parseInt(match[3], 10);
+  
+  if (month < 1 || month > 12) return false;
+  
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if (day < 1 || day > daysInMonth) return false;
+  
+  return true;
+};
+
+// ─── Date Input Field Component (With Calendar Picker) ─────────────────────
+
+const DateInputField = ({
+  label,
+  value,
+  onChange,
+  required,
+  placeholder = 'DD/MM/YYYY',
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  required?: boolean;
+  placeholder?: string;
+}) => {
+  const [displayValue, setDisplayValue] = useState('');
+  const [error, setError] = useState('');
+  const [showPicker, setShowPicker] = useState(false);
+  const inputRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (value) {
+      const formatted = formatToDisplayDate(value);
+      setDisplayValue(formatted);
+    } else {
+      setDisplayValue('');
+    }
+  }, [value]);
+
+  const handleDateSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedDate = e.target.value; // YYYY-MM-DD
+    if (selectedDate) {
+      const parts = selectedDate.split('-');
+      const displayDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+      setDisplayValue(displayDate);
+      setError('');
+      onChange(selectedDate);
+      setShowPicker(false);
+    }
+  };
+
+  const handleManualChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const inputValue = e.target.value;
+    setDisplayValue(inputValue);
+    setError('');
+
+    let cleaned = inputValue.replace(/[^0-9]/g, '');
+    
+    if (cleaned.length > 8) {
+      cleaned = cleaned.slice(0, 8);
+    }
+    
+    let formatted = cleaned;
+    if (cleaned.length > 4) {
+      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}/${cleaned.slice(4)}`;
+    } else if (cleaned.length > 2) {
+      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2)}`;
+    }
+    
+    setDisplayValue(formatted);
+    
+    if (formatted.length === 10) {
+      if (isValidDDMMYYYY(formatted)) {
+        const parts = formatted.split('/');
+        const yyyymmdd = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        onChange(yyyymmdd);
+        setError('');
+      } else {
+        setError('Invalid date. Use DD/MM/YYYY');
+        onChange('');
+      }
+    } else {
+      if (formatted.length === 0) {
+        onChange('');
+      }
+    }
+  };
+
+  const togglePicker = () => {
+    setShowPicker(!showPicker);
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (inputRef.current && !inputRef.current.contains(event.target as Node)) {
+        setShowPicker(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const today = new Date().toISOString().split('T')[0];
+
+  const getPickerValue = (): string => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return value;
+    }
+    return value;
+  };
+
+  return (
+    <div className="relative" ref={inputRef}>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
+      <div className="relative">
+        <input
+          type="text"
+          value={displayValue}
+          onChange={handleManualChange}
+          onFocus={() => setShowPicker(true)}
+          placeholder={placeholder}
+          maxLength={10}
+          className={`w-full px-4 py-3 bg-[#F7F8FA] border ${error ? 'border-red-500' : 'border-gray-200'} rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B] transition-all text-sm text-gray-800 placeholder:text-gray-400 cursor-pointer`}
+        />
+        <button
+          type="button"
+          onClick={togglePicker}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </button>
+      </div>
+      
+      {showPicker && (
+        <div className="absolute z-20 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2">
+          <input
+            type="date"
+            value={getPickerValue()}
+            onChange={handleDateSelect}
+            min={today}
+            className="p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
+            autoFocus
+            onClick={(e) => e.stopPropagation()}
+          />
+          <div className="flex justify-end mt-2">
+            <button
+              type="button"
+              onClick={() => setShowPicker(false)}
+              className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+      
+      {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+      <p className="text-gray-400 text-xs mt-1">Format: DD/MM/YYYY</p>
+    </div>
+  );
 };
 
 // ─── Shared UI Components ────────────────────────────────────────────────────
@@ -279,7 +492,12 @@ const Step2 = ({
       <div className="space-y-5">
         <InputField label="Destination Country" placeholder="" value={data.destinationCountry} onChange={(v) => update('destinationCountry', v)} required />
         <SelectField label="Purpose" value={data.purpose} onChange={(v) => update('purpose', v)} options={['Business', 'Meeting', 'Conference', 'Other']} placeholder="Select purpose" required />
-        <InputField label="Travel Date" placeholder="DD/MM/YYYY" type="date" value={data.travelDate} onChange={(v) => update('travelDate', v)} required />
+        <DateInputField 
+          label="Travel Date" 
+          value={data.travelDate} 
+          onChange={(v) => update('travelDate', v)} 
+          required 
+        />
       </div>
     );
   }
@@ -289,7 +507,12 @@ const Step2 = ({
       <div className="space-y-5">
         <InputField label="Destination Country" placeholder="" value={data.destinationCountry} onChange={(v) => update('destinationCountry', v)} required />
         <SelectField label="Visa Type" value={data.visaSubtype || ''} onChange={(v) => update('visaSubtype', v)} options={['Student Visa', 'Conference Visa', 'Short-term Study']} placeholder="Select visa type" required />
-        <InputField label="Intake / Event Date" placeholder="DD/MM/YYYY" type="date" value={data.intakeDate || ''} onChange={(v) => update('intakeDate', v)} required />
+        <DateInputField 
+          label="Intake / Event Date" 
+          value={data.intakeDate || ''} 
+          onChange={(v) => update('intakeDate', v)} 
+          required 
+        />
       </div>
     );
   }
@@ -297,7 +520,12 @@ const Step2 = ({
   return (
     <div className="space-y-5">
       <InputField label="Destination Country *" placeholder="" value={data.destinationCountry} onChange={(v) => update('destinationCountry', v)} />
-      <InputField label="Tentative Travel Date *" placeholder="" type="date" value={data.travelDate} onChange={(v) => update('travelDate', v)} />
+      <DateInputField 
+        label="Tentative Travel Date *" 
+        value={data.travelDate} 
+        onChange={(v) => update('travelDate', v)} 
+        required 
+      />
       {isFamily ? (
         <div className="grid grid-cols-2 gap-4">
           <InputField label="Number of Adults *" placeholder="" value={data.numAdults || ''} onChange={(v) => update('numAdults', v)} />
@@ -362,6 +590,11 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
   const isBusiness = visaType.toLowerCase().includes('business');
   const isStudent = visaType.toLowerCase().includes('student');
 
+  const formatDisplayDate = (dateStr: string): string => {
+    if (!dateStr) return 'Not provided';
+    return formatToDisplayDate(dateStr);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -379,7 +612,7 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Business Email" value={data.businessEmail || ''} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Destination" value={data.destinationCountry} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Purpose" value={data.purpose} /></div>
-            <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel Date" value={data.travelDate} /></div>
+            <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel Date" value={formatDisplayDate(data.travelDate)} /></div>
           </>
         ) : isStudent ? (
           <>
@@ -388,7 +621,7 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
             <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Email" value={data.email} /></div>
             <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Destination" value={data.destinationCountry} /></div>
             <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Visa Type" value={data.visaSubtype || ''} /></div>
-            <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Event Date" value={data.intakeDate || ''} /></div>
+            <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Event Date" value={formatDisplayDate(data.intakeDate || '')} /></div>
             <div className="bg-gray-50 p-3 rounded-lg w-full col-span-2"><ReviewField label="Sponsor" value={data.sponsorDetails || ''} /></div>
           </>
         ) : (
@@ -397,7 +630,7 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Contact" value={data.mobileNumber} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Email" value={data.email} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Destination" value={data.destinationCountry} /></div>
-            <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel Date" value={data.travelDate} /></div>
+            <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel Date" value={formatDisplayDate(data.travelDate)} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Purpose" value={data.purpose} /></div>
           </>
         )}
@@ -539,13 +772,7 @@ const VisaApplicationForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
-  
-  // ✅ Get visaType from URL state
-  const urlVisaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
-  
-  // ✅ Use state for visaType so it can be updated from draft
-  const [visaType, setVisaType] = useState<string>(urlVisaType);
-  
+  const visaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
   const isBusiness = visaType.toLowerCase().includes('business');
   const isStudent = visaType.toLowerCase().includes('student');
   const isFamily = visaType.toLowerCase().includes('family') || visaType.toLowerCase().includes('group');
@@ -566,40 +793,25 @@ const VisaApplicationForm = () => {
   // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
   useEffect(() => {
     const saved = loadDraft();
-    console.log('📦 Loading draft from localStorage:', saved);
-    
     if (saved) {
-      // ✅ Load ALL form data
       setFormData(saved);
       if (saved.currentStep) {
         setCurrentStep(saved.currentStep as Step);
       }
-      
-      // ✅ Update visaType from the draft if it exists and is different
-      if (saved.visaType && saved.visaType !== visaType) {
-        console.log('🔄 VisaType updated from draft:', saved.visaType);
-        setVisaType(saved.visaType);
-      }
-      
-      console.log('✅ Draft loaded successfully:', saved);
-    } else {
-      console.log('ℹ️ No draft found');
     }
     setIsLoading(false);
-  }, []); // ✅ Run only once on mount
+  }, []);
 
   // ─── AUTO-SAVE DRAFT ON CHANGE ──────────────────────────────────────────────
   useEffect(() => {
-    // ✅ Only save if not submitted AND not loading AND has data
     if (!submitted && !isLoading) {
       const hasData = Object.values(formData).some(val => val && val.length > 0);
       if (hasData) {
         saveDraft({
           ...formData,
-          visaType, // ✅ Save the current visaType
+          visaType,
           currentStep,
         });
-        console.log('💾 Draft auto-saved:', { ...formData, visaType, currentStep });
       }
     }
   }, [formData, visaType, currentStep, submitted, isLoading]);
@@ -640,29 +852,27 @@ const VisaApplicationForm = () => {
 
   // ─── handleSubmit ──────────────────────────────────────────────────────────
   const handleSubmit = async () => {
-    // Check authentication ONLY at submission time
     if (!isAuthenticated) {
       console.log('🔴 User not authenticated - Redirecting to login');
       
-      // ✅ Save draft first
       saveDraft({
         ...formData,
         visaType,
         currentStep,
       });
       
-      // ✅ Save redirect URL
-      const redirectUrl = '/visa/form';
-      localStorage.setItem(REDIRECT_KEY, redirectUrl);
-      sessionStorage.setItem(REDIRECT_KEY, redirectUrl);
-      console.log('🔑 Redirect URL saved to localStorage and sessionStorage:', redirectUrl);
+      const currentPath = window.location.pathname;
+      sessionStorage.setItem('redirectAfterLogin', currentPath);
       
-      // ✅ Use URL parameter as backup
-      window.location.href = `/b2b?redirect=${encodeURIComponent(redirectUrl)}`;
+      navigate('/b2b', {
+        state: {
+          from: currentPath,
+          message: 'Please login to continue with your visa application',
+        },
+      });
       return;
     }
 
-    // If authenticated, proceed with submission
     try {
       const response = await fetch("http://localhost:5014/api/visa/apply", {
         method: "POST",
