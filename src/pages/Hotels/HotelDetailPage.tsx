@@ -559,13 +559,32 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const roomTitle = isCombo ? 'Mixed Rooms / Mixed Meals' : title;
 
     // Cancellation policy
-    const cancelStr =
+    let cancelStr =
       features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
       (cancellationPolicies && cancellationPolicies.length > 0
         ? cancellationPolicies.some((p) => p.isRefundable)
           ? 'Refundable'
           : 'Non Refundable'
         : 'Non Refundable');
+        
+    const isRefPolicy =
+      cancellationPolicies?.some((p) => p.isRefundable) ||
+      (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
+      
+    const isNonRefPolicy =
+      cancellationPolicies?.some((p) => !p.isRefundable) ||
+      cancelStr.toUpperCase().includes('NFR') ||
+      cancelStr.toUpperCase().includes('NON');
+        
+    if (cancelStr.trim().toLowerCase().endsWith('from')) {
+      const fromDate = cancellationPolicies?.[0]?.fromDate;
+      if (fromDate) {
+        cancelStr = `${cancelStr.replace(/\s+from\s*$/i, ' from')} ${new Date(fromDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+      } else {
+        cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
+      }
+    }
+    
     const isRefundable =
       cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non');
     const formattedCancelStr = isRefundable
@@ -671,13 +690,20 @@ const RoomCard: React.FC<RoomCardProps> = ({
               </div>
             )}
 
-            {/* Cancellation Policy */}
-            <p
-              className={`text-[16px] font-medium leading-none ${isRefundable ? 'text-green-600' : 'text-[#F22329]'}`}
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              {formattedCancelStr}
-            </p>
+            {/* Cancellation Policy Badge */}
+            {(isRefPolicy || isNonRefPolicy) && (
+              <div className="flex mt-1">
+                <span
+                  className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded flex items-center leading-none shadow-sm ${
+                    isRefPolicy 
+                      ? 'bg-green-50 text-green-700 border border-green-200' 
+                      : 'bg-red-50 text-red-700 border border-red-200'
+                  }`}
+                >
+                  {isRefPolicy ? '✓ Refundable' : 'X Non-Refundable'}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Downpart */}
@@ -870,61 +896,76 @@ const RoomCard: React.FC<RoomCardProps> = ({
                     f.includes('Board') ||
                     f.includes('Inclusive'),
                 ) || mealBasis;
-              const cancelStr =
+              let cancelStr =
                 features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
                 (cancellationPolicies && cancellationPolicies.length > 0
                   ? cancellationPolicies.some((p) => p.isRefundable)
                     ? '✓ Refundable'
                     : 'X Non Refundable'
                   : 'X Non Refundable');
+                  
+              const isRefPolicy =
+                cancellationPolicies?.some((p) => p.isRefundable) ||
+                (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
+                
+              const isNonRefPolicy =
+                cancellationPolicies?.some((p) => !p.isRefundable) ||
+                cancelStr.toUpperCase().includes('NFR') ||
+                cancelStr.toUpperCase().includes('NON');
+                  
+              if (cancelStr.trim().toLowerCase().endsWith('from')) {
+                const fromDate = cancellationPolicies?.[0]?.fromDate;
+                if (fromDate) {
+                  cancelStr = `${cancelStr.replace(/\s+from\s*$/i, ' from')} ${new Date(fromDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+                } else {
+                  cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
+                }
+              }
+              
               const otherFeatures = features.filter((f) => f !== mealStr && f !== cancelStr);
               const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])];
 
               return (
-                <div className="flex flex-row items-center gap-x-3 w-[335px] h-[17px] truncate">
-                  {mealStr && (
-                    <span className="flex items-center gap-1">
-                      <Utensils size={12} className="shrink-0 text-gray-700" />
-                      {mealStr}
-                    </span>
-                  )}
-                  {cancelStr && (
-                    <span className="flex items-center gap-1">
-                      {cancelStr.includes('Refundable') && !cancelStr.includes('Non') ? (
-                        <FaCheckCircle size={12} className="shrink-0 text-green-600" />
-                      ) : (
+                <div className="flex flex-col gap-1.5 w-[335px]">
+                  <div className="flex flex-row items-center gap-x-3 h-[17px] truncate">
+                    {mealStr && (
+                      <span className="flex items-center gap-1">
+                        <Utensils size={12} className="shrink-0 text-gray-700" />
+                        {mealStr}
+                      </span>
+                    )}
+                    {allAmenities.length > 0 && (
+                      <div className="flex items-start gap-2">
                         <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
+                          width="16"
+                          height="13"
+                          viewBox="0 0 18 15"
                           fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          className="shrink-0 mt-0.5 text-red-500"
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="shrink-0 mt-0.5"
                         >
-                          <line x1="18" y1="6" x2="6" y2="18"></line>
-                          <line x1="6" y1="6" x2="18" y2="18"></line>
+                          <path
+                            d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z"
+                            fill="#000000"
+                          />
                         </svg>
-                      )}
-                      {cancelStr}
-                    </span>
-                  )}
-                  {allAmenities.length > 0 && (
-                    <div className="flex items-start gap-2">
-                      <svg
-                        width="16"
-                        height="13"
-                        viewBox="0 0 18 15"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="shrink-0 mt-0.5"
+                        {allAmenities.slice(0, 2).join(' • ')}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Cancellation Badge */}
+                  {(isRefPolicy || isNonRefPolicy) && (
+                    <div className="flex mt-0.5">
+                      <span
+                        className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded flex items-center leading-none shadow-sm ${
+                          isRefPolicy
+                            ? 'bg-green-50 text-green-700 border border-green-200' 
+                            : 'bg-red-50 text-red-700 border border-red-200'
+                        }`}
                       >
-                        <path
-                          d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z"
-                          fill="#000000"
-                        />
-                      </svg>
-                      {allAmenities.slice(0, 2).join(' • ')}
+                        {isRefPolicy ? '✓ Refundable' : 'X Non-Refundable'}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1052,7 +1093,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
             {pricingBreakdown && pricingBreakdown.markupAmount > 0 && (
               <div className="flex flex-col gap-[2px] mt-1">
                 <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">
-                  Base: INR {formatPrice(pricingBreakdown.basePrice)}
+                  Base: INR {formatPrice(pricingBreakdown.basePrice || (basePriceForNight * Math.max(nights, 1)))}
                 </span>
                 <span className="text-[10px] text-green-600 font-bold uppercase tracking-wider">
                   Markup: INR {formatPrice(pricingBreakdown.markupAmount)}
@@ -2758,24 +2799,7 @@ const HotelDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Secondary images row (thumbnails) — visible on md+ */}
-          {sortedImages.length > 1 && (
-            <div className="hidden md:flex gap-2 w-full max-w-[960px] mb-4 h-[110px]">
-              {sortedImages.slice(1, 4).map((img: string, idx: number) => (
-                <div key={idx} className="flex-1 rounded-[8px] overflow-hidden relative">
-                  <img src={img} alt={`view ${idx + 2}`} loading="lazy" className="w-full h-full object-cover" />
-                  {idx === 2 && sortedImages.length > 4 && (
-                    <button
-                      onClick={() => setIsGalleryOpen(true)}
-                      className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-bold"
-                    >
-                      +{sortedImages.length - 4} Photos
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+
 
           {/* Image Grid + Room Card – stacked on mobile, side-by-side on desktop */}
           <div className="flex flex-col md:flex-row items-stretch justify-between w-full mx-auto mb-4 font-sans gap-3">

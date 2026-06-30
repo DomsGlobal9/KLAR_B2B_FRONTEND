@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect } from 'react';
+import { useRef, useCallback, useEffect, useState } from 'react';
 import HotelCard from './HotelCard';
 import type { Hotel } from '../types/hotelTypes';
 
@@ -116,9 +116,18 @@ const HotelList = ({
   const lastFetchTimeRef = useRef<number>(0);
   const isFetchingMoreRef = useRef(isFetchingMore);
 
+  const [renderedCount, setRenderedCount] = useState(15);
+  const renderedCountRef = useRef(15);
+
   useEffect(() => {
     isFetchingMoreRef.current = isFetchingMore;
   }, [isFetchingMore]);
+
+  // Reset rendered count when hotels array completely changes (new search)
+  useEffect(() => {
+    setRenderedCount(15);
+    renderedCountRef.current = 15;
+  }, [hotels?.[0]?.id]);
 
   // Guard: don't trigger pagination on initial mount — only after user starts scrolling
   const hasScrolledRef = useRef<boolean>(false);
@@ -130,7 +139,6 @@ const HotelList = ({
 
       observer.current = new IntersectionObserver(
         (entries) => {
-          // Compare against unfiltered count if provided, otherwise fallback to hotels.length
           const currentLoadedCount = unfilteredCount || hotels?.length || 0;
 
           // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
@@ -139,21 +147,30 @@ const HotelList = ({
             return; // Skip the first intersection (mount)
           }
 
-          // Throttling: only allow one trigger every 800ms
+          // Throttling: only allow one trigger every 400ms
           const now = Date.now();
           if (
             entries[0]!.isIntersecting &&
             !isFetchingMoreRef.current &&
             hotels &&
-            currentLoadedCount < totalRecords &&
-            now - lastFetchTimeRef.current > 800
+            now - lastFetchTimeRef.current > 400
           ) {
             lastFetchTimeRef.current = now;
-            onPageChange?.(currentPage + 1);
+
+            // 1. If we have more hotels in memory that aren't rendered yet, render them
+            if (renderedCountRef.current < hotels.length) {
+              const nextCount = renderedCountRef.current + 15;
+              setRenderedCount(nextCount);
+              renderedCountRef.current = nextCount;
+            } 
+            // 2. Otherwise, if we haven't hit the API total, fetch the next page from API
+            else if (currentLoadedCount < totalRecords) {
+              onPageChange?.(currentPage + 1);
+            }
           }
         },
         {
-          rootMargin: '400px', // Load next page when within 400px of the bottom (fast but not over-eager)
+          rootMargin: '600px', // Load next chunk when within 600px of the bottom for seamless scrolling
         },
       );
 
@@ -184,16 +201,22 @@ const HotelList = ({
     );
   }
 
+  const renderedHotels = hotels.slice(0, renderedCount);
+  const hasMoreToRender = renderedCount < hotels.length;
+  const hasMoreToFetch = (unfilteredCount ?? hotels.length) < totalRecords;
+
   return (
-    <div className="w-full">
-      {hotels.map((hotel, index) => (
+    <div className="w-full min-w-0">
+      {renderedHotels.map((hotel, index) => (
         <HotelCard key={`${hotel.id}-${index}`} {...mapHotelToCardProps(hotel, index)} />
       ))}
 
       {/* Intersection Observer Target */}
-      {(unfilteredCount ?? hotels.length) < totalRecords && (
-        <div ref={lastHotelElementRef} className="flex justify-center mt-8 mb-4">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+      {(hasMoreToRender || hasMoreToFetch) && (
+        <div ref={lastHotelElementRef} className="flex justify-center mt-8 mb-4 min-h-[50px]">
+          {(isFetchingMore || hasMoreToRender) && (
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          )}
         </div>
       )}
     </div>

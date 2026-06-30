@@ -853,27 +853,30 @@ const HotelReviewBooking = () => {
             hid: roomsToBook[0]?.hid || roomsToBook[0]?.tjHotelId || '',
           }
         : {
-            ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
-            DemandBookingId: demandBookingId,
-            TimeStamp: timestamp,
-            ReservationDate: timestamp,
-            CurrencyCode:
-              roomsToBook[0]?.currency ||
-              roomsToBook[0]?.pricing?.currency ||
-              hotelData.currency ||
-              'INR',
-            Currency:
-              roomsToBook[0]?.currency ||
-              roomsToBook[0]?.pricing?.currency ||
-              hotelData.currency ||
-              'INR',
-            CountryCode: nationality || 'IN',
-            checkin: searchParams?.checkIn || searchParams?.checkin || '',
-            checkout: searchParams?.checkOut || searchParams?.checkout || '',
-            propertyID: hotelData.id || hotelData.propertyID || hotelData.propertyId || '',
-            PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
-            BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
-            EchoToken: `klar-${Date.now()}`,
+            BookReservation: {
+              ResStatus: 1, // RateGain v1.5.3 spec confirms int 1 for PreCheck
+              GuaranteeMethod: 'Agency',
+              GuaranteeType: 'Deposit',
+              DemandBookingId: demandBookingId,
+              TimeStamp: timestamp,
+              ReservationDate: timestamp,
+              CurrencyCode:
+                roomsToBook[0]?.currency ||
+                roomsToBook[0]?.pricing?.currency ||
+                hotelData.currency ||
+                'INR',
+              Currency:
+                roomsToBook[0]?.currency ||
+                roomsToBook[0]?.pricing?.currency ||
+                hotelData.currency ||
+                'INR',
+              CountryCode: nationality || 'IN',
+              checkin: searchParams?.checkIn || searchParams?.checkin || '',
+              checkout: searchParams?.checkOut || searchParams?.checkout || '',
+              propertyID: (hotelData.id || hotelData.propertyID || hotelData.propertyId || '').toString().replace(/^RG:/, ''),
+              PropertyCode: hotelData.propertyCode || hotelData.PropertyCode || hotelData.id || '',
+              BrandCode: hotelData.brandCode || hotelData.BrandCode || '',
+              EchoToken: `klar-${Date.now()}`,
             BookingRate: Number(
               roomsToBook
                 .reduce((s: any, r: any) => s + Number(r.netPrice || r.price || 0), 0)
@@ -897,14 +900,35 @@ const HotelReviewBooking = () => {
                 type: 'child',
                 age: childAges[i] || 5,
               }));
-              const cleanAlphaNumeric = (str: string) => str.replace(/[^a-zA-Z0-9]/g, '');
-              const cleanFirstName = cleanAlphaNumeric(firstName) || 'Guest';
-              const cleanLastName = cleanAlphaNumeric(lastName || 'Guest');
+              const cleanAlphaNumeric = (str: string) => (str || '').replace(/[^a-zA-Z0-9]/g, '');
+              const adults = searchRoom?.Adults || room.adults || 1;
+              const guestsArray = [];
+              for (let i = 0; i < adults; i++) {
+                const isPrimary = roomIdx === 0 && i === 0;
+                const key = `${roomIdx}-${i}`;
+                const guestFN = isPrimary || useSameDetailsForAll ? firstName : extraPaxDetails[key]?.fN || `${firstName}${i + 1}Adult`;
+                const guestLN = isPrimary || useSameDetailsForAll ? lastName : extraPaxDetails[key]?.lN || lastName;
+                
+                guestsArray.push({
+                  FirstName: cleanAlphaNumeric(guestFN) || 'Guest',
+                  LastName: cleanAlphaNumeric(guestLN) + (roomIdx > 0 ? `Room${roomIdx + 1}` : ''),
+                  Primary: isPrimary,
+                  Email: isPrimary ? email : 'guest@example.com',
+                  Phone: isPrimary ? mobile : '0000000000',
+                  EmailType: 1,
+                  ProfileType: 1,
+                  Line1: addressLine1,
+                  City: city,
+                  StateCode: stateCode,
+                  CountryCode: profileCountryCode,
+                  PostalCode: postalCode,
+                });
+              }
 
               return {
                 RoomTypeCode: room.roomTypeCode || room.RoomTypeCode || 'Standard',
                 NumberOfRooms: 1,
-                NumberOfAdults: searchRoom?.Adults || room.adults || 1,
+                NumberOfAdults: adults,
                 NumberOfChild: childCount,
                 // Only include allocationDetails if it's truthy to avoid schema errors
                 ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
@@ -916,32 +940,15 @@ const HotelReviewBooking = () => {
                     (Number(room.netPrice || room.price || 0) / Math.max(nights, 1)).toFixed(2),
                 ),
                 BoardName: room.boardName || hotelData.boardName || '',
-                Guest: [
-                  {
-                    FirstName: cleanFirstName,
-                    // Append "RoomX" (alphanumeric only) to the last name for 2nd room onwards to prevent RateGain duplicate name error (ErrorCode 1019)
-                    LastName: cleanLastName + (roomIdx > 0 ? `Room${roomIdx + 1}` : ''),
-                    Primary: true,
-                    Email: email,
-                    Phone: mobile,
-                    EmailType: 1,
-                    ProfileType: 1,
-                    Line1: addressLine1,
-                    City: city,
-                    StateCode: stateCode,
-                    CountryCode: profileCountryCode,
-                    PostalCode: postalCode,
-                  },
-                ],
+                Guest: guestsArray,
                 ...(childrenArray.length > 0 && { Children: childrenArray }),
-                paxes:
-                  childrenArray.length > 0 ? childrenArray.map((c) => ({ age: c.age || 5 })) : [],
                 ...(selectedRequests.length > 0 &&
                   roomIdx === 0 && { SpecialRequest: selectedRequests.join(',') }),
                 ...(customRemark && roomIdx === 0 && { Comment: customRemark }),
                 ...(room.allocationDetails && { allocationDetails: room.allocationDetails }),
               };
             }),
+            }
           };
 
       if (hotelData?.id?.startsWith('TJ:')) {

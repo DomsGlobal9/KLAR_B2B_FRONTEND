@@ -73,6 +73,9 @@ export const ROUTES = {
   MOBILE_REVIEW: '/mobile-review-page',
   MOBILE_CONFIRMATION: '/mobile-confirmation',
 
+  MOBILE_CAB_REVIEW: '/mobile-cab-review',
+
+
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',

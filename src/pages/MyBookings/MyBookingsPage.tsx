@@ -1618,18 +1618,8 @@ const HotelBookingDetailsModal = ({
               >
                 {(
                   (booking as any).amenities ||
-                  (booking as any).hotelAmenities || [
-                    "Tile flooring in public areas",
-                    "Fishing nearby",
-                    "Airport transportation (surcharge)",
-                    "Picnic area",
-                    "Tours/ticket assistance",
-                    "Snack bar/deli",
-                    "Laundry facilities",
-                    "Marina nearby",
-                    "Snorkeling nearby",
-                    "Concierge services",
-                  ]
+                  (booking as any).hotelAmenities ||
+                  []
                 )
                   .slice(0, 10)
                   .map((amenity: string, idx: number) => (
@@ -2232,149 +2222,114 @@ const HotelBookingDetailsModal = ({
                 </div>
 
                 {/* Cancellation Timeline Box */}
-                <div
-                  style={{
-                    width: '100%',
-                    maxWidth: '396px',
-                    minHeight: '120px',
-                    paddingTop: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                    borderTop: '1px solid #E5E7EB',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <span
+                {(booking.cancellationPolicy || (booking.cancellationPolicies && booking.cancellationPolicies.length > 0)) && (
+                  <div
                     style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontSize: '10px',
-                      lineHeight: '15px',
-                      letterSpacing: '1px',
-                      textTransform: 'uppercase',
-                      color: '#45474D',
+                      width: '100%',
+                      maxWidth: '396px',
+                      minHeight: '120px',
+                      paddingTop: '16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      borderTop: '1px solid #E5E7EB',
+                      boxSizing: 'border-box',
                     }}
                   >
-                    Cancellation Timeline
-                  </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '10px',
+                        lineHeight: '15px',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                      }}
+                    >
+                      Cancellation Timeline
+                    </span>
 
-                  <div className="flex gap-3">
-                    <div className="flex flex-col items-center shrink-0">
-                      <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#22C55E' }} />
-                      <div style={{ width: '2px', flexGrow: 1, background: '#22C55E', minHeight: '30px' }} />
-                      <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#C5C6CE' }} />
-                    </div>
-
-                    <div className="flex flex-col justify-between py-0.5 gap-4">
-                      <div className="flex flex-col gap-0.5">
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            lineHeight: '16.5px',
-                            color: '#05142E',
-                          }}
-                        >
-                          Until {(() => {
-                            const date = new Date(booking.checkIn);
-                            date.setDate(date.getDate() - 3);
-                            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                          })()}, 23:59 GST
+                    <div className="flex flex-col gap-4">
+                      {booking.cancellationPolicies ? (
+                        booking.cancellationPolicies.map((policy: any, idx: number) => (
+                          <div key={idx} className="flex flex-col gap-0.5">
+                            <span
+                              style={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 700,
+                                fontSize: '11px',
+                                lineHeight: '16.5px',
+                                color: '#05142E',
+                              }}
+                            >
+                              From {new Date(policy.fromDate || policy.FromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span
+                              style={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 400,
+                                fontSize: '10px',
+                                lineHeight: '15px',
+                                color: '#45474D',
+                              }}
+                            >
+                              {policy.chargeType === 1 || policy.ChargeType === 1 ? `Penalty: ${booking.currencyCode} ${policy.charge || policy.Charge}` : `Penalty: ${policy.charge || policy.Charge}%`}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <span style={{ fontSize: '11px', color: '#05142E' }}>
+                          {typeof booking.cancellationPolicy === 'string' 
+                            ? booking.cancellationPolicy 
+                            : JSON.stringify(booking.cancellationPolicy)}
                         </span>
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 400,
-                            fontSize: '10px',
-                            lineHeight: '15px',
-                            color: '#45474D',
-                          }}
-                        >
-                          Free Cancellation (100% Refund)
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-0.5">
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            lineHeight: '16.5px',
-                            color: '#05142E',
-                          }}
-                        >
-                          From {(() => {
-                            const date = new Date(booking.checkIn);
-                            date.setDate(date.getDate() - 2);
-                            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                          })()}, 00:00 GST
-                        </span>
-                        <span
-                          style={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 400,
-                            fontSize: '10px',
-                            lineHeight: '15px',
-                            color: '#45474D',
-                          }}
-                        >
-                          Non-refundable (100% Penalty Charge)
-                        </span>
-                      </div>
+                      )}
                     </div>
                   </div>
-                </div>
+                )}
 
                 {/* Rate Inclusion Box */}
-                <div
-                  style={{
-                    width: '100%',
-                    maxWidth: '396px',
-                    minHeight: '81px',
-                    paddingTop: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    borderTop: '1px solid #E5E7EB',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <span
+                {booking.taxes && Array.isArray(booking.taxes) && booking.taxes.length > 0 && (
+                  <div
                     style={{
-                      fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      fontSize: '10px',
-                      lineHeight: '15px',
-                      letterSpacing: '1px',
-                      textTransform: 'uppercase',
-                      color: '#45474D',
+                      width: '100%',
+                      maxWidth: '396px',
+                      minHeight: '81px',
+                      paddingTop: '16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      borderTop: '1px solid #E5E7EB',
+                      boxSizing: 'border-box',
                     }}
                   >
-                    Rate Inclusions
-                  </span>
+                    <span
+                      style={{
+                        fontFamily: "'Inter', sans-serif",
+                        fontWeight: 700,
+                        fontSize: '10px',
+                        lineHeight: '15px',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase',
+                        color: '#45474D',
+                      }}
+                    >
+                      Rate Inclusions
+                    </span>
 
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-2">
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>VAT (5%)</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.05).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Municipality Fee</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.03).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Service Charge</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} {(booking.totalAmount * 0.02).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>Tourism Dirham</span>
-                      <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{booking.currencyCode} 20</span>
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+                      {booking.taxes.map((tax: any, idx: number) => (
+                        <div key={idx} className="flex justify-between items-center">
+                          <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>{tax.desc || tax.name || 'Taxes & Fees'}</span>
+                          <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16.5px', color: '#0E1D2B' }}>
+                            {booking.currencyCode} {tax.amount}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -3610,127 +3565,62 @@ const MyBookingsPage = () => {
 
           </div>
 
-          {/* Main Tabs — Travel Modes Box (Figma-matched) */}
-          <div
-            className="flex overflow-x-auto scrollbar-none mb-0"
-            style={{
-              width: '100%',
-              maxWidth: '1150px',
-              border: 'none',
-              outline: 'none',
-              boxShadow: 'none',
-              background: 'transparent',
-            }}
-          >
-            {mainTabs.map((tab) => {
-              const isActive = mainTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => { setMainTab(tab.id); setSubTab('all'); }}
-                  style={{
-                    paddingTop: '16px',
-                    paddingRight: 'clamp(10px, 2vw, 24px)',
-                    paddingBottom: isActive ? '16px' : '19px',
-                    paddingLeft: 'clamp(10px, 1.8vw, 20px)',
-                    background: 'transparent',
-                    border: 'none',
-                    borderBottom: isActive ? '3px solid #1A1F4D' : 'none',
-                    boxShadow: 'none',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                    whiteSpace: 'nowrap',
-                    transition: 'border-color 0.2s ease, color 0.2s ease, padding 0.2s ease',
-                    outline: 'none',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: 'Inter, sans-serif',
-                      fontWeight: isActive ? 700 : 400,
-                      fontSize: 'clamp(12px, 1.2vw, 16px)',
-                      lineHeight: '24px',
-                      letterSpacing: '0px',
-                      color: isActive ? '#1A1F4D' : '#9CA3AF',
-                      display: 'block',
-                      transition: 'color 0.2s ease, font-weight 0.1s ease',
-                    }}
-                  >
-                    {tab.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Sub Tabs */}
-          {mainTab !== 'insurance' && (
-            <div
-              className="flex items-center overflow-x-auto scrollbar-none"
-              style={{
-                width: '100%',
-                maxWidth: '1232px',
-                gap: '8px',
-                paddingBottom: '16px',
-                borderBottom: '1px solid rgba(197, 198, 206, 0.3)',
-                marginTop: '16px',
+        {/* Main Tabs */}
+        <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
+          {mainTabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => {
+                setMainTab(tab.id);
+                setSubTab('all');
               }}
+              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
+                ? 'bg-blue-600 text-white shadow-md'
+                : 'text-gray-600 hover:bg-gray-100'
+                }`}
             >
-              {subTabs.map((tab) => {
-                const isActive = subTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setSubTab(tab.id)}
-                    className="flex-shrink-0 transition-all flex items-center justify-center"
-                    style={{
-                      height: 'clamp(40px, 5vw, 50px)',
-                      borderRadius: '9999px',
-                      paddingTop: 'clamp(7px, 1.5vw, 9px)',
-                      paddingRight: 'clamp(14px, 3vw, 24px)',
-                      paddingBottom: 'clamp(8px, 1.5vw, 10.39px)',
-                      paddingLeft: 'clamp(14px, 3vw, 24px)',
-                      background: isActive ? '#1A1F4D' : 'transparent',
-                      boxShadow: isActive ? '0px 1px 2px 0px rgba(0, 0, 0, 0.05)' : 'none',
-                      border: 'none',
-                      outline: 'none',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: "'Inter', sans-serif",
-                        fontWeight: 700,
-                        fontSize: 'clamp(13px, 2vw, 16px)',
-                        lineHeight: '14.4px',
-                        letterSpacing: '0.6px',
-                        textAlign: 'center',
-                        color: isActive ? '#FFFFFF' : '#4B5563',
-                        transition: 'color 0.2s ease',
-                        whiteSpace: 'nowrap',
-                      }}
+              <span>{tab.icon}</span>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Sub Tabs - Only visible for non-insurance tabs */}
+        {mainTab !== 'insurance' && (
+          <div className="mb-6">
+            <div className="border-b border-gray-200 flex-1">
+              <div className="relative">
+                {/* Gradient fade on mobile */}
+                <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"></div>
+
+                <nav className="flex space-x-3 sm:space-x-4 md:space-x-6 overflow-x-auto pb-2 scrollbar-hide">
+                  {subTabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setSubTab(tab.id)}
+                      className={`py-2.5 sm:py-3 md:py-4 px-2 sm:px-3 border-b-2 font-medium text-xs sm:text-sm transition-colors relative whitespace-nowrap ${subTab === tab.id
+                          ? 'border-blue-600 text-blue-600'
+                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
                     >
                       {tab.label}
-                    </span>
-                    {counts[tab.id as keyof typeof counts] > 0 && (
-                      <span
-                        className={`flex items-center justify-center rounded-full text-[10px] sm:text-xs font-bold ml-2 transition-colors ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-                          }`}
-                        style={{ padding: '2px 8px' }}
-                      >
-                        {counts[tab.id as keyof typeof counts]}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                      {counts[tab.id as keyof typeof counts] > 0 && (
+                        <span
+                          className={`ml-1 sm:ml-2 py-0.5 px-1.5 sm:px-2 rounded-full text-[10px] sm:text-xs ${subTab === tab.id
+                              ? 'bg-blue-100 text-blue-600'
+                              : 'bg-gray-100 text-gray-600'
+                            }`}
+                        >
+                          {counts[tab.id as keyof typeof counts]}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </nav>
+              </div>
             </div>
-          )}
-        </div>
-      </div>
-      {/* ── End Unified White Block ── */}
-      {/* ── Cards / Content Section on gray background ── */}
-      <div className="flex-1 w-full max-w-[1232px] mx-auto px-4 pt-6 pb-8">
+          </div>
+        )}
 
         {loading && (mainTab === 'flight' || mainTab === 'hotel') && (
           <div className="text-center py-12">
@@ -3997,6 +3887,7 @@ const MyBookingsPage = () => {
 
       <PackagesFooter />
       <Footer />
+    </div>
     </div>
   );
 };

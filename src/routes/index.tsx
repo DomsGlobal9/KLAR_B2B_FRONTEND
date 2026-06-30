@@ -39,6 +39,7 @@ import MobileFareRulesPage from '@/components/MobileResponsive/FlightSearchSecti
 import MobileAncillaryDetailsPage from '@/components/MobileResponsive/FlightDetailsPage/MobileFlightDetailsPage';
 import DomesticFareRulesPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareRulesPage';
 import DomesticFareSelectionPage from '@/components/MobileResponsive/ReturnTripFlightCard/DomesticFareSelectionPage';
+import CabMobilePage from '@/components/MobileResponsive/DashboardPage/mobile-cab-review';
 import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareSelectionPage';
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 
@@ -111,7 +112,16 @@ export const AppRouter = () => {
             <Routes>
               {/* Root redirect or Home */}
               <Route path="/" element={<HomePage />} />
-              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+
+              {/* Public Routes - Auth Container handles both login and signup flows */}
+              <Route element={<PublicRoute />}>
+                <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+                <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
+              </Route>
+               <Route path="/packages/search" element={<PackagesPage />} />
+                <Route path="/tours/search" element={<ToursPage />} />
+                <Route path="/packages/:id" element={<PackageDetailPage />} />
+                <Route path="/package/booking" element={<PackageBookingScreen />} />
 
               {/* Dashboard */}
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
@@ -121,6 +131,9 @@ export const AppRouter = () => {
               <Route path={ROUTES.FLIGHT_ONEWAY} element={<SearchResultsPage />} />
               <Route path={ROUTES.FLIGHT_RETURN} element={<SearchResultsPage />} />
               <Route path={ROUTES.FLIGHT_MULTICITY} element={<SearchResultsPage />} />
+
+              <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
+
 
               {/* Public Routes - Auth Container handles both login and signup flows */}
               <Route element={<PublicRoute />}>
@@ -136,7 +149,6 @@ export const AppRouter = () => {
               <Route element={<ProtectedRoute />}>
 
                 {/* Booking Routes */}
-                {/* <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} /> */}
                 <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
                 <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
                 <Route path={ROUTES.PAYMENT} element={<PaymentPage />} />
@@ -152,10 +164,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-                <Route path="/packages/search" element={<PackagesPage />} />
-                <Route path="/tours/search" element={<ToursPage />} />
-                <Route path="/packages/:id" element={<PackageDetailPage />} />
-                <Route path="/package/booking" element={<PackageBookingScreen />} />
+                
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route
                   path="/package/booking_confirmed"
@@ -221,16 +230,9 @@ export const AppRouter = () => {
               />
               <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
-              <Route
-                path={ROUTES.RETURN_FLIGHT_FARE_CARD}
-                element={<DomesticFareSelectionPage />}
-              />
-              <Route
-                path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD}
-                element={<DomesticFareRulesPage />}
-              />
-              <Route path={ROUTES.MULTICITY_FARE_CARD} element={<MultiCityFareSelectionPage />} />
-              <Route path={ROUTES.MULTICITY_FARE_RULES} element={<MultiCityFareRulesPage />} />
+              <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
+              <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route path={ROUTES.MOBILE_CAB_REVIEW} element={<CabMobilePage />} />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
