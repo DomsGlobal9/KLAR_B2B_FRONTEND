@@ -314,16 +314,14 @@ const HotelFilters = ({
   useEffect(() => {
     if (!activeFilters) return;
 
-    // Price range sync
+    // Price range sync — only reset checkboxes on a true external reset ([0,0]).
+    // Do NOT reverse-map [min,max] → checkbox IDs on every filter change: that
+    // mapping is lossy and would incorrectly re-check boxes the user just unchecked.
     const priceRange = activeFilters.priceRange || [0, 0];
-    const prices: string[] = [];
-    if (priceRange[1] > 0) {
-      if (priceRange[0] <= 0 && priceRange[1] >= 1000) prices.push('under_1000');
-      if (priceRange[0] <= 1000 && priceRange[1] >= 2500) prices.push('1000_2500');
-      if (priceRange[0] <= 2500 && priceRange[1] >= 5000) prices.push('2500_5000');
-      if (priceRange[1] >= 5000) prices.push('above_5000');
+    if (priceRange[0] === 0 && priceRange[1] === 0) {
+      setSelectedPrices([]);
+      filterStateRef.current.prices = [];
     }
-    setSelectedPrices(prices);
 
     // Star rating sync
     setSelectedStars(activeFilters.starRatings || []);
@@ -344,7 +342,7 @@ const HotelFilters = ({
     setSelectedUserRatings(activeFilters.userRatings || []);
 
     filterStateRef.current = {
-      prices,
+      prices: filterStateRef.current.prices,
       stars: activeFilters.starRatings || [],
       categories: activeFilters.propertyTypes || [],
       amenities: activeFilters.amenities || [],

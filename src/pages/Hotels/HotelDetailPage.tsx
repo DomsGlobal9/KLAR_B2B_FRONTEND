@@ -3753,8 +3753,8 @@ const HotelDetailPage: React.FC = () => {
                           setSelectedAttraction(null);
                         }}
                         className={`flex items-center gap-2 px-5 py-2.5 rounded-full transition-all duration-300 border whitespace-nowrap ${isActive
-                            ? 'border-transparent shadow-md transform scale-[1.02]'
-                            : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50 text-gray-600'
+                          ? 'border-transparent shadow-md transform scale-[1.02]'
+                          : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm hover:bg-gray-50 text-gray-600'
                           }`}
                         style={isActive ? { backgroundColor: meta.color, color: 'white' } : {}}
                       >
@@ -3815,8 +3815,8 @@ const HotelDetailPage: React.FC = () => {
                             key={idx}
                             onClick={() => setSelectedAttraction(isSelected ? null : attr.name)}
                             className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl text-left transition-all duration-300 border ${isSelected
-                                ? 'bg-blue-50/40 border-blue-200 shadow-sm'
-                                : 'bg-transparent border-transparent hover:bg-gray-50'
+                              ? 'bg-blue-50/40 border-blue-200 shadow-sm'
+                              : 'bg-transparent border-transparent hover:bg-gray-50'
                               }`}
                           >
                             {/* Category Icon Circle */}

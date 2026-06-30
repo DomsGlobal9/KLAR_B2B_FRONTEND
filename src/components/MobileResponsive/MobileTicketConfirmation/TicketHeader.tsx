@@ -28,10 +28,10 @@ const TicketHeader: React.FC<TicketHeaderProps> = ({
           <span className="text-gray-500">Booking ID:</span>
           <span className="text-gray-800 font-medium">{bookingId}</span>
         </div>
-        <div className="flex justify-between text-sm">
+        {/* <div className="flex justify-between text-sm">
           <span className="text-gray-500">Passenger Ref:</span>
           <span className="text-gray-800 font-medium">{passengerRef}</span>
-        </div>
+        </div> */}
       </div>
     </div>
   );
