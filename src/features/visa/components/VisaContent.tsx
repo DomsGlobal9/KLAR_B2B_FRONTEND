@@ -1,5 +1,5 @@
-// VisaContent.tsx - WORKING VERSION WITH MOBILE SUPPORT
-import { useState, useEffect } from 'react';
+// VisaContent.tsx - COMPLETE WITH GRAY BACKGROUND (bg-gray-50)
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plane,
@@ -7,223 +7,432 @@ import {
   Package,
   Car,
   Shield,
-  ChevronDown,
-  Calendar,
-  Search,
   MapPin,
+  Calendar,
+  ChevronDown,
 } from 'lucide-react';
 
-// ─── MOBILE SEARCH FORM ──────────────────────────────────────────────────────
-function MobileSearchForm() {
+// ─── SEARCH COMPONENT (Always Visible) ─────────────────────────────────────
+
+interface SearchComponentProps {
+  onSearch?: (data: SearchData) => void;
+  className?: string;
+}
+
+interface SearchData {
+  destination: string;
+  visaType: string;
+  travelDate: string;
+  returnDate: string;
+}
+
+const SearchComponent: React.FC<SearchComponentProps> = ({ 
+  onSearch,
+  className = ""
+}) => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+  const [showVisaDropdown, setShowVisaDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  
+  const [searchData, setSearchData] = useState<SearchData>({
     destination: '',
     visaType: 'Tourist Visa',
     travelDate: '',
     returnDate: '',
-    travelers: 1,
   });
-  const [isVisaTypeOpen, setIsVisaTypeOpen] = useState(false);
 
-  const visaTypes = [
-    'Tourist Visa',
-    'Business Visa',
-    'Student Visa',
-    'Family/Group Visa',
-    'Work Visa',
-    'Transit Visa',
-  ];
+  const visaOptions = ['Tourist Visa', 'Business Visa', 'Student Visa', 'Work Visa', 'Family Visa'];
 
-  const tabs = [
-    { id: 'flights', label: 'Flights', icon: Plane },
-    { id: 'hotels', label: 'Hotels', icon: Hotel },
-    { id: 'tours', label: 'Tours & Packages', icon: Package },
-    { id: 'cabs', label: 'Cabs', icon: Car },
-    { id: 'visa', label: 'Visa', icon: Shield },
-    { id: 'insurance', label: 'Insurance', icon: Shield },
-  ];
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowVisaDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSearch = () => {
+    console.log('🔍 Search data:', searchData);
+    if (onSearch) {
+      onSearch(searchData);
+    }
+    
+    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
+    sessionStorage.setItem('searchData', JSON.stringify(searchData));
+    
     navigate('/visa/form', {
       state: {
-        visaType: formData.visaType,
-        destinationCountry: formData.destination,
-        travelDate: formData.travelDate,
-        returnDate: formData.returnDate,
-        travelers: formData.travelers,
+        visaType: searchData.visaType || 'Tourist Visa',
+        destinationCountry: searchData.destination || '',
+        searchData: searchData,
+      },
+    });
+  };
+
+  const handleVisaSelect = (type: string) => {
+    setSearchData(prev => ({ ...prev, visaType: type }));
+    setShowVisaDropdown(false);
+  };
+
+  return (
+    <div className={`bg-white rounded-2xl shadow-lg border border-gray-100 p-4 md:p-6 ${className}`}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* DESTINATION */}
+        <div>
+          <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">
+            DESTINATION
+          </label>
+          <div className="relative">
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              value={searchData.destination}
+              onChange={(e) => setSearchData(prev => ({ ...prev, destination: e.target.value }))}
+              placeholder="Where are you going?"
+              className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
+            />
+          </div>
+        </div>
+
+        {/* VISA TYPE */}
+        <div ref={dropdownRef}>
+          <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">
+            VISA TYPE
+          </label>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowVisaDropdown(!showVisaDropdown)}
+              className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
+            >
+              <span className="text-gray-800">
+                {searchData.visaType}
+              </span>
+              <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showVisaDropdown ? 'rotate-180' : ''}`} />
+            </button>
+            
+            {showVisaDropdown && (
+              <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+                {visaOptions.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => handleVisaSelect(option)}
+                    className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* TRAVEL DATE */}
+        <div>
+          <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">
+            TRAVEL DATE
+          </label>
+          <div className="relative">
+            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="date"
+              value={searchData.travelDate}
+              onChange={(e) => setSearchData(prev => ({ ...prev, travelDate: e.target.value }))}
+              className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
+            />
+          </div>
+        </div>
+
+        {/* RETURN DATE + BUTTON */}
+        <div>
+          <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">
+            RETURN DATE
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="date"
+                value={searchData.returnDate}
+                onChange={(e) => setSearchData(prev => ({ ...prev, returnDate: e.target.value }))}
+                className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
+              />
+            </div>
+            <button
+              onClick={handleSearch}
+              className="bg-[#1F2A6B] hover:bg-[#162055] text-white font-semibold px-6 py-2.5 rounded-lg transition-all duration-200 whitespace-nowrap text-sm"
+            >
+              Search Visa
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── POPULAR DESTINATIONS ────────────────────────────────────────────────────
+
+const popularDestinations = [
+  {
+    id: 'usa',
+    country: 'USA',
+    image: 'https://wallpapercave.com/wp/wp3228275.jpg',
+    processingTime: '7-15 Days',
+    types: ['Tourist', 'Business'],
+    visaType: 'Tourist Visa',
+    badgeColor: 'from-yellow-400 to-yellow-600',
+  },
+  {
+    id: 'uk',
+    country: 'UNITED KINGDOM',
+    image: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=400&h=250&fit=crop',
+    processingTime: '7-15 Days',
+    types: ['Tourist', 'Business'],
+    visaType: 'Tourist Visa',
+    badgeColor: 'from-yellow-400 to-yellow-600',
+  },
+  {
+    id: 'canada',
+    country: 'CANADA',
+    image: 'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?w=400&h=250&fit=crop',
+    processingTime: '7-15 Days',
+    types: ['Tourist', 'Business'],
+    visaType: 'Tourist Visa',
+    badgeColor: 'from-yellow-400 to-yellow-600',
+  },
+  {
+    id: 'australia',
+    country: 'AUSTRALIA',
+    image: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?w=400&h=250&fit=crop',
+    processingTime: '7-15 Days',
+    types: ['Tourist', 'Business'],
+    visaType: 'Tourist Visa',
+    badgeColor: 'from-yellow-400 to-yellow-600',
+  },
+];
+
+// ─── VISA CATEGORIES ─────────────────────────────────────────────────────────
+
+const visaCategories = [
+  {
+    id: 'travel',
+    title: 'Travel Visa',
+    subtitle: 'Lifetime 1 Year',
+    icon: Plane,
+    visaType: 'Tourist Visa',
+    color: 'bg-blue-50 text-blue-600',
+  },
+  {
+    id: 'business',
+    title: 'Business Visa',
+    subtitle: 'Business & Events',
+    icon: Shield,
+    visaType: 'Business Visa',
+    color: 'bg-purple-50 text-purple-600',
+  },
+  {
+    id: 'student',
+    title: 'Student Visa',
+    subtitle: 'Study abroad',
+    icon: Package,
+    visaType: 'Student Visa',
+    color: 'bg-green-50 text-green-600',
+  },
+  {
+    id: 'work',
+    title: 'Work Visa',
+    subtitle: 'Employment',
+    icon: Shield,
+    visaType: 'Work Visa',
+    color: 'bg-orange-50 text-orange-600',
+  },
+  {
+    id: 'family',
+    title: 'Family Visa',
+    subtitle: 'Family Visit',
+    icon: Hotel,
+    visaType: 'Family/Group',
+    color: 'bg-pink-50 text-pink-600',
+  },
+  {
+    id: 'longterm',
+    title: 'Long-term Visa',
+    subtitle: 'Extended Stay',
+    icon: Car,
+    visaType: 'Long-term Visa',
+    color: 'bg-indigo-50 text-indigo-600',
+  },
+];
+
+// ─── MAIN VISA CONTENT ─────────────────────────────────────────────────────
+
+export default function VisaContent(): React.ReactElement {
+  const navigate = useNavigate();
+
+  const handleApplyNow = (visaType: string, country: string) => {
+    console.log('🔑 Applying for:', visaType, 'to', country);
+    
+    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
+    sessionStorage.setItem('selectedVisaType', visaType);
+    sessionStorage.setItem('selectedCountry', country);
+    
+    navigate('/visa/form', {
+      state: {
+        visaType: visaType,
+        destinationCountry: country,
+      },
+    });
+  };
+
+  const handleCategoryClick = (visaType: string, title: string) => {
+    console.log('🔑 Category clicked:', title, '→', visaType);
+    
+    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
+    sessionStorage.setItem('selectedVisaType', visaType);
+    
+    navigate('/visa/form', {
+      state: {
+        visaType: visaType,
+      },
+    });
+  };
+
+  const handlePlanMyJourney = () => {
+    console.log('🔑 Plan My Journey clicked');
+    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
+    navigate('/visa/form', {
+      state: {
+        visaType: 'Tourist Visa',
       },
     });
   };
 
   return (
-    <div className="bg-gray-50 px-4 py-4 border-b border-gray-200">
-      {/* Tabs */}
-      <div
-        className="overflow-x-auto mb-4"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        <div className="flex items-center gap-1 min-w-max">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = tab.id === 'visa';
+    // ✅ CHANGED: Added bg-gray-50 for light gray background
+    <div className="max-w-7xl mx-auto px-4 py-8 bg-gray-50 min-h-screen">
+      
+      {/* ─── SEARCH COMPONENT ─── */}
+      <div className="mb-6">
+        <SearchComponent />
+      </div>
+      
+      {/* ─── HERO SECTION ─── */}
+      <div className="text-center mb-12">
+        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-3">
+          <span className="text-[#1F2A6B]">VISA</span>
+        </h1>
+        <div className="text-2xl md:text-3xl font-bold text-gray-800 mb-3">
+          Extraordinary Journeys, <span className="text-[#1F2A6B]">Unforgettable Journeys.</span>
+        </div>
+        <p className="text-gray-500 text-sm md:text-base max-w-2xl mx-auto">
+          Your journey starts with the <span className="font-semibold text-[#1F2A6B]">Right Visa</span>
+        </p>
+        <div className="mt-4 inline-block bg-[#1F2A6B]/10 text-[#1F2A6B] px-6 py-2 rounded-full text-sm font-semibold">
+          VISAS AVAILABLE FOR ANY COUNTRY
+        </div>
+      </div>
+
+      {/* ─── POPULAR VISA DESTINATIONS ─── */}
+      <div className="mb-12">
+        <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+          <span className="text-yellow-500 text-xl">⭐</span>
+          POPULAR VISA DESTINATIONS
+        </h2>
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {popularDestinations.map((dest) => (
+            <div
+              key={dest.id}
+              className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300"
+            >
+              {/* ─── IMAGE ─── */}
+              <div className="h-40 w-full bg-gray-200 relative overflow-hidden">
+                <img
+                  src={dest.image}
+                  alt={dest.country}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+                {/* ─── GOLD BADGE OVERLAY ─── */}
+                <div className={`absolute top-3 left-3 bg-gradient-to-r ${dest.badgeColor} text-white text-xs font-bold px-3 py-1 rounded-full shadow-md`}>
+                  {dest.country}
+                </div>
+              </div>
+              
+              {/* ─── DETAILS ─── */}
+              <div className="p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <span className="text-gray-400">📅</span>
+                  <span className="font-medium">Processing Time</span>
+                  <span className="text-[#1F2A6B] font-bold ml-auto">{dest.processingTime}</span>
+                </div>
+                
+                <div className="flex items-center gap-2 text-sm text-gray-600">
+                  <span className="text-gray-400">🛒</span>
+                  <span className="font-medium">Types</span>
+                  <span className="text-gray-700 font-medium ml-auto">
+                    {dest.types.join(' - ')}
+                  </span>
+                </div>
+                
+                <button
+                  onClick={() => handleApplyNow(dest.visaType, dest.country)}
+                  className="w-full mt-2 bg-[#1F2A6B] hover:bg-[#162055] text-white text-sm font-semibold py-2.5 rounded-lg transition-colors duration-200"
+                >
+                  Apply Now
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ─── VISA CATEGORIES ─── */}
+      <div className="mb-12">
+        <h2 className="text-xl font-bold text-gray-900 mb-2 flex items-center gap-2">
+          <Shield className="w-5 h-5 text-[#1F2A6B]" />
+          VISA CATEGORIES
+        </h2>
+        <p className="text-sm text-gray-500 mb-6">Find the right visa for your travel purpose</p>
+        
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-4">
+          {visaCategories.map((category) => {
+            const Icon = category.icon;
             return (
-              <button
-                key={tab.id}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-all ${isActive ? 'bg-[#1F2A6B] text-white shadow-md' : 'bg-gray-100 text-gray-700'
-                  }`}
+              <div
+                key={category.id}
+                onClick={() => handleCategoryClick(category.visaType, category.title)}
+                className="bg-white border border-gray-100 rounded-xl p-5 text-center cursor-pointer hover:shadow-md hover:border-[#1F2A6B] transition-all duration-200 active:scale-95"
               >
-                <Icon size={15} className={isActive ? 'text-white' : 'text-current'} />
-                <span>{tab.label}</span>
-                {isActive && (
-                  <span className="ml-1 w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-                )}
-              </button>
+                <div className={`w-12 h-12 rounded-full ${category.color} flex items-center justify-center mx-auto mb-3`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3 className="font-semibold text-gray-900 text-sm">{category.title}</h3>
+                <p className="text-xs text-gray-400 mt-0.5">{category.subtitle}</p>
+              </div>
             );
           })}
         </div>
       </div>
 
-      {/* Search Form */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 space-y-4">
-        <div>
-          <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 mb-1.5">
-            <MapPin size={14} className="text-[#1F2A6B]" />
-            DESTINATION
-          </label>
-          <input
-            type="text"
-            placeholder="Where are you going?"
-            value={formData.destination}
-            onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
-            className="w-full bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 mb-1.5">
-            <Shield size={14} className="text-[#1F2A6B]" />
-            VISA TYPE
-          </label>
-          <button
-            onClick={() => setIsVisaTypeOpen(!isVisaTypeOpen)}
-            className="w-full flex items-center justify-between bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-900"
-          >
-            <span>{formData.visaType}</span>
-            <ChevronDown
-              size={16}
-              className={`text-gray-400 transition-transform ${isVisaTypeOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-          {isVisaTypeOpen && (
-            <div className="relative">
-              <div className="absolute left-0 right-0 top-1 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-10">
-                {visaTypes.map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => {
-                      setFormData({ ...formData, visaType: type });
-                      setIsVisaTypeOpen(false);
-                    }}
-                    className={`w-full text-left px-4 py-3 text-sm hover:bg-gray-50 ${formData.visaType === type ? 'bg-[#1F2A6B]/5 text-[#1F2A6B] font-medium' : 'text-gray-700'
-                      }`}
-                  >
-                    {type}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 mb-1.5">
-              <Calendar size={14} className="text-[#1F2A6B]" />
-              TRAVEL DATE
-            </label>
-            <input
-              type="date"
-              value={formData.travelDate}
-              onChange={(e) => setFormData({ ...formData, travelDate: e.target.value })}
-              className="w-full bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5 mb-1.5">
-              <Calendar size={14} className="text-[#1F2A6B]" />
-              RETURN DATE
-            </label>
-            <input
-              type="date"
-              value={formData.returnDate}
-              onChange={(e) => setFormData({ ...formData, returnDate: e.target.value })}
-              className="w-full bg-gray-50 rounded-xl px-4 py-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20"
-            />
-          </div>
-        </div>
-
+      {/* ─── PLAN MY JOURNEY ─── */}
+      <div className="bg-gradient-to-r from-[#1F2A6B] to-[#2A3B8A] rounded-2xl p-8 text-center text-white">
+        <h3 className="text-xl font-bold mb-2">Not sure where to go?</h3>
+        <p className="text-white/80 text-sm mb-6">
+          Let our travel experts curate the perfect destination based on your preferences.
+        </p>
         <button
-          onClick={handleSearch}
-          className="w-full bg-[#1F2A6B] text-white text-sm font-bold py-3.5 rounded-xl hover:bg-[#162055] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#1F2A6B]/25"
+          onClick={handlePlanMyJourney}
+          className="bg-white text-[#1F2A6B] hover:bg-gray-100 font-semibold px-8 py-2.5 rounded-lg transition-colors duration-200 inline-flex items-center gap-2"
         >
-          <Search size={18} />
-          Search Visa
+          Plan My Journey
+          <span>→</span>
         </button>
       </div>
     </div>
-  );
-}
-
-// ─── DESKTOP VIEW ──────────────────────────────────────────────────────────
-function DesktopVisaContent() {
-  return (
-    <div className="bg-white p-8">
-      <h2 className="text-2xl font-bold text-gray-900 mb-4">Visa Services</h2>
-      <p className="text-gray-600">Select a visa type to get started.</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-        {['Individual Travel', 'Family/Group', 'Business', 'Student'].map((type) => (
-          <div
-            key={type}
-            className="p-4 border border-gray-200 rounded-lg hover:shadow-md transition-shadow"
-          >
-            <h3 className="font-semibold text-gray-900">{type}</h3>
-            <p className="text-sm text-gray-500">Click to apply</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── MOBILE DETECTION ──────────────────────────────────────────────────────
-const useMobile = (breakpoint: number = 768): boolean => {
-  const [isMobile, setIsMobile] = useState<boolean>(
-    typeof window !== 'undefined' ? window.innerWidth < breakpoint : false,
-  );
-
-  useEffect(() => {
-    const handleResize = (): void => {
-      setIsMobile(window.innerWidth < breakpoint);
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [breakpoint]);
-
-  return isMobile;
-};
-
-// ─── MAIN EXPORT ──────────────────────────────────────────────────────────
-export default function VisaContent(): React.ReactElement {
-  const isMobile = useMobile();
-
-  console.log('🔴🔴🔴 VisaContent - Component is rendering!');
-  console.log('📱 Is Mobile?', isMobile);
-
-  return (
-    <>
-      {isMobile && <MobileSearchForm />}
-      <DesktopVisaContent />
-    </>
   );
 }
