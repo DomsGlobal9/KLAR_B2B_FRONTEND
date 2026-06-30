@@ -93,7 +93,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
             <div
               className="absolute inset-0 bg-cover bg-center bg-no-repeat"
               style={{
-                backgroundImage: 'url(/images/LandingPage.png)',
+                backgroundImage: 'url(/images/B2CLandingPage.png)',
               }}
             />
             {/* Gradient overlay for better text readability */}
