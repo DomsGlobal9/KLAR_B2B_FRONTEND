@@ -10,7 +10,7 @@ interface TicketHeaderProps {
 const TicketHeader: React.FC<TicketHeaderProps> = ({
   bookingId = '84-2936-1237',
   passengerRef = 'HB-8919543',
-  passengerName = 'Michael Chen'
+  passengerName = 'Michael Chen',
 }) => {
   return (
     <div className="block md:hidden lg:hidden bg-gradient-to-r from-green-100 via-emerald-50 to-green-100 rounded-xl border border-green-200 p-5 mb-4">
@@ -28,10 +28,10 @@ const TicketHeader: React.FC<TicketHeaderProps> = ({
           <span className="text-gray-500">Booking ID:</span>
           <span className="text-gray-800 font-medium">{bookingId}</span>
         </div>
-        <div className="flex justify-between text-sm">
+        {/* <div className="flex justify-between text-sm">
           <span className="text-gray-500">Passenger Ref:</span>
           <span className="text-gray-800 font-medium">{passengerRef}</span>
-        </div>
+        </div> */}
       </div>
     </div>
   );

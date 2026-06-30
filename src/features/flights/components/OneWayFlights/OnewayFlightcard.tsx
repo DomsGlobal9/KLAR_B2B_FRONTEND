@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle, ChevronDown, Clock } from 'lucide-react';
-import FareDetailsCard from "./FareDetailsCard";
+import FareDetailsCard from './FareDetailsCard';
 import FlightDetailsModal from '../FlightDetailsModal';
 import { FlightData } from '../../types/types.oneWayFlight';
 import { getOnewayFareDetails } from '@/api/flightService.api';
@@ -37,7 +37,20 @@ const formatDateDisplay = (dateStr: string) => {
       const day = parts[0];
       const month = parts[1];
       const year = parts[2];
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthNames = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
       const monthIndex = monthNames.indexOf(month as string);
       const monthNum = (monthIndex + 1).toString().padStart(2, '0');
       const dateObj = new Date(parseInt('20' + year), monthIndex, parseInt(day as string));
@@ -63,10 +76,10 @@ const getStopDisplay = (stopDetails: any) => {
 const getCabinClassDisplay = (cabinClass: string) => {
   if (!cabinClass) return 'Economy';
   const classMap: Record<string, string> = {
-    'ECONOMY': 'Economy',
-    'PREMIUM_ECONOMY': 'Premium Economy',
-    'BUSINESS': 'Business',
-    'FIRST': 'First Class'
+    ECONOMY: 'Economy',
+    PREMIUM_ECONOMY: 'Premium Economy',
+    BUSINESS: 'Business',
+    FIRST: 'First Class',
   };
   return classMap[cabinClass] || cabinClass.charAt(0) + cabinClass.slice(1).toLowerCase();
 };
@@ -95,8 +108,7 @@ const AirlineInfo = ({ airline, airlineCode, flightNumber, cabinClass }: Airline
             className="w-10 h-10 object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
-              e.currentTarget.parentElement!.innerHTML =
-                `<span className="text-lg font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
+              e.currentTarget.parentElement!.innerHTML = `<span className="text-lg font-bold text-blue-600">${airlineCode || airline?.substring(0, 2)}</span>`;
             }}
           />
         ) : (
@@ -141,9 +153,7 @@ const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
   return (
     <div className="flex flex-col items-center w-full">
       {/* Duration */}
-      <p className="text-sm text-gray-600 mb-1">
-        {formatDuration(duration)}
-      </p>
+      <p className="text-sm text-gray-600 mb-1">{formatDuration(duration)}</p>
 
       {/* Line */}
       <div className="relative w-full flex items-center">
@@ -155,9 +165,7 @@ const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
       </div>
 
       {/* Stops */}
-      <p className="text-red-600 text-sm font-medium mt-1">
-        {stopDisplay}
-      </p>
+      <p className="text-red-600 text-sm font-medium mt-1">{stopDisplay}</p>
     </div>
   );
 };
@@ -194,10 +202,7 @@ interface FooterInfoProps {
   onViewDetails?: () => void;
 }
 
-const FooterInfo = ({
-  baggageInfo = '15 KG / 7 KG',
-  onViewDetails
-}: FooterInfoProps) => {
+const FooterInfo = ({ baggageInfo = '15 KG / 7 KG', onViewDetails }: FooterInfoProps) => {
   return (
     <div
       className="mt-2 pb-2 pt-2 px-4 -mx-4 border-t flex items-center justify-between text-xs"
@@ -213,13 +218,8 @@ const FooterInfo = ({
           <span className="text-green-600 font-medium font-semibold">REFUNDABLE</span>
         </div>
 
-
         <div className="flex items-center gap-1">
-          <img
-            src="/logo/luggage.png"
-            alt="Baggage"
-            className="w-4 h-4 object-contain"
-          />
+          <img src="/logo/luggage.png" alt="Baggage" className="w-4 h-4 object-contain" />
           <span className="text-gray-600">{baggageInfo}</span>
         </div>
       </div>
@@ -238,8 +238,11 @@ const FooterInfo = ({
 /**
  * Main Component
  */
-export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onToggleExpand: _onToggleExpand }: OneWayFlightCardProps) {
-
+export default function OneWayFlightCard({
+  flight,
+  isExpanded: _isExpanded,
+  onToggleExpand: _onToggleExpand,
+}: OneWayFlightCardProps) {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [flightDetails, setFlightDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -250,7 +253,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
     try {
       setIsLoading(true);
 
-      const sessionId = sessionStorage.getItem("onewayFlightSessionId");
+      const sessionId = sessionStorage.getItem('onewayFlightSessionId');
       const flightKey = flight.flightKey || flight.segmentId || flight.id;
 
       if (!flightKey) {
@@ -260,7 +263,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
       }
 
       if (!sessionId) {
-        alert("Session expired. Please search for flights again.");
+        alert('Session expired. Please search for flights again.');
         return;
       }
 
@@ -278,7 +281,6 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
         setSelectedFare(response);
         setShowFareCard(true);
       }
-
     } catch (error) {
       console.error('Error fetching fare details:', error);
       setSelectedFare(flight);
@@ -294,11 +296,14 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
 
   return (
     <>
-      <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border"
-        style={{ border: '0.4px solid #F3393F' }}>
-
+      <div
+        className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden border"
+        style={{ border: '0.4px solid #F3393F' }}
+      >
         {/* Main Flight Info */}
-        <div className="p-4 pb-0"> {/* Changed: removed bottom padding */}
+        <div className="p-4 pb-0">
+          {' '}
+          {/* Changed: removed bottom padding */}
           <div className="flex items-center justify-between gap-4">
             {/* Airline Info */}
             <div className="flex-1">
@@ -321,10 +326,7 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
 
             {/* Duration & Stops */}
             <div className="flex-[1.5]">
-              <DurationStops
-                duration={flight.duration}
-                stopDetails={flight.stopDetails}
-              />
+              <DurationStops duration={flight.duration} stopDetails={flight.stopDetails} />
             </div>
 
             {/* Arrival */}
@@ -345,13 +347,9 @@ export default function OneWayFlightCard({ flight, isExpanded: _isExpanded, onTo
               />
             </div>
           </div>
-
           {/* Footer with Refundable Row - No margin, minimal padding */}
-          <FooterInfo
-            onViewDetails={handleViewDetails}
-          />
+          <FooterInfo onViewDetails={handleViewDetails} />
         </div>
-
       </div>
 
       {/* Fare Details Card */}

@@ -1,17 +1,17 @@
-import axios from "axios";
+import axios from 'axios';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_SEARCH_INSURANCE_API_URL,
   withCredentials: false,
   headers: {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json',
   },
 });
 
 // Add a request interceptor to get the token fresh every time
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -19,47 +19,56 @@ apiClient.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 // ============ SEARCH & BOOKING FLOW ============
 
 export const searchInsurancePackages = async (payload) => {
   try {
-    const response = await apiClient.post("/search", payload);
+    const response = await apiClient.post('/search', payload);
     return response.data;
   } catch (error) {
-    console.error("Server validation error:", error?.response?.data);
+    console.error('Server validation error:', error?.response?.data);
     throw error;
   }
 };
 
 export const reviewInsurancePlan = async (payload) => {
   try {
-    const response = await apiClient.post("/review", payload);
+    const response = await apiClient.post('/review', payload);
     return response.data;
   } catch (error) {
-    console.error("Provider Error Detail:", error?.response?.data?.details || error?.response?.data);
+    console.error(
+      'Provider Error Detail:',
+      error?.response?.data?.details || error?.response?.data,
+    );
     throw error;
   }
 };
 
-export const bookInsurancePlan = async (payload) => {
+
+
+export const bookInsurancePlan = async (payload, config = {}) => {
   try {
-    const response = await apiClient.post("/book", payload);
+    const response = await apiClient.post("/book", payload, config);
     return response.data;
   } catch (error) {
-    console.error("Booking Error:", error?.response?.data);
+    console.error('Booking Error:', error?.response?.data);
     throw error;
   }
 };
+
+
+
+
 
 export const getInsuranceBookingDetails = async (bookingId) => {
   try {
     const response = await apiClient.get(`/bookings/${bookingId}`);
     return response.data;
   } catch (error) {
-    console.error("Booking Details Error:", error?.response?.data);
+    console.error('Booking Details Error:', error?.response?.data);
     throw error;
   }
 };
@@ -72,10 +81,10 @@ export const getInsuranceBookingDetails = async (bookingId) => {
  */
 export const getInsuranceBookings = async () => {
   try {
-    const response = await apiClient.get("/bookings");
+    const response = await apiClient.get('/bookings');
     return response.data;
   } catch (error) {
-    console.error("Get Insurance Bookings Error:", error?.response?.data || error.message);
+    console.error('Get Insurance Bookings Error:', error?.response?.data || error.message);
     throw error;
   }
 };
@@ -90,7 +99,7 @@ export const getInsuranceBookingById = async (id) => {
     const response = await apiClient.get(`/bookings/${id}`);
     return response.data;
   } catch (error) {
-    console.error("Get Insurance Booking By ID Error:", error?.response?.data || error.message);
+    console.error('Get Insurance Booking By ID Error:', error?.response?.data || error.message);
     throw error;
   }
 };
@@ -104,10 +113,10 @@ export const getInsuranceBookingById = async (id) => {
  */
 export const raiseInsuranceAmendment = async (payload) => {
   try {
-    const response = await apiClient.post("/amendment/raise", payload);
+    const response = await apiClient.post('/amendment/raise', payload);
     return response.data;
   } catch (error) {
-    console.error("Raise Amendment Error:", error?.response?.data || error.message);
+    console.error('Raise Amendment Error:', error?.response?.data || error.message);
     throw error;
   }
 };
@@ -119,10 +128,10 @@ export const raiseInsuranceAmendment = async (payload) => {
  */
 export const cancelInsuranceAmendment = async (payload) => {
   try {
-    const response = await apiClient.post("/amendment/cancel", payload);
+    const response = await apiClient.post('/amendment/cancel', payload);
     return response.data;
   } catch (error) {
-    console.error("Cancel Amendment Error:", error?.response?.data || error.message);
+    console.error('Cancel Amendment Error:', error?.response?.data || error.message);
     throw error;
   }
 };

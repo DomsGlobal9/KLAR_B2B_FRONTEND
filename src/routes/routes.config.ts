@@ -22,11 +22,10 @@ export const ROUTES = {
   // Booking routes
   TRAVELLER_INFO: '/booking/traveller-info',
   SEAT_SELECTION: '/booking/seat-selection',
-  BEFORE_BOOKING:'/before/booking',
+  BEFORE_BOOKING: '/before/booking',
   PAYMENT: '/booking/payment',
   BOOKING_CONFIRMATION: '/book/confirm',
   WALLET: '/b2b/wallet',
-  
 
   // Visa routes
   VISA_SELECTION: '/visa',
@@ -44,14 +43,13 @@ export const ROUTES = {
   AGENT_DASHBOARD: '/agent-dashboard',
   CUSTOMER_SUPPORT: '/customer-support',
   PAYMENT_SECURITY: '/payment-security',
-  COOKIE_POLICY: '/cookie-policy', 
+  COOKIE_POLICY: '/cookie-policy',
   ESCALATION: '/escalation',
   REPORT_SECURITY: '/report-security',
 
   // Cab routes
   CAB_SEARCH: '/cabs/search',
   CAB_REVIEW: '/cabs/review',
-
 
   //Mobile Responsive for flight
   MOBILE_HOME: '/mobile-home',
@@ -67,17 +65,20 @@ export const ROUTES = {
   RETURN_FLIGHT_FARE_RULE_CARD: '/mobile_return_fare_rule_card',
 
   MULTICITY_FLIGHT_CARD: '/mobile-multicity-card',
+  MULTICITY_FARE_CARD: '/multi-city-fare-details',
+  MULTICITY_FARE_RULES: '/multi-city-fare-rules',
 
   MOBILE_ANCILLARY_FLIGHT_DETAILS: '/mobile-ancillary-flight-details',
-  
+
   MOBILE_REVIEW: '/mobile-review-page',
   MOBILE_CONFIRMATION: '/mobile-confirmation',
+
+  MOBILE_CAB_REVIEW: '/mobile-cab-review',
 
 
   // Error routes
   NOT_FOUND: '/404',
   ERROR: '/error',
-
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

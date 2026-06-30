@@ -11,15 +11,15 @@ export const useCabBooking = () => {
     setIsSubmitting(true);
     setError(null);
     setRefundFailed(false);
-    
+
     try {
       // Wallet check and debit logic would go here
       // const payload = cabBookingService.buildBookingPayload(cab, searchParams, traveller, markup);
       // await cabBookingService.handleWalletDebit(amount, description);
       // const response = await cabBookingService.submitCabBooking(payload);
-      
-      await new Promise(resolve => setTimeout(resolve, 1500)); // Mock API delay
-      
+
+      await new Promise((resolve) => setTimeout(resolve, 1500)); // Mock API delay
+
       const mockResponse = { bookingId: 'CAB_BOOKING_123', status: 'CONFIRMED' };
       setBookingSuccess(mockResponse);
       setIsSubmitting(false);
@@ -29,7 +29,7 @@ export const useCabBooking = () => {
       // If payment was deducted, handle refund logic
       // const refundRes = await cabBookingService.handleWalletRefund(amount);
       // if (!refundRes.success) setRefundFailed(true);
-      
+
       setIsSubmitting(false);
       return null;
     }

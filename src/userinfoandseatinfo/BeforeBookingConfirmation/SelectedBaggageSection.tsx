@@ -1,38 +1,40 @@
 import { Package } from 'lucide-react';
 import { TravelerBaggageSelection } from '@/types/beforeBooking.type';
 
-
 interface SelectedBaggageSectionProps {
   selectedBaggage: string[];
   selectedBaggagePerTravelerPerSegment: TravelerBaggageSelection;
   baggageOptions: any[];
 }
 
-export default function SelectedBaggageSection({ 
-  selectedBaggage, 
+export default function SelectedBaggageSection({
+  selectedBaggage,
   selectedBaggagePerTravelerPerSegment,
-  baggageOptions 
+  baggageOptions,
 }: SelectedBaggageSectionProps) {
   const getBaggageDescription = (baggageId: string) => {
-    const baggage = baggageOptions.find(b => b.id === baggageId || b.code === baggageId);
+    const baggage = baggageOptions.find((b) => b.id === baggageId || b.code === baggageId);
     if (baggage?.description) {
       return baggage.description;
     }
     return baggageId;
   };
 
-  const baggageEntries = Object.values(selectedBaggagePerTravelerPerSegment).flatMap(travelerBaggage =>
-    Object.values(travelerBaggage).flatMap(segmentBaggage =>
-      Object.entries(segmentBaggage).filter(([_, qty]) => qty > 0)
-    )
+  const baggageEntries = Object.values(selectedBaggagePerTravelerPerSegment).flatMap(
+    (travelerBaggage) =>
+      Object.values(travelerBaggage).flatMap((segmentBaggage) =>
+        Object.entries(segmentBaggage).filter(([_, qty]) => qty > 0),
+      ),
   );
 
   if (baggageEntries.length === 0 && selectedBaggage.length === 0) {
     return null;
   }
 
-  const baggageToDisplay = selectedBaggage.length > 0 ? selectedBaggage : 
-    baggageEntries.map(([baggageId]) => getBaggageDescription(baggageId));
+  const baggageToDisplay =
+    selectedBaggage.length > 0
+      ? selectedBaggage
+      : baggageEntries.map(([baggageId]) => getBaggageDescription(baggageId));
 
   if (baggageToDisplay.length === 0) return null;
 
@@ -49,7 +51,10 @@ export default function SelectedBaggageSection({
 
         <div className="flex flex-wrap gap-2">
           {baggageToDisplay.map((baggage, index) => (
-            <span key={index} className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm font-medium border border-purple-200">
+            <span
+              key={index}
+              className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-sm font-medium border border-purple-200"
+            >
               {baggage}
             </span>
           ))}
@@ -57,29 +62,33 @@ export default function SelectedBaggageSection({
 
         {Object.keys(selectedBaggagePerTravelerPerSegment).length > 0 && (
           <div className="mt-3 space-y-2">
-            {Object.entries(selectedBaggagePerTravelerPerSegment).map(([travelerIndex, segments]) => {
-              const baggageEntries = Object.entries(segments).flatMap(([segmentId, baggage]) =>
-                Object.entries(baggage).filter(([_, qty]) => qty > 0).map(([baggageId, qty]) => ({
-                  baggageId,
-                  qty,
-                  description: getBaggageDescription(baggageId)
-                }))
-              );
-              
-              if (baggageEntries.length === 0) return null;
-              
-              return (
-                <div key={travelerIndex} className="text-sm text-gray-600">
-                  <span className="font-medium">Traveler {parseInt(travelerIndex) + 1}:</span>
-                  {baggageEntries.map((item, idx) => (
-                    <span key={idx} className="ml-2">
-                      {item.description} {item.qty > 1 ? `(x${item.qty})` : ''}
-                      {idx < baggageEntries.length - 1 ? ',' : ''}
-                    </span>
-                  ))}
-                </div>
-              );
-            })}
+            {Object.entries(selectedBaggagePerTravelerPerSegment).map(
+              ([travelerIndex, segments]) => {
+                const baggageEntries = Object.entries(segments).flatMap(([segmentId, baggage]) =>
+                  Object.entries(baggage)
+                    .filter(([_, qty]) => qty > 0)
+                    .map(([baggageId, qty]) => ({
+                      baggageId,
+                      qty,
+                      description: getBaggageDescription(baggageId),
+                    })),
+                );
+
+                if (baggageEntries.length === 0) return null;
+
+                return (
+                  <div key={travelerIndex} className="text-sm text-gray-600">
+                    <span className="font-medium">Traveler {parseInt(travelerIndex) + 1}:</span>
+                    {baggageEntries.map((item, idx) => (
+                      <span key={idx} className="ml-2">
+                        {item.description} {item.qty > 1 ? `(x${item.qty})` : ''}
+                        {idx < baggageEntries.length - 1 ? ',' : ''}
+                      </span>
+                    ))}
+                  </div>
+                );
+              },
+            )}
           </div>
         )}
       </div>

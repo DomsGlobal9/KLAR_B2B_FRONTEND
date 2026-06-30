@@ -1,5 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { X, Mail, Lock, User, Phone, Building2, MapPin, Briefcase, Loader2, Save, Building, CreditCard, DollarSign } from 'lucide-react';
+import {
+  X,
+  Mail,
+  Lock,
+  User,
+  Phone,
+  Building2,
+  MapPin,
+  Briefcase,
+  Loader2,
+  Save,
+  Building,
+  CreditCard,
+  DollarSign,
+} from 'lucide-react';
 import { updateCompany } from '@/api/auth.api';
 import { UpdateCompanyPayload, Company } from '@/types/auth.type';
 
@@ -65,7 +79,9 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
     }
   }, [company]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
@@ -76,7 +92,7 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
     if (name === 'status') {
       setShowBlockReason(value === 'BLOCKED');
       if (value !== 'BLOCKED') {
-        setFormData(prev => ({ ...prev, blockReason: '' }));
+        setFormData((prev) => ({ ...prev, blockReason: '' }));
       }
     }
   };
@@ -181,7 +197,7 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
     // Show success message and close settlement section
     alert(`Settlement of ₹${amount} processed successfully`);
     setShowSettlement(false);
-    setFormData(prev => ({ ...prev, settlementAmount: '' }));
+    setFormData((prev) => ({ ...prev, settlementAmount: '' }));
   };
 
   const handleSubmit = async () => {
@@ -216,7 +232,9 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
         payload.businessEmail = formData.businessEmail;
       }
 
-      if (formData.businessMobile !== (company?.businessProfile?.businessMobile || company?.mobile)) {
+      if (
+        formData.businessMobile !== (company?.businessProfile?.businessMobile || company?.mobile)
+      ) {
         payload.businessMobile = formData.businessMobile;
       }
 
@@ -259,7 +277,6 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
         payload.password = formData.password;
       }
 
-
       if (showSettlement && formData.settlementAmount) {
         const settlementAmount = parseFloat(formData.settlementAmount);
         if (settlementAmount > 0) {
@@ -294,8 +311,8 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
       console.error('Update company failed:', error);
       setApiError(
         error.response?.data?.message ||
-        error.message ||
-        'Failed to update company. Please try again.'
+          error.message ||
+          'Failed to update company. Please try again.',
       );
     } finally {
       setIsLoading(false);
@@ -333,10 +350,7 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={handleClose}
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} />
 
       <div className="relative w-full max-w-2xl mx-4 bg-white rounded-2xl shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white z-10 flex items-center justify-between p-5 border-b border-gray-100">
@@ -346,9 +360,7 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl font-bold text-gray-900">Update Sub-Company</h2>
-              <p className="text-xs text-gray-500">
-                Edit sub-company details
-              </p>
+              <p className="text-xs text-gray-500">Edit sub-company details</p>
             </div>
           </div>
           <button
@@ -373,16 +385,20 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   Business Name *
                 </label>
                 <div className="relative">
-                  <Building2 size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Building2
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="text"
                     name="businessName"
                     value={formData.businessName}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessName
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                      errors.businessName
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                    }`}
                   />
                 </div>
                 {errors.businessName && (
@@ -395,16 +411,20 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   Business Type *
                 </label>
                 <div className="relative">
-                  <Briefcase size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Briefcase
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="text"
                     name="businessType"
                     value={formData.businessType}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessType
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                      errors.businessType
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                    }`}
                   />
                 </div>
                 {errors.businessType && (
@@ -418,16 +438,20 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                 Contact Person *
               </label>
               <div className="relative">
-                <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <User
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
                 <input
                   type="text"
                   name="contactPerson"
                   value={formData.contactPerson}
                   onChange={handleChange}
-                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.contactPerson
-                    ? 'border-red-400 focus:border-red-400'
-                    : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                    errors.contactPerson
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                  }`}
                 />
               </div>
               {errors.contactPerson && (
@@ -441,16 +465,20 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   Email Address *
                 </label>
                 <div className="relative">
-                  <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Mail
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="email"
                     name="businessEmail"
                     value={formData.businessEmail}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessEmail
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                      errors.businessEmail
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                    }`}
                   />
                 </div>
                 {errors.businessEmail && (
@@ -463,16 +491,20 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   Mobile Number *
                 </label>
                 <div className="relative">
-                  <Phone size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Phone
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="tel"
                     name="businessMobile"
                     value={formData.businessMobile}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.businessMobile
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                      errors.businessMobile
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                    }`}
                   />
                 </div>
                 {errors.businessMobile && (
@@ -510,45 +542,42 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                Address *
-              </label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Address *</label>
               <textarea
                 name="address"
                 value={formData.address}
                 onChange={handleChange}
                 rows={2}
-                className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 resize-none ${errors.address
-                  ? 'border-red-400 focus:border-red-400'
-                  : 'border-gray-200 focus:border-blue-500'
-                  }`}
+                className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 resize-none ${
+                  errors.address
+                    ? 'border-red-400 focus:border-red-400'
+                    : 'border-gray-200 focus:border-blue-500'
+                }`}
               />
-              {errors.address && (
-                <p className="text-xs text-red-500 mt-1">{errors.address}</p>
-              )}
+              {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address}</p>}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  City *
-                </label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">City *</label>
                 <div className="relative">
-                  <MapPin size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <MapPin
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="text"
                     name="city"
                     value={formData.city}
                     onChange={handleChange}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.city
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-blue-500'
-                      }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                      errors.city
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-blue-500'
+                    }`}
                   />
                 </div>
-                {errors.city && (
-                  <p className="text-xs text-red-500 mt-1">{errors.city}</p>
-                )}
+                {errors.city && <p className="text-xs text-red-500 mt-1">{errors.city}</p>}
               </div>
 
               <div>
@@ -560,14 +589,13 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   name="country"
                   value={formData.country}
                   onChange={handleChange}
-                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.country
-                    ? 'border-red-400 focus:border-red-400'
-                    : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                    errors.country
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                  }`}
                 />
-                {errors.country && (
-                  <p className="text-xs text-red-500 mt-1">{errors.country}</p>
-                )}
+                {errors.country && <p className="text-xs text-red-500 mt-1">{errors.country}</p>}
               </div>
             </div>
 
@@ -577,7 +605,10 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                 Credit/Wallet Limit
               </label>
               <div className="relative">
-                <CreditCard size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <CreditCard
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
                 <input
                   type="number"
                   name="limit"
@@ -587,24 +618,21 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   placeholder="Enter credit limit in INR"
                   min="0"
                   step="1000"
-                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.limit
-                    ? 'border-red-400 focus:border-red-400'
-                    : 'border-gray-200 focus:border-blue-500'
-                    }`}
+                  className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                    errors.limit
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-blue-500'
+                  }`}
                 />
               </div>
               <p className="text-xs text-gray-400 mt-1">
                 Set a credit limit for this sub-company. Leave empty for no limit.
               </p>
-              {errors.limit && (
-                <p className="text-xs text-red-500 mt-1">{errors.limit}</p>
-              )}
+              {errors.limit && <p className="text-xs text-red-500 mt-1">{errors.limit}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                Status
-              </label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Status</label>
               <select
                 name="status"
                 value={formData.status}
@@ -628,10 +656,11 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   onChange={handleChange}
                   rows={2}
                   placeholder="Please provide a reason for blocking this company"
-                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all text-gray-800 resize-none ${errors.blockReason
-                    ? 'border-red-400 focus:border-red-400'
-                    : 'border-gray-200 focus:border-red-500'
-                    }`}
+                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/20 transition-all text-gray-800 resize-none ${
+                    errors.blockReason
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-red-500'
+                  }`}
                 />
                 {errors.blockReason && (
                   <p className="text-xs text-red-500 mt-1">{errors.blockReason}</p>
@@ -647,10 +676,11 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   setUpdatePassword(!updatePassword);
                   setShowSettlement(false);
                 }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${updatePassword
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
-                  }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                  updatePassword
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                }`}
               >
                 <Lock size={16} />
                 <span className="text-sm font-medium">
@@ -664,10 +694,11 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                   setShowSettlement(!showSettlement);
                   setUpdatePassword(false);
                 }}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${showSettlement
-                  ? 'bg-green-50 text-green-600'
-                  : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
-                  }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                  showSettlement
+                    ? 'bg-green-50 text-green-600'
+                    : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                }`}
               >
                 <DollarSign size={16} />
                 <span className="text-sm font-medium">
@@ -680,13 +711,14 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
             {showSettlement && (
               <div className="animate-in slide-in-from-top-2 duration-200 p-4 bg-green-50 rounded-xl border border-green-200">
                 <div className="flex items-center justify-between mb-3">
-                  <label className="text-sm font-semibold text-gray-700">
-                    Settlement Amount
-                  </label>
+                  <label className="text-sm font-semibold text-gray-700">Settlement Amount</label>
                   <span className="text-xs text-gray-500">INR (₹)</span>
                 </div>
                 <div className="relative">
-                  <DollarSign size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <DollarSign
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                   <input
                     type="number"
                     name="settlementAmount"
@@ -696,10 +728,11 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     placeholder="Enter settlement amount"
                     min="0"
                     step="100"
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500/20 transition-all text-gray-800 ${errors.settlementAmount
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-green-300 focus:border-green-500'
-                      }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500/20 transition-all text-gray-800 ${
+                      errors.settlementAmount
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-green-300 focus:border-green-500'
+                    }`}
                   />
                 </div>
                 <p className="text-xs text-gray-500 mt-2">
@@ -718,17 +751,21 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     New Password *
                   </label>
                   <div className="relative">
-                    <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Lock
+                      size={18}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
                     <input
                       type="password"
                       name="password"
                       value={formData.password}
                       onChange={handleChange}
                       placeholder="Enter new password"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.password
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                        }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                        errors.password
+                          ? 'border-red-400 focus:border-red-400'
+                          : 'border-gray-200 focus:border-blue-500'
+                      }`}
                     />
                   </div>
                   {errors.password && (
@@ -741,17 +778,21 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
                     Confirm New Password *
                   </label>
                   <div className="relative">
-                    <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Lock
+                      size={18}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
                     <input
                       type="password"
                       name="confirmPassword"
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       placeholder="Confirm new password"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${errors.confirmPassword
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-blue-500'
-                        }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all text-gray-800 ${
+                        errors.confirmPassword
+                          ? 'border-red-400 focus:border-red-400'
+                          : 'border-gray-200 focus:border-blue-500'
+                      }`}
                     />
                   </div>
                   {errors.confirmPassword && (

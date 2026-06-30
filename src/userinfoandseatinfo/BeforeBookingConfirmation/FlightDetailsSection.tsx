@@ -22,11 +22,11 @@ export default function FlightDetailsSection({ flightDetails }: FlightDetailsSec
           stops: flightDetails.stops || 0,
           airline: flightDetails.airline || '',
           flightNumber: flightDetails.flightNumber || '',
-          refundableType: flightDetails.refundableType ?? -1
+          refundableType: flightDetails.refundableType ?? -1,
         }}
         baggageInfo={{
           checkIn: flightDetails.baggage?.checkIn || '',
-          cabin: flightDetails.baggage?.cabin || ''
+          cabin: flightDetails.baggage?.cabin || '',
         }}
         onContinue={(travellerData) => {}}
       />

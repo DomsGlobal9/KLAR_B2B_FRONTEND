@@ -28,11 +28,11 @@ export default function GuestInformation({ guest, additionalGuests = [] }: Guest
           Guest Information {allGuests.length > 1 && `(${allGuests.length} Guests)`}
         </h2>
       </div>
-      
+
       <div className="space-y-4">
         {allGuests.map((guestItem, index) => (
-          <div 
-            key={index} 
+          <div
+            key={index}
             className={`rounded-xl p-4 ${index > 0 ? 'border-t border-gray-200 pt-4' : ''}`}
           >
             <div className="flex items-center gap-3 mb-3">
@@ -46,7 +46,7 @@ export default function GuestInformation({ guest, additionalGuests = [] }: Guest
                 <p className="font-semibold text-gray-800">{guestItem.name}</p>
               </div>
             </div>
-            
+
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-gray-400 flex-shrink-0" />

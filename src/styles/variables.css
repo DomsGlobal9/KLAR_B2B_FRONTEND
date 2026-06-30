@@ -1,31 +1,30 @@
 @theme {
   /* Colors */
-  --color-primary: #FF5A5F;
-  --color-secondary: #99A1AF;
+  --color-primary: #ff5a5f;
+  --color-secondary: #99a1af;
   --color-black: #000000;
-  --color-white: #FFFFFF;
-  
+  --color-white: #ffffff;
+
   /* Typography */
   --font-primary: 'Inter', sans-serif;
   --font-secondary: 'Poppins', sans-serif;
   --font-outfit: 'Outfit', sans-serif;
-  
-  
+
   /* Border radius */
   --radius-sm: 0.25rem;
   --radius-md: 0.8rem;
   --radius-lg: 1rem;
-  
+
   /* Shadows */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  
+
   /* Transitions */
   --transition-fast: 150ms ease;
   --transition-base: 300ms ease;
   --transition-slow: 500ms ease;
-  
+
   /* Z-index */
   --z-dropdown: 1000;
   --z-sticky: 1020;

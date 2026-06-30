@@ -37,8 +37,8 @@ export default function HotelsContent() {
     navigate(`/hotels/${hotelEntry.id}${queryStr}`, {
       state: {
         hotel: hotelEntry.hotel,
-        searchParams: hotelEntry.searchParams
-      }
+        searchParams: hotelEntry.searchParams,
+      },
     });
   };
 
@@ -47,22 +47,22 @@ export default function HotelsContent() {
       const scrollAmount = 300; // width of card + gap
       scrollRef.current.scrollBy({
         left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth'
+        behavior: 'smooth',
       });
     }
   };
 
   const getTomorrowStr = () => {
-      const date = new Date();
-      date.setDate(date.getDate() + 1);
-      return date.toISOString().split('T')[0];
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    return date.toISOString().split('T')[0];
   };
 
   const getDayAfterStr = (dateStr: string) => {
-      const date = new Date(dateStr);
-      if (isNaN(date.getTime())) return getTomorrowStr();
-      date.setDate(date.getDate() + 1);
-      return date.toISOString().split('T')[0];
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return getTomorrowStr();
+    date.setDate(date.getDate() + 1);
+    return date.toISOString().split('T')[0];
   };
 
   const handlePopularDestinationClick = (destName: string) => {
@@ -72,12 +72,12 @@ export default function HotelsContent() {
     const roomsStr = encodeRoomsToUrl(rooms);
 
     const searchParams = {
-        location: destName,
-        destinationCode: '',
-        checkIn,
-        checkOut,
-        rooms,
-        bookForGroup: false,
+      location: destName,
+      destinationCode: '',
+      checkIn,
+      checkOut,
+      rooms,
+      bookForGroup: false,
     };
 
     sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
@@ -90,48 +90,98 @@ export default function HotelsContent() {
   return (
     <div className="bg-white">
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 py-16">
-        <section className="mb-16 flex flex-col mx-auto" style={{ width: '100%', maxWidth: '100%', padding: '32px 0', gap: '24px' }}>
-          <h2 
-            className="text-[#000000]" 
-            style={{ 
-              fontFamily: "'Playfair Display', serif", 
-              fontWeight: 600, 
-              fontSize: '28px', 
+        <section
+          className="mb-16 flex flex-col mx-auto"
+          style={{ width: '100%', maxWidth: '100%', padding: '32px 0', gap: '24px' }}
+        >
+          <h2
+            className="text-[#000000]"
+            style={{
+              fontFamily: "'Playfair Display', serif",
+              fontWeight: 600,
+              fontSize: '28px',
               lineHeight: '31.5px',
               width: '100%',
-              maxWidth: '100%'
+              maxWidth: '100%',
             }}
           >
             Why Book Hotels With Klar?
           </h2>
-          <div className="flex overflow-x-auto lg:flex-nowrap justify-between w-full hide-scrollbar" style={{ gap: '16px', maxWidth: '100%' }}>
-            <img src="/images/why_book_1.png" alt="Best deals and prices on Hotels" className="shrink-0 snap-start" style={{ width: '270px', height: '100px', borderRadius: '20px', objectFit: 'contain' }} />
-            <img src="/images/why_book_2.png" alt="24x7 customer support" className="shrink-0 snap-start" style={{ width: '270px', height: '100px', borderRadius: '20px', objectFit: 'contain' }} />
-            <img src="/images/why_book_3.png" alt="Largest selection of hotels" className="shrink-0 snap-start" style={{ width: '270px', height: '100px', borderRadius: '20px', objectFit: 'contain' }} />
-            <img src="/images/why_book_4.png" alt="Pay at hotel option available" className="shrink-0 snap-start" style={{ width: '270px', height: '100px', borderRadius: '20px', objectFit: 'contain' }} />
+          <div
+            className="flex overflow-x-auto lg:flex-nowrap justify-between w-full hide-scrollbar"
+            style={{ gap: '16px', maxWidth: '100%' }}
+          >
+            <img
+              src="/images/why_book_1.png"
+              alt="Best deals and prices on Hotels"
+              className="shrink-0 snap-start"
+              style={{
+                width: '270px',
+                height: '100px',
+                borderRadius: '20px',
+                objectFit: 'contain',
+              }}
+            />
+            <img
+              src="/images/why_book_2.png"
+              alt="24x7 customer support"
+              className="shrink-0 snap-start"
+              style={{
+                width: '270px',
+                height: '100px',
+                borderRadius: '20px',
+                objectFit: 'contain',
+              }}
+            />
+            <img
+              src="/images/why_book_3.png"
+              alt="Largest selection of hotels"
+              className="shrink-0 snap-start"
+              style={{
+                width: '270px',
+                height: '100px',
+                borderRadius: '20px',
+                objectFit: 'contain',
+              }}
+            />
+            <img
+              src="/images/why_book_4.png"
+              alt="Pay at hotel option available"
+              className="shrink-0 snap-start"
+              style={{
+                width: '270px',
+                height: '100px',
+                borderRadius: '20px',
+                objectFit: 'contain',
+              }}
+            />
           </div>
         </section>
 
         {recentHotels.length > 0 ? (
-          <section 
+          <section
             className="mb-16 -mx-4 sm:-mx-6 lg:-mx-12 flex flex-col"
-            style={{ 
-              width: 'auto', 
-              padding: '32px 16px', 
-              gap: '24px', 
-              background: 'radial-gradient(96.6% 598.45% at 94.87% 19.11%, #7182FF 6.38%, #8694FF 37.13%, #94A0FF 58.95%, #919DFF 73.66%, #9BA7FF 100%), linear-gradient(0deg, rgba(98, 98, 98, 0.2), rgba(98, 98, 98, 0.2))'
+            style={{
+              width: 'auto',
+              padding: '32px 16px',
+              gap: '24px',
+              background:
+                'radial-gradient(96.6% 598.45% at 94.87% 19.11%, #7182FF 6.38%, #8694FF 37.13%, #94A0FF 58.95%, #919DFF 73.66%, #9BA7FF 100%), linear-gradient(0deg, rgba(98, 98, 98, 0.2), rgba(98, 98, 98, 0.2))',
             }}
           >
-            <div className="flex flex-col mx-auto w-full px-4 sm:px-6 lg:px-12" style={{ gap: '44px' }}>
+            <div
+              className="flex flex-col mx-auto w-full px-4 sm:px-6 lg:px-12"
+              style={{ gap: '44px' }}
+            >
               <div className="flex items-center justify-between" style={{ height: '36px' }}>
-                <h2 
-                  style={{ 
-                    fontFamily: "'Playfair Display', serif", 
-                    fontWeight: 600, 
-                    fontSize: '28px', 
-                    lineHeight: '31.5px', 
+                <h2
+                  style={{
+                    fontFamily: "'Playfair Display', serif",
+                    fontWeight: 600,
+                    fontSize: '28px',
+                    lineHeight: '31.5px',
                     color: '#FFFFFF',
-                    margin: 0
+                    margin: 0,
                   }}
                 >
                   Recent searches
@@ -140,7 +190,12 @@ export default function HotelsContent() {
                   <button
                     onClick={handleClearAll}
                     className="font-medium hover:opacity-80"
-                    style={{ color: '#FFFFFF', fontSize: '15px', fontWeight: 600, textDecoration: 'underline' }}
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: '15px',
+                      fontWeight: 600,
+                      textDecoration: 'underline',
+                    }}
                   >
                     Clear all
                   </button>
@@ -173,26 +228,32 @@ export default function HotelsContent() {
                     className="cursor-pointer shrink-0 snap-start flex flex-col group relative"
                     style={{ width: '275px', height: '341px', borderRadius: '16px' }}
                   >
-                    <img 
-                      src={formatHotelImageUrl(hotel.image)} 
-                      alt={hotel.name} 
+                    <img
+                      src={formatHotelImageUrl(hotel.image)}
+                      alt={hotel.name}
                       className="w-full object-cover group-hover:opacity-90 transition-opacity"
-                      style={{ height: '210px', borderTopLeftRadius: '16px', borderTopRightRadius: '16px' }} 
+                      style={{
+                        height: '210px',
+                        borderTopLeftRadius: '16px',
+                        borderTopRightRadius: '16px',
+                      }}
                     />
 
-                    <div 
+                    <div
                       className="flex flex-col bg-white w-full"
-                      style={{ 
-                        height: '131px', /* 341 - 210 = 131 */
-                        padding: '12px 15px', 
-                        borderBottomRightRadius: '16px', 
-                        borderBottomLeftRadius: '16px', 
-                        borderWidth: '0px 0px 1px 0px', 
-                        borderStyle: 'solid', 
-                        borderColor: '#E5E7EB'
+                      style={{
+                        height: '131px' /* 341 - 210 = 131 */,
+                        padding: '12px 15px',
+                        borderBottomRightRadius: '16px',
+                        borderBottomLeftRadius: '16px',
+                        borderWidth: '0px 0px 1px 0px',
+                        borderStyle: 'solid',
+                        borderColor: '#E5E7EB',
                       }}
                     >
-                      <h3 className="font-semibold text-gray-900 text-sm truncate mb-0.5">{hotel.name}</h3>
+                      <h3 className="font-semibold text-gray-900 text-sm truncate mb-0.5">
+                        {hotel.name}
+                      </h3>
                       <div className="flex items-center text-yellow-400 text-[10px] mb-0.5">
                         <Star className="w-3 h-3 fill-current" />
                         <Star className="w-3 h-3 fill-current" />
@@ -202,7 +263,9 @@ export default function HotelsContent() {
 
                       <div className="mt-auto">
                         <span className="text-[11px] text-gray-500">From </span>
-                        <span className="text-sm font-bold text-gray-900">₹{applyMarkup(hotel.price || 0).toLocaleString('en-IN')}</span>
+                        <span className="text-sm font-bold text-gray-900">
+                          ₹{applyMarkup(hotel.price || 0).toLocaleString('en-IN')}
+                        </span>
                         <span className="text-[11px] text-gray-500"> per night</span>
                       </div>
                     </div>
@@ -268,7 +331,7 @@ export default function HotelsContent() {
                 <br />
                 discounts. This limited-time offer applies to select accommodations.
               </p>
-              <button 
+              <button
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="bg-white hover:bg-gray-100 text-gray-900 px-8 py-3 rounded-lg font-semibold w-fit transition-colors"
               >
@@ -279,7 +342,12 @@ export default function HotelsContent() {
         </section>
         <section className="mb-16">
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center" style={{ fontFamily: "'Playfair Display', serif" }}>Popular Destinations</h2>
+            <h2
+              className="text-3xl font-bold text-gray-900 mb-4 text-center"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Popular Destinations
+            </h2>
             <div className="flex items-center justify-center gap-4 mb-4">
               <div className="w-24 h-[2px] bg-[#D4AF37]"></div>
               <Star size={20} className="text-[#D4AF37] fill-[#D4AF37]" />
@@ -288,10 +356,26 @@ export default function HotelsContent() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
-              { name: 'Dubai', image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80' },
-              { name: 'Switzerland', image: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=800&q=80' },
-              { name: 'Indonesia', image: 'https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=800&q=80' },
-              { name: 'Bali', image: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80' },
+              {
+                name: 'Dubai',
+                image:
+                  'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'Switzerland',
+                image:
+                  'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'Indonesia',
+                image:
+                  'https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'Bali',
+                image:
+                  'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80',
+              },
             ].map((destination, index) => (
               <div
                 key={index}
@@ -313,19 +397,41 @@ export default function HotelsContent() {
         </section>
         <section className="mb-16">
           <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4 text-center" style={{ fontFamily: "'Playfair Display', serif" }}>Trending in India</h2>
+            <h2
+              className="text-3xl font-bold text-gray-900 mb-4 text-center"
+              style={{ fontFamily: "'Playfair Display', serif" }}
+            >
+              Trending in India
+            </h2>
             <div className="flex items-center justify-center gap-4 mb-4">
               <div className="w-24 h-[2px] bg-[#D4AF37]"></div>
               <Star size={20} className="text-[#D4AF37] fill-[#D4AF37]" />
               <div className="w-24 h-[2px] bg-[#D4AF37]"></div>
             </div>
-            <p className="text-center text-gray-500 mt-2">See what other travelers are booking right now.</p>
+            <p className="text-center text-gray-500 mt-2">
+              See what other travelers are booking right now.
+            </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { name: 'Lonavala', label: 'Trending this weekend', image: 'https://images.pexels.com/photos/733100/pexels-photo-733100.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { name: 'Ooty', label: 'Popular for couples', image: 'https://images.pexels.com/photos/1108701/pexels-photo-1108701.jpeg?auto=compress&cs=tinysrgb&w=800' },
-              { name: 'Darjeeling', label: 'Top mountain escape', image: 'https://images.pexels.com/photos/386009/pexels-photo-386009.jpeg?auto=compress&cs=tinysrgb&w=800' },
+              {
+                name: 'Lonavala',
+                label: 'Trending this weekend',
+                image:
+                  'https://images.pexels.com/photos/733100/pexels-photo-733100.jpeg?auto=compress&cs=tinysrgb&w=800',
+              },
+              {
+                name: 'Ooty',
+                label: 'Popular for couples',
+                image:
+                  'https://images.pexels.com/photos/1108701/pexels-photo-1108701.jpeg?auto=compress&cs=tinysrgb&w=800',
+              },
+              {
+                name: 'Darjeeling',
+                label: 'Top mountain escape',
+                image:
+                  'https://images.pexels.com/photos/386009/pexels-photo-386009.jpeg?auto=compress&cs=tinysrgb&w=800',
+              },
             ].map((destination, index) => (
               <div
                 key={index}
@@ -339,18 +445,20 @@ export default function HotelsContent() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
                 <div className="absolute top-4 left-4">
-                  <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">{destination.label}</span>
+                  <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+                    {destination.label}
+                  </span>
                 </div>
                 <div className="absolute bottom-0 left-0 right-0 p-5">
                   <h3 className="font-bold text-white text-3xl mb-1">{destination.name}</h3>
-                  <p className="text-white/80 text-sm flex items-center gap-1"><Heart size={14} className="fill-current"/> Highly loved destination</p>
+                  <p className="text-white/80 text-sm flex items-center gap-1">
+                    <Heart size={14} className="fill-current" /> Highly loved destination
+                  </p>
                 </div>
               </div>
             ))}
           </div>
         </section>
-
-
       </div>
       <Footer />
     </div>

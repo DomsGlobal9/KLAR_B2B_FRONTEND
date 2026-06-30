@@ -26,9 +26,30 @@ interface Destination {
 
 const PopularDestinations: React.FC = () => {
   const routes: Route[] = [
-    { from: 'Delhi', to: 'Mumbai', type: 'Non-stop', duration: '2h 15m', price: '₹4,219', image: Delhi },
-    { from: 'Bangalore', to: 'Go', type: 'One-stop', duration: '3h 30m', price: '₹3,500', image: Bangalore },
-    { from: 'Chennai', to: 'Kolkata', type: 'Non-stop', duration: '2h 50m', price: '₹5,100', image: Chennai },
+    {
+      from: 'Delhi',
+      to: 'Mumbai',
+      type: 'Non-stop',
+      duration: '2h 15m',
+      price: '₹4,219',
+      image: Delhi,
+    },
+    {
+      from: 'Bangalore',
+      to: 'Go',
+      type: 'One-stop',
+      duration: '3h 30m',
+      price: '₹3,500',
+      image: Bangalore,
+    },
+    {
+      from: 'Chennai',
+      to: 'Kolkata',
+      type: 'Non-stop',
+      duration: '2h 50m',
+      price: '₹5,100',
+      image: Chennai,
+    },
   ];
 
   const destinations: Destination[] = [
@@ -81,11 +102,12 @@ const PopularDestinations: React.FC = () => {
                     <span>{route.duration}</span>
                   </div>
                 </div>
-                <span className="font-bold text-sm" style={{ color: '#CB1822' }}>{route.price}</span>
+                <span className="font-bold text-sm" style={{ color: '#CB1822' }}>
+                  {route.price}
+                </span>
               </div>
             </div>
           </div>
-
         ))}
       </div>
       <div className="mt-8">

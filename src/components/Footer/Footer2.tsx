@@ -13,7 +13,7 @@ const Footer: React.FC = () => {
                 fontFamily: "'Outfit', sans-serif",
                 fontWeight: 400,
                 fontSize: '14px',
-                lineHeight: '20px'
+                lineHeight: '20px',
               }}
             >
               © 2026 KLAR Travels. All rights reserved.
@@ -25,26 +25,26 @@ const Footer: React.FC = () => {
             {/* Privacy Policy & Terms of Service */}
             <div className="flex items-center gap-4">
               <button
-                onClick={() => window.location.href = '/privacy-policy'}
+                onClick={() => (window.location.href = '/privacy-policy')}
                 className="text-[#1A1F4D] text-sm hover:text-[#D4AF37] transition-colors duration-200"
                 style={{
                   fontFamily: "'Outfit', sans-serif",
                   fontWeight: 400,
                   fontSize: '14px',
-                  lineHeight: '20px'
+                  lineHeight: '20px',
                 }}
               >
                 Privacy Policy
               </button>
-              
+
               <button
-                onClick={() => window.location.href = '/terms-and-conditions'}
+                onClick={() => (window.location.href = '/terms-and-conditions')}
                 className="text-[#1A1F4D] text-sm hover:text-[#D4AF37] transition-colors duration-200"
                 style={{
                   fontFamily: "'Outfit', sans-serif",
                   fontWeight: 400,
                   fontSize: '14px',
-                  lineHeight: '20px'
+                  lineHeight: '20px',
                 }}
               >
                 Terms of Service
@@ -53,24 +53,24 @@ const Footer: React.FC = () => {
 
             {/* Logos */}
             <div className="flex items-center gap-6">
-              <img 
-                src="/logo/Facebook.png" 
-                alt="Instagram" 
+              <img
+                src="/logo/Facebook.png"
+                alt="Instagram"
                 className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
-              <img 
-                src="/logo/Instagram.png" 
-                alt="Twitter" 
+              <img
+                src="/logo/Instagram.png"
+                alt="Twitter"
                 className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
-              <img 
-                src="/logo/Linkedin.png" 
-                alt="LinkedIn" 
+              <img
+                src="/logo/Linkedin.png"
+                alt="LinkedIn"
                 className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
-              <img 
-                src="/logo/Twitter.png" 
-                alt="Facebook" 
+              <img
+                src="/logo/Twitter.png"
+                alt="Facebook"
                 className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               />
             </div>

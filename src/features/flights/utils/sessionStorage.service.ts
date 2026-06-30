@@ -1,4 +1,3 @@
-
 class SessionStorageService {
   /**
    * Set data in sessionStorage (replaces existing value if key already exists)
@@ -59,9 +58,9 @@ class SessionStorageService {
   static clear(): void {
     try {
       sessionStorage.clear();
-      console.log("Cleared entire sessionStorage");
+      console.log('Cleared entire sessionStorage');
     } catch (error) {
-      console.error("Error clearing sessionStorage:", error);
+      console.error('Error clearing sessionStorage:', error);
     }
   }
 

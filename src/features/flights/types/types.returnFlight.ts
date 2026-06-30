@@ -28,7 +28,7 @@ export interface Flight {
   airline: {
     code: string;
     name: string;
-  }
+  };
   flightNumber: string;
   departure: FlightDepartureArrival;
   arrival: FlightDepartureArrival;
@@ -133,7 +133,7 @@ export type RawFlightData = {
   airline?: {
     code: string;
     name: string;
-  }
+  };
   airlineCode?: string;
   flightNumber?: string;
   datetime?: string;

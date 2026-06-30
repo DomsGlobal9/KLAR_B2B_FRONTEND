@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Plane, 
-  Building2, 
-  Briefcase, 
-  Car, 
-  Smartphone, 
-  FileText, 
-  Menu, 
+import {
+  Plane,
+  Building2,
+  Briefcase,
+  Car,
+  Smartphone,
+  FileText,
+  Menu,
   User,
-  X
+  X,
 } from 'lucide-react';
 
 interface NavItem {
@@ -20,7 +20,7 @@ interface NavItem {
 export default function ToursAndPackagesNavbar() {
   const [activeItem, setActiveItem] = useState('tours');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
+
   // Refs to handle outside clicks
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -64,16 +64,15 @@ export default function ToursAndPackagesNavbar() {
   return (
     <nav className="w-full bg-white shadow-sm border-b border-gray-100 py-3 px-4 md:px-8 font-sans relative z-50">
       <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
-        
         {/* --- Logo Area --- */}
         <div className="shrink-0 cursor-pointer flex items-center">
           {/* Responsive Logo Placeholder */}
           <div className="flex items-center">
             {/* Replace this <img> tag with your desired logo */}
-            <img 
-              src='/public/images/logo.png' 
-              alt="Logo" 
-              className="h-10 sm:h-12 md:h-16 w-auto object-contain" 
+            <img
+              src="/public/images/logo.png"
+              alt="Logo"
+              className="h-10 sm:h-12 md:h-16 w-auto object-contain"
             />
           </div>
         </div>
@@ -90,15 +89,14 @@ export default function ToursAndPackagesNavbar() {
                   onClick={() => handleTabClick(item.id)}
                   className={`
                     relative flex items-center gap-2.5 px-4 py-2.5 rounded-full transition-all duration-200 ease-in-out text-sm font-medium whitespace-nowrap
-                    ${isActive 
-                      ? 'text-white bg-[#143E6B] shadow-md' 
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/80'
+                    ${
+                      isActive
+                        ? 'text-white bg-[#143E6B] shadow-md'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/80'
                     }
                   `}
                 >
-                  <span className={isActive ? 'text-white' : 'text-gray-500'}>
-                    {item.icon}
-                  </span>
+                  <span className={isActive ? 'text-white' : 'text-gray-500'}>{item.icon}</span>
                   {item.label}
                 </button>
               );
@@ -108,9 +106,8 @@ export default function ToursAndPackagesNavbar() {
 
         {/* --- Right Actions (Profile + Hamburger) --- */}
         <div className="flex items-center gap-3 shrink-0">
-          
           {/* Profile Button - Changed to hidden lg:flex so it only shows on Large screens. Hides on Tablets and Mobiles to prevent duplicate menus */}
-          <button 
+          <button
             className="hidden lg:flex items-center gap-2.5 px-3 py-2 border border-gray-200 rounded-full bg-white hover:bg-gray-50 transition-colors shadow-sm"
             aria-label="User Profile"
           >
@@ -121,7 +118,7 @@ export default function ToursAndPackagesNavbar() {
           </button>
 
           {/* Mobile/Tablet Menu Toggle (Visible on lg and below, only 1 remains) */}
-          <button 
+          <button
             ref={toggleRef}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="lg:hidden flex items-center justify-center w-10 h-10 rounded-full border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition-colors"
@@ -134,7 +131,7 @@ export default function ToursAndPackagesNavbar() {
 
       {/* --- Mobile/Tablet Dropdown Menu --- */}
       {/* Only renders when menu is open */}
-      <div 
+      <div
         ref={menuRef}
         className={`
           fixed top-[80px] left-4 right-4 bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 z-50 transition-all duration-300 ease-in-out transform origin-top
@@ -151,20 +148,19 @@ export default function ToursAndPackagesNavbar() {
                 onClick={() => handleTabClick(item.id)}
                 className={`
                   flex items-center gap-3 px-4 py-3 rounded-xl w-full text-left transition-colors
-                  ${isActive 
-                    ? 'bg-[#143E6B] text-white shadow-md' 
-                    : 'bg-transparent text-gray-700 hover:bg-gray-50'
+                  ${
+                    isActive
+                      ? 'bg-[#143E6B] text-white shadow-md'
+                      : 'bg-transparent text-gray-700 hover:bg-gray-50'
                   }
                 `}
               >
-                <span className={isActive ? 'text-white' : 'text-gray-500'}>
-                  {item.icon}
-                </span>
+                <span className={isActive ? 'text-white' : 'text-gray-500'}>{item.icon}</span>
                 <span className="font-medium">{item.label}</span>
               </button>
             );
           })}
-          
+
           {/* Mobile Profile Link (since the top right profile is hidden on very small screens) */}
           <div className="mt-2 pt-4 border-t border-gray-100 flex items-center gap-3 px-4 py-3 text-gray-700">
             <div className="w-8 h-8 rounded-full bg-[#0D2A54] flex items-center justify-center text-white">

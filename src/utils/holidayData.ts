@@ -6,7 +6,12 @@ export interface Holiday {
 }
 
 export const indianHolidays2026: Holiday[] = [
-  { name: 'Mahatma Gandhi Jayanti', startDate: '2026-10-02', endDate: '2026-10-04', type: 'HOLIDAY' },
+  {
+    name: 'Mahatma Gandhi Jayanti',
+    startDate: '2026-10-02',
+    endDate: '2026-10-04',
+    type: 'HOLIDAY',
+  },
   { name: 'Dussehra', startDate: '2026-10-17', endDate: '2026-10-20', type: 'HOLIDAY' },
   { name: 'Maharishi Valmiki', startDate: '2026-10-24', endDate: '2026-10-26', type: 'HOLIDAY' },
   { name: 'Karaka Chaturthi', startDate: '2026-10-29', endDate: '2026-11-01', type: 'HOLIDAY' },
@@ -19,9 +24,7 @@ export const indianHolidays2026: Holiday[] = [
 export const getHolidayForDate = (date: Date): Holiday | undefined => {
   if (!date) return undefined;
   const dateStr = date.toISOString().split('T')[0];
-  return indianHolidays2026.find(
-    (h) => dateStr >= h.startDate && dateStr <= h.endDate
-  );
+  return indianHolidays2026.find((h) => dateStr >= h.startDate && dateStr <= h.endDate);
 };
 
 export const getPricesForDate = (date: Date): number | null => {

@@ -6,7 +6,11 @@ interface HotelSearchBarProps {
   variant?: 'compact' | 'full';
 }
 
-export const HotelSearchBar: React.FC<HotelSearchBarProps> = ({ defaultValues, onSearch, variant = 'full' }) => {
+export const HotelSearchBar: React.FC<HotelSearchBarProps> = ({
+  defaultValues,
+  onSearch,
+  variant = 'full',
+}) => {
   return (
     <div className={`hotel-search-bar ${variant}`}>
       {/* 

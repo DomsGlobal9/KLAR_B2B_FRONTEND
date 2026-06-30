@@ -6,19 +6,23 @@ interface CabFiltersProps {
   totalCount: number;
 }
 
-export const CabFilters: React.FC<CabFiltersProps> = ({ activeFilter, onFilterChange, totalCount }) => {
+export const CabFilters: React.FC<CabFiltersProps> = ({
+  activeFilter,
+  onFilterChange,
+  totalCount,
+}) => {
   return (
     <div className="cab-filters w-full md:w-64 bg-white p-4 border rounded shadow-sm">
       <div className="flex justify-between items-center mb-4">
         <h3 className="font-bold text-lg">Filters</h3>
-        <button 
+        <button
           className="text-sm text-blue-600 hover:underline"
           onClick={() => onFilterChange({})}
         >
           Reset All
         </button>
       </div>
-      
+
       <div className="mb-4">
         <h4 className="font-semibold mb-2">Vehicle Type</h4>
         {/* TODO: Implement filters: All / Sedan / SUV / Luxury */}
@@ -54,10 +58,8 @@ export const CabFilters: React.FC<CabFiltersProps> = ({ activeFilter, onFilterCh
           <option>7+</option>
         </select>
       </div>
-      
-      <div className="mt-4 text-sm text-gray-500">
-        Showing {totalCount} results
-      </div>
+
+      <div className="mt-4 text-sm text-gray-500">Showing {totalCount} results</div>
     </div>
   );
 };

@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  X,
-  CheckCircle,
-  AlertCircle,
-  Info,
-  AlertTriangle,
-  XCircle,
-} from 'lucide-react';
+import { X, CheckCircle, AlertCircle, Info, AlertTriangle, XCircle } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -93,11 +86,7 @@ const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
     >
       <div className="flex-shrink-0">{getIcon()}</div>
       <div className="flex-1 min-w-0">
-        {title && (
-          <h4 className={`text-sm font-semibold mb-1 ${getTitleColor()}`}>
-            {title}
-          </h4>
-        )}
+        {title && <h4 className={`text-sm font-semibold mb-1 ${getTitleColor()}`}>{title}</h4>}
         <p className={`text-sm ${getMessageColor()}`}>{message}</p>
       </div>
       <button

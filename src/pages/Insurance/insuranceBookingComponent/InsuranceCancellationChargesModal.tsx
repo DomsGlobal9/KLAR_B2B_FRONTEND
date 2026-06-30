@@ -49,15 +49,15 @@ const InsuranceCancellationChargesModal = ({
   const isErrorResponse = cancellationData?.status === false || cancellationData?.error === true;
   let errorMessage = isErrorResponse ? extractErrorMessage(cancellationData) : null;
 
-
-const handleConfirmCancellation = async () => {
+  const handleConfirmCancellation = async () => {
     if (!confirmed || isCancelling) return;
 
     setIsCancelling(true);
     setInternalError(null);
 
     try {
-      const actualAmendmentId = cancellationData?.amendmentId || cancellationData?.body?.amendmentId;
+      const actualAmendmentId =
+        cancellationData?.amendmentId || cancellationData?.body?.amendmentId;
 
       if (!actualAmendmentId) {
         throw new Error('Amendment ID missing. Please go back and try again.');
@@ -69,45 +69,46 @@ const handleConfirmCancellation = async () => {
 
       const finalPayload = {
         ...cancellationPayload,
-        amendmentId: actualAmendmentId, 
-        type: "INSURANCE_CANCELLATION" 
+        amendmentId: actualAmendmentId,
+        type: 'INSURANCE_CANCELLATION',
       };
 
-      console.log("Submitting final confirmation to cancel API:", finalPayload);
-      
+      console.log('Submitting final confirmation to cancel API:', finalPayload);
+
       // 3. Call the /amendment/cancel API
       const response = await cancelInsuranceAmendment(finalPayload);
-      console.log("Final Cancellation response:", response);
-      
+      console.log('Final Cancellation response:', response);
+
       // Handle success based on your backend response structure
       if (response?.status === true || response?.success === true || response?.statusCode === 200) {
         // Notify parent of successful cancellation so the UI updates
         if (onCancelSuccess && propBookingId) {
           onCancelSuccess(propBookingId);
         }
-        
+
         alert('Insurance policy cancelled successfully!');
         onClose();
       } else {
         // Handle logic errors returned within a 200 response
-        const errorMsg = response?.message || response?.body?.status?.description || 'Cancellation failed';
+        const errorMsg =
+          response?.message || response?.body?.status?.description || 'Cancellation failed';
         throw new Error(errorMsg);
       }
     } catch (err) {
       console.error('Error during final cancellation execution:', err);
-      
-      const errorMsg = err.response?.data?.message || 
-                       err.response?.data?.error ||
-                       err.message || 
-                       'Failed to confirm cancellation. Please contact support.';
-      
+
+      const errorMsg =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        err.message ||
+        'Failed to confirm cancellation. Please contact support.';
+
       setInternalError(errorMsg);
       alert(`Cancellation Error: ${errorMsg}`);
     } finally {
       setIsCancelling(false);
     }
   };
-
 
   if (!isOpen) return null;
 

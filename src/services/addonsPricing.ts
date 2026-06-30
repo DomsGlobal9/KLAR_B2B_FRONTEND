@@ -38,7 +38,6 @@
 //   description: string;
 // }
 
-
 // interface ClassUpgradePricing {
 //   economy: {
 //     baseFare: number;
@@ -195,7 +194,7 @@
 // // Get base class pricing from flight data
 // const getBaseClassPricing = (): ClassUpgradePricing => {
 //   const priceData = getPriceAvailabilityData();
-  
+
 //   if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]) {
 //     // Return default values if no data available
 //     return {
@@ -276,23 +275,23 @@
 
 //   try {
 //     const priceData = getPriceAvailabilityData();
-    
+
 //     if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]?.meals) {
 //       return [];
 //     }
 
 //     const fareOption = priceData.data.flights[0].fareOptions[0];
 //     const mealsData = fareOption.meals || {};
-    
+
 //     // Collect all meals from all segments
 //     const meals: MealPricing[] = [];
-    
+
 //     Object.entries(mealsData).forEach(([segmentId, segmentMeals]) => {
 //       segmentMeals.forEach((meal, index) => {
 //         // Business and first class may have meals included
 //         const businessPrice = flightClass === 'business' ? 0 : meal.amount;
 //         const firstClassPrice = flightClass === 'first' ? 0 : meal.amount;
-        
+
 //         meals.push({
 //           id: `${segmentId}-${meal.code}-${index}`,
 //           code: meal.code,
@@ -302,10 +301,10 @@
 //           economyPrice: meal.amount,
 //           businessPrice: businessPrice,
 //           firstClassPrice: firstClassPrice,
-//           currentPrice: flightClass === 'economy' 
-//             ? meal.amount 
-//             : flightClass === 'business' 
-//               ? businessPrice 
+//           currentPrice: flightClass === 'economy'
+//             ? meal.amount
+//             : flightClass === 'business'
+//               ? businessPrice
 //               : firstClassPrice,
 //           description: meal.desc,
 //           iswca: meal.iswca,
@@ -336,23 +335,23 @@
 
 //   try {
 //     const priceData = getPriceAvailabilityData();
-    
+
 //     if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]?.baggageOptions) {
 //       return [];
 //     }
 
 //     const fareOption = priceData.data.flights[0].fareOptions[0];
 //     const baggageOptionsData = fareOption.baggageOptions || {};
-    
+
 //     // Collect all baggage options from all segments
 //     const baggage: BaggagePricing[] = [];
-    
+
 //     Object.entries(baggageOptionsData).forEach(([segmentId, segmentBaggage]) => {
 //       segmentBaggage.forEach((bag, index) => {
 //         // Business and first class may have some baggage included
 //         const businessPrice = flightClass === 'business' && bag.amount > 0 ? bag.amount * 0.5 : bag.amount;
 //         const firstClassPrice = flightClass === 'first' ? 0 : bag.amount;
-        
+
 //         baggage.push({
 //           id: `${segmentId}-${bag.code}-${index}`,
 //           code: bag.code,
@@ -361,10 +360,10 @@
 //           economyPrice: bag.amount,
 //           businessPrice: businessPrice,
 //           firstClassPrice: firstClassPrice,
-//           currentPrice: flightClass === 'economy' 
-//             ? bag.amount 
-//             : flightClass === 'business' 
-//               ? businessPrice 
+//           currentPrice: flightClass === 'economy'
+//             ? bag.amount
+//             : flightClass === 'business'
+//               ? businessPrice
 //               : firstClassPrice,
 //           description: bag.desc,
 //           iswca: bag.iswca,
@@ -398,7 +397,7 @@
 //     // In a real implementation, seat pricing would come from an API
 //     // For now, we'll use sensible defaults based on flight class
 //     const baseSeatPrice = flightClass === 'economy' ? 500 : flightClass === 'business' ? 200 : 0;
-    
+
 //     const seatPricing: SeatPricing[] = [
 //       {
 //         id: 'standard',
@@ -415,10 +414,10 @@
 //         economyPrice: baseSeatPrice * 1.6,
 //         businessPrice: flightClass === 'business' ? 0 : baseSeatPrice * 0.8,
 //         firstClassPrice: 0,
-//         currentPrice: flightClass === 'economy' 
-//           ? baseSeatPrice * 1.6 
-//           : flightClass === 'business' 
-//             ? 0 
+//         currentPrice: flightClass === 'economy'
+//           ? baseSeatPrice * 1.6
+//           : flightClass === 'business'
+//             ? 0
 //             : 0,
 //         description: 'Extra legroom seats (Exit rows)',
 //       },
@@ -446,10 +445,10 @@
 //         economyPrice: baseSeatPrice * 3,
 //         businessPrice: baseSeatPrice * 1.5,
 //         firstClassPrice: 0,
-//         currentPrice: flightClass === 'economy' 
-//           ? baseSeatPrice * 3 
-//           : flightClass === 'business' 
-//             ? baseSeatPrice * 1.5 
+//         currentPrice: flightClass === 'economy'
+//           ? baseSeatPrice * 3
+//           : flightClass === 'business'
+//             ? baseSeatPrice * 1.5
 //             : 0,
 //         description: 'Premium seat with extra comfort',
 //       },
@@ -516,7 +515,7 @@
 //  */
 // export function getIncludedBaggage(flightClass: 'economy' | 'business' | 'first'): string {
 //   const priceData = getPriceAvailabilityData();
-  
+
 //   if (!priceData?.data?.flights?.[0]?.fareOptions?.[0]?.baggage) {
 //     return flightClass === 'economy' ? '15 Kg' : flightClass === 'business' ? '30 Kg' : '40 Kg';
 //   }
@@ -548,10 +547,10 @@
 //   return priceData?.data?.bookingId || null;
 // }
 
-// export type { 
-//   MealPricing, 
-//   BaggagePricing, 
-//   SeatPricing, 
+// export type {
+//   MealPricing,
+//   BaggagePricing,
+//   SeatPricing,
 //   ClassUpgradePricing,
-//   PriceAvailabilityResponse 
+//   PriceAvailabilityResponse
 // };
