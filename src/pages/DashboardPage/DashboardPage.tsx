@@ -165,7 +165,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                             </button>
                             <button
                               onClick={() => navigate(ROUTES.LOGIN, { state: { defaultTab: 'signup' } })}
-                              className="bg-[#A83A3A] hover:bg-[#8B2E2E] text-white px-6 py-2 rounded-md font-semibold transition-colors"
+                              className="bg-[#431718] hover:bg-[#8B2E2E] text-white px-6 py-2 rounded-md font-semibold transition-colors"
                               style={{
                                 fontFamily: 'Inter, sans-serif',
                                 fontWeight: 600,
@@ -209,7 +209,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                         letterSpacing: "0px",
                       }}
                     >
-                      Extraordinary Journeys ,
+                      Extraordinary <span className="text-[#D89B1D]">Journeys ,</span>
                       <br />
                       Unforgettable <span className="text-[#D89B1D]">Luxury.</span>
                     </h1>
