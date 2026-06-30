@@ -16,9 +16,9 @@ import Headset from '../../../../public/logo/HeadSet.png';
 import Lock from '../../../../public/logo/Lock.png';
 import Pentagon2 from '../../../../public/logo/Pentagon2.png';
 import Flight1 from '../../../../public/images/Flight1.png';
-import Flight2 from '../../../../public/images/Flight2.png';
+import Flight2 from '/images/Flight2.png';
 import Flight3 from '../../../../public/images/Flight3.png';
-import Flight4 from '../../../../public/images/Flight4.png';
+import Flight4 from '/images/Flight4.png';
 import { useNavigate } from 'react-router-dom';
 import HelpSection from './HelpSection';
 

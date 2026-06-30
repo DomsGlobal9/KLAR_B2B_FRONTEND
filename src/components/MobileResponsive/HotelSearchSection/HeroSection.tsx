@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import BackgroundImage from '../../../../public/images/MobileBg.png'; // Using MobileBg for now
+import BackgroundImage from '/images/MobileBg.png'; // Using MobileBg for now
 import Arrow from '../../../../public/logo/Icon.png';
 import { MoreHorizontal } from 'lucide-react';
 

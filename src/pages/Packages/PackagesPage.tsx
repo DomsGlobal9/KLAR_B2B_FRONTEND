@@ -52,7 +52,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '89,999',
       priceVal: 89999,
-      image: '/public/images/tours_cards_image_1.jpg',
+      image: '/images/tours_cards_image_1.jpg',
       stars: 5,
     },
     {
@@ -61,7 +61,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '60,000',
       priceVal: 60000,
-      image: '/public/images/tours_cards_image_2.jpg',
+      image: '/images/tours_cards_image_2.jpg',
       stars: 4,
     },
     {
@@ -70,7 +70,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '74,999',
       priceVal: 74999,
-      image: '/public/images/tours_cards_image_3.jpg',
+      image: '/images/tours_cards_image_3.jpg',
       stars: 5,
     },
     {
@@ -79,7 +79,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '50,000',
       priceVal: 50000,
-      image: '/public/images/tours_cards_image_4.jpg',
+      image: '/images/tours_cards_image_4.jpg',
       stars: 4,
     },
     {
@@ -88,7 +88,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '35,000',
       priceVal: 35000,
-      image: '/public/images/tours_cards_image_5.jpg',
+      image: '/images/tours_cards_image_5.jpg',
       stars: 3,
     },
     {
@@ -97,7 +97,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '68,000',
       priceVal: 68000,
-      image: '/public/images/tours_cards_image_6.jpg',
+      image: '/images/tours_cards_image_6.jpg',
       stars: 4,
     },
     {
@@ -106,7 +106,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '60,000',
       priceVal: 60000,
-      image: '/public/images/tours_cards_image_7.jpg',
+      image: '/images/tours_cards_image_7.jpg',
       stars: 4,
     },
     {
@@ -115,7 +115,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '74,999',
       priceVal: 74999,
-      image: '/public/images/tours_cards_image_8.jpg',
+      image: '/images/tours_cards_image_8.jpg',
       stars: 4,
     },
     {
@@ -124,7 +124,7 @@ const PackagesPage = () => {
       duration: '6 Nights / 7 Days',
       price: '35,000',
       priceVal: 35000,
-      image: '/public/images/tours_cards_image_9.jpg',
+      image: '/images/tours_cards_image_9.jpg',
       stars: 4,
     },
   ];
