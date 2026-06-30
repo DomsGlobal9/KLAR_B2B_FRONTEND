@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import OnewayLogo from '/logo/OnewayLogo.png?url';
 import Round from '/logo/RoundLogo.png?url';
-import Multi from '../../../../public/logo/MultiLogo.png';
+import Multi from '/logo/MultiLogo.png?url';
 import SearchLogo from '/logo/si_inflight-line.png?url';
 import BestPrice from '/logo/BestPrice.png?url';
-import Flexible from '../../../../public/logo/Flexible.png';
+import Flexible from '/logo/Flexible.png?url';
 import Secure from '/logo/Secure.png?url';
 import OneWayForm from './SearchForm/OneWayForm';
 import RoundTripForm from './SearchForm/RoundTripForm';
