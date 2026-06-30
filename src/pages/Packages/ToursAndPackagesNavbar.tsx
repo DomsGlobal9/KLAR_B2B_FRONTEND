@@ -70,7 +70,7 @@ export default function ToursAndPackagesNavbar() {
           <div className="flex items-center">
             {/* Replace this <img> tag with your desired logo */}
             <img
-              src="/public/images/logo.png"
+              src="/images/logo.png"
               alt="Logo"
               className="h-10 sm:h-12 md:h-16 w-auto object-contain"
             />

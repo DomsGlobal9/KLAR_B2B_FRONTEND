@@ -346,7 +346,7 @@ const PackagePaymentScreen: React.FC = () => {
             <div className="flex gap-4 items-center">
               <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-slate-100">
                 <img
-                  src="/public/images/tours_payment_img.jpg"
+                  src="/images/tours_payment_img.jpg"
                   alt="Summary thumb"
                   className="w-full h-full object-cover"
                 />
