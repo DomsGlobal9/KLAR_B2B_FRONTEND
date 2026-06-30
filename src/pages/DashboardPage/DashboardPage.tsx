@@ -83,7 +83,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{
-              backgroundImage: 'url(/images/landingPage.png)',
+              backgroundImage: 'url(/images/LandingPage.png)',
             }}
           />
           {/* Gradient overlay for better text readability */}
@@ -98,7 +98,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                     <div className="flex items-center gap-12"></div>
 
                     <div className="absolute left-[10%] transform -translate-x-1/2">
-                      <img src="/images/KlarLogo.png" alt="Klar Travel" className="h-12 w-auto" />
+                      <img src="/logo/KLARBlue.png" alt="Klar Travel" className="h-12 w-auto" />
                     </div>
 
                     <div className="flex items-center gap-8">
@@ -215,9 +215,9 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                   >
                     Handpicked luxury travel experiences crafted around you
                   </p>
-                  {/* <div className="mt-8 pb-5 pt-5">
-                    <LuxuryFeatures />
-                  </div> */}
+                  <div className="mt-8 pb-5 pt-5">
+                    {/* <LuxuryFeatures /> */}
+                  </div>
                 </div>
 
                 <DashboardSearchCard

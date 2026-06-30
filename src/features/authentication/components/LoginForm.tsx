@@ -8,6 +8,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { b2cSignupRequestOTP, b2cRegister, b2cLoginRequestOTP, b2cGoogleAuth } from "@/api/auth.api";
 import { GoogleLogin, useGoogleLogin } from '@react-oauth/google';
 import { forgotPasswordRequestOTP, resetPassword } from "../authService";
+import { setItemWithTTL } from '@/utils/localStorageWithTTL';
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }
@@ -85,6 +86,46 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
   const [emailOtpCountdown, setEmailOtpCountdown] = useState(0);
   const [emailOtpLoading, setEmailOtpLoading] = useState(false);
 
+  // Function to get redirect path after login (same as B2B)
+  const getRedirectPath = (): string => {
+    console.log('=== B2C getRedirectPath called ===');
+
+    // Check if it's mobile screen (width < 768px)
+    const isMobile = window.innerWidth < 768;
+    console.log('Is mobile screen?', isMobile);
+
+    // Check sessionStorage for redirect path
+    const storedRedirect = sessionStorage.getItem('redirectAfterLogin');
+    console.log('Checking sessionStorage for redirectAfterLogin:', storedRedirect);
+
+    // Check if storedRedirect is valid (not the login page itself)
+    if (storedRedirect && storedRedirect !== '/b2c' && storedRedirect !== '/login' && storedRedirect !== '/') {
+      console.log('Found valid redirect path in sessionStorage:', storedRedirect);
+      return storedRedirect;
+    }
+
+    // Check location state
+    console.log('Checking location.state:', location.state);
+    if (location.state && (location.state as any).from) {
+      const from = (location.state as any).from;
+      console.log('Found from in location.state:', from);
+      if (typeof from === 'string' && from !== '/b2c' && from !== '/login' && from !== '/') {
+        console.log('Setting redirectAfterLogin in sessionStorage:', from);
+        sessionStorage.setItem('redirectAfterLogin', from);
+        return from;
+      }
+    }
+
+    // Default redirect based on screen size
+    console.log('No valid redirect path found');
+    if (isMobile) {
+      console.log('Mobile screen detected, redirecting to: /');
+      return '/';
+    } else {
+      console.log('Desktop screen detected, redirecting to: /dashboard');
+      return '/dashboard';
+    }
+  };
 
   // Clear messages when component mounts
   useEffect(() => {
@@ -143,14 +184,27 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
       console.log('✅ Login successful - Token:', token);
       console.log('✅ disableRedirect flag:', disableRedirect);
 
+      // Sync token to localStorage with TTL (like B2B)
+      setItemWithTTL('token', token, 24 * 60 * 60 * 1000);
       localStorage.setItem('token', token);
+
       handleUserStatus(user);
 
       if (!disableRedirect) {
-        console.log('🚀 Preparing to redirect to dashboard in 1.5 seconds');
+        console.log('🚀 Preparing to redirect');
         const timer = setTimeout(() => {
-          console.log('🚀 Executing navigation to /dashboard');
-          navigate('/dashboard', { replace: true });
+          // Get the redirect path (same as B2B logic)
+          const redirectPath = getRedirectPath();
+          console.log('=== FINAL REDIRECT ===');
+          console.log('Redirecting to:', redirectPath);
+          console.log('Full redirect URL:', window.location.origin + redirectPath);
+
+          // Clear the stored redirect to prevent unexpected redirects
+          sessionStorage.removeItem('redirectAfterLogin');
+          console.log('Cleared redirectAfterLogin from sessionStorage');
+
+          // Navigate to the original page or dashboard
+          navigate(redirectPath, { replace: true });
         }, 1500);
         setRedirectTimer(timer);
       } else {
@@ -699,14 +753,14 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         })
       );
 
-
       if (b2cLoginVerify.fulfilled.match(resultAction)) {
 
         // Get token from the response (your API returns token in data.token)
         const tokenData = resultAction.payload?.data?.token;
 
         if (tokenData) {
-          // Store token in localStorage
+          // Store token in localStorage with TTL (like B2B)
+          setItemWithTTL('token', tokenData, 24 * 60 * 60 * 1000);
           localStorage.setItem('token', tokenData);
 
           // Since your API doesn't return user data, create a minimal user object
@@ -720,10 +774,14 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           // Call handleUserStatus with the user data
           handleUserStatus(userData);
 
-          // Force navigation
+          // Force navigation using the same redirect logic
           if (!disableRedirect) {
+            const redirectPath = getRedirectPath();
+            console.log('=== FINAL REDIRECT ===');
+            console.log('Redirecting to:', redirectPath);
+            sessionStorage.removeItem('redirectAfterLogin');
             setTimeout(() => {
-              navigate('/dashboard', { replace: true });
+              navigate(redirectPath, { replace: true });
             }, 1500);
           }
         } else {
@@ -791,7 +849,8 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
         console.log('👤 User from response:', userData);
 
         if (tokenData) {
-          // Store token in localStorage for API interceptors
+          // Store token in localStorage with TTL (like B2B)
+          setItemWithTTL('token', tokenData, 24 * 60 * 60 * 1000);
           localStorage.setItem('token', tokenData);
           setSuccessMessage('Google login successful! Redirecting...');
 
@@ -1688,7 +1747,7 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
           {/* Login Success Message */}
           {isSuccess && user && token && !showForgotPassword && (
             <div className="mt-4 bg-green-50 border border-green-200 rounded-lg p-4 animate-fadeIn">
-              <p className="text-sm text-green-700">Login successful! Redirecting to dashboard...</p>
+              <p className="text-sm text-green-700">Login successful! Redirecting...</p>
             </div>
           )}
 
