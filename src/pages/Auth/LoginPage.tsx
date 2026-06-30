@@ -1,5 +1,4 @@
-import React from 'react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
 import LoginForm, { LoginResult } from '../../features/authentication/components/LoginForm';
@@ -19,20 +18,10 @@ type AuthView =
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login } = useAuth(); // Added destructuring of login from useAuth
   const [view, setView] = useState<AuthView>('LOGIN');
   const [userEmail, setUserEmail] = useState('');
   const [reason, setReason] = useState('');
-
-  // Check for redirect path on mount and after login
-  useEffect(() => {
-    // If user is already authenticated, check for redirect path
-    const redirectPath = sessionStorage.getItem('redirectAfterLogin');
-    if (redirectPath) {
-      sessionStorage.removeItem('redirectAfterLogin');
-      navigate(redirectPath, { replace: true });
-    }
-  }, []);
 
   const handleLoginResult = (result: LoginResult) => {
     if (result.type === 'VERIFICATION_PENDING') {
@@ -52,15 +41,6 @@ const LoginPage = () => {
       if ('user' in result && result.user) {
         login(result.user);
       }
-
-      // Check for redirect path before showing dashboard
-      const redirectPath = sessionStorage.getItem('redirectAfterLogin');
-      if (redirectPath) {
-        sessionStorage.removeItem('redirectAfterLogin');
-        navigate(redirectPath, { replace: true });
-        return;
-      }
-
       setView('DASHBOARD');
     }
   };

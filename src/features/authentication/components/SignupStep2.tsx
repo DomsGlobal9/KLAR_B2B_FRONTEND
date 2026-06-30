@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { MapPin, FileText, Globe } from 'lucide-react';
 import { SignupStep1Data } from '../types/signup.types';
 import { b2bSignup } from '../../../api/auth.api';
-import LoginBackground from '../../../../public/images/login_background.png';
-import OverlayImage from '../../../../public/images/OverlayImage.jpg';
 
 interface SignupStep2Props {
   step1Data: SignupStep1Data;
@@ -55,7 +53,7 @@ export default function SignupStep2({ step1Data, onSuccess }: SignupStep2Props) 
         country: formData.country,
       });
 
-      onSuccess();
+      onSuccess(); // navigate to "Verification Pending" screen
     } catch (err: any) {
       setError(err.response?.data?.message || 'Signup failed');
     } finally {
@@ -69,21 +67,12 @@ export default function SignupStep2({ step1Data, onSuccess }: SignupStep2Props) 
 
   return (
     <div className="min-h-screen flex">
-      <div className="hidden md:block md:w-1/2 relative bg-blue-900 overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src={LoginBackground}
-            alt="Travel"
-            className="w-full h-full object-cover opacity-60"
-          />
-        </div>
-        <div className="absolute inset-0 flex items-center justify-center p-4 -pt-8">
-          <img
-            src={OverlayImage}
-            alt="Boarding Pass"
-            className="w-[90%] h-[89%] object-contain rounded-2xl"
-          />
-        </div>
+      <div className="hidden md:block md:w-1/2 relative">
+        <img
+          src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
+          alt="Travel"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
       </div>
 
       <div className="w-full md:w-1/2 flex items-center justify-center p-8 bg-white">

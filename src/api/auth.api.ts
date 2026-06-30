@@ -1,64 +1,105 @@
-import {
-  B2BAuthResponse,
-  B2BLoginPayload,
-  B2BSignupPayload,
-  Company,
-  CreateCompanyPayload,
-  CreateRMPayload,
-  GetAllCompaniesResponse,
-  GetAllRMsResponse,
-  GetCompanyByIdResponse,
-  GetRMByIdResponse,
-  RequestLoginOTPPayload,
-  RequestLoginOTPResponse,
-  RequestSignupOTPPayload,
-  RequestSignupOTPResponse,
-  RMResponse,
-  RMStatsResponse,
-  UpdateCompanyPayload,
-  UpdateCompanyResponse,
-  UpdateRMPayload,
-  UpdateRMResponse,
-  VerifyCreateCompanyPayload,
-  VerifyCreateRMOTPPayload,
-  VerifyLoginOTPPayload,
-  VerifyLoginOTPResponse,
-  VerifySignupOTPPayload,
-  VerifySignupOTPResponse,
-} from '@/types/auth.type';
 import API from './api';
 
-// ============= API CALLS =============
+// B2B Signup Payload Interface
+export interface B2BSignupPayload {
+  businessName: string;
+  businessType: string;
+  contactPerson: string;
+  businessEmail: string;
+  businessMobile: string;
+  password: string;
+  gstNumber?: string;
+  panNumber?: string;
+  address: string;
+  city: string;
+  country: string;
+  confirmPassword?: string;
+}
 
-/**
- * Signup OTP APIs
- */
-export const requestSignupOTP = (payload: RequestSignupOTPPayload) => {
-  return API.post<RequestSignupOTPResponse>('/user/auth/signup/request-otp', payload);
-};
+// B2B Login Payload Interface
+export interface B2BLoginPayload {
+  email: string;
+  password: string;
+}
 
-export const verifySignupOTP = (payload: VerifySignupOTPPayload) => {
-  return API.post<VerifySignupOTPResponse>('/user/auth/signup/verify-otp', payload);
-};
+// API Response Interfaces
+export interface B2BAuthResponse {
+  user: any;
+  token: string | null;
+  success: boolean;
+  message: string;
+  data: {
+    token: string;
+    user: {
+      id: string;
+      email: string;
+      businessName: string;
+      businessType: string;
+      contactPerson: string;
+      businessMobile: string;
+      status: 'VERIFICATION_PENDING' | 'ACTIVE' | 'BLOCKED' | 'REJECTED' | 'TOO_MANY_ATTEMPTS';
+      verificationStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
+      pendingReason?: string;
+      blockReason?: string;
+      rejectedReason?: string;
+      createdAt: string;
+    };
+  };
+}
 
-/**
- * Login OTP APIs
- */
-export const requestLoginOTP = (payload: RequestLoginOTPPayload) => {
-  return API.post<RequestLoginOTPResponse>('/user/auth/login/request-otp', payload);
-};
+// B2C Signup Request OTP Payload
+export interface B2CSignupRequestOTPPayload {
+  email: string;
+}
 
-export const verifyLoginOTP = (payload: VerifyLoginOTPPayload) => {
-  return API.post<VerifyLoginOTPResponse>('/user/auth/login/verify-otp', payload);
-};
+// B2C Register Payload
+export interface B2CRegisterPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  mobileNumber: string;
+  otp: string;
+}
 
-/**
- * Legacy APIs (keep for reference)
- */
+// B2C Login Request OTP Payload
+export interface B2CLoginRequestOTPPayload {
+  email: string;
+  password: string;
+}
+
+// B2C Login Verify OTP Payload
+export interface B2CLoginVerifyOTPPayload {
+  email: string;
+  password: string;
+  otp: string;
+}
+
+// B2C API Response Interfaces
+export interface B2CAuthResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    token?: string;
+    user?: {
+      id: string;
+      email: string;
+      fullName: string;
+      mobileNumber: string;
+      createdAt: string;
+    };
+  };
+}
+
+export interface B2CGoogleAuthPayload {
+  idToken: string;
+}
+
+// B2B Signup API
 export const b2bSignup = (payload: B2BSignupPayload) => {
   return API.post<B2BAuthResponse>('/user/auth/signup', payload);
 };
 
+// B2B Login API
 export const b2bLogin = (payload: B2BLoginPayload) => {
   return API.post<B2BAuthResponse>('/user/auth/login', {
     ...payload,
@@ -66,134 +107,26 @@ export const b2bLogin = (payload: B2BLoginPayload) => {
   });
 };
 
-/**
- * RM (Relationship Manager) APIs
- */
-export const createRM = (payload: CreateRMPayload) => {
-  return API.post<{ success: boolean; message: string; data: { email: string } }>(
-    '/user/rm/create',
-    payload,
-  );
+// B2C Signup Request OTP API
+export const b2cSignupRequestOTP = (payload: B2CSignupRequestOTPPayload) => {
+  return API.post<B2CAuthResponse>('/user/auth/b2c/signup/request-otp', payload);
 };
 
-export const verifyCreateRMOTP = (payload: VerifyCreateRMOTPPayload) => {
-  return API.post<RMResponse>('/user/rm/verify-create-otp', payload);
+// B2C Register API
+export const b2cRegister = (payload: B2CRegisterPayload) => {
+  return API.post<B2CAuthResponse>('/user/auth/b2c/signup/verify-otp', payload);
 };
 
-export const updateRM = (rmId: string, payload: UpdateRMPayload) => {
-  return API.put<UpdateRMResponse>(`/user/rm/update/${rmId}`, payload);
+// B2C Login Request OTP API
+export const b2cLoginRequestOTP = (payload: B2CLoginRequestOTPPayload) => {
+  return API.post<B2CAuthResponse>('/user/auth/b2c/login/request-otp', payload);
 };
 
-export const getAllRMs = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: string;
-}) => {
-  const queryParams = new URLSearchParams();
-  if (params?.page) queryParams.append('page', params.page.toString());
-  if (params?.limit) queryParams.append('limit', params.limit.toString());
-  if (params?.search) queryParams.append('search', params.search);
-  if (params?.status) queryParams.append('status', params.status);
-
-  const queryString = queryParams.toString();
-  const url = `/user/rm${queryString ? `?${queryString}` : ''}`;
-
-  return API.get<GetAllRMsResponse>(url);
+// B2C Login Verify OTP API
+export const b2cLoginVerifyOTP = (payload: B2CLoginVerifyOTPPayload) => {
+  return API.post<B2CAuthResponse>('/user/auth/b2c/login/verify-otp', payload);
 };
 
-export const getRMById = (rmId: string) => {
-  return API.get<GetRMByIdResponse>(`/user/rm/${rmId}`);
-};
-
-export const getRMStats = () => {
-  return API.get<RMStatsResponse>('/user/rm/stats');
-};
-
-// ============= COMPANY API CALLS =============
-
-/**
- * Send OTP for company creation
- */
-export const createCompany = (payload: CreateCompanyPayload) => {
-  return API.post<{ success: boolean; message: string; data: { email: string } }>(
-    '/user/company/create',
-    payload,
-  );
-};
-
-/**
- * Verify OTP and create sub-company
- */
-export const verifyCreateCompany = (payload: VerifyCreateCompanyPayload) => {
-  return API.post<{ success: boolean; message: string; data: Company }>(
-    '/user/company/verify-create-otp',
-    payload,
-  );
-};
-
-/**
- * Get all sub-companies created by this B2B_ADMIN
- */
-export const getAllCompanies = (params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: string;
-}) => {
-  const queryParams = new URLSearchParams();
-  if (params?.page) queryParams.append('page', params.page.toString());
-  if (params?.limit) queryParams.append('limit', params.limit.toString());
-  if (params?.search) queryParams.append('search', params.search);
-  if (params?.status) queryParams.append('status', params.status);
-
-  const queryString = queryParams.toString();
-  const url = `/user/company${queryString ? `?${queryString}` : ''}`;
-
-  return API.get<GetAllCompaniesResponse>(url);
-};
-
-/**
- * Get sub-company by ID
- */
-export const getCompanyById = (companyId: string) => {
-  return API.get<GetCompanyByIdResponse>(`/user/company/${companyId}`);
-};
-
-/**
- * Update sub-company
- */
-export const updateCompany = (companyId: string, payload: UpdateCompanyPayload) => {
-  return API.put<UpdateCompanyResponse>(`/user/company/update/${companyId}`, payload);
-};
-
-/**
- * Forgot Password APIs
- */
-export const requestForgotPasswordOTP = async (payload: { email: string; mobile: string }) => {
-  const response = await API.post<{ success: boolean; message: string; otp: string }>(
-    '/user/auth/forgot-password/request-otp',
-    payload,
-  );
-  return response.data;
-};
-
-export const verifyForgotPasswordOTP = async (payload: { email: string; otp: string }) => {
-  const response = await API.post<{ success: boolean; message: string; resetToken: string }>(
-    '/user/auth/forgot-password/verify-otp',
-    payload,
-  );
-  return response.data;
-};
-
-export const resetPassword = async (payload: {
-  resetToken: string;
-  newPassword: string;
-  confirmPassword: string;
-}) => {
-  const response = await API.post<{ success: boolean; message: string }>(
-    '/user/auth/forgot-password/reset',
-    payload,
-  );
-  return response.data;
+export const b2cGoogleAuth = (payload: B2CGoogleAuthPayload) => {
+  return API.post<B2CAuthResponse>('/user/auth/b2c/google', payload);
 };

@@ -6,7 +6,6 @@ export interface SignupStep1Data {
   businessMobile: string;
   password: string;
   confirmPassword: string;
-  otp?: string;
 }
 
 export interface SignupStep1Props {
@@ -15,6 +14,6 @@ export interface SignupStep1Props {
 }
 
 export interface SignupStep2Props {
-  step1Data: SignupStep1Data;
-  onSuccess: () => void;
+    step1Data: SignupStep1Data;
+    onSuccess: () => void;
 }
