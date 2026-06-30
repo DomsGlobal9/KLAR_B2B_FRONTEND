@@ -25,7 +25,7 @@ import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl } from '@/utils/hotelUtils';
+import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
 
@@ -378,6 +378,102 @@ const SearchResultsMap = ({
       )}
     </GoogleMap>
   );
+};
+
+const getHotelLocality = (
+  address: string | undefined,
+  name: string | undefined,
+  searchedCityStr: string
+): string => {
+  if (!address) return '';
+
+  const addressParts = address
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const validParts = addressParts.filter((p) => {
+    const lower = p.toLowerCase();
+
+    // Exclude if it contains the searched city name
+    if (searchedCityStr && lower.includes(searchedCityStr)) return false;
+
+    // Exclude common legacy city names
+    if (
+      lower.includes('madras') ||
+      lower.includes('bombay') ||
+      lower.includes('calcutta') ||
+      lower.includes('bengaluru') ||
+      lower.includes('bangalore')
+    )
+      return false;
+
+    // Exclude country variations
+    if (lower === 'in' || lower === 'india' || lower === 'ind') return false;
+
+    // Exclude if it contains numbers (removes pin codes, floor numbers, street numbers, plot numbers)
+    if (/\d/.test(p)) return false;
+
+    // Exclude if it contains specific address/landmark keywords
+    const actualInvalidKeywords = [
+      'floor',
+      'near',
+      'opp',
+      'opposite',
+      'behind',
+      'next to',
+      'beside',
+      'road',
+      'rd',
+      'street',
+      'st',
+      'marg',
+      'highway',
+      'expressway',
+      'gali',
+      'hotel',
+      'resort',
+      'room',
+      'shop',
+      'building',
+      'tower',
+      'mansion',
+      'court',
+      'galaxy',
+      'line',
+      'block',
+      'plot',
+      'estate',
+      'cross',
+      'main',
+    ];
+
+    // Check word match for short keywords to avoid false positives (e.g. "st" in "East")
+    const words = lower.split(/\s+/).map((w) => w.replace(/[^a-z]/g, ''));
+    if (words.some((w) => actualInvalidKeywords.includes(w))) return false;
+
+    // Exclude if the part is too long (likely a full unformatted address line rather than a locality)
+    if (p.length > 25) return false;
+
+    // Exclude if it matches hotel name
+    if (name && lower === name.toLowerCase()) return false;
+
+    return true;
+  });
+
+  if (validParts.length > 0) {
+    // Take the last valid part, which is usually the broadest locality before city/pincode
+    const locality = validParts[validParts.length - 1];
+
+    if (locality.length > 2) {
+      return locality
+        .split(/\s+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+  }
+
+  return '';
 };
 
 const HotelSearchPage = () => {
@@ -862,128 +958,9 @@ const HotelSearchPage = () => {
     const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
 
     allHotels.forEach((h) => {
-      if (!h.address) return;
-
-      const addressParts = h.address
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const validParts = addressParts.filter((p) => {
-        const lower = p.toLowerCase();
-
-        // Exclude if it contains the searched city name
-        if (searchedCityStr && lower.includes(searchedCityStr)) return false;
-
-        // Exclude common legacy city names
-        if (
-          lower.includes('madras') ||
-          lower.includes('bombay') ||
-          lower.includes('calcutta') ||
-          lower.includes('bengaluru') ||
-          lower.includes('bangalore')
-        )
-          return false;
-
-        // Exclude country variations
-        if (lower === 'in' || lower === 'india' || lower === 'ind') return false;
-
-        // Exclude if it contains numbers (removes pin codes, floor numbers, street numbers, plot numbers)
-        if (/\d/.test(p)) return false;
-
-        // Exclude if it contains specific address/landmark keywords
-        const invalidKeywords = [
-          'floor',
-          'near',
-          'opp',
-          'opposite',
-          'behind',
-          'next to',
-          'beside',
-          'road',
-          'rd',
-          'street',
-          'st',
-          'marg',
-          'highway',
-          'expressway',
-          'gali',
-          'hotel',
-          'resort',
-          'room',
-          'shop',
-          'building',
-          'tower',
-          'mansion',
-          'court',
-          'galaxy',
-          'line',
-          'block',
-          'plot',
-          'estate',
-          'nagar',
-        ];
-
-        // We use word boundaries or just include checks.
-        // "nagar" is actually a valid locality suffix (e.g. "T Nagar", "Indira Nagar"). So remove 'nagar' from invalidKeywords.
-        const actualInvalidKeywords = [
-          'floor',
-          'near',
-          'opp',
-          'opposite',
-          'behind',
-          'next to',
-          'beside',
-          'road',
-          'rd',
-          'street',
-          'st',
-          'marg',
-          'highway',
-          'expressway',
-          'gali',
-          'hotel',
-          'resort',
-          'room',
-          'shop',
-          'building',
-          'tower',
-          'mansion',
-          'court',
-          'galaxy',
-          'line',
-          'block',
-          'plot',
-          'estate',
-          'cross',
-          'main',
-        ];
-
-        // Check word match for short keywords to avoid false positives (e.g. "st" in "East")
-        const words = lower.split(/\s+/).map((w) => w.replace(/[^a-z]/g, ''));
-        if (words.some((w) => actualInvalidKeywords.includes(w))) return false;
-
-        // Exclude if the part is too long (likely a full unformatted address line rather than a locality)
-        if (p.length > 25) return false;
-
-        // Exclude if it matches hotel name
-        if (h.name && lower === h.name.toLowerCase()) return false;
-
-        return true;
-      });
-
-      if (validParts.length > 0) {
-        // Take the last valid part, which is usually the broadest locality before city/pincode
-        const locality = validParts[validParts.length - 1];
-
-        if (locality.length > 2) {
-          const normalized = locality
-            .split(/\s+/)
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-            .join(' ');
-
-          locationCount[normalized] = (locationCount[normalized] || 0) + 1;
-        }
+      const normalized = getHotelLocality(h.address, h.name, searchedCityStr);
+      if (normalized) {
+        locationCount[normalized] = (locationCount[normalized] || 0) + 1;
       }
     });
 
@@ -1036,11 +1013,9 @@ const HotelSearchPage = () => {
 
         // 0b. Top locations filter
         if (selectedLocations.length > 0) {
-          const hotelCity = (hotel.city || '').trim();
-          const hotelAddr = (hotel.address || '').split(',')[0]?.trim() || '';
-          const matchesLoc = selectedLocations.some(
-            (loc) => hotelCity === loc || hotelAddr === loc,
-          );
+          const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
+          const hotelLocality = getHotelLocality(hotel.address, hotel.name, searchedCityStr);
+          const matchesLoc = selectedLocations.includes(hotelLocality);
           if (!matchesLoc) return false;
         }
 
@@ -1061,10 +1036,13 @@ const HotelSearchPage = () => {
           if (!activeFilters.starRatings.includes(hotel.starRating || 0)) return false;
         }
 
-        // 3. Price range (only filter if non-zero max set)
+        // 3. Price range — compare per-night price (same value the card displays)
+        // hotel.price is the TOTAL stay price; the checkboxes are per-night thresholds.
         if (activeFilters.priceRange[1] > 0) {
-          const price = hotel.price || 0;
-          if (price < activeFilters.priceRange[0] || price > activeFilters.priceRange[1])
+          const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
+          const effectiveBase = hotel.basePrice ?? hotel.price ?? 0;
+          const perNightPrice = Math.round(effectiveBase / nights);
+          if (perNightPrice < activeFilters.priceRange[0] || perNightPrice > activeFilters.priceRange[1])
             return false;
         }
 
