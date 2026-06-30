@@ -1602,6 +1602,90 @@ const HotelBookingDetailsModal = ({
                 </div>
               </div>
 
+              {/* ── TripJack Room Details ── */}
+              {(() => {
+                const bAny = booking as any;
+                const hInfo = bAny.tripJackResponse?.itemInfos?.HOTEL?.hInfo;
+                const ris = hInfo?.ops?.[0]?.ris?.[0];
+                if (!ris) return null;
+                const labelSt = { fontFamily: "'Inter', sans-serif", fontWeight: 700 as const, fontSize: 'clamp(9px,1.15vw,11px)', lineHeight: '16.5px', letterSpacing: '-0.55px', textTransform: 'uppercase' as const, color: '#45474D', whiteSpace: 'nowrap' as const };
+                const valSt = { fontFamily: "'Inter', sans-serif", fontWeight: 500 as const, fontSize: 'clamp(11px,1.46vw,14px)', lineHeight: '20px', color: '#05142E' };
+                
+                const inTime = typeof hInfo?.checkInTime === 'object' ? hInfo.checkInTime.beginTime : hInfo?.checkInTime;
+                const outTime = typeof hInfo?.checkOutTime === 'object' ? hInfo.checkOutTime.beginTime : hInfo?.checkOutTime;
+
+                const fields: [string, string][] = [
+                  ['Room Category', ris.rt || ris.rc || '—'],
+                  ['Short Name', ris.srn || '—'],
+                  ['Meal Plan', ris.mb || ris.mpt || '—'],
+                  ['Adults', String(ris.adt ?? '—')],
+                  ['Children', String(ris.chd ?? 0)],
+                  ['Check-In Date', ris.checkInDate || '—'],
+                  ['Check-In Time', inTime || '—'],
+                  ['Check-Out Date', ris.checkOutDate || '—'],
+                  ['Check-Out Time', outTime || '—'],
+                  ['Room Status', ris.rsta === 'S' ? 'Successful' : ris.rsta || '—'],
+                  ['Booking ID', bAny.tripJackResponse?.order?.bookingId || '—'],
+                  ['TJ Hotel ID', hInfo?.tjid || '—'],
+                ];
+                return (
+                  <>
+                    <div className="w-full h-px bg-gray-100 my-4" />
+                    <h4 style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 'clamp(11px,1.25vw,12px)', letterSpacing: '1px', textTransform: 'uppercase', color: '#45474D', margin: 0, marginBottom: '12px' }}>
+                      Room Details
+                    </h4>
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                      {fields.map(([label, val]) => (
+                        <div key={label} className="flex flex-col gap-0.5 min-w-0">
+                          <span style={labelSt}>{label}</span>
+                          <span className="truncate" style={valSt}>{val}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {/* Travellers */}
+                    {Array.isArray(ris.ti) && ris.ti.length > 0 && (
+                      <>
+                        <div className="w-full h-px bg-gray-100 my-4" />
+                        <h4 style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 'clamp(11px,1.25vw,12px)', letterSpacing: '1px', textTransform: 'uppercase', color: '#45474D', margin: 0, marginBottom: '12px' }}>
+                          Travellers
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {ris.ti.map((t: any, i: number) => (
+                            <div key={i} className="flex items-center gap-3 bg-[#F8F9FA] rounded-lg px-3 py-2 border border-gray-100">
+                              <div style={{ width: 28, height: 28, borderRadius: '50%', background: '#D5E4F8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <svg viewBox="0 0 24 24" fill="none" style={{ width: '60%', height: '60%' }}><circle cx="12" cy="8" r="4" fill="#5B8DB8" /><path d="M4 20c0-4 3.582-7 8-7s8 3 8 7" stroke="#5B8DB8" strokeWidth="2" strokeLinecap="round" /></svg>
+                              </div>
+                              <div>
+                                <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: '13px', lineHeight: '18px', color: '#05142E', margin: 0 }}>
+                                  {t.ti} {t.fN} {t.lN}
+                                </p>
+                                <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '11px', lineHeight: '16px', color: '#45474D', margin: 0 }}>
+                                  {t.pt}{t.pNum ? ` · Passport: ${t.pNum}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {/* Benefits */}
+                    {ris.rexb?.BENEFIT?.[0]?.values && Array.isArray(ris.rexb.BENEFIT[0].values) && ris.rexb.BENEFIT[0].values.length > 0 && (
+                      <>
+                        <div className="w-full h-px bg-gray-100 my-4" />
+                        <h4 style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 'clamp(11px,1.25vw,12px)', letterSpacing: '1px', textTransform: 'uppercase', color: '#45474D', margin: 0, marginBottom: '12px' }}>
+                          Benefits Included
+                        </h4>
+                        <ul className="list-disc pl-5 grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '12px', lineHeight: '18px', color: '#05142E', margin: 0 }}>
+                          {ris.rexb.BENEFIT[0].values.map((benefit: string, idx: number) => (
+                            <li key={idx} className="break-words">{benefit}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </>
+                );
+              })()}
+
               {/* ── BENEFITS GRID – Figma spec ── */}
               <div
                 style={{

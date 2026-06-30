@@ -227,24 +227,44 @@ const HotelBookingConfirmed = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [navigate]);
 
+  // RateGain response is nested: bookingDetails = { body: { booking: {...} } }
+  // DB fetch returns: data.rateGainResponse = { body: { body: { booking: {...} } } }
+  const rgBooking =
+    bookingDetails?.body?.booking ||           // from navigate state (commitResponse.body)
+    bookingDetails?.booking ||                 // flat
+    bookingData?.rateGainResponse?.body?.body?.booking || // from DB fetch
+    bookingData?.rateGainResponse?.body?.booking ||       // alternate nesting
+    null;
+
   const bookingId =
+    rgBooking?.confirmationNumber ||
     bookingDetails?.ConfirmationNumber ||
-    bookingDetails?.booking?.confirmationNumber ||
-    bookingDetails?.body?.booking?.confirmationNumber ||
     bookingDetails?.bookingId ||
     bookingData?.confirmationNumber ||
     bookingData?.bookingId ||
-    bookingData?.rateGainResponse?.confirmationNumber ||
     'Processing...';
+
   const supplierRef =
+    rgBooking?.reservationId ||
+    rgBooking?.echotoken ||
     bookingDetails?.ReservationId ||
-    bookingDetails?.booking?.reservationId ||
-    bookingDetails?.body?.booking?.reservationId ||
-    bookingDetails?.body?.booking?.echotoken ||
     bookingDetails?.supplierReference ||
     bookingData?.reservationId ||
-    bookingData?.rateGainResponse?.echotoken ||
     'Processing...';
+
+  // RateGain hotel details from response
+  const rgHotel = rgBooking?.hotel || null;
+  const rgRooms = rgHotel?.rooms || [];
+  const rgRate = rgRooms?.[0]?.rates?.[0] || null;
+  const rgCancellationPolicies = rgRate?.cancellationPolicies || [];
+  const rgTaxes = rgRate?.taxes?.taxes || [];
+  const rgTotalNet = rgBooking?.totalNet || null;
+  const rgCurrency = rgBooking?.currency || 'INR';
+  const rgVoucherRemark = rgBooking?.voucherRemark || '';
+  const rgRateComments = rgRate?.rateComments || '';
+  const rgPaymentType = rgRate?.paymentType || '';
+  const rgHolder = rgBooking?.holder || null;
+  const rgModificationPolicies = rgBooking?.modificationPolicies || rgHotel?.modificationPolicies || null;
 
   const pricingData = pricingBreakdown || selectedRoom?.pricing || {};
   const baseFare = pricingData.basePrice ?? pricingData.baseFare ?? selectedRoom?.price ?? 0;
@@ -255,21 +275,36 @@ const HotelBookingConfirmed = () => {
     pricingData.finalTotalPrice ?? pricingData.totalAmount ?? totalAmount ?? baseFare;
 
   const pType =
+    rgPaymentType ||
     bookingDetails?.paymentType ||
     bookingDetails?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.paymentType ||
     bookingData?.paymentType ||
     '';
   const vRemark =
+    rgVoucherRemark ||
     bookingDetails?.voucherRemark ||
     bookingDetails?.booking?.voucherRemark ||
     bookingData?.voucherRemark ||
     '';
   const rComments =
+    rgRateComments ||
     bookingDetails?.booking?.hotel?.rooms?.[0]?.rates?.[0]?.rateComments ||
     bookingDetails?.rateComments ||
     bookingData?.rateComments ||
     effectiveRateComments ||
     '';
+
+  // Cancellation policies: prefer RateGain response, fallback to room-level
+  const effectiveCancellationPolicies =
+    rgCancellationPolicies.length > 0
+      ? rgCancellationPolicies
+      : roomsToBook[0]?.cancellationPolicies || [];
+
+  // Taxes from RateGain response
+  const rgTaxTotal = rgTaxes.reduce(
+    (sum: number, t: any) => sum + Number(t.clientAmount || t.amount || 0),
+    0,
+  );
 
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
@@ -577,6 +612,56 @@ const HotelBookingConfirmed = () => {
                   </>
                 )}
 
+              {/* RateGain Booking Details */}
+              {rgBooking && (
+                <>
+                  <hr className="border-gray-100" />
+                  <div>
+                    <h3 className="text-[10px] font-bold text-gray-400 tracking-wider mb-4 uppercase">
+                      Supplier Booking Info
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      {rgBooking.confirmationNumber && (
+                        <div className="bg-[#F8F9FA] rounded-xl p-3 border border-gray-100">
+                          <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Confirmation No.</p>
+                          <p className="font-bold text-gray-900">{rgBooking.confirmationNumber}</p>
+                        </div>
+                      )}
+                      {rgBooking.reservationId && (
+                        <div className="bg-[#F8F9FA] rounded-xl p-3 border border-gray-100">
+                          <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Reservation ID</p>
+                          <p className="font-bold text-gray-900 text-xs break-all">{rgBooking.reservationId}</p>
+                        </div>
+                      )}
+                      {rgBooking.creationDate && (
+                        <div className="bg-[#F8F9FA] rounded-xl p-3 border border-gray-100">
+                          <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Booking Date</p>
+                          <p className="font-bold text-gray-900">{rgBooking.creationDate}</p>
+                        </div>
+                      )}
+                      {rgModificationPolicies && (
+                        <div className="bg-[#F8F9FA] rounded-xl p-3 border border-gray-100">
+                          <p className="text-[10px] text-gray-400 uppercase font-bold mb-1">Modifications</p>
+                          <p className="font-bold text-gray-900">
+                            {rgModificationPolicies.cancellation ? '✓ Cancellable' : '✗ Non-cancellable'}
+                            {' · '}
+                            {rgModificationPolicies.modification ? '✓ Modifiable' : '✗ Non-modifiable'}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    {/* Hotel location from RG */}
+                    {rgHotel && (
+                      <div className="mt-3 bg-[#F0F4FF] rounded-xl p-3 border border-[#D6E0FF] text-xs text-gray-600">
+                        <span className="font-bold text-gray-800">{rgHotel.hotelName}</span>
+                        {rgHotel.destinationName && <span> · {rgHotel.destinationName}, {rgHotel.countryName}</span>}
+                        {rgHotel.phone && <span> · <FaPhoneAlt className="inline mr-1" />{rgHotel.phone}</span>}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
               {/* Guest Details */}
               {traveler?.firstName && (
                 <div>
@@ -631,6 +716,25 @@ const HotelBookingConfirmed = () => {
                       ₹{Math.round(pricingData.netAmount || baseFare).toLocaleString('en-IN')}
                     </span>
                   </div>
+                  {rgTaxTotal > 0 && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500">
+                        Taxes &amp; Fees
+                        {rgTaxes[0]?.currency ? ` (${rgTaxes[0].currency} ${rgTaxes[0].amount} per room, payable at hotel)` : ''}
+                      </span>
+                      <span className="font-bold text-orange-600">
+                        ₹{Math.round(rgTaxTotal).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+                  {rgTotalNet && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-gray-500">Supplier Net Rate</span>
+                      <span className="font-bold text-gray-900">
+                        {rgCurrency} {Number(rgTotalNet).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
                   {pricingData.markupAmount > 0 && (
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500">
@@ -671,9 +775,8 @@ const HotelBookingConfirmed = () => {
                   Cancellation Policy
                 </h3>
                 <div className="space-y-3">
-                  {roomsToBook[0]?.cancellationPolicies &&
-                    roomsToBook[0].cancellationPolicies.length > 0 ? (
-                    roomsToBook[0].cancellationPolicies.map((p: any, i: number) => (
+                  {effectiveCancellationPolicies.length > 0 ? (
+                    effectiveCancellationPolicies.map((p: any, i: number) => (
                       <div
                         key={i}
                         className="flex items-center justify-between bg-[#F0F4FF] border border-[#D6E0FF] rounded-xl p-4"
