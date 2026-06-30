@@ -4,10 +4,16 @@ import Profile from "../../../../public/logo/Profile.png";
 import KlarLogoDark from "../../../../public/logo/KLARBlue.png";
 import { useNavigate } from 'react-router-dom';
 
+import { useDispatch } from 'react-redux';
+import { logout as reduxLogout } from '../../../features/authentication/authSlice';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
+
 const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const dispatch = useDispatch();
 
   useEffect(() => {
     const token = localStorage.getItem('token') || sessionStorage.getItem('token');
@@ -15,13 +21,48 @@ const Navbar: React.FC = () => {
     setIsLoggedIn(!!(token || userData));
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    sessionStorage.removeItem('token');
-    localStorage.removeItem('userData');
-    sessionStorage.removeItem('userData');
-    setIsLoggedIn(false);
-    navigate('/b2b');
+  const handleLogout = async () => {
+    try {
+      if (logout) {
+        await logout();
+      }
+
+      dispatch(reduxLogout());
+
+      localStorage.clear();
+      sessionStorage.clear();
+
+      document.cookie.split(';').forEach(function (c) {
+        document.cookie = c
+          .replace(/^ +/, '')
+          .replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
+
+        document.cookie = c
+          .replace(/^ +/, '')
+          .replace(
+            /=.*/,
+            '=;expires=' + new Date().toUTCString() + ';path=/;domain=' + window.location.hostname,
+          );
+      });
+
+      setIsLoggedIn(false);
+      window.location.href = '/b2b';
+    } catch (error) {
+      console.error('Logout failed:', error);
+
+      dispatch(reduxLogout());
+      localStorage.clear();
+      sessionStorage.clear();
+
+      document.cookie.split(';').forEach(function (c) {
+        document.cookie = c
+          .replace(/^ +/, '')
+          .replace(/=.*/, '=;expires=' + new Date().toUTCString() + ';path=/');
+      });
+
+      setIsLoggedIn(false);
+      window.location.href = '/b2b';
+    }
   };
 
   return (
@@ -29,7 +70,6 @@ const Navbar: React.FC = () => {
       }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Logo - NOW SWITCHES BETWEEN LIGHT AND DARK */}
           <div className="flex items-center">
             <img
               src={isMenuOpen ? KlarLogoDark : KlarLogo}
@@ -38,7 +78,6 @@ const Navbar: React.FC = () => {
             />
           </div>
 
-          {/* Desktop Menu */}
           <div className="hidden md:flex items-center space-x-8">
             <a href="/" className="text-white hover:text-indigo-300 transition">
               Home
@@ -53,11 +92,10 @@ const Navbar: React.FC = () => {
               Contact
             </a>
 
-            {/* Profile Icon - Only visible when logged OUT */}
             {!isLoggedIn && (
               <div 
                 className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer"
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/b2b')}
               >
                 <img
                   src={Profile}
@@ -68,14 +106,13 @@ const Navbar: React.FC = () => {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-4">
-            {/* Profile Icon for Mobile - Only visible when logged OUT */}
+            
             {!isLoggedIn && (
               <div 
                 className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
                   }`}
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/b2b')}
               >
                 <img
                   src={Profile}
@@ -85,7 +122,6 @@ const Navbar: React.FC = () => {
               </div>
             )}
 
-            {/* Menu Button with Rounded Transparent Background */}
             <div className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
               }`}>
               <button
@@ -115,7 +151,6 @@ const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-gray-200 bg-white rounded-b-lg shadow-lg">
             <div className="flex flex-col space-y-3">
@@ -123,7 +158,6 @@ const Navbar: React.FC = () => {
               <a href="/about-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">About</a>
               <a href="/contact-us" className="text-gray-800 hover:text-indigo-600 transition px-2 font-medium">Contact</a>
 
-              {/* Logout button only shows when logged in */}
               {isLoggedIn && (
                 <button
                   onClick={handleLogout}
