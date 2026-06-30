@@ -3888,6 +3888,7 @@ const MyBookingsPage = () => {
       <PackagesFooter />
       <Footer />
     </div>
+    </div>
   );
 };
 
