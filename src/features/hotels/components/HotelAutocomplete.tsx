@@ -6,7 +6,10 @@ import type { HotelSuggestion } from '../types/hotelTypes';
 
 // Popular sub-areas for major Indian cities — shown under the matched city
 // Keys are the first word of the city name in lowercase (e.g. "hyderabad india" → "hyderabad")
-const POPULAR_AREAS: Record<string, { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[]> = {
+const POPULAR_AREAS: Record<
+  string,
+  { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[]
+> = {
   hyderabad: [
     { name: 'Gachibowli', description: 'IT hub with premium stays', tag: 'POPULAR' },
     { name: 'Hitech City', description: 'Digital Innovation Hub', tag: 'TRENDING' },
@@ -141,7 +144,7 @@ export default function HotelAutocomplete({
   useEffect(() => {
     getPopularDestinations()
       .then((data) => setPopularDestinations(data.slice(0, 6)))
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -155,7 +158,10 @@ export default function HotelAutocomplete({
   }, []);
 
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < 2) { setSuggestions([]); return; }
+    if (query.length < 2) {
+      setSuggestions([]);
+      return;
+    }
 
     if (abortControllerRef.current) abortControllerRef.current.abort();
     const abortController = new AbortController();
@@ -183,7 +189,10 @@ export default function HotelAutocomplete({
     onChange(inputValue, '', undefined);
     setIsOpen(true);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    if (inputValue.length < 2) { setSuggestions([]); return; }
+    if (inputValue.length < 2) {
+      setSuggestions([]);
+      return;
+    }
     debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 500);
   };
 
@@ -251,7 +260,6 @@ export default function HotelAutocomplete({
 
       {isOpen && (
         <div className="absolute z-40 w-full sm:min-w-[320px] mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto overflow-x-hidden thin-scrollbar left-1/2 -translate-x-1/2">
-
           {/* ── Empty / recent searches ── */}
           {value.length < 2 && (
             <div className="py-2">
@@ -272,10 +280,20 @@ export default function HotelAutocomplete({
                       <div className="flex items-start gap-3">
                         <History className="w-5 h-5 text-gray-400 mt-0.5 flex-shrink-0" />
                         <div>
-                          <p className="font-semibold text-gray-900 text-sm leading-tight">{search.name}</p>
+                          <p className="font-semibold text-gray-900 text-sm leading-tight">
+                            {search.name}
+                          </p>
                           <p className="text-[11px] text-gray-500 mt-0.5">
-                            {new Date(search.checkIn!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} -{' '}
-                            {new Date(search.checkOut!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} | 1 Room
+                            {new Date(search.checkIn!).toLocaleDateString('en-GB', {
+                              day: 'numeric',
+                              month: 'short',
+                            })}{' '}
+                            -{' '}
+                            {new Date(search.checkOut!).toLocaleDateString('en-GB', {
+                              day: 'numeric',
+                              month: 'short',
+                            })}{' '}
+                            | 1 Room
                           </p>
                         </div>
                       </div>
@@ -302,8 +320,14 @@ export default function HotelAutocomplete({
                           <TrendingUp className="w-4 h-4 text-orange-500" />
                         </div>
                         <div>
-                          <p className="font-semibold text-gray-900 text-sm">{dest.name || dest.id}</p>
-                          {dest.country && <p className="text-xs text-gray-400 uppercase tracking-tight">{dest.country}</p>}
+                          <p className="font-semibold text-gray-900 text-sm">
+                            {dest.name || dest.id}
+                          </p>
+                          {dest.country && (
+                            <p className="text-xs text-gray-400 uppercase tracking-tight">
+                              {dest.country}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </button>
@@ -316,7 +340,6 @@ export default function HotelAutocomplete({
           {/* ── Typed suggestions — grouped ── */}
           {value.length >= 2 && !isLoading && suggestions.length > 0 && (
             <div className="py-1">
-
               {/* City results */}
               {citySuggestions.length > 0 && (
                 <div>
@@ -334,7 +357,9 @@ export default function HotelAutocomplete({
                           <MapPin className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">{s.name}</p>
+                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">
+                            {s.name}
+                          </p>
                           <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
                             {s.country ? `City · ${s.country}` : 'City'}
                           </p>
@@ -374,10 +399,13 @@ export default function HotelAutocomplete({
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-gray-800 text-sm">{area.name}</span>
                             {area.tag && (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${area.tag === 'POPULAR'
-                                ? 'text-purple-600 border-purple-300 bg-purple-50'
-                                : 'text-orange-600 border-orange-300 bg-orange-50'
-                                }`}>
+                              <span
+                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
+                                  area.tag === 'POPULAR'
+                                    ? 'text-purple-600 border-purple-300 bg-purple-50'
+                                    : 'text-orange-600 border-orange-300 bg-orange-50'
+                                }`}
+                              >
                                 {area.tag}
                               </span>
                             )}
@@ -410,7 +438,9 @@ export default function HotelAutocomplete({
                           <Building2 className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">{s.name}</p>
+                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">
+                            {s.name}
+                          </p>
                           <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
                             {s.city ? `Hotel · ${s.city}` : 'Hotel'}
                           </p>
@@ -438,7 +468,9 @@ export default function HotelAutocomplete({
                 </div>
                 <div>
                   <p className="font-bold text-gray-900 text-[15px]">Search for "{value}"</p>
-                  <p className="text-[11px] text-gray-500 uppercase tracking-tight">Global Search</p>
+                  <p className="text-[11px] text-gray-500 uppercase tracking-tight">
+                    Global Search
+                  </p>
                 </div>
               </button>
             </div>

@@ -19,11 +19,11 @@
 
 //     const downloadPDF = (data: any, filename: string) => {
 //         let blob: Blob;
-        
+
 //         // Check if data is already a Blob
 //         if (data instanceof Blob) {
 //             blob = data;
-//         } 
+//         }
 //         // Check if data is a response object with data property
 //         else if (data?.data instanceof Blob) {
 //             blob = data.data;
@@ -36,7 +36,7 @@
 //         else {
 //             blob = new Blob([data], { type: 'application/pdf' });
 //         }
-        
+
 //         // Create download link
 //         const url = window.URL.createObjectURL(blob);
 //         const link = document.createElement('a');
@@ -59,7 +59,7 @@
 
 //         try {
 //             let response;
-            
+
 //             if (flightType === 'return') {
 //                 response = await searchReturnFlightsPrint(searchQuery);
 //             } else if (flightType === 'multicity') {
@@ -73,7 +73,7 @@
 //                 // Check if response.data is a Blob or contains PDF data
 //                 if (response.data instanceof Blob) {
 //                     // Check content type
-//                     if (response.data.type === 'application/pdf' || 
+//                     if (response.data.type === 'application/pdf' ||
 //                         response.data.type === 'application/octet-stream' ||
 //                         response.data.size > 0) {
 //                         downloadPDF(response.data, `flight-search-results-${Date.now()}.pdf`);
@@ -94,7 +94,7 @@
 //                             }
 //                         }
 //                     }
-//                 } 
+//                 }
 //                 // Check if response.data is an ArrayBuffer
 //                 else if (response.data instanceof ArrayBuffer) {
 //                     downloadPDF(response.data, `flight-search-results-${Date.now()}.pdf`);
@@ -108,7 +108,7 @@
 //                 else {
 //                     setError('Invalid response format from server');
 //                 }
-//             } 
+//             }
 //             else if (response instanceof Blob) {
 //                 downloadPDF(response, `flight-search-results-${Date.now()}.pdf`);
 //                 onClose();
@@ -133,13 +133,13 @@
 //                 <p className="text-gray-600 mb-6">
 //                     Do you want to download the flight search results as PDF?
 //                 </p>
-                
+
 //                 {error && (
 //                     <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-md text-sm">
 //                         {error}
 //                     </div>
 //                 )}
-                
+
 //                 <div className="flex justify-end gap-3">
 //                     <button
 //                         onClick={onClose}

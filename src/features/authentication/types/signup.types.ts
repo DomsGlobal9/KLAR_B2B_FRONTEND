@@ -15,6 +15,6 @@ export interface SignupStep1Props {
 }
 
 export interface SignupStep2Props {
-    step1Data: SignupStep1Data;
-    onSuccess: () => void;
+  step1Data: SignupStep1Data;
+  onSuccess: () => void;
 }

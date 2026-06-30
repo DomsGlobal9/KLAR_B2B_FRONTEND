@@ -19,7 +19,7 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
   taxesFees = '1,501.00',
   totalAmount = '11,787.72',
   payAmount = '11,750',
-  currency = 'INR'
+  currency = 'INR',
 }) => {
   const [markup, setMarkup] = useState(0);
   const [discount, setDiscount] = useState(0);
@@ -33,7 +33,7 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
       taxesFees,
       totalAmount,
       payAmount,
-      currency
+      currency,
     });
   }, []);
 
@@ -56,19 +56,27 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
       <div className="space-y-2">
         <div className="flex justify-between text-xs sm:text-sm">
           <span className="text-gray-500">Base Fare</span>
-          <span className="text-gray-800 font-medium">{currency} {baseFare}</span>
+          <span className="text-gray-800 font-medium">
+            {currency} {baseFare}
+          </span>
         </div>
         <div className="flex justify-between text-xs sm:text-sm">
           <span className="text-gray-500">Seat / Meal / Baggage</span>
-          <span className="text-gray-800 font-medium">{currency} {seatMealBaggage}</span>
+          <span className="text-gray-800 font-medium">
+            {currency} {seatMealBaggage}
+          </span>
         </div>
         <div className="flex justify-between text-xs sm:text-sm">
           <span className="text-gray-500">Insurance</span>
-          <span className="text-gray-800 font-medium">{currency} {insurance}</span>
+          <span className="text-gray-800 font-medium">
+            {currency} {insurance}
+          </span>
         </div>
         <div className="flex justify-between text-xs sm:text-sm">
           <span className="text-gray-500">Taxes & Fees</span>
-          <span className="text-gray-800 font-medium">{currency} {taxesFees}</span>
+          <span className="text-gray-800 font-medium">
+            {currency} {taxesFees}
+          </span>
         </div>
       </div>
 
@@ -115,14 +123,18 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
       {/* Total Amount */}
       <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">
         <span className="text-sm sm:text-base font-bold text-gray-800">Total Amount</span>
-        <span className="text-lg sm:text-xl font-bold text-[#EF4444]">{currency} {totalAmount}</span>
+        <span className="text-lg sm:text-xl font-bold text-[#EF4444]">
+          {currency} {totalAmount}
+        </span>
       </div>
 
       {/* Pay Amount - Optional */}
       {payAmount && (
         <div className="flex justify-between items-center mt-2 pt-2 border-t border-dashed border-gray-200">
           <span className="text-xs sm:text-sm font-semibold text-gray-700">Pay Amount</span>
-          <span className="text-base sm:text-lg font-bold text-[#001B85]">{currency} {payAmount}</span>
+          <span className="text-base sm:text-lg font-bold text-[#001B85]">
+            {currency} {payAmount}
+          </span>
         </div>
       )}
     </div>

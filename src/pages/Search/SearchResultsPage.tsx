@@ -21,7 +21,7 @@ const SearchResultsPage = () => {
   // Determine which flight component to show based on route
   return (
     <div className="min-h-screen flex flex-col">
-      <MainNavbar  activeService="flights"  />
+      <MainNavbar activeService="flights" />
       {/* <PackagesHeader activeService="flights" /> */}
       <div className="flex-1">
         {location.pathname.includes('oneway') ? (

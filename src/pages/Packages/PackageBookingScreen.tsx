@@ -11,7 +11,15 @@ import {
   Square,
 } from 'lucide-react';
 import ToursAndPackagesNavbar from './ToursAndPackagesNavbar';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../../features/authentication/hooks/useAuth';
+
+// ─── CONSTANTS ──────────────────────────────────────────────────────────────────
+
+// ✅ The exact key name specified by the team for login redirect
+const REDIRECT_KEY = 'redirectAfterLogin';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface Guest {
   id: string;
@@ -19,7 +27,12 @@ interface Guest {
   name: string;
 }
 
+// ─── Main Component ──────────────────────────────────────────────────────────
+
 const PackageBookingScreen: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
   const [timeLeft, setTimeLeft] = useState<number>(14 * 60 + 46); // 14:46 initial state
   const [isCancellationOpen, setIsCancellationOpen] = useState<boolean>(true);
   const [agreeToTerms, setAgreeToTerms] = useState<boolean>(false);
@@ -40,6 +53,41 @@ const PackageBookingScreen: React.FC = () => {
   const [couponCode, setCouponCode] = useState<string>('');
   const [activeCoupon, setActiveCoupon] = useState<string>('LADSSPECIAL');
 
+  // ─── RESTORE DATA AFTER LOGIN ────────────────────────────────────────────────
+
+  useEffect(() => {
+    // Check if user just logged in and has saved booking data
+    const savedData = sessionStorage.getItem('packageBookingData');
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData);
+        console.log('🔄 Restoring booking data after login:', data);
+        
+        // Restore all the data
+        if (data.guests) setGuests(data.guests);
+        if (data.countryCode) setCountryCode(data.countryCode);
+        if (data.mobileNumber) setMobileNumber(data.mobileNumber);
+        if (data.emailAddress) setEmailAddress(data.emailAddress);
+        if (data.panNumber) setPanNumber(data.panNumber);
+        if (data.activeCoupon) setActiveCoupon(data.activeCoupon);
+        if (data.agreeToTerms !== undefined) setAgreeToTerms(data.agreeToTerms);
+        if (data.savePan !== undefined) setSavePan(data.savePan);
+        if (data.haveGst !== undefined) setHaveGst(data.haveGst);
+        
+        // Clear the saved data after restoring
+        sessionStorage.removeItem('packageBookingData');
+        sessionStorage.removeItem(REDIRECT_KEY);
+        localStorage.removeItem(REDIRECT_KEY);
+        
+        console.log('✅ Booking data restored successfully!');
+      } catch (error) {
+        console.error('Error restoring booking data:', error);
+      }
+    }
+  }, []);
+
+  // ─── TIMER EFFECT ────────────────────────────────────────────────────────────
+
   useEffect(() => {
     if (timeLeft <= 0) return;
     const timer = setInterval(() => {
@@ -48,11 +96,15 @@ const PackageBookingScreen: React.FC = () => {
     return () => clearInterval(timer);
   }, [timeLeft]);
 
+  // ─── FORMAT TIMER ────────────────────────────────────────────────────────────
+
   const formatTimer = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
+
+  // ─── GUEST HANDLERS ──────────────────────────────────────────────────────────
 
   const handleGuestNameChange = (id: string, updatedName: string) => {
     setGuests((prev) => prev.map((g) => (g.id === id ? { ...g, name: updatedName } : g)));
@@ -62,6 +114,51 @@ const PackageBookingScreen: React.FC = () => {
     const newId = (guests.length + 1).toString();
     setGuests((prev) => [...prev, { id: newId, type: `Guest ${newId}`, name: '' }]);
   };
+
+  // ─── PAYMENT HANDLER WITH AUTH CHECK ────────────────────────────────────────
+
+  const handlePaymentClick = (e: React.MouseEvent) => {
+    // ✅ Check if user is authenticated
+    if (!isAuthenticated) {
+      e.preventDefault();
+      console.log('🔴 User not authenticated - Redirecting to login');
+      
+      // ✅ Get the ACTUAL current URL with all parameters
+      const currentUrl = location.pathname + location.search;
+      console.log('📍 Current URL:', currentUrl);
+      
+      // ✅ Save ALL booking data to sessionStorage
+      const bookingData = {
+        guests: guests,
+        countryCode: countryCode,
+        mobileNumber: mobileNumber,
+        emailAddress: emailAddress,
+        panNumber: panNumber,
+        activeCoupon: activeCoupon,
+        agreeToTerms: agreeToTerms,
+        savePan: savePan,
+        haveGst: haveGst
+      };
+      sessionStorage.setItem('packageBookingData', JSON.stringify(bookingData));
+      console.log('💾 Booking data saved:', bookingData);
+      
+      // ✅ STORE THE REDIRECT URL IN SESSIONSTORAGE WITH THE KEY
+      // Key: 'redirectAfterLogin', Value: '/package/booking?packageId=123'
+      sessionStorage.setItem(REDIRECT_KEY, currentUrl);
+      localStorage.setItem(REDIRECT_KEY, currentUrl);
+      console.log('🔑 redirectAfterLogin saved to sessionStorage:', currentUrl);
+      
+      // ✅ Redirect to login page with URL parameter as backup
+      window.location.href = `/b2b?redirect=${encodeURIComponent(currentUrl)}`;
+      return;
+    }
+
+    // ✅ If authenticated, proceed with payment
+    console.log('✅ User authenticated - Proceeding to payment');
+    // The Link will handle navigation
+  };
+
+  // ─── RENDER ──────────────────────────────────────────────────────────────────
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] font-sans text-[#111111] pb-16 antialiased">
@@ -365,7 +462,8 @@ const PackageBookingScreen: React.FC = () => {
                 </label>
               </div>
 
-              <Link to="/package/payment">
+              {/* ✅ Payment Button with Auth Check */}
+              <Link to="/package/payment" onClick={handlePaymentClick}>
                 <button className="w-full h-11 bg-[#FF1A1A] hover:bg-red-700 text-white font-bold uppercase text-xs tracking-wider rounded-lg transition-transform active:scale-95 border-0 cursor-pointer shadow-sm">
                   PAY NOW
                 </button>

@@ -198,7 +198,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const [openSections, setOpenSections] = useState<string[]>(['flight']);
   const [segmentIds, setSegmentIds] = useState<string[]>([]);
 
-  const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: SelectedItem | null }>({});
+  const [selectedBaggage, setSelectedBaggage] = useState<{ [key: string]: SelectedItem | null }>(
+    {},
+  );
   const [selectedMeals, setSelectedMeals] = useState<{ [key: string]: SelectedItem | null }>({});
   const [selectedSeats, setSelectedSeats] = useState<SelectedSeatsMap>({});
   const [activePassenger, setActivePassenger] = useState<number>(0);
@@ -208,8 +210,12 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [seatList, setSeatList] = useState<{ [segmentId: string]: SeatInfo[] }>({});
-  const [segmentMealOptions, setSegmentMealOptions] = useState<{ [segmentId: string]: SSRItem[] }>({});
-  const [segmentBaggageOptions, setSegmentBaggageOptions] = useState<{ [segmentId: string]: SSRItem[] }>({});
+  const [segmentMealOptions, setSegmentMealOptions] = useState<{ [segmentId: string]: SSRItem[] }>(
+    {},
+  );
+  const [segmentBaggageOptions, setSegmentBaggageOptions] = useState<{
+    [segmentId: string]: SSRItem[];
+  }>({});
   const [baggageSegmentIndex, setBaggageSegmentIndex] = useState<number>(0);
   const [mealSegmentIndex, setMealSegmentIndex] = useState<number>(0);
   const [seatSegmentIndex, setSeatSegmentIndex] = useState<number>(0);
@@ -224,12 +230,12 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     registeredName: '',
     email: '',
     mobile: '',
-    address: ''
+    address: '',
   });
   const [emergencyContact, setEmergencyContact] = useState<EmergencyContact>({
     name: '',
     email: '',
-    phone: ''
+    phone: '',
   });
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [bookingId, setBookingId] = useState<string>('');
@@ -239,7 +245,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     const updatedSections = [...openSections];
     let hasChanges = false;
 
-    sectionsToKeepOpen.forEach(section => {
+    sectionsToKeepOpen.forEach((section) => {
       if (!updatedSections.includes(section)) {
         updatedSections.push(section);
         hasChanges = true;
@@ -294,44 +300,58 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 id: segId,
                 fromCity: segmentInfo.DepartureAirport?.city || 'N/A',
                 toCity: segmentInfo.ArrivalAirport?.city || 'N/A',
-                date: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric'
-                }) : 'N/A',
-                departureTime: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                }) : 'N/A',
-                departureDate: segmentInfo.DepartureTime ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: '2-digit',
-                  day: '2-digit',
-                  year: 'numeric'
-                }) : 'N/A',
-                arrivalTime: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-                }) : 'N/A',
-                arrivalDate: segmentInfo.ArrivalTime ? new Date(segmentInfo.ArrivalTime).toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: '2-digit',
-                  day: '2-digit',
-                  year: 'numeric'
-                }) : 'N/A',
+                date: segmentInfo.DepartureTime
+                  ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : 'N/A',
+                departureTime: segmentInfo.DepartureTime
+                  ? new Date(segmentInfo.DepartureTime).toLocaleTimeString('en-US', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'N/A',
+                departureDate: segmentInfo.DepartureTime
+                  ? new Date(segmentInfo.DepartureTime).toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: '2-digit',
+                      day: '2-digit',
+                      year: 'numeric',
+                    })
+                  : 'N/A',
+                arrivalTime: segmentInfo.ArrivalTime
+                  ? new Date(segmentInfo.ArrivalTime).toLocaleTimeString('en-US', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : 'N/A',
+                arrivalDate: segmentInfo.ArrivalTime
+                  ? new Date(segmentInfo.ArrivalTime).toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: '2-digit',
+                      day: '2-digit',
+                      year: 'numeric',
+                    })
+                  : 'N/A',
                 airline: segmentInfo.FlightDetails?.AirlineInfo?.AirlineName || 'N/A',
                 flightNumber: `${segmentInfo.FlightDetails?.AirlineInfo?.AirlineCode || ''}-${segmentInfo.FlightDetails?.FlightNumber || ''}`,
                 cabin: segmentInfo.FlightDetails?.CabinClass || 'Economy',
                 isRefundable: segmentInfo.IsRefundableSegment || false,
-                baggage: segmentInfo.TotalPriceList?.[0]?.FareDetails?.AdultFare?.BaggageInfo?.ClassCode || '7 Kg',
-                checkIn: segmentInfo.TotalPriceList?.[0]?.FareDetails?.AdultFare?.BaggageInfo?.CheckInBaggage || '15 Kg',
+                baggage:
+                  segmentInfo.TotalPriceList?.[0]?.FareDetails?.AdultFare?.BaggageInfo?.ClassCode ||
+                  '7 Kg',
+                checkIn:
+                  segmentInfo.TotalPriceList?.[0]?.FareDetails?.AdultFare?.BaggageInfo
+                    ?.CheckInBaggage || '15 Kg',
                 duration: segmentInfo.Duration || 0,
                 stops: segmentInfo.NumberOfStops || 0,
                 fromAirportCode: segmentInfo.DepartureAirport?.AirlineCode || '',
                 toAirportCode: segmentInfo.ArrivalAirport?.AirlineCode || '',
                 departureAirport: segmentInfo.DepartureAirport,
                 arrivalAirport: segmentInfo.ArrivalAirport,
-                segmentInfo: segmentInfo
+                segmentInfo: segmentInfo,
               };
 
               allSegments.push(segment);
@@ -363,7 +383,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               baggageObj[passengerKey] = null;
               mealsObj[passengerKey] = null;
               seatsObj[passengerKey] = {};
-              segmentIdsArray.forEach(segId => {
+              segmentIdsArray.forEach((segId) => {
                 seatsObj[passengerKey][segId] = null;
               });
             }
@@ -382,7 +402,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 passportNumber: '',
                 passportNationality: '',
                 passportIssueDate: '',
-                passportExpiryDate: ''
+                passportExpiryDate: '',
               });
             }
             for (let i = 0; i < childCount; i++) {
@@ -395,7 +415,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 passportNumber: '',
                 passportNationality: '',
                 passportIssueDate: '',
-                passportExpiryDate: ''
+                passportExpiryDate: '',
               });
             }
             for (let i = 0; i < infantCount; i++) {
@@ -408,7 +428,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 passportNumber: '',
                 passportNationality: '',
                 passportIssueDate: '',
-                passportExpiryDate: ''
+                passportExpiryDate: '',
               });
             }
             setTravelers(initialTravelers);
@@ -417,14 +437,18 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           const totalPriceInfo = data?.data?.mappedData?.totalPriceInfo;
           if (totalPriceInfo) {
             const fareComponents = totalPriceInfo.totalFareDetail?.FareComponents;
-            const additionalFare = totalPriceInfo.totalFareDetail?.AdditionalFareComponents?.TotalAdditionalFare;
+            const additionalFare =
+              totalPriceInfo.totalFareDetail?.AdditionalFareComponents?.TotalAdditionalFare;
             setPriceInfo({
               baseFare: fareComponents?.BaseFare || 0,
               totalFare: fareComponents?.TotalFare || 0,
-              taxesFees: additionalFare?.AirlineGSTComponent + additionalFare?.FuelSurcharge + additionalFare?.OtherTaxes || 0,
+              taxesFees:
+                additionalFare?.AirlineGSTComponent +
+                additionalFare?.FuelSurcharge +
+                additionalFare?.OtherTaxes || 0,
               managementFee: additionalFare?.ManagementFee || 0,
               managementFeeTax: additionalFare?.ManagementFeeTax || 0,
-              totalAdditionalFare: fareComponents?.TotalAdditionalFare || 0
+              totalAdditionalFare: fareComponents?.TotalAdditionalFare || 0,
             });
           }
 
@@ -435,13 +459,17 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             try {
               const [seatResponse, ancillaryResponse] = await Promise.all([
                 getSeatDetails({ bookingId: bookingIdFromStorage }),
-                getMealsAndBaggages(sessionId)
+                getMealsAndBaggages(sessionId),
               ]);
 
               setSeatData(seatResponse);
               setAncillaryData(ancillaryResponse);
 
-              if (ancillaryResponse?.data && Array.isArray(ancillaryResponse.data) && ancillaryResponse.data.length > 0) {
+              if (
+                ancillaryResponse?.data &&
+                Array.isArray(ancillaryResponse.data) &&
+                ancillaryResponse.data.length > 0
+              ) {
                 const segmentMealsMap: { [segmentId: string]: SSRItem[] } = {};
                 const segmentBaggageMap: { [segmentId: string]: SSRItem[] } = {};
 
@@ -455,7 +483,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                           amount: meal.price,
                           Description: meal.description,
                           iswca: meal.isWCAG || false,
-                          isEmdResynced: false
+                          isEmdResynced: false,
                         }));
                       }
                     });
@@ -465,7 +493,10 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
                     tripData.segments.forEach((segment: any) => {
                       if (segment.baggage && Array.isArray(segment.baggage)) {
-                        const hasPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0);
+                        const hasPrice = segment.baggage.some(
+                          (bag: any) =>
+                            bag.price !== undefined && bag.price !== null && bag.price > 0,
+                        );
                         if (hasPrice && !firstSegmentWithPrice) {
                           firstSegmentWithPrice = segment.segmentId;
                           hasAnySegmentWithPrice = true;
@@ -477,12 +508,20 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                       tripData.segments.forEach((segment: any) => {
                         const segmentId = segment.segmentId;
 
-                        if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
-                          const hasOwnPrice = segment.baggage.some((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0);
+                        if (
+                          segment.baggage &&
+                          Array.isArray(segment.baggage) &&
+                          segment.baggage.length > 0
+                        ) {
+                          const hasOwnPrice = segment.baggage.some(
+                            (bag: any) =>
+                              bag.price !== undefined && bag.price !== null && bag.price > 0,
+                          );
 
                           if (hasOwnPrice) {
                             const baggageWithPrice = segment.baggage.filter(
-                              (bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0
+                              (bag: any) =>
+                                bag.price !== undefined && bag.price !== null && bag.price > 0,
                             );
                             if (baggageWithPrice.length > 0) {
                               segmentBaggageMap[segmentId] = baggageWithPrice.map((bag: any) => ({
@@ -490,20 +529,25 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                                 amount: bag.price,
                                 Description: bag.description,
                                 iswca: false,
-                                isEmdResynced: false
+                                isEmdResynced: false,
                               }));
                             }
                           } else if (firstSegmentWithPrice && firstSegmentWithPrice !== segmentId) {
-                            const sourceSegment = tripData.segments.find((seg: any) => seg.segmentId === firstSegmentWithPrice);
+                            const sourceSegment = tripData.segments.find(
+                              (seg: any) => seg.segmentId === firstSegmentWithPrice,
+                            );
                             if (sourceSegment && sourceSegment.baggage) {
                               const inheritedBaggage = sourceSegment.baggage
-                                .filter((bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0)
+                                .filter(
+                                  (bag: any) =>
+                                    bag.price !== undefined && bag.price !== null && bag.price > 0,
+                                )
                                 .map((bag: any) => ({
                                   AirlineCode: bag.code,
                                   amount: bag.price,
                                   Description: bag.description,
                                   iswca: false,
-                                  isEmdResynced: false
+                                  isEmdResynced: false,
                                 }));
                               if (inheritedBaggage.length > 0) {
                                 segmentBaggageMap[segmentId] = inheritedBaggage;
@@ -520,7 +564,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                           amount: bag.price || 0,
                           Description: bag.description,
                           iswca: false,
-                          isEmdResynced: false
+                          isEmdResynced: false,
                         }));
 
                         tripData.segments.forEach((segment: any) => {
@@ -544,7 +588,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                         amount: meal.price,
                         Description: meal.description,
                         iswca: meal.isWCAG || false,
-                        isEmdResynced: false
+                        isEmdResynced: false,
                       }));
                       setMealOptions(transformedMeals);
                     }
@@ -554,7 +598,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                         amount: bag.price || 0,
                         Description: bag.description,
                         iswca: false,
-                        isEmdResynced: false
+                        isEmdResynced: false,
                       }));
                       setBaggageOptions(transformedBaggage);
                     }
@@ -567,7 +611,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 const seatSegmentIds = Object.keys(tripSeat);
                 const seatMap: { [segmentId: string]: SeatInfo[] } = {};
 
-                seatSegmentIds.forEach(segmentId => {
+                seatSegmentIds.forEach((segmentId) => {
                   const segmentSeats = tripSeat[segmentId];
                   if (segmentSeats.sInfo && segmentSeats.sInfo.length > 0) {
                     seatMap[segmentId] = segmentSeats.sInfo;
@@ -575,7 +619,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 });
                 setSeatList(seatMap);
               }
-
             } catch (error: any) {
               console.error('Error calling APIs:', error);
               setApiError(error?.message || 'Failed to fetch ancillary data');
@@ -595,10 +638,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   }, []);
 
   const toggleSection = (sectionId: string) => {
-    setOpenSections(prev =>
-      prev.includes(sectionId)
-        ? prev.filter(id => id !== sectionId)
-        : [...prev, sectionId]
+    setOpenSections((prev) =>
+      prev.includes(sectionId) ? prev.filter((id) => id !== sectionId) : [...prev, sectionId],
     );
   };
 
@@ -655,7 +696,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       hasErrors = true;
     }
 
-    const hasAnyEmergencyField = emergencyContact.name || emergencyContact.email || emergencyContact.phone;
+    const hasAnyEmergencyField =
+      emergencyContact.name || emergencyContact.email || emergencyContact.phone;
     if (hasAnyEmergencyField) {
       if (emergencyContact.name && !emergencyContact.name.trim()) {
         newErrors['emergency_name'] = 'Emergency contact name is required if provided';
@@ -700,9 +742,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         isHold: false,
         travellers: travelers.map((traveler, index) => {
           const passengerKey = `P${index + 1}`;
-          const hasPassportData = traveler.passportNumber ||
-            traveler.passportIssueDate ||
-            traveler.passportExpiryDate;
+          const hasPassportData =
+            traveler.passportNumber || traveler.passportIssueDate || traveler.passportExpiryDate;
 
           const passengerSeatInfos = [];
           const passengerSeats = selectedSeats[passengerKey] || {};
@@ -712,7 +753,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               passengerSeatInfos.push({
                 segmentId: seat.segmentId,
                 code: seat.code,
-                price: seat.price
+                price: seat.price,
               });
             }
           }
@@ -727,35 +768,44 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               passportNumber: traveler.passportNumber?.toUpperCase(),
               passportNationality: traveler.passportNationality || 'IN',
               passportIssueDate: traveler.passportIssueDate,
-              passportExpiryDate: traveler.passportExpiryDate
+              passportExpiryDate: traveler.passportExpiryDate,
             }),
             ssrSeatInfos: passengerSeatInfos,
-            ssrMealInfos: selectedMeals[passengerKey] ? [{
-              segmentId: selectedMeals[passengerKey]!.segmentId,
-              code: selectedMeals[passengerKey]!.code,
-              price: selectedMeals[passengerKey]!.price
-            }] : [],
-            ssrBaggageInfos: selectedBaggage[passengerKey] ? [{
-              segmentId: selectedBaggage[passengerKey]!.segmentId,
-              code: selectedBaggage[passengerKey]!.code,
-              price: selectedBaggage[passengerKey]!.price
-            }] : []
+            ssrMealInfos: selectedMeals[passengerKey]
+              ? [
+                  {
+                    segmentId: selectedMeals[passengerKey]!.segmentId,
+                    code: selectedMeals[passengerKey]!.code,
+                    price: selectedMeals[passengerKey]!.price,
+                  },
+                ]
+              : [],
+            ssrBaggageInfos: selectedBaggage[passengerKey]
+              ? [
+                  {
+                    segmentId: selectedBaggage[passengerKey]!.segmentId,
+                    code: selectedBaggage[passengerKey]!.code,
+                    price: selectedBaggage[passengerKey]!.price,
+                  },
+                ]
+              : [],
           };
         }),
-        ...(showGST && gstInfo.gstNumber && {
+        ...(showGST &&
+          gstInfo.gstNumber && {
           gstInfo: {
             gstNumber: gstInfo.gstNumber,
             registeredName: gstInfo.registeredName,
             email: gstInfo.email || email,
             mobile: gstInfo.mobile || `${countryCode}${mobileNumber}`,
-            address: gstInfo.address
-          }
+            address: gstInfo.address,
+          },
         }),
         emergencyContact: {
           name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
           email: emergencyContact.email || email,
-          phone: emergencyContact.phone || `${countryCode}${mobileNumber}`
-        }
+          phone: emergencyContact.phone || `${countryCode}${mobileNumber}`,
+        },
       };
 
       const response = await initLocalBooking(payload as any);
@@ -764,11 +814,14 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         sessionStorage.setItem('bookingInitResponse', JSON.stringify(response));
         sessionStorage.setItem('bookingPayload', JSON.stringify(payload));
         sessionStorage.setItem('bookingData', JSON.stringify(response.data));
-        sessionStorage.setItem('selectedItems', JSON.stringify({
-          baggage: selectedBaggage,
-          meals: selectedMeals,
-          seats: selectedSeats
-        }));
+        sessionStorage.setItem(
+          'selectedItems',
+          JSON.stringify({
+            baggage: selectedBaggage,
+            meals: selectedMeals,
+            seats: selectedSeats,
+          }),
+        );
 
         if (response.data.bookingId) {
           sessionStorage.setItem('bookingId', response.data.bookingId);
@@ -791,11 +844,14 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         if (responseData?.data) {
           sessionStorage.setItem('bookingInitResponse', JSON.stringify(responseData));
           sessionStorage.setItem('bookingData', JSON.stringify(responseData.data));
-          sessionStorage.setItem('selectedItems', JSON.stringify({
-            baggage: selectedBaggage,
-            meals: selectedMeals,
-            seats: selectedSeats
-          }));
+          sessionStorage.setItem(
+            'selectedItems',
+            JSON.stringify({
+              baggage: selectedBaggage,
+              meals: selectedMeals,
+              seats: selectedSeats,
+            }),
+          );
 
           if (responseData.data.bookingId) {
             sessionStorage.setItem('bookingId', responseData.data.bookingId);
@@ -812,8 +868,14 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     }
   };
 
-  const handleBaggageSelect = (passengerKey: string, baggageCode: string, segmentId: string, price: number, description: string) => {
-    setSelectedBaggage(prev => {
+  const handleBaggageSelect = (
+    passengerKey: string,
+    baggageCode: string,
+    segmentId: string,
+    price: number,
+    description: string,
+  ) => {
+    setSelectedBaggage((prev) => {
       const current = prev[passengerKey];
       if (current && current.code === baggageCode && current.segmentId === segmentId) {
         return { ...prev, [passengerKey]: null };
@@ -824,14 +886,20 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           segmentId,
           code: baggageCode,
           price,
-          description
-        }
+          description,
+        },
       };
     });
   };
 
-  const handleMealSelect = (passengerKey: string, mealCode: string, segmentId: string, price: number, description: string) => {
-    setSelectedMeals(prev => {
+  const handleMealSelect = (
+    passengerKey: string,
+    mealCode: string,
+    segmentId: string,
+    price: number,
+    description: string,
+  ) => {
+    setSelectedMeals((prev) => {
       const current = prev[passengerKey];
       if (current && current.code === mealCode && current.segmentId === segmentId) {
         return { ...prev, [passengerKey]: null };
@@ -842,14 +910,14 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           segmentId,
           code: mealCode,
           price,
-          description
-        }
+          description,
+        },
       };
     });
   };
 
   const handleSeatSelect = (passengerKey: string, seat: SeatInfo, segmentId: string) => {
-    setSelectedSeats(prev => {
+    setSelectedSeats((prev) => {
       const passengerSeats = prev[passengerKey] || {};
       const current = passengerSeats[segmentId];
 
@@ -858,8 +926,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           ...prev,
           [passengerKey]: {
             ...passengerSeats,
-            [segmentId]: null
-          }
+            [segmentId]: null,
+          },
         };
       }
 
@@ -880,8 +948,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         ...prev,
         [passengerKey]: {
           ...passengerSeats,
-          [segmentId]: seatData
-        }
+          [segmentId]: seatData,
+        },
       };
     });
   };
@@ -890,7 +958,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     const updatedTravelers = [...travelers];
     updatedTravelers[index] = {
       ...updatedTravelers[index],
-      [field]: value
+      [field]: value,
     } as TravelerFormData;
     setTravelers(updatedTravelers);
   };
@@ -912,9 +980,11 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const isTravelerComplete = (index: number) => {
     const traveler = travelers[index];
     if (!traveler) return false;
-    return traveler.firstName.trim() !== '' &&
+    return (
+      traveler.firstName.trim() !== '' &&
       traveler.lastName.trim() !== '' &&
-      traveler.dateOfBirth !== '';
+      traveler.dateOfBirth !== ''
+    );
   };
 
   if (loading) {
@@ -954,9 +1024,25 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         {apiLoading && (
           <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
             <p className="text-sm text-blue-700 flex items-center">
-              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-blue-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              <svg
+                className="animate-spin -ml-1 mr-2 h-4 w-4 text-blue-700"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
               </svg>
               Fetching seat and meal data...
             </p>
@@ -974,20 +1060,37 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           isOpen={openSections.includes('flight')}
           onToggle={() => toggleSection('flight')}
           icon={
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            <svg
+              className="w-4 h-4 sm:w-5 sm:h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+              />
             </svg>
           }
         >
           <div className="space-y-4">
             <div className="flex items-center space-x-2 mb-3">
-              <span className={`text-xs px-3 py-1 rounded-full font-medium ${tripType === 'oneway' ? 'bg-blue-100 text-blue-700' :
-                tripType === 'roundtrip' ? 'bg-green-100 text-green-700' :
-                  'bg-purple-100 text-purple-700'
-                }`}>
-                {tripType === 'oneway' ? 'One Way' :
-                  tripType === 'roundtrip' ? 'Round Trip' :
-                    'Multi-City'}
+              <span
+                className={`text-xs px-3 py-1 rounded-full font-medium ${
+                  tripType === 'oneway'
+                    ? 'bg-blue-100 text-blue-700'
+                    : tripType === 'roundtrip'
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-purple-100 text-purple-700'
+                }`}
+              >
+                {tripType === 'oneway'
+                  ? 'One Way'
+                  : tripType === 'roundtrip'
+                    ? 'Round Trip'
+                    : 'Multi-City'}
               </span>
               {tripType === 'multicity' && (
                 <span className="text-xs text-gray-500">{flightSegments.length} Segments</span>
@@ -1028,8 +1131,11 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 <MobileFlightHeader {...segment} />
 
                 {index < flightSegments.length - 1 && (
-                  <div className={`my-4 border-t-2 border-dashed ${tripType === 'multicity' ? 'border-purple-200' : 'border-gray-200'
-                    }`}></div>
+                  <div
+                    className={`my-4 border-t-2 border-dashed ${
+                      tripType === 'multicity' ? 'border-purple-200' : 'border-gray-200'
+                    }`}
+                  ></div>
                 )}
               </div>
             ))}
@@ -1041,8 +1147,18 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           isOpen={openSections.includes('baggage')}
           onToggle={() => toggleSection('baggage')}
           icon={
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            <svg
+              className="w-4 h-4 sm:w-5 sm:h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
+              />
             </svg>
           }
         >
@@ -1065,13 +1181,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           title="Seat Selection"
           isOpen={openSections.includes('seat')}
           onToggle={() => toggleSection('seat')}
-          icon={
-            <img
-              src={SeatLogo}
-              alt="Seat"
-              className="w-4 h-4 sm:w-5 sm:h-5 object-contain"
-            />
-          }
+          icon={<img src={SeatLogo} alt="Seat" className="w-4 h-4 sm:w-5 sm:h-5 object-contain" />}
         >
           <MobileSeatSelection
             seats={seatList}
@@ -1092,8 +1202,18 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           isOpen={openSections.includes('meals')}
           onToggle={() => toggleSection('meals')}
           icon={
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+            <svg
+              className="w-4 h-4 sm:w-5 sm:h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"
+              />
             </svg>
           }
         >
@@ -1117,8 +1237,18 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           isOpen={openSections.includes('traveller')}
           onToggle={() => toggleSection('traveller')}
           icon={
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            <svg
+              className="w-4 h-4 sm:w-5 sm:h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              />
             </svg>
           }
         >
@@ -1152,15 +1282,31 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           onClick={handleContinue}
           disabled={isSubmitting}
           className={`w-full font-medium py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg transition-colors mt-3 sm:mt-4 text-sm sm:text-base ${isSubmitting
-            ? 'bg-gray-400 text-white cursor-not-allowed'
-            : 'bg-[#001B85] hover:bg-blue-900 text-white'
+              ? 'bg-gray-400 text-white cursor-not-allowed'
+              : 'bg-[#001B85] hover:bg-blue-900 text-white'
             }`}
         >
           {isSubmitting ? (
             <span className="flex items-center justify-center">
-              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              <svg
+                className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
               </svg>
               Processing...
             </span>

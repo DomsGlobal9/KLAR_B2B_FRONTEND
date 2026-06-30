@@ -1,5 +1,11 @@
 import React from 'react';
-import { FlightPair, InternationalFlightPair, TripDetails, FlightType, SelectedFlight } from '@/types/returnMobileFlight.type';
+import {
+  FlightPair,
+  InternationalFlightPair,
+  TripDetails,
+  FlightType,
+  SelectedFlight,
+} from '@/types/returnMobileFlight.type';
 
 interface TripHeaderProps {
   flightPairs: FlightPair[];
@@ -43,7 +49,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
   onTravellerChange,
   onClassChange,
   onBack,
-  onContinue
+  onContinue,
 }) => {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return 'N/A';
@@ -57,7 +63,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
 
   const getTravellerDisplay = () => {
     const parts: string[] = [];
-    tripDetails.travellers.forEach(t => {
+    tripDetails.travellers.forEach((t) => {
       if (t.count > 0) {
         parts.push(`${t.count} ${t.type}${t.count > 1 ? 's' : ''}`);
       }
@@ -75,12 +81,12 @@ const TripHeader: React.FC<TripHeaderProps> = ({
   };
 
   const firstFlight = getFirstFlight();
-  const totalPrice = selectedDeparture && selectedReturn 
-    ? selectedDeparture.price + selectedReturn.price 
-    : 0;
+  const totalPrice =
+    selectedDeparture && selectedReturn ? selectedDeparture.price + selectedReturn.price : 0;
 
-  const showContinueButton = (flightType === 'domestic' && isDomesticBothSelected) || 
-                            (flightType === 'international' && isInternationalSelected);
+  const showContinueButton =
+    (flightType === 'domestic' && isDomesticBothSelected) ||
+    (flightType === 'international' && isInternationalSelected);
 
   if (!firstFlight) {
     return (
@@ -129,11 +135,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
               stroke="currentColor"
               strokeWidth={2.5}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
           </button>
 
@@ -145,7 +147,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
                   color: '#060E49',
-                  verticalAlign: 'middle'
+                  verticalAlign: 'middle',
                 }}
               >
                 {firstFlight.from.airportCode || 'N/A'}
@@ -156,7 +158,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
                   color: '#060E49',
-                  verticalAlign: 'middle'
+                  verticalAlign: 'middle',
                 }}
               >
                 ←
@@ -167,7 +169,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
                   fontFamily: 'Playfair Display, serif',
                   fontWeight: 700,
                   color: '#060E49',
-                  verticalAlign: 'middle'
+                  verticalAlign: 'middle',
                 }}
               >
                 {firstFlight.to.airportCode || 'N/A'}
@@ -237,14 +239,18 @@ const TripHeader: React.FC<TripHeaderProps> = ({
             <div className="flex items-center space-x-2 sm:space-x-3 flex-wrap">
               {tripDetails.travellers.map((traveller) => (
                 <div key={traveller.type} className="flex items-center space-x-1">
-                  <label className="text-[10px] sm:text-xs text-gray-600 capitalize">{traveller.type}s:</label>
+                  <label className="text-[10px] sm:text-xs text-gray-600 capitalize">
+                    {traveller.type}s:
+                  </label>
                   <select
                     value={traveller.count}
                     onChange={(e) => onTravellerChange(traveller.type, Number(e.target.value))}
                     className="text-xs sm:text-sm text-gray-500 border border-gray-300 rounded px-1 sm:px-2 py-0.5 sm:py-1 w-12 sm:w-16 focus:outline-none focus:border-blue-500"
                   >
-                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
-                      <option key={num} value={num}>{num}</option>
+                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                      <option key={num} value={num}>
+                        {num}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -265,21 +271,22 @@ const TripHeader: React.FC<TripHeaderProps> = ({
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <span className="text-xs sm:text-sm">
-              {formatDate(tripDetails.date)} → {formatDate(tripDetails.returnDate)} • {getTravellerDisplay()} • {tripDetails.class}
+              {formatDate(tripDetails.date)} → {formatDate(tripDetails.returnDate)} •{' '}
+              {getTravellerDisplay()} • {tripDetails.class}
               {flightType === 'international' && (
                 <span className="ml-2 text-[#EF4444] font-medium">• International</span>
               )}
               {flightType === 'domestic' && (
                 <span className="ml-2 text-blue-600 font-medium">
-                  {selectedDeparture && selectedReturn 
-                    ? '✓ Both segments selected' 
-                    : selectedDeparture || selectedReturn 
-                      ? '• 1/2 segments selected' 
+                  {selectedDeparture && selectedReturn
+                    ? '✓ Both segments selected'
+                    : selectedDeparture || selectedReturn
+                      ? '• 1/2 segments selected'
                       : '• Select flights'}
                 </span>
               )}
             </span>
-            
+
             {showContinueButton && (
               <div className="flex items-center gap-3">
                 {flightType === 'domestic' && (
@@ -296,9 +303,25 @@ const TripHeader: React.FC<TripHeaderProps> = ({
                 >
                   {isSubmitting ? (
                     <>
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      <svg
+                        className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
                       </svg>
                       Processing...
                     </>

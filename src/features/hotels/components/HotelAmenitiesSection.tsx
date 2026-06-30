@@ -6,7 +6,7 @@ interface HotelAmenitiesSectionProps {
 
 export const HotelAmenitiesSection: React.FC<HotelAmenitiesSectionProps> = ({ amenities }) => {
   const [showAll, setShowAll] = useState(false);
-  
+
   const displayedAmenities = showAll ? amenities : amenities.slice(0, 8);
 
   return (
@@ -21,7 +21,7 @@ export const HotelAmenitiesSection: React.FC<HotelAmenitiesSectionProps> = ({ am
         ))}
       </div>
       {amenities.length > 8 && (
-        <button 
+        <button
           className="mt-4 text-blue-600 font-semibold hover:underline"
           onClick={() => setShowAll(!showAll)}
         >

@@ -138,7 +138,8 @@ const OnewayFlightHeader: React.FC<OnewayFlightHeaderProps> = ({
           />
         ) : (
           <span className="text-xs sm:text-sm">
-            {from} → {to} • {formatDate(tripDetails.date)} • {getTravellerDisplay()} • {tripDetails.class}
+            {from} → {to} • {formatDate(tripDetails.date)} • {getTravellerDisplay()} •{' '}
+            {tripDetails.class}
           </span>
         )}
       </div>

@@ -5,23 +5,35 @@ interface VisaProcessStepperProps {
   visaType?: string;
 }
 
-const VisaProcessStepper = ({ currentStep = 1, visaType = 'Individual' }: VisaProcessStepperProps) => {
+const VisaProcessStepper = ({
+  currentStep = 1,
+  visaType = 'Individual',
+}: VisaProcessStepperProps) => {
   const isBusiness = visaType.toLowerCase().includes('business');
   const isStudent = visaType.toLowerCase().includes('student');
-  const isFamily = visaType.toLowerCase().includes('family') || visaType.toLowerCase().includes('group');
+  const isFamily =
+    visaType.toLowerCase().includes('family') || visaType.toLowerCase().includes('group');
 
   const steps = [
-    { 
-      id: 1, 
-      label: isBusiness ? 'Business information' : 
-             isStudent ? 'personal details' : 
-             isFamily ? 'Primary Applicant Name' : 'Personal Information' 
+    {
+      id: 1,
+      label: isBusiness
+        ? 'Business information'
+        : isStudent
+          ? 'personal details'
+          : isFamily
+            ? 'Primary Applicant Name'
+            : 'Personal Information',
     },
-    { 
-      id: 2, 
-      label: isBusiness ? 'Travel Details' : 
-             isStudent ? 'Visa Details' : 
-             isFamily ? 'Group Travel Details' : 'Travel Details' 
+    {
+      id: 2,
+      label: isBusiness
+        ? 'Travel Details'
+        : isStudent
+          ? 'Visa Details'
+          : isFamily
+            ? 'Group Travel Details'
+            : 'Travel Details',
     },
     { id: 3, label: 'Additional Information' },
     { id: 4, label: 'Review Your Information' },
@@ -43,10 +55,7 @@ const VisaProcessStepper = ({ currentStep = 1, visaType = 'Individual' }: VisaPr
           const isCurrent = step.id === currentStep;
 
           return (
-            <div
-              key={step.id}
-              className="flex flex-col items-center gap-2 bg-[#F7F8FA] px-1 z-10"
-            >
+            <div key={step.id} className="flex flex-col items-center gap-2 bg-[#F7F8FA] px-1 z-10">
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all duration-200
                   ${

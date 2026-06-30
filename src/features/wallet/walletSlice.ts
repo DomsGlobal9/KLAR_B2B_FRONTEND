@@ -37,7 +37,7 @@ export const fetchWalletData = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch wallet');
     }
-  }
+  },
 );
 
 export const fetchTransactionHistory = createAsyncThunk(
@@ -49,19 +49,28 @@ export const fetchTransactionHistory = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch transactions');
     }
-  }
+  },
 );
 
 export const debitWallet = createAsyncThunk(
   'wallet/debit',
-  async (data: { amount: number, type: string, description?: string, referenceType?: string, referenceId?: string }, { rejectWithValue }) => {
+  async (
+    data: {
+      amount: number;
+      type: string;
+      description?: string;
+      referenceType?: string;
+      referenceId?: string;
+    },
+    { rejectWithValue },
+  ) => {
     try {
       const res = await walletService.debitWallet(data);
       return res;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Failed to process withdrawal');
     }
-  }
+  },
 );
 
 const walletSlice = createSlice({

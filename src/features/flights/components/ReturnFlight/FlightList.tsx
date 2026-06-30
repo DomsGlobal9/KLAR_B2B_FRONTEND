@@ -18,7 +18,6 @@ interface FlightListProps {
   type?: 'departure' | 'return';
 }
 
-
 export default function FlightList({
   title,
   flights,
@@ -31,9 +30,8 @@ export default function FlightList({
   date,
   isLoading = false,
   onFareRuleLoaded,
-  isReturnFlight = false
+  isReturnFlight = false,
 }: FlightListProps) {
-
   if (isLoading) {
     return (
       <div className="bg-white rounded-xl border border-gray-200 p-8 h-full flex items-center justify-center">
@@ -68,12 +66,15 @@ export default function FlightList({
           </p>
         </div>
         <div className="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded-lg">
-          📅 {date ? new Date(date).toLocaleDateString('en-US', {
-            weekday: 'short',
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-          }) : 'Date not set'}
+          📅{' '}
+          {date
+            ? new Date(date).toLocaleDateString('en-US', {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : 'Date not set'}
         </div>
       </div>
 
@@ -83,7 +84,9 @@ export default function FlightList({
           <FlightCard
             key={`${flight.airlineCode}-${flight.flightNumber}-${flight.departure?.time}-${index}`}
             flight={flight}
-            isSelected={selectedFlight?.flightId === flight.flightId || selectedFlight?.id === flight.id}
+            isSelected={
+              selectedFlight?.flightId === flight.flightId || selectedFlight?.id === flight.id
+            }
             onSelect={() => onSelectFlight(flight)}
             onDeselect={onDeselectFlight}
             onViewDetails={() => onViewDetails(flight)}

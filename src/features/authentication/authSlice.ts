@@ -1,11 +1,15 @@
-import { setItemWithTTL, getItemWithTTL, removeItem as removeTTLItem } from '@/utils/localStorageWithTTL';
+import {
+  setItemWithTTL,
+  getItemWithTTL,
+  removeItem as removeTTLItem,
+} from '@/utils/localStorageWithTTL';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import {
   b2bLoginUser,
   requestSignupOTPService,
   verifySignupOTPService,
   requestLoginOTPService,
-  verifyLoginOTPService
+  verifyLoginOTPService,
 } from './authService';
 
 interface AuthState {
@@ -16,7 +20,7 @@ interface AuthState {
   isSuccess: boolean;
   message: string;
   loginResult: any;
-  signupData: any; 
+  signupData: any;
   otpRequestId: string | null;
   _persist?: any;
 }
@@ -37,75 +41,75 @@ const initialState: AuthState = {
  * ============= LOGIN THUNKS =============
  */
 export const login = createAsyncThunk(
-  "auth/login",
+  'auth/login',
   async (data: { email: string; password: string }, thunkAPI) => {
     try {
       const response = await b2bLoginUser(data);
       return response.data;
     } catch (error: any) {
-      const message = error.response?.data?.message || "Login failed";
+      const message = error.response?.data?.message || 'Login failed';
       return thunkAPI.rejectWithValue(message);
     }
-  }
+  },
 );
 
 export const requestLoginOTP = createAsyncThunk(
-  "auth/requestLoginOTP",
+  'auth/requestLoginOTP',
   async (data: { email: string; password: string }, thunkAPI) => {
     try {
       const response = await requestLoginOTPService(data);
       return response;
     } catch (error: any) {
-      const message = error.response?.data?.message || "Failed to send OTP";
+      const message = error.response?.data?.message || 'Failed to send OTP';
       return thunkAPI.rejectWithValue(message);
     }
-  }
+  },
 );
 
 export const verifyLoginOTP = createAsyncThunk(
-  "auth/verifyLoginOTP",
+  'auth/verifyLoginOTP',
   async (data: { email: string; otp: string }, thunkAPI) => {
     try {
       const response = await verifyLoginOTPService(data);
       return response;
     } catch (error: any) {
-      const message = error.response?.data?.message || "OTP verification failed";
+      const message = error.response?.data?.message || 'OTP verification failed';
       return thunkAPI.rejectWithValue(message);
     }
-  }
+  },
 );
 
 /**
  * ============= SIGNUP THUNKS =============
  */
 export const requestSignupOTP = createAsyncThunk(
-  "auth/requestSignupOTP",
+  'auth/requestSignupOTP',
   async (data: { email: string }, thunkAPI) => {
     try {
       const response = await requestSignupOTPService(data);
       return response;
     } catch (error: any) {
-      const message = error.response?.data?.message || "Failed to send OTP";
+      const message = error.response?.data?.message || 'Failed to send OTP';
       return thunkAPI.rejectWithValue(message);
     }
-  }
+  },
 );
 
 export const verifySignupOTP = createAsyncThunk(
-  "auth/verifySignupOTP",
+  'auth/verifySignupOTP',
   async (data: any, thunkAPI) => {
     try {
       const response = await verifySignupOTPService(data);
       return response;
     } catch (error: any) {
-      const message = error.response?.data?.message || "Signup verification failed";
+      const message = error.response?.data?.message || 'Signup verification failed';
       return thunkAPI.rejectWithValue(message);
     }
-  }
+  },
 );
 
 const authSlice = createSlice({
-  name: "auth",
+  name: 'auth',
   initialState,
   reducers: {
     logout: (state) => {
@@ -123,7 +127,7 @@ const authSlice = createSlice({
     clearMessages: (state) => {
       state.isError = false;
       state.isSuccess = false;
-      state.message = "";
+      state.message = '';
     },
     clearOTPRequest: (state) => {
       state.otpRequestId = null;
@@ -137,15 +141,15 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      
-    /**
-     * ============= LOGIN CASES =============
-     */
+
+      /**
+       * ============= LOGIN CASES =============
+       */
       .addCase(login.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
         state.isSuccess = false;
-        state.message = "";
+        state.message = '';
       })
       .addCase(login.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -158,7 +162,7 @@ const authSlice = createSlice({
         }
         state.user = userData || null;
         state.loginResult = responseData;
-        state.message = "Login successful";
+        state.message = 'Login successful';
       })
       .addCase(login.rejected, (state, action) => {
         state.isLoading = false;
@@ -169,19 +173,19 @@ const authSlice = createSlice({
         state.user = null;
         state.token = null;
       })
-      
+
       /**
        * Request Login OTP
        */
       .addCase(requestLoginOTP.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
-        state.message = "";
+        state.message = '';
       })
       .addCase(requestLoginOTP.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
-        state.message = action.payload.message || "OTP sent successfully";
+        state.message = action.payload.message || 'OTP sent successfully';
         state.otpRequestId = action.payload.otp || null;
       })
       .addCase(requestLoginOTP.rejected, (state, action) => {
@@ -190,14 +194,14 @@ const authSlice = createSlice({
         state.isSuccess = false;
         state.message = action.payload as string;
       })
-      
+
       /**
        *  Verify Login OTP
        */
       .addCase(verifyLoginOTP.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
-        state.message = "";
+        state.message = '';
       })
       .addCase(verifyLoginOTP.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -205,7 +209,7 @@ const authSlice = createSlice({
         state.token = action.payload.data.token;
         state.user = action.payload.data.user;
         state.loginResult = action.payload;
-        state.message = action.payload.message || "Login successful";
+        state.message = action.payload.message || 'Login successful';
         state.otpRequestId = null;
         setItemWithTTL('token', action.payload.data.token, 24 * 60 * 60 * 1000);
       })
@@ -215,7 +219,7 @@ const authSlice = createSlice({
         state.isSuccess = false;
         state.message = action.payload as string;
       })
-      
+
       // ============= SIGNUP CASES =============
       /**
        * Request Signup OTP
@@ -223,12 +227,12 @@ const authSlice = createSlice({
       .addCase(requestSignupOTP.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
-        state.message = "";
+        state.message = '';
       })
       .addCase(requestSignupOTP.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
-        state.message = action.payload.message || "OTP sent successfully";
+        state.message = action.payload.message || 'OTP sent successfully';
         state.otpRequestId = action.payload.otp || null;
       })
       .addCase(requestSignupOTP.rejected, (state, action) => {
@@ -237,19 +241,19 @@ const authSlice = createSlice({
         state.isSuccess = false;
         state.message = action.payload as string;
       })
-      
+
       /**
        * Verify Signup OTP
        */
       .addCase(verifySignupOTP.pending, (state) => {
         state.isLoading = true;
         state.isError = false;
-        state.message = "";
+        state.message = '';
       })
       .addCase(verifySignupOTP.fulfilled, (state, action) => {
         state.isLoading = false;
         state.isSuccess = true;
-        state.message = action.payload.message || "Signup successful";
+        state.message = action.payload.message || 'Signup successful';
         state.otpRequestId = null;
         state.signupData = null;
       })
@@ -262,12 +266,12 @@ const authSlice = createSlice({
   },
 });
 
-export const { 
-  logout, 
-  clearLoginResult, 
-  clearMessages, 
+export const {
+  logout,
+  clearLoginResult,
+  clearMessages,
   clearOTPRequest,
   setSignupData,
-  clearSignupData 
+  clearSignupData,
 } = authSlice.actions;
 export default authSlice.reducer;

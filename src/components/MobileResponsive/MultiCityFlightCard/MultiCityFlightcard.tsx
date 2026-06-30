@@ -130,7 +130,7 @@ const MultiCityFlightcard: React.FC = () => {
           selectedFareData: null,
           fareId: null,
           rulesAccepted: false,
-          isComplete: false
+          isComplete: false,
         }));
         setRouteStates(initialStates);
         sessionStorage.setItem('multiCityRouteStates', JSON.stringify(initialStates));
@@ -180,7 +180,6 @@ const MultiCityFlightcard: React.FC = () => {
         }
 
         loadRouteStates();
-
       } catch (error) {
         console.error('Error loading data:', error);
       } finally {
@@ -197,18 +196,23 @@ const MultiCityFlightcard: React.FC = () => {
     }
   }, [domesticData]);
 
-  const allRoutesCompleted = routeStates.length > 0 && routeStates.every(state => state.isComplete === true);
+  const allRoutesCompleted =
+    routeStates.length > 0 && routeStates.every((state) => state.isComplete === true);
 
   const getCities = () => {
     if (searchParams?.segments && searchParams.segments.length > 0) {
-      return searchParams.segments.map(seg => ({
+      return searchParams.segments.map((seg) => ({
         from: seg.from || seg.fromCode || '',
         to: seg.to || seg.toCode || '',
-        date: seg.departureDate || ''
+        date: seg.departureDate || '',
       }));
     }
     return [
-      { from: searchParams?.from || 'From', to: searchParams?.to || 'To', date: searchParams?.departureDate || '' }
+      {
+        from: searchParams?.from || 'From',
+        to: searchParams?.to || 'To',
+        date: searchParams?.departureDate || '',
+      },
     ];
   };
 
@@ -218,32 +222,32 @@ const MultiCityFlightcard: React.FC = () => {
 
   const handleContinue = async () => {
     if (isContinuing) return;
-    
+
     try {
       setIsContinuing(true);
-      
+
       const fareIds: string[] = [];
-      
+
       routeStates.forEach(state => {
         if (state.fareId) {
           fareIds.push(state.fareId);
         }
       });
-      
+
       if (fareIds.length === 0) {
         alert('No fare selected. Please select fares for all routes.');
         setIsContinuing(false);
         return;
       }
-      
+
       console.log('Fare IDs to review:', fareIds);
-      
+
       const response = await getReviewDetails({
-        priceIds: fareIds
+        priceIds: fareIds,
       });
-      
+
       console.log('Review API response:', response);
-      
+
       if (response.success) {
         sessionStorage.setItem('reviewData', JSON.stringify(response));
         sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
@@ -275,7 +279,7 @@ const MultiCityFlightcard: React.FC = () => {
           selectedFareData: null,
           fareId: null,
           rulesAccepted: false,
-          isComplete: false
+          isComplete: false,
         };
       }
       updatedStates[routeIndex].selectedFlight = flight;
@@ -294,7 +298,7 @@ const MultiCityFlightcard: React.FC = () => {
       const payload = {
         sessionId: sessionId,
         legIndex: [routeIndex],
-        flightKey: flight.flightKey
+        flightKey: flight.flightKey,
       };
 
       const response = await getMultiCityFareDetails(payload);
@@ -331,7 +335,7 @@ const MultiCityFlightcard: React.FC = () => {
           selectedFareData: null,
           fareId: null,
           rulesAccepted: false,
-          isComplete: false
+          isComplete: false,
         };
       }
       updatedStates[routeIndex].selectedFlight = itinerary as any;
@@ -347,30 +351,36 @@ const MultiCityFlightcard: React.FC = () => {
         return;
       }
 
-      const legIndices = itinerary.legs.map(leg => leg.legIndex);
+      const legIndices = itinerary.legs.map((leg) => leg.legIndex);
       const flightKey = itinerary.legs[0]?.flightKey || itinerary.itineraryKey;
 
       const payload = {
         sessionId: sessionId,
         legIndex: legIndices,
-        flightKey: flightKey
+        flightKey: flightKey,
       };
 
       const response = await getMultiCityFareDetails(payload);
 
       if (response.success && response.data) {
         sessionStorage.setItem('selectedMultiCityItinerary', JSON.stringify(itinerary));
-        sessionStorage.setItem('fareDetails', JSON.stringify({
-          success: true,
-          data: response.data
-        }));
-        sessionStorage.setItem('selectedFlight', JSON.stringify({
-          flightKey: itinerary.itineraryKey,
-          origin: itinerary.legs[0]?.from?.city || '',
-          destination: itinerary.legs[itinerary.legs.length - 1]?.to?.city || '',
-          airline: itinerary.legs[0]?.airline || '',
-          legs: itinerary.legs
-        }));
+        sessionStorage.setItem(
+          'fareDetails',
+          JSON.stringify({
+            success: true,
+            data: response.data,
+          }),
+        );
+        sessionStorage.setItem(
+          'selectedFlight',
+          JSON.stringify({
+            flightKey: itinerary.itineraryKey,
+            origin: itinerary.legs[0]?.from?.city || '',
+            destination: itinerary.legs[itinerary.legs.length - 1]?.to?.city || '',
+            airline: itinerary.legs[0]?.airline || '',
+            legs: itinerary.legs,
+          }),
+        );
         sessionStorage.setItem('flowType', 'multicity');
         navigate('/mobile-oneway-fare-card');
       } else {
@@ -399,7 +409,8 @@ const MultiCityFlightcard: React.FC = () => {
     );
   }
 
-  const hasData = flightType === 'domestic' ? domesticData.length > 0 : internationalData.length > 0;
+  const hasData =
+    flightType === 'domestic' ? domesticData.length > 0 : internationalData.length > 0;
 
   if (!hasData) {
     return (
@@ -409,8 +420,8 @@ const MultiCityFlightcard: React.FC = () => {
             <div className="text-6xl mb-4">✈️</div>
             <h3 className="text-xl font-semibold text-gray-800 mb-2">No Flights Found</h3>
             <p className="text-gray-600 mb-6">
-              We couldn't find any flights matching your search criteria.
-              Please try different dates or routes.
+              We couldn't find any flights matching your search criteria. Please try different dates
+              or routes.
             </p>
             <button
               onClick={() => navigate('/flights')}

@@ -32,10 +32,9 @@ const HeroSection: React.FC = () => {
       <div className="absolute inset-0 bg-black/30"></div>
 
       <div className="relative z-10 p-6 max-w-7xl mx-auto h-full flex flex-col justify-between">
-        
         {/* Top Navigation */}
         <div className="flex items-center justify-between mt-4">
-          <div 
+          <div
             className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center cursor-pointer hover:bg-white/40 transition-all duration-300"
             onClick={handleArrowClick}
           >
@@ -60,7 +59,7 @@ const HeroSection: React.FC = () => {
 
         {/* Text Content */}
         <div className="mt-20">
-          <h2 
+          <h2
             className="text-white leading-tight mb-2"
             style={{
               fontFamily: 'Playfair Display, serif',
@@ -70,9 +69,7 @@ const HeroSection: React.FC = () => {
           >
             Find your perfect stay
           </h2>
-          <p className="text-white/90 text-sm font-medium">
-            Luxury stays personalized for you
-          </p>
+          <p className="text-white/90 text-sm font-medium">Luxury stays personalized for you</p>
         </div>
       </div>
     </section>

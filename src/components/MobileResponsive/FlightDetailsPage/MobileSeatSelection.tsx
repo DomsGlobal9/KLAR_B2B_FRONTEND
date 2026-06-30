@@ -53,7 +53,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   selectedSeats = {},
   segmentIds = [],
   currentSegmentId = segmentIds[0] || '',
-  onSegmentChange
+  onSegmentChange,
 }) => {
   const currentPassenger = passengerKeys[activePassenger] || 'P1';
   const passengerSeats = selectedSeats[currentPassenger] || {};
@@ -62,10 +62,11 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const getSeatColor = (seat: Seat, segmentId: string) => {
     const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
-    
+
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
     if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
-    if (seat.isLegroom || seat.isExitRow) return 'bg-green-100 border-green-400 hover:border-green-600';
+    if (seat.isLegroom || seat.isExitRow)
+      return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
     return 'bg-white border-[#DAC1BF] hover:border-[#001B85]';
   };
@@ -74,7 +75,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     if (seat.isBooked) return;
 
     const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
-    
+
     if (isAlreadySelected) {
       const seatToRemove: Seat = {
         seatNo: passengerSeats[segmentId]!.seatNo,
@@ -86,7 +87,7 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         AirlineCode: passengerSeats[segmentId]!.code,
         amount: passengerSeats[segmentId]!.price,
         isEmdResynced: false,
-        iswca: false
+        iswca: false,
       };
       onSelect?.(currentPassenger, seatToRemove, segmentId);
       return;
@@ -117,13 +118,13 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         AirlineCode: currentSelection.code,
         amount: currentSelection.price,
         isEmdResynced: false,
-        iswca: false
+        iswca: false,
       };
       onSelect?.(currentPassenger, seatToRemove, currentSelection.segmentId);
     }
   };
 
-  const hasAnySeats = Object.values(seats).some(seatArray => seatArray && seatArray.length > 0);
+  const hasAnySeats = Object.values(seats).some((seatArray) => seatArray && seatArray.length > 0);
 
   const getSelectedCount = () => {
     let count = 0;
@@ -196,13 +197,12 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                 e.stopPropagation();
                 handlePassengerClick(index);
               }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
-                isActive
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
                   ? 'bg-[#001B85] text-white shadow-md'
                   : isComplete
-                  ? 'bg-green-100 text-green-700 border border-green-300'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
             >
               {key}
               {completedSegments > 0 && !isComplete && (
@@ -236,18 +236,17 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
         <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
           {segmentIds.map((segId, index) => {
             const hasSeatInSegment = passengerSeats[segId] !== null && passengerSeats[segId] !== undefined;
-            
+
             return (
               <button
                 key={segId}
                 onClick={() => onSegmentChange?.(index)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${
-                  selectedSegmentId === segId
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${selectedSegmentId === segId
                     ? 'bg-[#001B85] text-white'
                     : hasSeatInSegment
-                    ? 'bg-green-100 text-green-700 border border-green-300'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+                      ? 'bg-green-100 text-green-700 border border-green-300'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
               >
                 Segment {index + 1}
                 {hasSeatInSegment && <CheckCircle className="w-3 h-3" />}
@@ -263,30 +262,32 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
             if (segmentId !== selectedSegmentId) return null;
             if (!seatArray || seatArray.length === 0) return null;
 
-            const maxRow = Math.max(...seatArray.map(s => s.seatPosition.row));
-            const minRow = Math.min(...seatArray.map(s => s.seatPosition.row));
-            const maxCol = Math.max(...seatArray.map(s => s.seatPosition.column));
-            const minCol = Math.min(...seatArray.map(s => s.seatPosition.column));
+            const maxRow = Math.max(...seatArray.map((s) => s.seatPosition.row));
+            const minRow = Math.min(...seatArray.map((s) => s.seatPosition.row));
+            const maxCol = Math.max(...seatArray.map((s) => s.seatPosition.column));
+            const minCol = Math.min(...seatArray.map((s) => s.seatPosition.column));
             const columnLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
 
             return (
               <div key={segmentId}>
                 <div className="text-xs text-gray-500 mb-2">Segment {segmentId}</div>
                 <div className="grid grid-cols-6 gap-2 mb-2 sticky top-0 bg-white z-10 py-2">
-                  {columnLabels.slice(minCol - 1, maxCol).map(col => (
+                  {columnLabels.slice(minCol - 1, maxCol).map((col) => (
                     <div key={col} className="text-center text-sm font-semibold text-gray-500">
                       {col}
                     </div>
                   ))}
                 </div>
 
-                {Array.from({ length: maxRow - minRow + 1 }, (_, i) => minRow + i).map(row => {
-                  const rowSeats = seatArray.filter(s => s.seatPosition.row === row);
-                  const sortedSeats = rowSeats.sort((a, b) => a.seatPosition.column - b.seatPosition.column);
+                {Array.from({ length: maxRow - minRow + 1 }, (_, i) => minRow + i).map((row) => {
+                  const rowSeats = seatArray.filter((s) => s.seatPosition.row === row);
+                  const sortedSeats = rowSeats.sort(
+                    (a, b) => a.seatPosition.column - b.seatPosition.column,
+                  );
 
                   return (
                     <div key={row} className="grid grid-cols-6 gap-2 mb-2">
-                      {sortedSeats.map(seat => {
+                      {sortedSeats.map((seat) => {
                         const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
 
                         return (
@@ -349,17 +350,13 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
           <div>
             <span className="text-sm text-gray-600">Selected Seat:</span>
             <span className="text-lg font-bold text-green-700 ml-2">{currentSelection.seatNo}</span>
-            <span className="text-sm text-gray-500 ml-2">
-              ₹{currentSelection.price}
-            </span>
+            <span className="text-sm text-gray-500 ml-2">₹{currentSelection.price}</span>
             <span className="text-xs text-gray-400 ml-2">
               {currentSelection.isLegroom && 'Extra Legroom'}
               {currentSelection.isExitRow && 'Exit Row'}
               {currentSelection.isAisle && 'Aisle'}
             </span>
-            <span className="text-xs text-gray-400 ml-2">
-              Segment {currentSelection.segmentId}
-            </span>
+            <span className="text-xs text-gray-400 ml-2">Segment {currentSelection.segmentId}</span>
           </div>
           <button
             onClick={handleRemoveSelectedSeat}

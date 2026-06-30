@@ -11,9 +11,9 @@
 //   const [isLoading, setIsLoading] = useState(false);
 //   const [localBookingData, setLocalBookingData] = useState<any>(null);
 //   const location = useLocation();
-  
+
 //   const { bookingDetails: stateDetails, plan: statePlan } = location.state || {};
-  
+
 //   const bookingDetails = localBookingData || stateDetails;
 //   console.log("14 bookingDetails resolved structure:", bookingDetails);
 
@@ -92,7 +92,7 @@
 //   // Dates
 //   const startDate = isq?.sd || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.sd || "N/A";
 //   const endDate = isq?.ed || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.ed || "N/A";
-  
+
 //   // Metadata & Identifiers
 //   const bookingId = urlBid || bookingDetails?.bookingId || tjDetails?.order?.bookingId || "N/A";
 //   const region = iinfo?.rname || "International";
@@ -124,7 +124,7 @@
 //       <div className="w-full bg-white border-b border-gray-100">
 //         <InsuranceNavbar />
 //       </div>
-      
+
 //       <div className="relative w-full bg-gradient-to-r from-[#2044A5] to-[#407BFF] text-white overflow-hidden min-h-[220px] flex items-center px-6 md:px-12 py-10">
 //         <div className="max-w-6xl w-full mx-auto flex flex-col md:flex-row items-center justify-between relative z-10 gap-6">
 //           <div className="text-center md:text-left space-y-3">
@@ -144,13 +144,13 @@
 //       </div>
 
 //       <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 space-y-6">
-        
+
 //         {/* Card 1: Trip Details Matrix Box */}
 //         <div className="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden relative">
 //           <div className="bg-[#4361EE] text-white px-5 py-2.5 inline-flex items-center gap-1.5 rounded-br-lg text-[11px] font-bold tracking-wider uppercase absolute top-0 left-0">
 //             Trip Details :
 //           </div>
-          
+
 //           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-6 gap-y-5 px-6 pt-14 pb-6 text-left">
 //             <div>
 //               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Region</p>
@@ -189,7 +189,7 @@
 //               24/7 Assistance | {statePlan?.travelCoverAmount || iinfo?.pn || '$100,000'} Travel Cover
 //             </div>
 //           </div>
-          
+
 //           <div className="p-5 space-y-4">
 //             <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Passengers Covered</h4>
 //             <div className="space-y-2.5">
@@ -204,11 +204,11 @@
 //                         {t.gen === 'M' || t.gender === 'Male' ? 'M' : 'F'} , {t.age || '22'} <span className="mx-1">|</span> {t.pnum || t.passportNumber || 'XXXXXX XXXXXX'}
 //                       </p>
 //                     </div>
-                    
+
 //                     <div className="flex flex-wrap gap-3 items-center">
 //                       {/* Document Preview Trigger Block */}
 //                       {(t.passportFile || bookingDetails?.passportFile) && (
-//                         <button 
+//                         <button
 //                           onClick={() => handleViewPassport(t || bookingDetails)}
 //                           className="text-blue-600 font-bold text-[10px] uppercase flex items-center gap-1 hover:underline bg-white border border-blue-200 px-2.5 py-1 rounded shadow-sm"
 //                         >
@@ -230,7 +230,7 @@
 
 //         {/* Columns split for financial breakdown & legal context parameters */}
 //         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-4">
-          
+
 //           {/* Left Block Side: Accordion style Fare summary table */}
 //           <div className="lg:col-span-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 //             <div className="p-4 bg-gray-50/50 border-b border-gray-100 flex items-center gap-2">
@@ -238,7 +238,7 @@
 //               <span className="font-bold text-[11px] text-gray-500 uppercase tracking-wide">Fare Summary</span>
 //             </div>
 //             <div className="p-4 space-y-3">
-//               <div 
+//               <div
 //                 className="flex justify-between items-center bg-gray-50 p-2.5 rounded border border-gray-200/60 cursor-pointer hover:bg-gray-100/50 transition-colors"
 //                 onClick={() => setActiveTab(activeTab === 'Fare' ? '' : 'Fare')}
 //               >
@@ -247,7 +247,7 @@
 //                 </span>
 //                 <span className="text-xs font-bold text-gray-800">₹{totalAmount.toLocaleString()}</span>
 //               </div>
-              
+
 //               {activeTab === 'Fare' && (
 //                 <div className="bg-[#FAFBFD] p-3 rounded-lg border border-gray-100 space-y-3 animate-in fade-in duration-200">
 //                   <div className="flex justify-between text-[11px] font-medium text-gray-400 uppercase tracking-wide">
@@ -280,23 +280,23 @@
 //             </div>
 //             <ul className="space-y-2 text-[10px] text-gray-400 font-medium leading-relaxed pl-1">
 //               <li className="flex items-start gap-2">
-//                 <span className="text-blue-500 mt-0.5">•</span> 
+//                 <span className="text-blue-500 mt-0.5">•</span>
 //                 <span>I agree to the <span className="text-blue-600 underline cursor-pointer font-bold">Terms & Conditions</span></span>
 //               </li>
 //               <li className="flex items-start gap-2">
-//                 <span className="text-blue-500 mt-0.5">•</span> 
+//                 <span className="text-blue-500 mt-0.5">•</span>
 //                 <span>I accept that this policy will not be valid if the origin of my trip is not India.</span>
 //               </li>
 //               <li className="flex items-start gap-2">
-//                 <span className="text-blue-500 mt-0.5">•</span> 
+//                 <span className="text-blue-500 mt-0.5">•</span>
 //                 <span>I confirm that all travelers have Indian passports or Overseas Citizenship of India (OCI), and the policy holder has an Indian bank account.</span>
 //               </li>
 //               <li className="flex items-start gap-2">
-//                 <span className="text-blue-500 mt-0.5">•</span> 
+//                 <span className="text-blue-500 mt-0.5">•</span>
 //                 <span>Insurance cover is subject to the terms and conditions mentioned in the Policy wordings provided to you with this Certificate.</span>
 //               </li>
 //               <li className="flex items-start gap-2">
-//                 <span className="text-blue-500 mt-0.5">•</span> 
+//                 <span className="text-blue-500 mt-0.5">•</span>
 //                 <span>Major exclusions: Intentional self-injury, suicide or attempted suicide whilst under the influence of intoxicating liquor or drugs, any loss arising from an act of breach of law with or without criminal intent.</span>
 //               </li>
 //             </ul>
@@ -318,41 +318,6 @@
 
 // export default InsuranceBookingConfirmationDossier;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import React, { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Shield, CreditCard, ChevronDown } from 'lucide-react';
@@ -364,11 +329,11 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [localBookingData, setLocalBookingData] = useState<any>(null);
   const location = useLocation();
-  
+
   const { bookingDetails: stateDetails, plan: statePlan } = location.state || {};
-  
+
   const bookingDetails = localBookingData || stateDetails;
-  console.log("14 bookingDetails resolved structure:", bookingDetails);
+  console.log('14 bookingDetails resolved structure:', bookingDetails);
 
   const queryParams = new URLSearchParams(location.search);
   const urlBid = queryParams.get('_id');
@@ -379,12 +344,12 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
         setIsLoading(true);
         try {
           const response = await getInsuranceBookingDetails(urlBid);
-          console.log("27 API Response payload:", response);
+          console.log('27 API Response payload:', response);
           if (response && response.body) {
             setLocalBookingData(response.body);
           }
         } catch (error) {
-          console.error("Failed to recover booking details over network:", error);
+          console.error('Failed to recover booking details over network:', error);
         } finally {
           setIsLoading(false);
         }
@@ -401,7 +366,7 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
     } else if (typeof traveller.passportFile === 'string') {
       window.open(traveller.passportFile, '_blank');
     } else {
-      alert("No passport file stream attached to this traveler record.");
+      alert('No passport file stream attached to this traveler record.');
     }
   };
 
@@ -434,21 +399,25 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
   const tjDetails = bookingDetails?.tjBookingDetailsResponse || bookingDetails || {};
   const insurance = tjDetails?.itemInfos?.INSURANCE || bookingDetails?.itemInfos?.INSURANCE || {};
   const isq = insurance?.isq || bookingDetails?.isq || {};
-  const iinfo = insurance?.iinfo?.pli?.[0]?.pi?.[0] || bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] || {};
+  const iinfo =
+    insurance?.iinfo?.pli?.[0]?.pi?.[0] || bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] || {};
 
   const travellers = bookingDetails?.travellers || isq?.iti || tjDetails?.order?.iti || [];
 
-  const insuranceInfo = insurance?.iinfo?.pli?.[0]?.pi?.[0] || bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] || {};
+  const insuranceInfo =
+    insurance?.iinfo?.pli?.[0]?.pi?.[0] || bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] || {};
   const fareDataFromTraveller = insuranceInfo?.iti?.[0]?.fd?.ifc;
-  const fareDataFromPlan = insurance?.iinfo?.pli?.[0]?.tfd?.ifc || bookingDetails?.paymentInfos?.[0];
+  const fareDataFromPlan =
+    insurance?.iinfo?.pli?.[0]?.tfd?.ifc || bookingDetails?.paymentInfos?.[0];
 
   // Dates
-  const startDate = isq?.sd || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.sd || "N/A";
-  const endDate = isq?.ed || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.ed || "N/A";
-  
+  const startDate = isq?.sd || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.sd || 'N/A';
+  const endDate = isq?.ed || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.ed || 'N/A';
+
   // Metadata & Identifiers
-  const region = iinfo?.rname || "International";
-  const totalAmount = bookingDetails?.amount || tjDetails?.order?.amount || fareDataFromPlan?.amount || 0;
+  const region = iinfo?.rname || 'International';
+  const totalAmount =
+    bookingDetails?.amount || tjDetails?.order?.amount || fareDataFromPlan?.amount || 0;
 
   const fareInfo = fareDataFromTraveller || {};
   const baseFare = fareInfo?.SP || totalAmount;
@@ -459,9 +428,13 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
     try {
       const date = new Date(dateStr);
       return date.toLocaleDateString('en-IN', {
-        day: '2-digit', month: 'short', year: 'numeric'
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
       });
-    } catch (e) { return dateStr; }
+    } catch (e) {
+      return dateStr;
+    }
   };
 
   const calculateDays = (s: string, e: string) => {
@@ -477,64 +450,81 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
       <div className="w-full bg-white border-b border-gray-100">
         <InsuranceNavbar />
       </div>
-      
+
       {/* Edge-to-Edge Banner Container matching layout specification */}
       <div className="w-full bg-gradient-to-r from-[#2044A5] to-[#407BFF] text-white overflow-hidden min-h-[220px] flex items-stretch">
         <div className="w-full flex flex-col md:flex-row items-center justify-between">
-          
           {/* Text block left padded layout */}
           <div className="flex-1 text-center md:text-left space-y-3 py-10 px-6 md:pl-16 md:pr-8">
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-wide uppercase">CONGRATULATIONS!</h1>
-            <h2 className="text-lg md:text-xl font-bold opacity-90">Your travel is secured with TripSafe.</h2>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-wide uppercase">
+              CONGRATULATIONS!
+            </h1>
+            <h2 className="text-lg md:text-xl font-bold opacity-90">
+              Your travel is secured with TripSafe.
+            </h2>
             <p className="text-xs max-w-2xl opacity-75 leading-relaxed">
-              You are now covered by TripSafe, a comprehensive travel assistance package offering the best of round-the-clock assistance services along with International travel and medical insurance. A detailed pack, including a certificate of insurance, will be emailed.
+              You are now covered by TripSafe, a comprehensive travel assistance package offering
+              the best of round-the-clock assistance services along with International travel and
+              medical insurance. A detailed pack, including a certificate of insurance, will be
+              emailed.
             </p>
             <p className="text-xs font-bold pt-1">
-              <span className="underline cursor-pointer hover:text-blue-100">Click here</span> for further information on TripSafe.
+              <span className="underline cursor-pointer hover:text-blue-100">Click here</span> for
+              further information on TripSafe.
             </p>
           </div>
 
           {/* Banner section image occupying full available vertical height */}
           <div className="hidden md:block w-1/3 min-w-[320px] self-stretch relative">
-            <img 
-              src="/public/images/insurance_booking_conformation_banner_img_1.png" 
-              alt="Confirmation Banner" 
+            <img
+              src="/public/images/insurance_booking_conformation_banner_img_1.png"
+              alt="Confirmation Banner"
               className="w-full h-full object-cover object-center"
             />
           </div>
-
         </div>
       </div>
 
       {/* Main content body grid area stretching to clean widescreen desktop standard */}
       <div className="w-full px-6 md:px-16 mt-8 space-y-6">
-        
         {/* Card 1: Trip Details Matrix Box */}
         <div className="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden relative">
           <div className="bg-[#4361EE] text-white px-5 py-2.5 inline-flex items-center gap-1.5 rounded-br-lg text-[11px] font-bold tracking-wider uppercase absolute top-0 left-0">
             Trip Details :
           </div>
-          
+
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-6 gap-y-5 px-6 pt-14 pb-6 text-left">
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Region</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">
+                Region
+              </p>
               <p className="font-bold text-gray-800 text-xs truncate">{region}</p>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">Start Date</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">
+                Start Date
+              </p>
               <p className="font-bold text-gray-800 text-xs">{formatDate(startDate)}</p>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">End Date</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">
+                End Date
+              </p>
               <p className="font-bold text-gray-800 text-xs">{formatDate(endDate)}</p>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">No of Days</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">
+                No of Days
+              </p>
               <p className="font-bold text-gray-800 text-xs">{calculateDays(startDate, endDate)}</p>
             </div>
             <div>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">No of Travellers</p>
-              <p className="font-bold text-gray-800 text-xs">{travellers.length.toString().padStart(2, '0')}</p>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wide mb-1">
+                No of Travellers
+              </p>
+              <p className="font-bold text-gray-800 text-xs">
+                {travellers.length.toString().padStart(2, '0')}
+              </p>
             </div>
           </div>
         </div>
@@ -550,28 +540,36 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
               </span>
             </div>
             <div className="text-[11px] font-bold text-gray-500">
-              24/7 Assistance | {statePlan?.travelCoverAmount || iinfo?.pn || '$100,000'} Travel Cover
+              24/7 Assistance | {statePlan?.travelCoverAmount || iinfo?.pn || '$100,000'} Travel
+              Cover
             </div>
           </div>
-          
+
           <div className="p-5 space-y-4">
-            <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Passengers Covered</h4>
+            <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+              Passengers Covered
+            </h4>
             <div className="space-y-2.5">
               {travellers.length > 0 ? (
                 travellers.map((t: any, idx: number) => (
-                  <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-[#F8FAFC] rounded-lg border border-gray-200/60 gap-4 text-xs">
+                  <div
+                    key={idx}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-[#F8FAFC] rounded-lg border border-gray-200/60 gap-4 text-xs"
+                  >
                     <div className="space-y-1">
                       <p className="font-bold text-gray-800 uppercase tracking-wide">
                         {t.fn || t.firstName} {t.ln || t.lastName}
                       </p>
                       <p className="text-[10px] text-gray-400 font-medium uppercase">
-                        {t.gen === 'M' || t.gender === 'Male' ? 'M' : 'F'} , {t.age || '22'} <span className="mx-1">|</span> {t.pnum || t.passportNumber || 'XXXXXX XXXXXX'}
+                        {t.gen === 'M' || t.gender === 'Male' ? 'M' : 'F'} , {t.age || '22'}{' '}
+                        <span className="mx-1">|</span>{' '}
+                        {t.pnum || t.passportNumber || 'XXXXXX XXXXXX'}
                       </p>
                     </div>
-                    
+
                     <div className="flex flex-wrap gap-3 items-center">
                       {(t.passportFile || bookingDetails?.passportFile) && (
-                        <button 
+                        <button
                           onClick={() => handleViewPassport(t || bookingDetails)}
                           className="text-blue-600 font-bold text-[10px] uppercase flex items-center gap-1 hover:underline bg-white border border-blue-200 px-2.5 py-1 rounded shadow-sm"
                         >
@@ -585,7 +583,9 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <p className="text-xs font-medium text-gray-400 p-2">No traveler context located.</p>
+                <p className="text-xs font-medium text-gray-400 p-2">
+                  No traveler context located.
+                </p>
               )}
             </div>
           </div>
@@ -593,24 +593,31 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
 
         {/* Financial metrics breakdown & disclaimers info section */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-4">
-          
           {/* Left Block Side: Accordion style Fare summary table */}
           <div className="lg:col-span-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="p-4 bg-gray-50/50 border-b border-gray-100 flex items-center gap-2">
               <CreditCard size={15} className="text-[#2044A5]" />
-              <span className="font-bold text-[11px] text-gray-500 uppercase tracking-wide">Fare Summary</span>
+              <span className="font-bold text-[11px] text-gray-500 uppercase tracking-wide">
+                Fare Summary
+              </span>
             </div>
             <div className="p-4 space-y-3">
-              <div 
+              <div
                 className="flex justify-between items-center bg-gray-50 p-2.5 rounded border border-gray-200/60 cursor-pointer hover:bg-gray-100/50 transition-colors"
                 onClick={() => setActiveTab(activeTab === 'Fare' ? '' : 'Fare')}
               >
                 <span className="text-xs font-bold uppercase text-gray-600 flex items-center gap-1">
-                  Student <ChevronDown size={14} className={`transform transition-transform ${activeTab === 'Fare' ? 'rotate-180' : ''}`} />
+                  Student{' '}
+                  <ChevronDown
+                    size={14}
+                    className={`transform transition-transform ${activeTab === 'Fare' ? 'rotate-180' : ''}`}
+                  />
                 </span>
-                <span className="text-xs font-bold text-gray-800">₹{totalAmount.toLocaleString()}</span>
+                <span className="text-xs font-bold text-gray-800">
+                  ₹{totalAmount.toLocaleString()}
+                </span>
               </div>
-              
+
               {activeTab === 'Fare' && (
                 <div className="bg-[#FAFBFD] p-3 rounded-lg border border-gray-100 space-y-3 animate-in fade-in duration-200">
                   <div className="flex justify-between text-[11px] font-medium text-gray-400 uppercase tracking-wide">
@@ -624,11 +631,19 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
                   <div className="pt-2.5 border-t border-dashed border-gray-200 flex justify-between items-center">
                     <div>
                       <span className="text-xs font-bold text-gray-700 uppercase block">Total</span>
-                      <span className="text-[9px] text-gray-400 font-medium block lowercase">TripSafe Earnings: -₹151</span>
-                      <span className="text-[9px] text-gray-400 font-medium block lowercase">Tds: +₹33</span>
-                      <span className="text-[9px] text-gray-400 font-medium block lowercase">Net Price: ₹33</span>
+                      <span className="text-[9px] text-gray-400 font-medium block lowercase">
+                        TripSafe Earnings: -₹151
+                      </span>
+                      <span className="text-[9px] text-gray-400 font-medium block lowercase">
+                        Tds: +₹33
+                      </span>
+                      <span className="text-[9px] text-gray-400 font-medium block lowercase">
+                        Net Price: ₹33
+                      </span>
                     </div>
-                    <span className="text-xl font-black text-[#2044A5]">₹{totalAmount.toLocaleString()}</span>
+                    <span className="text-xl font-black text-[#2044A5]">
+                      ₹{totalAmount.toLocaleString()}
+                    </span>
                   </div>
                 </div>
               )}
@@ -638,42 +653,64 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
           {/* Right Block Side: Disclaimer Terms lists component */}
           <div className="lg:col-span-8 bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
-              <div className="w-5 h-5 bg-blue-50 text-[#2044A5] rounded-full flex items-center justify-center text-xs font-black">i</div>
-              <h4 className="font-bold text-xs uppercase text-gray-700 tracking-wide">Important Information</h4>
+              <div className="w-5 h-5 bg-blue-50 text-[#2044A5] rounded-full flex items-center justify-center text-xs font-black">
+                i
+              </div>
+              <h4 className="font-bold text-xs uppercase text-gray-700 tracking-wide">
+                Important Information
+              </h4>
             </div>
             <ul className="space-y-2 text-[10px] text-gray-400 font-medium leading-relaxed pl-1">
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">•</span> 
-                <span>I agree to the <span className="text-blue-600 underline cursor-pointer font-bold">Terms & Conditions</span></span>
+                <span className="text-blue-500 mt-0.5">•</span>
+                <span>
+                  I agree to the{' '}
+                  <span className="text-blue-600 underline cursor-pointer font-bold">
+                    Terms & Conditions
+                  </span>
+                </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">•</span> 
-                <span>I accept that this policy will not be valid if the origin of my trip is not India.</span>
+                <span className="text-blue-500 mt-0.5">•</span>
+                <span>
+                  I accept that this policy will not be valid if the origin of my trip is not India.
+                </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">•</span> 
-                <span>I confirm that all travelers have Indian passports or Overseas Citizenship of India (OCI), and the policy holder has an Indian bank account.</span>
+                <span className="text-blue-500 mt-0.5">•</span>
+                <span>
+                  I confirm that all travelers have Indian passports or Overseas Citizenship of
+                  India (OCI), and the policy holder has an Indian bank account.
+                </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">•</span> 
-                <span>Insurance cover is subject to the terms and conditions mentioned in the Policy wordings provided to you with this Certificate.</span>
+                <span className="text-blue-500 mt-0.5">•</span>
+                <span>
+                  Insurance cover is subject to the terms and conditions mentioned in the Policy
+                  wordings provided to you with this Certificate.
+                </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-blue-500 mt-0.5">•</span> 
-                <span>Major exclusions: Intentional self-injury, suicide or attempted suicide whilst under the influence of intoxicating liquor or drugs, any loss arising from an act of breach of law with or without criminal intent.</span>
+                <span className="text-blue-500 mt-0.5">•</span>
+                <span>
+                  Major exclusions: Intentional self-injury, suicide or attempted suicide whilst
+                  under the influence of intoxicating liquor or drugs, any loss arising from an act
+                  of breach of law with or without criminal intent.
+                </span>
               </li>
             </ul>
           </div>
-
         </div>
 
         {/* Action Triggers Footer Row */}
         <div className="flex justify-start items-center gap-4 pt-6">
-          <Link to="/" className="border border-gray-300 text-gray-600 px-6 py-2.5 rounded font-bold text-xs uppercase tracking-wider hover:bg-gray-50 transition-colors">
+          <Link
+            to="/"
+            className="border border-gray-300 text-gray-600 px-6 py-2.5 rounded font-bold text-xs uppercase tracking-wider hover:bg-gray-50 transition-colors"
+          >
             Dashboard
           </Link>
         </div>
-
       </div>
     </div>
   );

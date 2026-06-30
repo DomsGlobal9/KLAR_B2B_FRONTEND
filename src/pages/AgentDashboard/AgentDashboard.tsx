@@ -23,7 +23,7 @@ interface DashboardStats {
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const walletBalance = useAppSelector(state => state.wallet.balance);
+  const walletBalance = useAppSelector((state) => state.wallet.balance);
   const [stats, setStats] = useState<DashboardStats>({
     walletBalance: 0,
     todaysBookings: 0,
@@ -40,10 +40,10 @@ const AgentDashboard: React.FC = () => {
       // Fetch real wallet balance and sync with Redux
       await Promise.all([
         dispatch(fetchWalletData()).unwrap(),
-        dispatch(fetchTransactionHistory(3)).unwrap()
+        dispatch(fetchTransactionHistory(3)).unwrap(),
       ]);
     } catch (error) {
-      console.error("Failed to fetch wallet balance:", error);
+      console.error('Failed to fetch wallet balance:', error);
     } finally {
       setLoading(false);
     }
@@ -54,11 +54,11 @@ const AgentDashboard: React.FC = () => {
       // Call backend to credit wallet in MongoDB
       await walletService.creditWallet({
         amount,
-        type: "TOP_UP",
-        paymentMethod: "NET_BANKING", // Default for dashboard quick action
-        referenceType: "WEB_TOPUP",
+        type: 'TOP_UP',
+        paymentMethod: 'NET_BANKING', // Default for dashboard quick action
+        referenceType: 'WEB_TOPUP',
         referenceId: `TXN${Date.now()}`,
-        description: "Wallet Top-up from Dashboard"
+        description: 'Wallet Top-up from Dashboard',
       });
 
       // Refresh wallet state from server
@@ -68,8 +68,8 @@ const AgentDashboard: React.FC = () => {
       // Close modal
       setIsAddFundsOpen(false);
     } catch (error) {
-      console.error("Failed to add funds via dashboard API:", error);
-      alert("Failed to add funds. Please try again.");
+      console.error('Failed to add funds via dashboard API:', error);
+      alert('Failed to add funds. Please try again.');
     }
   };
 
@@ -78,7 +78,11 @@ const AgentDashboard: React.FC = () => {
   }, []);
 
   if (loading) {
-    return <div className="flex justify-center items-center min-h-screen text-lg">Loading Dashboard...</div>;
+    return (
+      <div className="flex justify-center items-center min-h-screen text-lg">
+        Loading Dashboard...
+      </div>
+    );
   }
 
   return (
@@ -86,7 +90,6 @@ const AgentDashboard: React.FC = () => {
       <MainNavbar showHomeOnly={true} />
       <div className="max-w-7xl mx-auto p-6 pt-24">
         <div className="mb-8">
-
           {/* 🔙 Back Button (same as Settings page) */}
           <div className="mb-4">
             <button
@@ -105,7 +108,6 @@ const AgentDashboard: React.FC = () => {
               <p className="text-gray-600 mt-1">Here's what's happening with your business today</p>
             </div>
           </div>
-
         </div>
 
         {/* Stats Cards */}
@@ -145,7 +147,12 @@ const AgentDashboard: React.FC = () => {
               color="primary"
             />
             <QuickActionButton icon={<Search />} label="Search Hotels" href="/hotels/search" />
-            <QuickActionButton icon={<Plane />} label="Book Flights" href="/flights/search" color="blue" />
+            <QuickActionButton
+              icon={<Plane />}
+              label="Book Flights"
+              href="/flights/search"
+              color="blue"
+            />
             <QuickActionButton icon={<FileText />} label="View Bookings" href="/bookings" />
           </div>
         </div>

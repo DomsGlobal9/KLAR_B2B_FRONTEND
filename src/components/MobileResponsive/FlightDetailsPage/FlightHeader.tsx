@@ -18,19 +18,19 @@ interface FlightHeaderProps {
 }
 
 const MobileFlightHeader: React.FC<FlightHeaderProps> = ({
-  fromCity = 'Bengaluru',
-  toCity = 'Goa',
-  date = '8th May 2026',
-  departureTime = '02:45 PM',
-  departureDate = 'Fri, 05-12-2025',
-  arrivalTime = '04:45 PM',
-  arrivalDate = 'Fri, 05-12-2025',
-  baggage = 'Adult 20 Kg',
-  checkIn = '20 Kg',
-  flightNumber = 'BE-6045',
-  airline = 'Indigo',
+  fromCity = '',
+  toCity = '',
+  date = '',
+  departureTime = '',
+  departureDate = '',
+  arrivalTime = '',
+  arrivalDate = '',
+  baggage = '',
+  checkIn = '',
+  flightNumber = '',
+  airline = '',
   cabin = 'Economy',
-  isRefundable = true
+  isRefundable = true,
 }) => {
   return (
     <div>
@@ -49,7 +49,9 @@ const MobileFlightHeader: React.FC<FlightHeaderProps> = ({
 
       {/* Route & Flight Info */}
       <div className="flex justify-between items-start mb-2">
-        <h2 className="text-xl font-bold text-gray-800">{fromCity} To {toCity}</h2>
+        <h2 className="text-xl font-bold text-gray-800">
+          {fromCity} To {toCity}
+        </h2>
         <div className="text-right">
           <div className="text-sm font-semibold text-gray-800">{airline}</div>
           <div className="flex items-center justify-end space-x-2 text-xs text-gray-500 mt-0.5">
