@@ -125,10 +125,7 @@ export default function HotelSearchSection() {
         ? `/hotels/${finalHotelId}?city=${encodeURIComponent(finalLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
         : `/hotels/search?city=${encodeURIComponent(finalLocation)}&destCode=${encodeURIComponent(finalDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
 
-      // Add a small delay for the loader effect as requested
-      setTimeout(() => {
-        navigate(searchUrl, { state: { triggerSearch: true } });
-      }, 800);
+      navigate(searchUrl, { state: { triggerSearch: true } });
     } catch (error) {
       console.error('Search failed:', error);
       setSearching(false);
