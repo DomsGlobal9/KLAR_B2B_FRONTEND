@@ -914,17 +914,20 @@ export default function Login({ onNavigateToSignup, onLoginResult, disableRedire
     <div className="min-h-screen flex">
       {/* Left side image */}
       <div className="hidden md:block md:w-1/2 relative bg-blue-900">
+        {/* Background Image */}
         <img
-          src="https://images.pexels.com/photos/1008155/pexels-photo-1008155.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2"
+          src="/images/login_background.png"
           alt="Travel"
           className="absolute inset-0 w-full h-full object-cover opacity-80"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-900/50 to-transparent"></div>
-        <div className="absolute bottom-0 left-0 p-12 text-white">
-          <h2 className="text-4xl font-bold mb-4">Welcome Back!</h2>
-          <p className="text-lg opacity-90">
-            Access your travel account and manage your trips effortlessly.
-          </p>
+
+        {/* Overlay Image */}
+        <div className="absolute inset-0 z-10 flex items-center justify-center">
+          <img
+            src="/images/OverlayImage.jpg"
+            alt="Overlay"
+            className="w-[70%] rounded-2xl"
+          />
         </div>
       </div>
 

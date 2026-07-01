@@ -1,58 +1,72 @@
-import React from 'react';
-import { Phone, Mail, MapPin } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
-interface HelpSectionProps {
+interface LimitedTimeOfferProps {
   className?: string;
+  onBookNow?: () => void;
 }
 
-export default function HelpSection({ className = '' }: HelpSectionProps) {
+export default function LimitedTimeOffer({ className = '', onBookNow }: LimitedTimeOfferProps) {
   return (
     <div className={`w-full ${className}`}>
       <div
-        className="relative rounded-2xl overflow-hidden py-6 px-6 md:py-8 md:px-10 text-center"
+        className="relative rounded-2xl overflow-hidden p-4 md:p-6 lg:p-8 min-h-[200px] flex items-center"
         style={{
-          background: 'linear-gradient(135deg, rgba(221, 223, 233, 0.87) 0%, #d2d3dfb1 100%)',
+          backgroundImage: 'url("/images/Fly3.png")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
         }}
       >
-        {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-40 h-40 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-        <div className="absolute bottom-0 left-0 w-40 h-40 bg-white/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+        {/* Decorative Elements */}
+        <div className="absolute top-0 right-0 w-40 h-40 bg-[#D4AF37]/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+        <div className="absolute bottom-0 left-0 w-40 h-40 bg-[#D4AF37]/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
 
-        <div className="relative z-10 flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
-          {/* Icon */}
-          <div className="flex-shrink-0">
-            <div className="w-12 h-12 rounded-full bg-[#BFDBFE] flex items-center justify-center">
-              <Phone className="w-6 h-6 text-[#D4AF37]" />
-            </div>
-          </div>
-
-          {/* Text content */}
-          <div className="flex-1 text-center md:text-left">
-            <h3
-              className="font-bold leading-8 text-[#1F262E]"
-              style={{
-                fontFamily: "'Playfair Display', serif",
-                fontSize: '24px',
-              }}
-            >
-              Need help with your booking?
-            </h3>
-            <p
-              className="text-[#4B5563] text-sm md:text-base"
+        {/* Content */}
+        <div className="relative z-10 flex flex-col items-start text-left max-w-2xl">
+          {/* Limited Time Offer Badge */}
+          <div className="inline-flex items-center gap-2 bg-[#D4AF37]/20 backdrop-blur-sm rounded-full px-3 py-1 mb-2 border border-[#D4AF37]/30">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D4AF37] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#D4AF37]"></span>
+            </span>
+            <span 
+              className="text-[10px] font-semibold text-[#D4AF37] uppercase tracking-wider"
               style={{ fontFamily: "'Inter', sans-serif" }}
             >
-              Our travel experts are here to assist you at every step of your journey.
-            </p>
+              Limited Time Offer
+            </span>
           </div>
 
-          {/* Contact Button */}
-          <button
-            onClick={() => (window.location.href = '/contact-us')}
-            className="flex-shrink-0 inline-flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold text-white bg-[#272E7C] hover:bg-[#1A1F4D] transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl text-sm"
+          {/* Heading */}
+          <h2
+            className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-1.5"
+            style={{ 
+              fontFamily: "'Playfair Display', serif",
+              fontWeight: 700,
+              letterSpacing: '-0.5px',
+            }}
+          >
+            Fly to <span className="text-[#D4AF37]">Australia</span>
+          </h2>
+
+          {/* Description */}
+          <p
+            className="text-gray-300 text-xs md:text-sm max-w-xl mb-4"
             style={{ fontFamily: "'Inter', sans-serif" }}
           >
-            <Phone className="w-4 h-4" />
-            Contact Us
+            Enjoy exclusive flight deals that combine the best prices with a seamless, premium booking experience.
+          </p>
+          <button
+            onClick={() => {
+              if (onBookNow) {
+                onBookNow();
+              }
+              window.location.href = '/';
+            }}
+            className="inline-flex items-center gap-2 px-6 py-2 rounded-full font-semibold text-white bg-[#D4AF37] hover:bg-[#C49A2A] transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl text-xs md:text-sm"
+            style={{ fontFamily: "'Inter', sans-serif" }}
+          >
+            Book Now
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
