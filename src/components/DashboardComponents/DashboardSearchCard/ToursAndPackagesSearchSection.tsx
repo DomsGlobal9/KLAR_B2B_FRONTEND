@@ -183,8 +183,9 @@ export default function ToursAndPackagesSearchSection({
 
       if (onToursSearch) onToursSearch(params);
 
-      // Redirect route updated to match specification
-      navigate('/packages/search');
+      // Explicitly pushing 'from' alongside 'location' to avoid fallback overrides in child component headers
+      const queryString = `from=${encodeURIComponent(from || 'Mumbai , India')}&location=${encodeURIComponent(to || 'Goa')}&departure=${departureDate}&return=${returnDate}&guests=${adults + children + infants}&stayType=Hotels`;
+      navigate(`/packages/search?${queryString}`);
     } catch (error) {
       console.error('Search error:', error);
     } finally {
