@@ -604,6 +604,7 @@ export default function SeatSelection({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+
   const isSeatSelectionComplete = (): boolean => {
     if (activeSubTab !== 'seat') return true;
 
@@ -611,6 +612,15 @@ export default function SeatSelection({
       const travelerSeats = selectedSeatsPerTravelerPerSegment[travelerIdx] || {};
 
       for (const segmentId of availableSegments) {
+
+        const segmentSeats = allSegmentsSeatMaps[segmentId] || [];
+        const hasAvailableSeats = segmentSeats.some(
+          (seat) => seat.status === 'available' || seat.status === 'free'
+        );
+
+
+        if (!hasAvailableSeats) continue;
+
         const seatId = travelerSeats[segmentId];
         if (!seatId || seatId === '') {
           return false;
@@ -1095,30 +1105,49 @@ export default function SeatSelection({
   };
 
   const handleContinue = async () => {
+    // In handleContinue, replace the seat validation section with this:
+
     if (activeSubTab === 'seat') {
       let allTravelersHaveSeats = true;
       let missingSeatMessage = '';
       let missingTravelerIndex = -1;
       let missingSegmentId = '';
+      let hasAnySeatAvailable = false;
 
       for (let travelerIdx = 0; travelerIdx < travelerCount; travelerIdx++) {
         const travelerSeats = selectedSeatsPerTravelerPerSegment[travelerIdx] || {};
 
         for (const segmentId of availableSegments) {
+          // Check if there are any available seats for this segment
+          const segmentSeats = allSegmentsSeatMaps[segmentId] || [];
+          const hasAvailableSeats = segmentSeats.some(
+            (seat) => seat.status === 'available' || seat.status === 'free'
+          );
+
+          // If no seats available, skip validation for this segment
+          if (!hasAvailableSeats) {
+            console.log(`No available seats for segment ${segmentId}, skipping validation`);
+            continue;
+          }
+
+          hasAnySeatAvailable = true;
           const seatId = travelerSeats[segmentId];
           if (!seatId || seatId === '') {
             allTravelersHaveSeats = false;
             missingTravelerIndex = travelerIdx;
             missingSegmentId = segmentId;
-
-            missingSeatMessage = `Please select a seat for Traveler`;
+            missingSeatMessage = `Please select a seat for Traveler ${travelerIdx + 1} on segment ${segmentId}`;
             break;
           }
         }
         if (!allTravelersHaveSeats) break;
       }
 
-      if (!allTravelersHaveSeats) {
+      // If no seats available at all, allow proceeding
+      if (!hasAnySeatAvailable) {
+        console.log('No seats available on any segment, skipping seat validation');
+        // Continue to next step without error
+      } else if (!allTravelersHaveSeats) {
         setBookingError(missingSeatMessage);
         setToastMessage({
           type: 'error',
@@ -1142,11 +1171,17 @@ export default function SeatSelection({
         return;
       }
 
-      const hasAnySeat = Object.values(selectedSeatsPerTravelerPerSegment).some((travelerSeats) =>
-        Object.values(travelerSeats).some((seatId) => seatId && seatId !== ''),
+      // Check if at least one seat is selected overall
+      const hasAnySelectedSeat = Object.values(selectedSeatsPerTravelerPerSegment).some((travelerSeats) =>
+        Object.values(travelerSeats).some((seatId) => seatId && seatId !== '')
       );
 
-      if (!hasAnySeat) {
+      // Only require seat selection if seats are available
+      const hasAnySeatAvailableOverall = Object.values(allSegmentsSeatMaps).some((segmentSeats) =>
+        segmentSeats.some((seat) => seat.status === 'available' || seat.status === 'free')
+      );
+
+      if (hasAnySeatAvailableOverall && !hasAnySelectedSeat) {
         const errorMsg = 'Please select at least one seat before proceeding.';
         setBookingError(errorMsg);
         setToastMessage({
@@ -1290,20 +1325,20 @@ export default function SeatSelection({
 
       const updatePayload = holdBooking
         ? {
-            bookingId,
-            travellers: travellersForUpdate,
-            tripjackPrice: tripjackPriceWithAddons,
-            markupPrice: roundedMarkup,
-            totalPrice: totalPriceValue,
-            isHold: true,
-          }
+          bookingId,
+          travellers: travellersForUpdate,
+          tripjackPrice: tripjackPriceWithAddons,
+          markupPrice: roundedMarkup,
+          totalPrice: totalPriceValue,
+          isHold: true,
+        }
         : {
-            bookingId,
-            travellers: travellersForUpdate,
-            tripjackPrice: tripjackPriceWithAddons,
-            markupPrice: roundedMarkup,
-            totalPrice: totalPriceValue,
-          };
+          bookingId,
+          travellers: travellersForUpdate,
+          tripjackPrice: tripjackPriceWithAddons,
+          markupPrice: roundedMarkup,
+          totalPrice: totalPriceValue,
+        };
 
       const seatSelectionData = {
         seats: selectedSeats,
@@ -1970,29 +2005,26 @@ export default function SeatSelection({
               <div key={step.id} className="flex items-center flex-1">
                 <div className="flex flex-col items-center flex-1">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${
-                      step.id < currentStep
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold ${step.id < currentStep
+                      ? 'bg-orange-500 text-white'
+                      : step.id === currentStep
                         ? 'bg-orange-500 text-white'
-                        : step.id === currentStep
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-gray-200 text-gray-600'
-                    }`}
+                        : 'bg-gray-200 text-gray-600'
+                      }`}
                   >
                     {step.id < currentStep ? '✓' : step.id}
                   </div>
                   <span
-                    className={`text-xs mt-2 text-center ${
-                      step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
-                    }`}
+                    className={`text-xs mt-2 text-center ${step.id === currentStep ? 'text-gray-900 font-semibold' : 'text-gray-600'
+                      }`}
                   >
                     {step.name}
                   </span>
                 </div>
                 {index < steps.length - 1 && (
                   <div
-                    className={`flex-1 h-1 mx-2 ${
-                      step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
-                    }`}
+                    className={`flex-1 h-1 mx-2 ${step.id < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                      }`}
                   />
                 )}
               </div>
@@ -2024,11 +2056,10 @@ export default function SeatSelection({
             <div className="flex items-center gap-6 mb-6">
               <button
                 onClick={() => setActiveSubTab('seat')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors relative ${
-                  activeSubTab === 'seat'
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors relative ${activeSubTab === 'seat'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600'
+                  }`}
               >
                 <SeatIcon className="w-5 h-5" />
                 Seat
@@ -2038,22 +2069,20 @@ export default function SeatSelection({
               </button>
               <button
                 onClick={() => setActiveSubTab('baggage')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeSubTab === 'baggage'
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'baggage'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600'
+                  }`}
               >
                 <Package className="w-5 h-5" />
                 Baggage
               </button>
               <button
                 onClick={() => setActiveSubTab('meal')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  activeSubTab === 'meal'
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${activeSubTab === 'meal'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600'
+                  }`}
               >
                 <Utensils className="w-5 h-5" />
                 Meal
@@ -2189,22 +2218,20 @@ export default function SeatSelection({
 
       {toastMessage && (
         <div
-          className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-lg shadow-lg max-w-md ${
-            toastMessage.type === 'error'
-              ? 'bg-red-50 border-red-500 border'
-              : toastMessage.type === 'success'
-                ? 'bg-green-50 border-green-500 border'
-                : 'bg-yellow-50 border-yellow-500 border'
-          }`}
+          className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-lg shadow-lg max-w-md ${toastMessage.type === 'error'
+            ? 'bg-red-50 border-red-500 border'
+            : toastMessage.type === 'success'
+              ? 'bg-green-50 border-green-500 border'
+              : 'bg-yellow-50 border-yellow-500 border'
+            }`}
         >
           <p
-            className={`text-sm ${
-              toastMessage.type === 'error'
-                ? 'text-red-700'
-                : toastMessage.type === 'success'
-                  ? 'text-green-700'
-                  : 'text-yellow-700'
-            }`}
+            className={`text-sm ${toastMessage.type === 'error'
+              ? 'text-red-700'
+              : toastMessage.type === 'success'
+                ? 'text-green-700'
+                : 'text-yellow-700'
+              }`}
           >
             {toastMessage.message}
           </p>
