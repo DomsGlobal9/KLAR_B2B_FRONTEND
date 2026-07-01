@@ -293,20 +293,20 @@ const MobileInsuranceSearchSection: React.FC = () => {
       {/* Hero Banner Section */}
       <div 
         className="w-full h-56 bg-cover bg-center relative p-5 flex flex-col justify-between text-white"
-        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80')` }}
+        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.4)), url('/images/insurance_mobile_ota_background_img.jpg')` }}
       >
         <div className="flex justify-between items-center w-full">
           <button onClick={() => navigate(-1)} className="p-2 rounded-full bg-black/20 backdrop-blur-sm active:scale-95 transition-transform">
             <ChevronLeft size={20} />
           </button>
-          <span className="text-lg font-bold tracking-wide">Insurance</span>
+          <span className="text-lg font-bold tracking-wide text-[#060E49]">Insurance</span>
           <button className="p-2 rounded-full bg-black/20 backdrop-blur-sm active:scale-95 transition-transform">
             <MoreHorizontal size={20} />
           </button>
         </div>
         <div className="mb-4 text-left">
-          <h1 className="text-2xl font-extrabold leading-tight">Travel worry-free with Klar</h1>
-          <p className="text-xs opacity-90 mt-1">Trusted protection for every journey with Klar</p>
+          <h1 className="text-2xl font-extrabold leading-tight text-[#060E49]">Travel worry-free with Klar</h1>
+          <p className="text-xs opacity-90 mt-1 text-[#060E49]">Trusted protection for every journey with Klar</p>
         </div>
       </div>
 
