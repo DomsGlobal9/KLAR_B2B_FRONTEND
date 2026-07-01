@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { 
   ChevronLeft, 
   MoreVertical, 
@@ -84,7 +84,7 @@ export const MobileToursAndPackagesSearchSection: React.FC<MobileSearchProps> = 
       description: 'Public + Private transport, Handpicked premium accommodation with product...'
     },
     {
-      id: 1,
+      id: 3,
       title: 'Luxury Switzerland Escape',
       image: '/images/tours_mobile_trending_collection_image_1.png',
       tag: 'Best Seller',
@@ -94,7 +94,7 @@ export const MobileToursAndPackagesSearchSection: React.FC<MobileSearchProps> = 
       description: 'Public + Private transport, Handpicked premium accommodation with product...'
     },
     {
-      id: 2,
+      id: 4,
       title: 'Santorini Greece',
       image: '/images/tours_mobile_trending_collection_image_2.jpg',
       tag: 'Best Seller',
@@ -316,8 +316,8 @@ export const MobileToursAndPackagesSearchSection: React.FC<MobileSearchProps> = 
 
       {/* PACKAGES CARD LIST */}
       <div className="px-4 space-y-5">
-        {packages.map((pkg) => (
-          <div key={pkg.id} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 p-3">
+        {packages.map((pkg, index) => (
+          <div key={`${pkg.id}-${index}`} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 p-3">
             <div className="relative rounded-xl overflow-hidden h-44 bg-gray-100">
               <img src={pkg.image} alt={pkg.title} className="w-full h-full object-cover" />
               <span className="absolute top-2 left-2 bg-[#800A0A] text-white text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md">
