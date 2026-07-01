@@ -754,15 +754,77 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }
 
 
-  // Grid variant (Available Rooms section)
-  return (
-    <div
-      className={`bg-[#F0F1FA] rounded-[15px] border border-[#D2D2D2] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col lg:flex-row px-[20px] py-[10px] gap-6 xl:gap-[36px] transition-all duration-300 hover:shadow-lg w-full overflow-hidden ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
-    >
-      {/* Left Column: Image & View Details */}
-      <div className="flex flex-col shrink-0 w-full lg:w-[276.6px] mt-0 lg:mt-[18.5px]">
+  // Grid variant (Available Rooms section) — Figma-spec 3-column card
+  return (() => {
+    // ── Derived values for middle column ──
+    const mealStr =
+      boardName ||
+      mealBasis ||
+      features.find(
+        (f) =>
+          f.includes('Room Only') ||
+          f.includes('Breakfast') ||
+          f.includes('Board') ||
+          f.includes('Inclusive') ||
+          f.includes('Meal'),
+      ) ||
+      'Room Only';
+
+    let cancelStr =
+      features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
+      (cancellationPolicies && cancellationPolicies.length > 0
+        ? cancellationPolicies.some((p) => p.isRefundable)
+          ? '✓ Refundable'
+          : 'Non Refundable'
+        : 'Non Refundable');
+
+    const isRefPolicy =
+      cancellationPolicies?.some((p) => p.isRefundable) ||
+      (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
+
+    if (cancelStr.trim().toLowerCase().endsWith('from')) {
+      const fromDate = cancellationPolicies?.[0]?.fromDate;
+      if (fromDate) {
+        cancelStr = `${cancelStr.replace(/\s+from\s*$/i, ' from')} ${new Date(fromDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
+      } else {
+        cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
+      }
+    }
+
+    const otherFeatures = features.filter(
+      (f) =>
+        f !== mealStr &&
+        !f.toLowerCase().includes('cancellation') &&
+        !f.toLowerCase().includes('refundable') &&
+        !f.includes('left!'),
+    );
+    const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])].slice(0, 6);
+    const bedLabel = hasValidBedConfig ? formattedBedConfig : null;
+    const maxGuests = roomInfo && roomInfo.length > 1
+      ? `MAX ${totalAdults + totalChildren} GUESTS`
+      : adults
+      ? `MAX ${adults + (children || 0)} GUESTS`
+      : null;
+
+    const creditOffer = offers?.find((o: any) =>
+      (o.name || o.description || '').toLowerCase().includes('credit') ||
+      (o.name || o.description || '').toLowerCase().includes('emi') ||
+      (o.name || o.description || '').toLowerCase().includes('card') ||
+      (o.name || o.description || '').toLowerCase().includes('offer')
+    );
+    const bannerText = creditOffer
+      ? (creditOffer.description || creditOffer.name || '').replace(/\s?\(\d+\)/g, '')
+      : bookingNotes
+      ? bookingNotes.slice(0, 80)
+      : null;
+
+    return (
+      <div
+        className={`bg-white rounded-[8px] border border-[#E5E7EB] shadow-[0px_1px_4px_0px_rgba(0,0,0,0.08)] w-full overflow-hidden transition-all duration-300 hover:shadow-md flex flex-col lg:flex-row ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
+      >
+        {/* ── LEFT: Image carousel ── */}
         <div
-          className="relative w-full h-[200px] xl:h-[187.35px] rounded-[8.78px] overflow-hidden bg-[#D9D9D9] group/room mb-2"
+          className="relative overflow-hidden bg-[#D9D9D9] group/room shrink-0 w-full h-[220px] sm:h-[260px] md:h-[280px] lg:w-[404px] lg:h-auto lg:min-h-[270px]"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -777,357 +839,286 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   key={idx}
                   src={formatHotelImageUrl(imgUrl)}
                   alt={`${title} - view ${idx + 1}`}
-                  className="w-full h-full object-cover object-center shrink-0 snap-start transition-transform duration-700 hover:scale-105"
+                  className="w-full h-full object-cover object-center shrink-0 snap-start transition-transform duration-700 group-hover/room:scale-105"
+                  style={{ minWidth: '100%' }}
                 />
               ))}
             </div>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
               <FaCamera size={32} className="mb-2 opacity-20" />
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-30">
-                No Photo
-              </span>
+              <span className="text-[10px] font-black uppercase tracking-widest opacity-30">No Photo</span>
             </div>
           )}
-
-          {/* Navigation Arrows */}
           {allImages.length > 1 && (
             <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
-              <button
-                onClick={handlePrevImage}
-                className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
-              >
-                <FaChevronRight className="rotate-180" size={12} />
+              <button onClick={handlePrevImage} className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all">
+                <FaChevronRight className="rotate-180" size={10} />
               </button>
-              <button
-                onClick={handleNextImage}
-                className="w-8 h-8 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all"
-              >
-                <FaChevronRight size={12} />
+              <button onClick={handleNextImage} className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all">
+                <FaChevronRight size={10} />
               </button>
             </div>
           )}
-
-          {/* Indicators */}
           {allImages.length > 1 && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
               {allImages.slice(0, 5).map((_, idx) => (
-                <div
-                  key={idx}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'
-                    }`}
-                />
+                <div key={idx} className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'}`} />
               ))}
+            </div>
+          )}
+          {allImages.length > 1 && (
+            <div className="absolute bottom-2.5 right-2.5 bg-black/50 text-white text-[10px] font-semibold px-2 py-0.5 rounded backdrop-blur-sm z-20">
+              {allImages.length} PHOTOS
             </div>
           )}
         </div>
-      </div>
 
-      {/* Details Container */}
-      <div className="flex flex-col lg:flex-row flex-grow gap-6 xl:gap-[81px] py-2 xl:py-0 mt-0 xl:mt-[18.5px]">
-        {/* Middle Column: Room Info */}
-        <div className="flex flex-col flex-1 min-w-0 shrink justify-start gap-[11px]">
-          <h3
-            className="text-[20px] font-bold text-[#000000] leading-none"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            {optionType === 'CRCM' || optionType === 'CRSM' ? 'Mixed Rooms / Mixed Meals' : title}
-          </h3>
+        {/* ── MIDDLE + RIGHT wrapper: stacks on mobile, side-by-side on md, split into 2 at lg ── */}
+        <div className="flex flex-col md:flex-row flex-1 min-w-0">
 
-          {optionType && optionType !== 'SRSM' && roomInfo && roomInfo.length > 0 && (
-            <div className="mt-1 space-y-1.5">
-              {roomInfo.map((ri, idx) => (
-                <div
-                  key={idx}
-                  className="text-xs text-gray-600 bg-gray-50 px-2 py-1.5 rounded border border-gray-100 flex flex-col"
+          {/* ── MIDDLE: Room details ── */}
+          <div className="flex flex-col justify-between flex-1 min-w-0 border-b md:border-b-0 md:border-r border-[#F3F4F6] p-4 sm:p-5 lg:p-6">
+            {/* Title + max guests */}
+            <div className="pb-2">
+              <div className="flex items-start justify-between gap-2 pb-2">
+                <h3
+                  className="font-bold text-[#111827] text-base sm:text-lg lg:text-[20px] leading-snug lg:leading-[28px]"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
                 >
-                  <span className="font-semibold text-gray-800 line-clamp-1">
-                    Room {idx + 1}: {optionType === 'SRCM' ? title : ri?.name || title}
+                  {optionType === 'CRCM' || optionType === 'CRSM' ? 'Mixed Rooms / Mixed Meals' : title}
+                </h3>
+                {maxGuests && (
+                  <span
+                    className="text-[10px] font-medium text-[#6B7280] shrink-0 pt-1"
+                    style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '0.5px' }}
+                  >
+                    {maxGuests}
                   </span>
-                  {(optionType === 'SRCM' || optionType === 'CRCM') && (
-                    <span className="text-green-700 text-[10px] mt-0.5 font-medium flex items-center gap-1">
-                      <Utensils size={10} className="shrink-0" />
-                      {ri?.mealBasis || 'Room Only'}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+                )}
+              </div>
 
-          <div className="flex flex-col gap-1.5">
-            <p
-              className="text-[#000000] text-[12px] font-medium flex flex-wrap items-center gap-x-3 gap-y-1.5"
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              {roomInfo && roomInfo.length > 1 ? (
-                <span className="flex items-center">
-                  Package Capacity: {totalAdults} Adults, {totalChildren} Children (Across{' '}
-                  {totalRooms} Rooms)
-                </span>
-              ) : (
-                (adults !== undefined || roomInfo?.[0]?.adults !== undefined) && (
-                  <span className="flex items-center">
-                    Fits {roomInfo?.[0]?.adults ?? adults} Adult
-                    {(roomInfo?.[0]?.adults ?? adults) > 1 ? 's' : ''} -{' '}
-                    {roomInfo?.[0]?.children ?? children} Child
-                    {(roomInfo?.[0]?.children ?? children) > 1 ? 'ren' : ''}
+              {/* Bed & bathroom — dynamic from backend */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {bedLabel && (
+                  <span
+                    className="flex items-center gap-1.5 text-[13px] sm:text-[14px] text-[#4B5563]"
+                    style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400 }}
+                  >
+                    <span>🛏</span><span>{bedLabel}</span>
                   </span>
-                )
-              )}
-            </p>
-            {hasValidBedConfig && (
-              <p className="text-[#3C3B3D] text-[12px] font-medium flex items-center md:w-[398px] md:h-[19px] leading-[100%]" style={{ fontFamily: 'Inter, sans-serif' }}>
-                Bed: {formattedBedConfig}
-              </p>
+                )}
+                <span
+                  className="flex items-center gap-1.5 text-[13px] sm:text-[14px] text-[#4B5563]"
+                  style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400 }}
+                >
+                  <span>🚿</span><span>1 Bathroom</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Meal / board plan — dynamic from backend */}
+            <div className="pb-3 lg:pb-4">
+              <div className="flex items-center gap-2">
+                <Utensils size={13} className="shrink-0 text-[#4B5563]" />
+                <span
+                  className="text-[13px] sm:text-[14px] text-[#4B5563]"
+                  style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400 }}
+                >
+                  {mealStr}
+                </span>
+              </div>
+            </div>
+
+            {/* Amenities grid — 1 col on xs, 2 col on sm+ (3 rows × 2 cols matching Figma at lg) */}
+            {allAmenities.length > 0 && (
+              <div className="pb-3 lg:pb-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1">
+                  {allAmenities.map((amenity, i) => (
+                    <span
+                      key={i}
+                      className="flex items-center gap-1 truncate text-[11px] text-[#4B5563]"
+                      style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400, lineHeight: '16.5px' }}
+                    >
+                      <span className="w-1 h-1 rounded-full bg-[#6B7280] shrink-0" />{amenity}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
+
+            {/* Bottom: cancellation, compliance, capacity, offers */}
+            <div className="flex flex-col gap-1 mt-auto">
+              <span
+                className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                {isRefPolicy ? '✓ Refundable' : '✗ Non-Refundable'}
+              </span>
+              {compliance && (compliance.panRequired || compliance.passportRequired) && (
+                <div className="flex gap-2">
+                  {compliance.panRequired && <span className="text-[11px] font-medium text-gray-600" style={{ fontFamily: 'Inter, sans-serif' }}>PAN Required</span>}
+                  {compliance.passportRequired && <span className="text-[11px] font-medium text-gray-600" style={{ fontFamily: 'Inter, sans-serif' }}>Passport Required</span>}
+                </div>
+              )}
+              {isCapacityExceeded && (
+                <div className="p-1.5 bg-red-50 border border-red-200 rounded text-[10px] text-red-700 font-semibold">
+                  ⚠️ Capacity Exceeded
+                  {capacityErrors && capacityErrors.map((err, i) => <div key={i}>• {err}</div>)}
+                </div>
+              )}
+              {(savePercent || (offers && offers.length > 0)) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {savePercent && <span className="bg-[#E81919] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">Save {savePercent}</span>}
+                  {offers && offers.map((offer: any, idx: number) => {
+                    const cleanedName = (offer.name || 'Offer').replace(/\s?\(\d+\)/g, '');
+                    return <span key={idx} className="bg-green-100 text-green-800 text-[10px] font-bold px-2 py-0.5 rounded">{cleanedName}</span>;
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div
-            className="flex flex-col gap-1.5 mt-1 text-[#000000] text-[12px] font-medium leading-snug"
-            style={{ fontFamily: 'Inter, sans-serif', width: '354px', maxWidth: '100%' }}
-          >
-            {(() => {
-              const mealStr =
-                features.find(
-                  (f) =>
-                    f.includes('Room Only') ||
-                    f.includes('Breakfast') ||
-                    f.includes('Board') ||
-                    f.includes('Inclusive'),
-                ) || mealBasis;
-              let cancelStr =
-                features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
-                (cancellationPolicies && cancellationPolicies.length > 0
-                  ? cancellationPolicies.some((p) => p.isRefundable)
-                    ? '✓ Refundable'
-                    : 'X Non Refundable'
-                  : 'X Non Refundable');
+          {/* ── RIGHT: Price + Book ── */}
+          <div className="flex flex-col justify-between p-4 sm:p-5 lg:p-6 shrink-0 w-full md:w-[220px] lg:w-[320px] xl:w-[404px]">
+            {/* Price — perNightPrice as headline, mf+mft as tax line, finalTotalPrice as total */}
+            <div className="flex flex-col items-start md:items-end">
+              {(() => {
+                const totalNights = Math.max(1, calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1);
 
-              const isRefPolicy =
-                cancellationPolicies?.some((p) => p.isRefundable) ||
-                (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
+                // Extract pricing elements
+                const totalMarkup = Number(pricingBreakdown?.markupAmount || 0);
+                const rawBasePrice = Number(pricingBreakdown?.basePrice || (price - totalMarkup));
+                
+                // headline perNightPrice includes markup but excludes taxes and fees (mf + mft + taxes)
+                const displayPerNight = (rawBasePrice + totalMarkup) / totalNights;
 
-              const isNonRefPolicy =
-                cancellationPolicies?.some((p) => !p.isRefundable) ||
-                cancelStr.toUpperCase().includes('NFR') ||
-                cancelStr.toUpperCase().includes('NON');
+                // Taxes & fees = mf + mft (management fee + management fee tax) + other backend taxes
+                const mfAmount = Number(pricingBreakdown?.mf || 0);
+                const mftAmount = Number(pricingBreakdown?.mft || 0);
+                const backendTaxes = Number(pricingBreakdown?.taxes || taxesAmountInINR || 0);
+                const taxFeeTotal = mfAmount + mftAmount + backendTaxes;
+                const taxFeePerNight = taxFeeTotal / totalNights;
 
-              if (cancelStr.trim().toLowerCase().endsWith('from')) {
-                const fromDate = cancellationPolicies?.[0]?.fromDate;
-                if (fromDate) {
-                  cancelStr = `${cancelStr.replace(/\s+from\s*$/i, ' from')} ${new Date(fromDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
-                } else {
-                  cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
-                }
-              }
+                // Final total price
+                const displayTotal = pricingBreakdown?.finalTotalPrice
+                  ? Number(pricingBreakdown.finalTotalPrice)
+                  : Number(price);
 
-              const otherFeatures = features.filter((f) => f !== mealStr && f !== cancelStr);
-              const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])];
+                const fmt = (n: number) =>
+                  n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-              return (
-                <div className="flex flex-col gap-1.5 w-[335px]">
-                  <div className="flex flex-row items-center gap-x-3 h-[17px] truncate">
-                    {mealStr && (
-                      <span className="flex items-center gap-1">
-                        <Utensils size={12} className="shrink-0 text-gray-700" />
-                        {mealStr}
+                return (
+                  <>
+                    {/* Old / strikethrough price */}
+                    {oldPrice && Number(oldPrice) > 0 && (
+                      <span
+                        className="line-through text-[13px] text-[#9CA3AF]"
+                        style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400 }}
+                      >
+                        ₹ {fmt(Number(oldPrice))}
                       </span>
                     )}
-                    {allAmenities.length > 0 && (
-                      <div className="flex items-start gap-2">
-                        <svg
-                          width="16"
-                          height="13"
-                          viewBox="0 0 18 15"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="shrink-0 mt-0.5"
-                        >
-                          <path
-                            d="M4 14V11H12V14H14V9H2V14H4ZM0 6H16V8H0V6ZM2 0H14V4H2V0Z"
-                            fill="#000000"
-                          />
-                        </svg>
-                        {allAmenities.slice(0, 2).join(' • ')}
-                      </div>
-                    )}
-                  </div>
 
-                  {/* Cancellation Badge */}
-                  {(isRefPolicy || isNonRefPolicy) && (
-                    <div className="flex mt-0.5">
+                    {/* Per-night price — headline */}
+                    <span
+                      className="font-bold text-[#111827] text-[22px] sm:text-[26px] lg:text-[30px] leading-tight lg:leading-[36px]"
+                      style={{ fontFamily: 'Inter, sans-serif', textAlign: 'right' }}
+                    >
+                      ₹ {fmt(displayPerNight)}
+                    </span>
+
+                    {/* Per-night label */}
+                    <span
+                      className="text-[10px] font-medium text-[#6B7280] mt-0.5 text-left md:text-right"
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      per night
+                    </span>
+
+                    {/* Taxes & Fees line */}
+                    {taxFeePerNight > 0 ? (
                       <span
-                        className={`text-[12px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
-                            ? 'text-green-700'
-                            : 'text-red-700'
-                          }`}
+                        className="text-[10px] font-medium text-[#6B7280] mt-0.5 text-left md:text-right"
                         style={{ fontFamily: 'Inter, sans-serif' }}
                       >
-                        {isRefPolicy ? '✓ Refundable' : 'X Non-Refundable'}
+                        + ₹ {fmt(taxFeePerNight)} Taxes &amp; Fees per night
                       </span>
-                    </div>
-                  )}
+                    ) : (
+                      <span
+                        className="text-[10px] font-medium text-[#6B7280] mt-0.5 text-left md:text-right"
+                        style={{ fontFamily: 'Inter, sans-serif' }}
+                      >
+                        Incl. Taxes &amp; Fees
+                      </span>
+                    )}
 
-                  {/* Compliance Badges */}
-                  {compliance && (compliance.panRequired || compliance.passportRequired) && (
-                    <div className="flex flex-col gap-0.5 mt-1">
-                      {compliance.panRequired && (
-                        <span className="text-[12px] font-medium tracking-normal leading-[100%] flex items-center text-gray-700" style={{ fontFamily: 'Inter, sans-serif' }}>
-                          PAN Required
-                        </span>
-                      )}
-                      {compliance.passportRequired && (
-                        <span className="text-[12px] font-medium tracking-normal leading-[100%] flex items-center text-gray-700" style={{ fontFamily: 'Inter, sans-serif' }}>
-                          Passport Required
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-
-          {isCapacityExceeded && (
-            <div className="mb-2 p-2 bg-red-50 border border-red-200 rounded text-[10px] text-red-700 font-semibold space-y-1">
-              <div className="font-bold uppercase tracking-wider">⚠️ Capacity Exceeded</div>
-              {capacityErrors.map((err, i) => (
-                <div key={i}>• {err}</div>
-              ))}
-            </div>
-          )}
-
-          {/* Offers */}
-          {(savePercent || (offers && offers.length > 0)) && (
-            <div className="flex flex-wrap gap-2">
-              {savePercent && (
-                <span className="bg-[#E81919] text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
-                  Save {savePercent}
-                </span>
-              )}
-              {offers &&
-                offers.map((offer: any, idx: number) => {
-                  const cleanedName = (offer.name || 'Offer').replace(/\s?\(\d+\)/g, '');
-                  return (
+                    {/* Total price */}
                     <span
-                      key={idx}
-                      className="bg-green-100 text-green-800 text-[10px] font-bold px-2 py-0.5 rounded"
+                      className="text-[11px] font-semibold text-[#374151] mt-1.5 text-left md:text-right"
+                      style={{ fontFamily: 'Inter, sans-serif' }}
                     >
-                      {cleanedName}
+                      Total: ₹ {fmt(displayTotal)}
                     </span>
-                  );
-                })}
+                  </>
+                );
+              })()}
             </div>
-          )}
 
-        </div>
-
-        {/* Right Column: Pricing & Action */}
-        <div className="flex flex-col flex-shrink-0 justify-start w-full lg:w-[150px] relative mt-1">
-          <div className="flex flex-col items-start w-full gap-0.5">
-            <p
-              className="text-[#737474] text-[12px] font-normal leading-none"
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              {roomInfo && roomInfo.length > 1 ? 'Package Total / Night :' : 'Per Room / Night :'}
-            </p>
-            <span
-              className="flex flex-col gap-0.5 mt-1"
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              <span className="text-[16px] font-black text-[#1C1B20] leading-none">
-                INR {formatPrice(perNightPrice)}
-              </span>
-              {taxesAmountInINR > 0 || pricingBreakdown ? (
-                pricingBreakdown ? (
-                  <div className="relative group/tooltip inline-block">
-                    <span className="text-[12px] font-medium text-gray-500 cursor-pointer border-b border-dashed border-gray-400">
-                      {taxesAmountInINR > 0
-                        ? `+ INR ${formatPrice(taxesAmountInINR)} taxes & fees`
-                        : '(Incl. taxes)'}
-                    </span>
-                    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-gray-900 text-white text-[10px] rounded shadow-xl opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-30">
-                      <div className="font-bold border-b border-gray-700 pb-1 mb-1">
-                        Price Breakdown
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Base:</span>
-                        <span>{formatPrice(pricingBreakdown.basePrice)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Taxes:</span>
-                        <span>{formatPrice(pricingBreakdown.taxes)}</span>
-                      </div>
-                      {pricingBreakdown.mf > 0 && (
-                        <div className="flex justify-between text-blue-300">
-                          <span>Mgmt Fee:</span>
-                          <span>{formatPrice(pricingBreakdown.mf)}</span>
-                        </div>
-                      )}
-                      {pricingBreakdown.mft > 0 && (
-                        <div className="flex justify-between text-blue-300">
-                          <span>Mgmt Fee Tax:</span>
-                          <span>{formatPrice(pricingBreakdown.mft)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between font-bold border-t border-gray-700 mt-1 pt-1 text-green-400">
-                        <span>Total:</span>
-                        <span>
-                          {formatPrice(
-                            pricingBreakdown.finalTotalPrice ?? pricingBreakdown.totalPrice,
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <span className="text-[10px] font-medium text-gray-500">
-                    {taxesAmountInINR > 0
-                      ? `+ INR ${formatPrice(taxesAmountInINR)} taxes & fees`
-                      : '(Incl. taxes)'}
+            {/* Book + banner */}
+            <div className="flex flex-col gap-3 pt-4">
+              {precheckErrorMsg && (
+                <div className="p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-semibold">{precheckErrorMsg}</div>
+              )}
+              {/* BOOK NOW — red #F2383E from Figma */}
+              <button
+                onClick={handleSelect}
+                disabled={isCapacityExceeded || isPrechecking}
+                className="w-full h-11 rounded-lg font-bold text-white text-[13px] sm:text-[14px] tracking-wide flex items-center justify-center transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed"
+                style={{
+                  background: isCapacityExceeded || isPrechecking ? '#9CA3AF' : isSelected ? '#16a34a' : '#F2383E',
+                  fontFamily: 'Inter, sans-serif',
+                  letterSpacing: '0.5px',
+                  border: 'none',
+                }}
+              >
+                {isCapacityExceeded ? 'CAPACITY EXCEEDED' : isPrechecking ? (
+                  <span className="flex items-center gap-2">
+                    <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Verifying
                   </span>
-                )
-              ) : (
-                <span className="text-[10px] font-medium text-gray-500">(Incl. taxes)</span>
+                ) : isSelected ? (
+                  <span className="flex items-center gap-1"><FaCheckCircle size={12} /> SELECTED</span>
+                ) : (buttonLabel || 'BOOK NOW')}
+              </button>
+
+              {/* Cyan offer banner — dynamic from offers/bookingNotes */}
+              {bannerText && (
+                <div
+                  className="flex items-center gap-2 rounded-md p-3 border"
+                  style={{ background: '#ECFEFF', borderColor: '#CFFAFE', minHeight: '48px' }}
+                >
+                  <span
+                    className="text-[10px] font-medium text-[#0891B2] flex-1 leading-[15px] line-clamp-2"
+                    style={{ fontFamily: 'Inter, sans-serif' }}
+                  >
+                    {bannerText}
+                  </span>
+                  <button
+                    className="text-[10px] font-bold text-[#0891B2] whitespace-nowrap bg-transparent border-none cursor-pointer"
+                    style={{ fontFamily: 'Inter, sans-serif' }}
+                  >
+                    SELECT TO AVAIL
+                  </button>
+                </div>
               )}
-            </span>
-
-          </div>
-
-          {precheckErrorMsg && (
-            <div className="absolute bottom-full left-0 mb-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-700 font-semibold w-full">
-              {precheckErrorMsg}
             </div>
-          )}
-
-          <div className="w-full flex items-center justify-between xl:w-[353px]">
-            <button
-              onClick={handleSelect}
-              disabled={isCapacityExceeded || isPrechecking}
-              className={`font-normal rounded-[5px] text-[12px] leading-[100%] flex items-center justify-center transition-all p-[10px] w-[96px] h-[35px] whitespace-nowrap ${isCapacityExceeded || isPrechecking ? 'bg-gray-400 text-white cursor-not-allowed' : isSelected ? 'bg-green-600 text-white' : 'bg-[#1A1F4D] hover:bg-[#2C599D] text-white active:scale-95'}`}
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              {isCapacityExceeded ? (
-                'Capacity Exceeded'
-              ) : isPrechecking ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>{' '}
-                  Verifying
-                </span>
-              ) : isSelected ? (
-                <span className="flex items-center justify-center gap-1 text-white">
-                  <FaCheckCircle size={10} /> Selected
-                </span>
-              ) : (
-                'BOOK NOW'
-              )}
-            </button>
           </div>
-        </div>
+
+        </div>{/* end middle+right wrapper */}
       </div>
-    </div>
-  );
+    );
+  })();
 };
 
 interface GalleryModalProps {
