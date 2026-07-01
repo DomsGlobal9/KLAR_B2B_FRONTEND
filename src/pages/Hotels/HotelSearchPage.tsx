@@ -1167,7 +1167,7 @@ const HotelSearchPage = () => {
             {/* Fields row */}
             <div className="flex flex-col lg:flex-row gap-2 lg:gap-2 items-stretch w-full lg:flex-1">
               {/* Destination */}
-              <div className="group relative flex-[1.5] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/40 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
+              <div className="group relative flex-[2.2] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/40 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <FaSearch className="text-[#272E7C] w-2.5 h-2.5 shrink-0" />
                   <span

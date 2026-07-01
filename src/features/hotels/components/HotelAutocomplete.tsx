@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
 import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
-import { getRecentSearches } from '@/utils/hotelUtils';
+import { getRecentSearches, clearRecentSearches } from '@/utils/hotelUtils';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
 // Popular sub-areas for major Indian cities — shown under the matched city
@@ -136,9 +136,16 @@ export default function HotelAutocomplete({
   const [suggestions, setSuggestions] = useState<HotelSuggestion[]>([]);
   const [popularDestinations, setPopularDestinations] = useState<HotelSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<any[]>([]);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRecentSearches(getRecentSearches());
+    }
+  }, [isOpen]);
 
   // Load popular destinations once for the empty-state
   useEffect(() => {
@@ -213,7 +220,7 @@ export default function HotelAutocomplete({
     setSuggestions([]);
   };
 
-  const recentSearches = getRecentSearches();
+
 
   // Separate city vs hotel suggestions
   const citySuggestions = suggestions.filter((s) => s.type === 'city');
@@ -265,8 +272,22 @@ export default function HotelAutocomplete({
             <div className="py-2">
               {recentSearches.length > 0 && (
                 <>
-                  <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    Recent Searches
+                  <div className="px-4 py-2 flex items-center justify-between border-b border-gray-50 mb-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                      Recent Searches
+                    </span>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        clearRecentSearches();
+                        setRecentSearches([]);
+                      }}
+                      className="text-[10px] font-bold text-blue-600 hover:text-blue-800 transition-colors uppercase tracking-wider cursor-pointer"
+                    >
+                      Clear All
+                    </button>
                   </div>
                   {recentSearches.map((search, idx) => (
                     <button
