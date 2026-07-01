@@ -34,9 +34,12 @@ export default function FlyFlight({ onViewFlights }: FlyFlightProps) {
                                     style={{ color: '#9A0707' }}
                                 />
                                 <h2
-                                    className="text-3xl font-bold"
                                     style={{
-                                        fontFamily: "'Inter', sans-serif",
+                                        fontFamily: "'Playfair Display', serif",
+                                        fontWeight: 500,
+                                        fontSize: '32px',
+                                        lineHeight: '100%',
+                                        letterSpacing: '-1px',
                                         color: '#9A0707'
                                     }}
                                 >
