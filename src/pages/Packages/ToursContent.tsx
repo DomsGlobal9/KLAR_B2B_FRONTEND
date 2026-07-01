@@ -31,7 +31,7 @@ export const ToursContent: React.FC = () => {
       title: 'Maldives',
       region: 'Indian Ocean',
       description: 'Overwater villas, turquoise lagoons, and unparalleled serenity.',
-      image: 'https://via.placeholder.com/600x400?text=Maldives',
+      image: '/images/tours_iconic_destinations_1.jpg',
       badge: 'POPULAR',
     },
     {
@@ -39,7 +39,7 @@ export const ToursContent: React.FC = () => {
       title: 'Santorini, Greece',
       region: 'Europe',
       description: 'Cliffside luxury, wine tastings, and timeless Mediterranean views.',
-      image: 'https://via.placeholder.com/600x400?text=Santorini',
+      image: '/images/tours_iconic_destinations_2.jpg',
       badge: 'TRENDING',
     },
     {
@@ -47,7 +47,7 @@ export const ToursContent: React.FC = () => {
       title: 'Bali, Indonesia',
       region: 'Asia',
       description: 'Terraced temples, lush landscapes, and rich cultural experiences.',
-      image: 'https://via.placeholder.com/600x400?text=Bali',
+      image: '/images/tours_iconic_destinations_3.jpg',
       badge: 'FEATURED',
     },
     {
@@ -55,7 +55,7 @@ export const ToursContent: React.FC = () => {
       title: 'Dubai, UAE',
       region: 'Middle East',
       description: 'Ultra-modern luxury, desert adventures, and world-class amenities.',
-      image: 'https://via.placeholder.com/600x400?text=Dubai',
+      image: '/images/tours_iconic_destinations_4.jpg',
       badge: 'POPULAR',
     },
     {
@@ -63,7 +63,7 @@ export const ToursContent: React.FC = () => {
       title: 'Swiss Alps, Switzerland',
       region: 'Europe',
       description: 'Majestic mountains, exclusive resorts, and refined mountain experiences.',
-      image: 'https://via.placeholder.com/600x400?text=Swiss+Alps',
+      image: '/images/tours_iconic_destinations_5.jpg',
       badge: 'FEATURED',
     },
     {
@@ -71,7 +71,7 @@ export const ToursContent: React.FC = () => {
       title: 'Amalfi Coast, Italy',
       region: 'Europe',
       description: 'Coastal elegance, scenic drives, and authentic Mediterranean living.',
-      image: 'https://via.placeholder.com/600x400?text=Amalfi+Coast',
+      image: '/images/tours_iconic_destinations_6.jpg',
       badge: 'TRENDING',
     },
     {
@@ -79,7 +79,7 @@ export const ToursContent: React.FC = () => {
       title: 'Paris, France',
       region: 'Europe',
       description: 'Iconic architecture, world-class cuisine, and timeless elegance.',
-      image: 'https://via.placeholder.com/600x400?text=Paris',
+      image: '/images/tours_iconic_destinations_7.jpg',
       badge: 'POPULAR',
     },
     {
@@ -87,7 +87,7 @@ export const ToursContent: React.FC = () => {
       title: 'Tokyo, Japan',
       region: 'Asia',
       description: 'Ancient traditions meets modern luxury, culinary excellence, and innovation.',
-      image: 'https://via.placeholder.com/600x400?text=Tokyo',
+      image: '/images/tours_iconic_destinations_8.png',
       badge: 'FEATURED',
     },
     {
@@ -95,7 +95,7 @@ export const ToursContent: React.FC = () => {
       title: 'Bora Bora, Polynesia',
       region: 'Oceania',
       description: 'Crystal waters, overwater bungalows, and ultimate island paradise.',
-      image: 'https://via.placeholder.com/600x400?text=Bora+Bora',
+      image: '/images/tours_iconic_destinations_9.jpg',
       badge: 'TRENDING',
     },
   ];
@@ -108,7 +108,7 @@ export const ToursContent: React.FC = () => {
       discount: '50% OFF',
       title: 'Luxury Escapes',
       description: 'Curated villas and private stays in the world\'s most sought-after destinations.',
-      image: 'https://via.placeholder.com/600x450?text=Luxury+Escapes',
+      image: '/images/tours_luxury_offers_1.jpg',
     },
     {
       id: '2',
@@ -117,7 +117,7 @@ export const ToursContent: React.FC = () => {
       discount: '35 % OFF',
       title: 'First Class Journeys',
       description: 'Experience premium air travel with exclusive first and business class offers.',
-      image: 'https://via.placeholder.com/600x450?text=First+Class+Journeys',
+      image: '/images/tours_luxury_offers_2.jpg',
     },
     {
       id: '3',
@@ -126,7 +126,7 @@ export const ToursContent: React.FC = () => {
       discount: '65 % OFF',
       title: 'Peak Season Offers',
       description: 'Access iconic destinations at their finest, with carefully curated seasonal offers.',
-      image: 'https://via.placeholder.com/600x450?text=Peak+Season+Offers',
+      image: '/images/tours_luxury_offers_3.jpg',
     },
     {
       id: '4',
@@ -135,7 +135,7 @@ export const ToursContent: React.FC = () => {
       discount: '35 % OFF',
       title: 'Private Island Deals',
       description: 'Secluded luxury stays designed for complete privacy and unparalleled experiences.',
-      image: 'https://via.placeholder.com/600x450?text=Private+Island+Deals',
+      image: '/images/tours_luxury_offers_4.jpg',
     },
     {
       id: '5',
@@ -144,7 +144,7 @@ export const ToursContent: React.FC = () => {
       discount: '35 % OFF',
       title: 'Cultural Immersions',
       description: 'Authentic experiences crafted with local experts, blending culture and luxury.',
-      image: 'https://via.placeholder.com/600x450?text=Cultural+Immersions',
+      image: '/images/tours_luxury_offers_5.jpg',
     },
     {
       id: '6',
@@ -153,7 +153,7 @@ export const ToursContent: React.FC = () => {
       discount: '35 % OFF',
       title: 'Adventure Escape',
       description: 'Thrilling journeys paired with premium stays in the world\'s most extraordinary landscapes.',
-      image: 'https://via.placeholder.com/600x450?text=Adventure+Escape',
+      image: '/images/tours_luxury_offers_6.png',
     },
   ];
 
