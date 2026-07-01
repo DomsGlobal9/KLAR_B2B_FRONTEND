@@ -48,6 +48,7 @@ interface HotelCardProps {
   correlationId?: string;
   rawPayload?: any;
   showSourceBadge?: boolean; // B2B = true (default), B2C = false
+  inclusions?: string[] | null;
 }
 
 const getReviewLabel = (score: string | number): string => {
@@ -97,6 +98,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
   correlationId,
   rawPayload,
   showSourceBadge = true, // default true for B2B
+  inclusions = [],
 }) => {
   const navigate = useNavigate();
   const hasReviews = reviews > 0 || (reviewScore && reviewScore !== '0.0' && reviewScore !== '0');
@@ -482,6 +484,18 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 +{tagsToDisplay.length - 3}
               </span>
             )}
+          </div>
+        )}
+
+        {/* Inclusions */}
+        {inclusions && inclusions.length > 0 && (
+          <div className="flex flex-col gap-1 mt-2.5">
+            {inclusions.slice(0, 3).map((inc, i) => (
+              <span key={i} className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                {inc}
+              </span>
+            ))}
           </div>
         )}
 

@@ -144,6 +144,7 @@ interface RoomCardProps {
   hid?: string;
   bed_config?: string;
   amenities?: string[];
+  inclusions?: string[];
 }
 
 interface ValidationPanelProps {
@@ -226,6 +227,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   ris,
   bed_config,
   amenities,
+  inclusions = [],
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -758,6 +760,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   return (() => {
     // ── Derived values for middle column ──
     const mealStr =
+      (roomInfo && roomInfo[0]?.mealBasis) ||
+      (roomInfo && roomInfo[0]?.boardName) ||
       boardName ||
       mealBasis ||
       features.find(
@@ -768,7 +772,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
           f.includes('Inclusive') ||
           f.includes('Meal'),
       ) ||
-      'Room Only';
+      '';
 
     let cancelStr =
       features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
@@ -918,17 +922,19 @@ const RoomCard: React.FC<RoomCardProps> = ({
             </div>
 
             {/* Meal / board plan — dynamic from backend */}
-            <div className="pb-3 lg:pb-4">
-              <div className="flex items-center gap-2">
-                <Utensils size={13} className="shrink-0 text-[#4B5563]" />
-                <span
-                  className="text-[13px] sm:text-[14px] text-[#4B5563]"
-                  style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400 }}
-                >
-                  {mealStr}
-                </span>
+            {mealStr && (
+              <div className="pb-3 lg:pb-4">
+                <div className="flex items-center gap-2">
+                  <Utensils size={13} className="shrink-0 text-[#4B5563]" />
+                  <span
+                    className="text-[13px] sm:text-[14px] text-[#4B5563]"
+                    style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400 }}
+                  >
+                    {mealStr}
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Amenities grid — 1 col on xs, 2 col on sm+ (3 rows × 2 cols matching Figma at lg) */}
             {allAmenities.length > 0 && (
@@ -941,6 +947,24 @@ const RoomCard: React.FC<RoomCardProps> = ({
                       style={{ fontFamily: 'Inter, sans-serif', fontWeight: 400, lineHeight: '16.5px' }}
                     >
                       <span className="w-1 h-1 rounded-full bg-[#6B7280] shrink-0" />{amenity}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Inclusions */}
+            {inclusions && inclusions.length > 0 && (
+              <div className="pb-3 lg:pb-4">
+                <div className="flex flex-col gap-1">
+                  {inclusions.slice(0, 3).map((inc, i) => (
+                    <span
+                      key={i}
+                      className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold truncate"
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      {inc}
                     </span>
                   ))}
                 </div>
@@ -2281,7 +2305,7 @@ const HotelDetailPage: React.FC = () => {
               allocationDetails: rate.allocationDetails || room.allocationDetails || '',
               mealBasis: rate.mealBasis || room.mealBasis || '',
               optionType: rate.optionType || null,
-              roomInfo: rate.roomInfo || [],
+              roomInfo: rate.roomInfo || room.roomInfo || [],
               bookingNotes: rate.bookingNotes || room.bookingNotes || null,
               compliance: rate.compliance || room.compliance || null,
               pricingBreakdown: rate.pricing || room.pricing || null,
@@ -2290,6 +2314,7 @@ const HotelDetailPage: React.FC = () => {
                 rate.onHoldAllowed ?? room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
               holdConfirm:
                 rate.holdConfirm ?? room.holdConfirm ?? response.body?.holdConfirm ?? false,
+              inclusions: rate.inclusions || room.inclusions || [],
               amenities: roomAmenities,
               images:
                 room.images && room.images.length > 0
@@ -3002,6 +3027,7 @@ const HotelDetailPage: React.FC = () => {
                       onHoldAllowed={featuredRoom.onHoldAllowed}
                       bed_config={featuredRoom.bed_config}
                       amenities={hotelData?.amenities || featuredRoom.amenities}
+                      inclusions={featuredRoom.inclusions || []}
                     />
                   );
                 }
@@ -3344,6 +3370,7 @@ const HotelDetailPage: React.FC = () => {
                                           bookingNotes={room.bookingNotes}
                                           bed_config={room.bed_config}
                                           amenities={hotelData?.amenities || room.amenities}
+                                          inclusions={room.inclusions || []}
                                         />
                                       </div>
                                     );
@@ -3488,6 +3515,7 @@ const HotelDetailPage: React.FC = () => {
                               bookingNotes={room.bookingNotes}
                               bed_config={room.bed_config}
                               amenities={room.amenities}
+                              inclusions={room.inclusions || []}
                             />
                           ))}
                         </div>

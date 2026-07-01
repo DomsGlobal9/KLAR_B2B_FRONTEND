@@ -508,6 +508,10 @@ const HotelReviewBooking = () => {
                 netPriceInINR: Number(baseNetPrice),
                 taxes: taxOnTop,
                 boardName: rate.boardName || room.boardName || '',
+                mealBasis: rate.mealBasis || room.mealBasis || '',
+                optionType: rate.optionType || null,
+                roomInfo: rate.roomInfo || room.roomInfo || [],
+                pricingBreakdown: rate.pricing || room.pricing || null,
                 adults: rate.adults || adults,
                 children: rate.children || children,
                 pricing: pricingObj,
@@ -2361,23 +2365,32 @@ const HotelReviewBooking = () => {
                         {/* Free WiFi */}
 
 
-                        {/* Room Only */}
-                        <div
-                          style={{
-                            border: '1px solid #D3D3D3',
-                            borderRadius: '4px',
-                            padding: '4px 8px',
-                            fontSize: 'clamp(11px, 3vw, 13px)',
-                            color: '#64748B',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            backgroundColor: '#FAFAFA',
-                          }}
-                        >
-                          <CheckCircle2 size={11} className="text-emerald-500" />
-                          <span>{roomsToBook?.[0]?.boardName || 'Room Only'}</span>
-                        </div>
+                        {/* Meal Plan */}
+                        {(() => {
+                          const meal = roomsToBook?.[0]?.roomInfo?.[0]?.mealBasis ||
+                            roomsToBook?.[0]?.roomInfo?.[0]?.boardName ||
+                            roomsToBook?.[0]?.boardName ||
+                            roomsToBook?.[0]?.mealBasis;
+                          if (!meal) return null;
+                          return (
+                            <div
+                              style={{
+                                border: '1px solid #D3D3D3',
+                                borderRadius: '4px',
+                                padding: '4px 8px',
+                                fontSize: 'clamp(11px, 3vw, 13px)',
+                                color: '#64748B',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                backgroundColor: '#FAFAFA',
+                              }}
+                            >
+                              <CheckCircle2 size={11} className="text-emerald-500" />
+                              <span>{meal}</span>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* Refundability */}
@@ -2474,24 +2487,23 @@ const HotelReviewBooking = () => {
                               const isSelected = selectedRequests.includes(req.code);
                               const reqName = req.specialrequest || req.name || '';
                               const lowerName = reqName.toLowerCase();
-                              
+
                               // Determine a relevant icon
                               let Icon = FaInfoCircle;
                               if (lowerName.includes('bed') || lowerName.includes('cot') || lowerName.includes('mattress')) Icon = Bed;
                               else if (lowerName.includes('time') || lowerName.includes('early') || lowerName.includes('late')) Icon = Clock;
                               else if (lowerName.includes('floor') || lowerName.includes('view') || lowerName.includes('room')) Icon = Building;
                               else if (lowerName.includes('wifi') || lowerName.includes('internet')) Icon = Wifi;
-                              
+
                               return (
                                 <button
                                   type="button"
                                   key={req.code}
                                   onClick={() => handleRequestToggle(req.code)}
-                                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all text-left w-full ${
-                                    isSelected
+                                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all text-left w-full ${isSelected
                                       ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm'
                                       : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
-                                  }`}
+                                    }`}
                                 >
                                   <Icon size={14} className={isSelected ? 'text-blue-500' : 'text-gray-400'} />
                                   <span className="flex-1 leading-tight">{reqName}</span>
