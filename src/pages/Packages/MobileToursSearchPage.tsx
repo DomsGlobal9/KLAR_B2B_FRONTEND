@@ -1,58 +1,3 @@
-// import React, { useState } from 'react';
-// import { MobileToursAndPackagesSearchSection } from './MobileToursAndPackagesSearchSection';
-
-// const MobileToursSearchPage = () => {
-//   const [from, setFrom] = useState('');
-//   const [to, setTo] = useState('');
-//   const [departureDate, setDepartureDate] = useState('');
-//   const [returnDate, setReturnDate] = useState('');
-//   // ... define all other state variables required by MobileSearchProps here
-
-//   return (
-//     <MobileToursAndPackagesSearchSection 
-//       from={from}
-//       setFrom={setFrom}
-//       to={to}
-//       setTo={setTo}
-//       departureDate={departureDate}
-//       // ... pass all remaining properties here
-//     />
-//   );
-// };
-
-//   export default MobileToursSearchPage;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MobileToursAndPackagesSearchSection } from './MobileToursAndPackagesSearchSection';
@@ -90,6 +35,23 @@ const MobileToursSearchPage: React.FC = () => {
   const travelerCardRef = useRef<HTMLDivElement>(null);
   const travelerButtonRef = useRef<HTMLButtonElement>(null);
 
+  // --- Synchronized Reactive Validation Loop ---
+  useEffect(() => {
+    const validationParams = {
+      tripType: 'return',
+      from,
+      to,
+      departureDate,
+      returnDate,
+      adults,
+      children,
+      infants,
+      today,
+    };
+    const result = FlightSearchValidator.validate(validationParams);
+    setValidationErrors(result.errors);
+  }, [from, to, departureDate, returnDate, adults, children, infants, today]);
+
   // --- Logic & Handlers ---
   const totalTravelers = adults + children + infants;
 
@@ -113,13 +75,11 @@ const MobileToursSearchPage: React.FC = () => {
       today,
     };
     const result = FlightSearchValidator.validate(validationParams);
-    setValidationErrors(result.errors);
     return result.isValid;
   };
 
   const markFieldAsTouched = (field: string) => {
     setTouchedFields((prev) => new Set(prev).add(field));
-    runValidation();
   };
 
   const getFieldError = (field: string): string | undefined => {
