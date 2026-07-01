@@ -160,29 +160,29 @@ const HotelValidationPanel: React.FC<ValidationPanelProps> = ({
 }) => {
   if (isLoading) return null;
 
-  if (!products || products.length === 0) {
-    return (
-      <div className="mx-4 my-6 p-6 bg-amber-50 border border-amber-200 rounded-xl flex flex-col items-center text-center">
-        <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 text-xl font-bold mb-3">
-          ⚠️
-        </div>
-        <h3 className="text-lg font-bold text-amber-900">
-          Rooms Unavailable for Selected Criteria
-        </h3>
-        <p className="text-amber-700 text-sm mt-1 max-w-md">
-          {isMultiRoom
-            ? 'The requested multi-room bundle configuration is sold out at this property for your dates. Try reducing the room count or altering your guest distribution.'
-            : 'This property has no individual rooms matching your room occupancy rules left for these dates.'}
-        </p>
-        <button
-          onClick={() => window.history.back()}
-          className="mt-4 px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg transition shadow-sm"
-        >
-          Modify Search Parameters
-        </button>
-      </div>
-    );
-  }
+  // if (!products || products.length === 0) {
+  //   return (
+  //     <div className="mx-4 my-6 p-6 bg-amber-50 border border-amber-200 rounded-xl flex flex-col items-center text-center">
+  //       <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 text-xl font-bold mb-3">
+  //         ⚠️
+  //       </div>
+  //       <h3 className="text-lg font-bold text-amber-900">
+  //         Rooms Unavailable for Selected Criteria
+  //       </h3>
+  //       <p className="text-amber-700 text-sm mt-1 max-w-md">
+  //         {isMultiRoom
+  //           ? 'The requested multi-room bundle configuration is sold out at this property for your dates. Try reducing the room count or altering your guest distribution.'
+  //           : 'This property has no individual rooms matching your room occupancy rules left for these dates.'}
+  //       </p>
+  //       <button
+  //         onClick={() => window.history.back()}
+  //         className="mt-4 px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg transition shadow-sm"
+  //       >
+  //         Modify Search Parameters
+  //       </button>
+  //     </div>
+  //   );
+  // }
 
   return null;
 };
@@ -3298,17 +3298,16 @@ const HotelDetailPage: React.FC = () => {
                   )}
 
                   {roomsError && (
-                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-8 text-center shadow-sm">
-                      <div className="text-5xl mb-4">⚠️</div>
-                      <p className="text-gray-800 font-semibold mb-2 text-lg">No API data</p>
-                      <p className="text-sm text-gray-600 mb-4">
-                        We couldn't retrieve room products at this time.
+                    <div className="bg-white border border-gray-100 rounded-xl p-12 text-center shadow-sm max-w-2xl mx-auto my-4">
+                      <p className="text-gray-900 font-bold text-xl mb-2">Rooms Unavailable</p>
+                      <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+                        No rooms are available for the selected dates. Please check again with new dates.
                       </p>
                       <button
-                        onClick={fetchRoomProducts}
-                        className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 font-semibold shadow-md hover:shadow-lg transition-all"
+                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-semibold shadow-sm transition-all text-sm"
                       >
-                        Try Again
+                        Check New Dates
                       </button>
                     </div>
                   )}
@@ -3611,12 +3610,17 @@ const HotelDetailPage: React.FC = () => {
                   )}
 
                   {!isLoadingRooms && !roomsError && roomProducts.length === 0 && (
-                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 text-center shadow-sm">
-                      <div className="text-4xl mb-3">📭</div>
-                      <p className="text-gray-800 font-semibold text-lg">No API data</p>
-                      <p className="text-sm text-gray-600">
-                        No rooms are currently available for this property.
+                    <div className="bg-white border border-gray-100 rounded-xl p-12 text-center shadow-sm max-w-2xl mx-auto my-4">
+                      <p className="text-gray-900 font-bold text-xl mb-2">Rooms Unavailable</p>
+                      <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+                        No rooms are available for the selected dates. Please check again with new dates.
                       </p>
+                      <button
+                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-semibold shadow-sm transition-all text-sm"
+                      >
+                        Check New Dates
+                      </button>
                     </div>
                   )}
                 </>

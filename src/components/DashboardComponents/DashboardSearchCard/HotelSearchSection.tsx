@@ -6,7 +6,7 @@ import DestinationAutocomplete from '@/features/hotels/components/DestinationAut
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { config } from '@/config/env.config';
 import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
-import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import { searchHotels, getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
 import { encodeRoomsToUrl, saveRecentSearch } from '@/utils/hotelUtils';
 import HotelDateRangePicker from '@/features/hotels/components/HotelDateRangePicker';
 
@@ -59,9 +59,33 @@ export default function HotelSearchSection() {
     }
 
     setSearching(true);
+
+    let finalHotelId = hotelId;
+    let finalLocation = hotelLocation;
+    let finalDestCode = hotelDestCode;
+
+    if (!finalHotelId && hotelLocation.trim().length > 3) {
+      try {
+        // Call suggestions API to resolve hotel name directly if typed
+        const suggestions = await getHotelSuggestions(hotelLocation.trim());
+        const exactHotel = suggestions.find(s => 
+          s.type === 'hotel' && 
+          (s.name.toLowerCase().trim() === hotelLocation.toLowerCase().trim() ||
+           hotelLocation.toLowerCase().trim().includes(s.name.toLowerCase().trim()) ||
+           s.name.toLowerCase().trim().includes(hotelLocation.toLowerCase().trim()))
+        );
+        if (exactHotel) {
+          finalHotelId = exactHotel.hotelId || exactHotel.id;
+          finalLocation = exactHotel.name;
+        }
+      } catch (e) {
+        console.error('Failed to lookup hotel name from suggestions:', e);
+      }
+    }
+
     const searchParams = {
-      location: hotelLocation,
-      destinationCode: hotelDestCode,
+      location: finalLocation,
+      destinationCode: finalDestCode,
       checkIn,
       checkOut,
       rooms,
@@ -69,9 +93,9 @@ export default function HotelSearchSection() {
     };
 
     const apiParams: any = {
-      destination: hotelId || hotelLocation, // send TJ ID directly when hotel selected
-      hotelId: hotelId || undefined,
-      destinationCode: hotelDestCode,
+      destination: finalHotelId || finalLocation, // send TJ ID directly when hotel selected
+      hotelId: finalHotelId || undefined,
+      destinationCode: finalDestCode,
       checkin: checkIn,
       checkout: checkOut,
       rooms: rooms,
@@ -87,19 +111,19 @@ export default function HotelSearchSection() {
       searchHotels(apiParams).catch((err) => console.error('Early search initiation failed:', err));
 
       saveRecentSearch({
-        name: hotelLocation,
-        type: hotelId ? 'hotel' : 'city',
+        name: finalLocation,
+        type: finalHotelId ? 'hotel' : 'city',
         checkIn,
         checkOut,
         rooms: rooms,
-        destCode: hotelDestCode,
-        hotelId: hotelId,
+        destCode: finalDestCode,
+        hotelId: finalHotelId,
       });
 
       const roomsStr = encodeRoomsToUrl(rooms);
-      const searchUrl = hotelId
-        ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
-        : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+      const searchUrl = finalHotelId
+        ? `/hotels/${finalHotelId}?city=${encodeURIComponent(finalLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
+        : `/hotels/search?city=${encodeURIComponent(finalLocation)}&destCode=${encodeURIComponent(finalDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
 
       // Add a small delay for the loader effect as requested
       setTimeout(() => {
