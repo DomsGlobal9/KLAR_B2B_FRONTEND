@@ -2148,7 +2148,7 @@ const HotelReviewBooking = () => {
                           width: '100%',
                           fontFamily: '"Mplus 1p", sans-serif',
                           fontWeight: 500,
-                          fontSize: '20px',
+                          fontSize: 'clamp(17px, 5.5vw, 20px)',
                           lineHeight: '100%',
                           letterSpacing: '0%',
                           color: '#1E293B',
@@ -2167,7 +2167,7 @@ const HotelReviewBooking = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '2.99px',
-                          fontSize: '14px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           color: '#4A5E78',
                         }}
                       >
@@ -2183,7 +2183,7 @@ const HotelReviewBooking = () => {
                           display: 'flex',
                           alignItems: 'flex-start',
                           gap: '4px',
-                          fontSize: '13px',
+                          fontSize: 'clamp(11px, 3vw, 13px)',
                           color: '#64748B',
                           lineHeight: '130%',
                         }}
@@ -2215,7 +2215,7 @@ const HotelReviewBooking = () => {
                       <div>
                         <span
                           style={{
-                            fontSize: '11px',
+                            fontSize: 'clamp(10px, 2.5vw, 11px)',
                             fontWeight: 600,
                             color: '#94A3B8',
                             textTransform: 'uppercase',
@@ -2226,7 +2226,7 @@ const HotelReviewBooking = () => {
                         </span>
                         <span
                           style={{
-                            fontSize: '14px',
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
                             fontWeight: 600,
                             color: '#1E293B',
                             display: 'block',
@@ -2256,7 +2256,7 @@ const HotelReviewBooking = () => {
                       <div>
                         <span
                           style={{
-                            fontSize: '11px',
+                            fontSize: 'clamp(10px, 2.5vw, 11px)',
                             fontWeight: 600,
                             color: '#94A3B8',
                             textTransform: 'uppercase',
@@ -2267,7 +2267,7 @@ const HotelReviewBooking = () => {
                         </span>
                         <span
                           style={{
-                            fontSize: '14px',
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
                             fontWeight: 600,
                             color: '#1E293B',
                             display: 'block',
@@ -2283,7 +2283,7 @@ const HotelReviewBooking = () => {
                     <div style={{ textAlign: 'right' }}>
                       <span
                         style={{
-                          fontSize: '11px',
+                          fontSize: 'clamp(10px, 2.5vw, 11px)',
                           fontWeight: 600,
                           color: '#94A3B8',
                           textTransform: 'uppercase',
@@ -2295,7 +2295,7 @@ const HotelReviewBooking = () => {
                       </span>
                       <span
                         style={{
-                          fontSize: '14px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           fontWeight: 600,
                           color: '#1E293B',
                           display: 'block',
@@ -2326,7 +2326,7 @@ const HotelReviewBooking = () => {
                         alignItems: 'center',
                       }}
                     >
-                      <span style={{ fontSize: '16px', fontWeight: 600, color: '#1E293B' }}>
+                      <span style={{ fontSize: 'clamp(14px, 4.5vw, 16px)', fontWeight: 600, color: '#1E293B' }}>
                         1x {roomsToBook?.[0]?.title || roomsToBook?.[0]?.roomName || 'Twin Room'}
                       </span>
 
@@ -2335,7 +2335,7 @@ const HotelReviewBooking = () => {
                     {/* Capacity icons & text */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Users size={14} className="text-gray-700" />
-                      <span style={{ fontSize: '13px', fontWeight: 500, color: '#4A5E78' }}>
+                      <span style={{ fontSize: 'clamp(11px, 3vw, 13px)', fontWeight: 500, color: '#4A5E78' }}>
                         ( {totalAdults} Adult {totalChildren} Child )
                       </span>
                     </div>
@@ -2367,7 +2367,7 @@ const HotelReviewBooking = () => {
                             border: '1px solid #D3D3D3',
                             borderRadius: '4px',
                             padding: '4px 8px',
-                            fontSize: '13px',
+                            fontSize: 'clamp(11px, 3vw, 13px)',
                             color: '#64748B',
                             display: 'flex',
                             alignItems: 'center',
@@ -2390,7 +2390,7 @@ const HotelReviewBooking = () => {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '4px',
-                              fontSize: '13px',
+                              fontSize: 'clamp(11px, 3vw, 13px)',
                               fontWeight: 600,
                               color: '#10B981',
                             }}
@@ -2404,12 +2404,12 @@ const HotelReviewBooking = () => {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '4px',
-                              fontSize: '13px',
+                              fontSize: 'clamp(11px, 3vw, 13px)',
                               fontWeight: 600,
                               color: '#EF4444',
                             }}
                           >
-                            <span style={{ fontSize: '14px' }}>×</span>
+                            <span style={{ fontSize: 'clamp(12px, 3.5vw, 14px)' }}>×</span>
                             <span>Non Refundable</span>
                           </div>
                         )}
@@ -3043,7 +3043,7 @@ const HotelReviewBooking = () => {
             </div>
 
             {/* Right Column - Price Information */}
-            <div className="lg:col-span-1 sticky top-6 self-start flex flex-col gap-6 pb-6 z-10">
+            <div className="lg:col-span-1 lg:sticky lg:top-6 self-start flex flex-col gap-6 pb-6 z-10">
               <div
                 style={{
                   width: '100%',
@@ -3082,7 +3082,7 @@ const HotelReviewBooking = () => {
                     style={{
                       fontFamily: 'Poppins, sans-serif',
                       fontWeight: 600,
-                      fontSize: '18px',
+                      fontSize: 'clamp(16px, 5vw, 18px)',
                       color: '#1E293B',
                       margin: 0,
                     }}
@@ -3117,7 +3117,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 400,
-                        fontSize: '14px',
+                        fontSize: 'clamp(12px, 3.5vw, 14px)',
                         lineHeight: '100%',
                         color: '#64748B',
                       }}
@@ -3128,7 +3128,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 400,
-                        fontSize: '14px',
+                        fontSize: 'clamp(12px, 3.5vw, 14px)',
                         lineHeight: '100%',
                         color: '#64748B',
                       }}
@@ -3152,7 +3152,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '14px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           lineHeight: '100%',
                           color: '#64748B',
                         }}
@@ -3163,7 +3163,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '14px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           lineHeight: '100%',
                           color: '#64748B',
                         }}
@@ -3298,7 +3298,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '16px',
+                          fontSize: 'clamp(14px, 4.5vw, 16px)',
                           lineHeight: '100%',
                           color: '#1E293B',
                         }}
@@ -3309,7 +3309,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '16px',
+                          fontSize: 'clamp(14px, 4.5vw, 16px)',
                           lineHeight: '100%',
                           color: '#1E293B',
                         }}
@@ -3335,7 +3335,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 500,
-                        fontSize: '15px',
+                        fontSize: 'clamp(13px, 4vw, 15px)',
                         color: '#1E3A8A',
                       }}
                     >
@@ -3345,7 +3345,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 700,
-                        fontSize: '18px',
+                        fontSize: 'clamp(16px, 5vw, 18px)',
                         color: '#1E3A8A',
                       }}
                     >
