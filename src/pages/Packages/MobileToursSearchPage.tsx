@@ -150,7 +150,10 @@ const MobileToursSearchPage: React.FC = () => {
       };
 
       sessionStorage.setItem('toursSearchParams', JSON.stringify(params));
-      navigate('/packages/search');
+
+      // Append query strings so mobile views parse correctly inside target header card
+      const queryString = `from=${encodeURIComponent(from || 'Mumbai , India')}&location=${encodeURIComponent(to || 'Goa')}&departure=${departureDate}&return=${returnDate}&guests=${adults + children + infants}&stayType=Hotels`;
+      navigate(`/packages/search?${queryString}`);
     } catch (error) {
       console.error('Search error:', error);
     } finally {
