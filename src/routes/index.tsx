@@ -12,8 +12,6 @@ import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
 import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
 import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
 import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
-import { MobileToursAndPackagesSearchSection } from '@/pages/Packages/MobileToursAndPackagesSearchSection';
-
 
 
 // Import specific components
@@ -46,6 +44,7 @@ import CabMobilePage from '@/components/MobileResponsive/DashboardPage/mobile-ca
 import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareSelectionPage';
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
+import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
 
 // Loading component
 const PageLoader = () => (
@@ -205,6 +204,7 @@ export const AppRouter = () => {
               <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 
               {/* Insurance Search Route */}
+              <Route path="/mobile-insurance-search" element={<MobileInsuranceSearchSection />} />
               <Route path="/insurance/search" element={<InsuranceSearchPage />} />
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
