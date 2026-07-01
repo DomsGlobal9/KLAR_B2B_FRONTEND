@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  X,
 } from 'lucide-react';
 import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl } from '@/utils/hotelUtils';
 interface HotelCardProps {
@@ -159,6 +160,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
   const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
   const [isHovered, setIsHovered] = React.useState(false);
+  const [showDetailsModal, setShowDetailsModal] = React.useState(false);
 
   const maxImages = Math.min(allImages.length, 5);
 
@@ -468,22 +470,32 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </div>
         )}
 
-        {/* Amenities / Tags */}
+        {/* Popular Facilities */}
         {tagsToDisplay.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1.5">
-            {tagsToDisplay.slice(0, 3).map((tag, i) => (
-              <span
-                key={i}
-                className="bg-white border border-gray-200 text-gray-700 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none"
-              >
-                {tag}
-              </span>
-            ))}
-            {tagsToDisplay.length > 3 && (
-              <span className="bg-white border border-gray-200 text-gray-500 text-[10.3px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center leading-none">
-                +{tagsToDisplay.length - 3}
-              </span>
-            )}
+          <div className="mt-2.5">
+            <span className="text-[11px] font-bold text-gray-500 block mb-1">Popular Facilities:</span>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {tagsToDisplay.slice(0, 4).map((tag, i) => (
+                <span
+                  key={i}
+                  className="bg-[#FAFAFA] border border-gray-200 text-gray-700 text-[10.5px] font-semibold px-2 py-1 rounded shadow-sm flex items-center leading-none"
+                >
+                  {tag}
+                </span>
+              ))}
+              {tagsToDisplay.length > 4 && (
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowDetailsModal(true);
+                  }}
+                  className="bg-[#FAFAFA] border border-blue-200 hover:border-blue-300 text-blue-600 hover:text-blue-700 hover:bg-blue-50 text-[10.5px] font-bold px-2 py-1 rounded shadow-sm flex items-center leading-none transition-colors"
+                >
+                  +{tagsToDisplay.length - 4} More
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -560,6 +572,128 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </span>
         </button>
       </div>
+
+      {/* MakeMyTrip-style Hotel Info Modal Popup */}
+      {showDetailsModal && (
+        <div
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setShowDetailsModal(false);
+          }}
+          className="fixed inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4 z-[9999] animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-150 overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex justify-between items-start p-5 border-b border-gray-100 bg-[#FAFAFA]">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 leading-snug">{name}</h2>
+                <div className="flex items-center gap-1.5 mt-1 text-xs text-gray-500">
+                  <span className="flex items-center text-yellow-500 font-semibold">
+                    <Star size={13} className="fill-current mr-0.5" />
+                    <span>{rating || 5} Star</span>
+                  </span>
+                  <span>·</span>
+                  <span className="truncate">{address || location}</span>
+                </div>
+              </div>
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowDetailsModal(false);
+                }}
+                className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* About description */}
+              <div>
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">About The Property</h3>
+                <p className="text-xs text-slate-600 leading-relaxed font-normal whitespace-pre-line">
+                  {description || "No property description available for this hotel."}
+                </p>
+              </div>
+
+              {/* Popular Facilities categorised list */}
+              <div>
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Popular Facilities</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {tagsToDisplay.map((tag, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs text-slate-600 font-normal">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                      <span>{tag}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Inclusions */}
+              {inclusions && inclusions.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">Special Inclusions</h3>
+                  <div className="flex flex-col gap-1.5">
+                    {inclusions.map((inc, i) => (
+                      <span key={i} className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                        {inc}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Check-in / Out policies */}
+              <div className="pt-4 border-t border-gray-100">
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">Property Policies</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <span className="font-bold text-slate-800 block mb-1">Check-in / Check-out</span>
+                    <p className="text-slate-600">Check-in: {checkInTime || "After 2:00 PM"}</p>
+                    <p className="text-slate-600">Check-out: {checkOutTime || "Before 11:00 AM"}</p>
+                  </div>
+                  <div>
+                    <span className="font-bold text-slate-800 block mb-1">Cancellation Policy</span>
+                    <p className="text-slate-600">{cancellationPolicy || "Free cancellation rules depend on selected rate options."}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowDetailsModal(false);
+                }}
+                className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 bg-white border border-gray-200 rounded-lg shadow-sm"
+              >
+                Close
+              </button>
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowDetailsModal(false);
+                  handleClick();
+                }}
+                className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm"
+              >
+                View Rooms &amp; Rates
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -235,6 +235,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const [isHovered, setIsHovered] = useState(false);
   const [isPrechecking, setIsPrechecking] = useState(false);
   const [precheckErrorMsg, setPrecheckErrorMsg] = useState<string | null>(null);
+  const [showAllAmenitiesModal, setShowAllAmenitiesModal] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const totalAdults =
@@ -797,12 +798,15 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
     const otherFeatures = features.filter(
       (f) =>
-        f !== mealStr &&
+        (!mealStr ||
+          (!f.toLowerCase().includes(mealStr.toLowerCase()) &&
+           !mealStr.toLowerCase().includes(f.toLowerCase()))) &&
         !f.toLowerCase().includes('cancellation') &&
         !f.toLowerCase().includes('refundable') &&
         !f.includes('left!'),
     );
-    const allAmenities = [...new Set([...(amenities || []), ...otherFeatures])].slice(0, 6);
+    const fullAmenitiesList = [...new Set([...(amenities || []), ...otherFeatures])];
+    const allAmenities = fullAmenitiesList.slice(0, 6);
     const bedLabel = hasValidBedConfig ? formattedBedConfig : null;
     const maxGuests = roomInfo && roomInfo.length > 1
       ? `MAX ${totalAdults + totalChildren} GUESTS`
@@ -949,27 +953,49 @@ const RoomCard: React.FC<RoomCardProps> = ({
                       <span className="w-1 h-1 rounded-full bg-[#6B7280] shrink-0" />{amenity}
                     </span>
                   ))}
+                  {fullAmenitiesList.length > 6 && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowAllAmenitiesModal(true);
+                      }}
+                      className="text-[11.5px] text-blue-600 hover:text-blue-800 font-bold flex items-center leading-none mt-1 hover:underline text-left bg-transparent border-none p-0 outline-none cursor-pointer"
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      + {fullAmenitiesList.length - 6} More
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
-            {/* Inclusions */}
-            {inclusions && inclusions.length > 0 && (
-              <div className="pb-3 lg:pb-4">
-                <div className="flex flex-col gap-1">
-                  {inclusions.slice(0, 3).map((inc, i) => (
-                    <span
-                      key={i}
-                      className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold truncate"
-                      style={{ fontFamily: 'Inter, sans-serif' }}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                      {inc}
-                    </span>
-                  ))}
+            {/* Inclusions (filtered to remove redundant meal/breakfast fallback) */}
+            {(() => {
+              const cleanInclusions = (inclusions || []).filter(
+                (inc) =>
+                  !mealStr ||
+                  (!inc.toLowerCase().includes(mealStr.toLowerCase()) &&
+                   !mealStr.toLowerCase().includes(inc.toLowerCase()))
+              );
+              if (cleanInclusions.length === 0) return null;
+              return (
+                <div className="pb-3 lg:pb-4">
+                  <div className="flex flex-col gap-1">
+                    {cleanInclusions.slice(0, 3).map((inc, i) => (
+                      <span
+                        key={i}
+                        className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold truncate"
+                        style={{ fontFamily: 'Inter, sans-serif' }}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                        {inc}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Bottom: cancellation, compliance, capacity, offers */}
             <div className="flex flex-col gap-1 mt-auto">
@@ -1140,6 +1166,67 @@ const RoomCard: React.FC<RoomCardProps> = ({
           </div>
 
         </div>{/* end middle+right wrapper */}
+
+        {/* Room All Amenities Modal Popup */}
+        {showAllAmenitiesModal && (
+          <div
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowAllAmenitiesModal(false);
+            }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4 z-[9999] animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl w-full max-w-lg max-h-[75vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-150 overflow-hidden text-left"
+            >
+              {/* Header */}
+              <div className="flex justify-between items-start p-5 border-b border-gray-100 bg-[#FAFAFA]">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 leading-snug">{title}</h2>
+                  <p className="text-xs text-gray-500 mt-1">Full list of room facilities and amenities</p>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowAllAmenitiesModal(false);
+                  }}
+                  className="text-gray-400 hover:text-gray-600 p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Scrollable Content */}
+              <div className="flex-1 overflow-y-auto p-5">
+                <div className="grid grid-cols-2 gap-3.5">
+                  {fullAmenitiesList.map((amenity, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs text-slate-700 leading-tight">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                      <span>{amenity}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowAllAmenitiesModal(false);
+                  }}
+                  className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 bg-white border border-gray-200 rounded-lg shadow-sm cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   })();
@@ -3026,7 +3113,7 @@ const HotelDetailPage: React.FC = () => {
                       pricingBreakdown={featuredRoom.pricing || featuredRoom.pricingBreakdown}
                       onHoldAllowed={featuredRoom.onHoldAllowed}
                       bed_config={featuredRoom.bed_config}
-                      amenities={hotelData?.amenities || featuredRoom.amenities}
+                      amenities={featuredRoom.amenities && featuredRoom.amenities.length > 0 ? featuredRoom.amenities : hotelData?.amenities}
                       inclusions={featuredRoom.inclusions || []}
                     />
                   );
@@ -3369,7 +3456,7 @@ const HotelDetailPage: React.FC = () => {
                                           onHoldAllowed={room.onHoldAllowed}
                                           bookingNotes={room.bookingNotes}
                                           bed_config={room.bed_config}
-                                          amenities={hotelData?.amenities || room.amenities}
+                                          amenities={room.amenities && room.amenities.length > 0 ? room.amenities : hotelData?.amenities}
                                           inclusions={room.inclusions || []}
                                         />
                                       </div>
@@ -3514,7 +3601,7 @@ const HotelDetailPage: React.FC = () => {
                               optionType={room.optionType}
                               bookingNotes={room.bookingNotes}
                               bed_config={room.bed_config}
-                              amenities={room.amenities}
+                              amenities={room.amenities && room.amenities.length > 0 ? room.amenities : hotelData?.amenities}
                               inclusions={room.inclusions || []}
                             />
                           ))}
