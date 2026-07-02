@@ -15,6 +15,7 @@ import HomePage from '../../components/MobileResponsive/DashboardPage/HomePage';
 import KlarLogo from '/logo/KLARBlue.png';
 import BottomNav from '@/components/MobileResponsive/DashboardPage/BottomNav';
 import { ToursContent } from '../Packages/ToursContent';
+import InsuranceConnect from '@/components/Insurance/InsuranceConnect';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -94,6 +95,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       {activeTab === 'visa' && <VisaContent />}
       {activeTab === 'cabs' && <CabsContent />}
       {activeTab === 'tours' && <ToursContent />}
+       {activeTab === 'insurance' && <InsuranceConnect />}
     </div>
   );
 

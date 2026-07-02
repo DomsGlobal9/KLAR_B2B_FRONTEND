@@ -329,7 +329,7 @@ export default function ToursAndPackagesSearchSection({
         {/* Travellers Row */}
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div className="relative flex flex-col w-full col-span-1">
-            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Travellers & Class</span>
+            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Travellers & Class </span>
             <button
               ref={travelerButtonRef}
               onClick={() => setShowTravelerCard(!showTravelerCard)}

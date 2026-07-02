@@ -197,7 +197,7 @@ export const ToursContent: React.FC = () => {
           
           {/* Main Typography Header */}
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif font-bold text-[#1F2B4D] mb-4 tracking-wide">
-            Explore Iconic Destinations
+            Explore Iconic Destinations 
           </h2>
           
           {/* Subtext description */}
