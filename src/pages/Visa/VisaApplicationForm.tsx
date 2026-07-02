@@ -1002,7 +1002,30 @@ const VisaApplicationForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
+  
   const visaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
+  
+  // ✅ Get destination from state
+  const stateData = location.state as any;
+  const destinationFromState = stateData?.destinationCountry || 
+                              stateData?.destinationAirport?.country ||
+                              '';
+  
+  console.log('📋 VisaApplicationForm loaded:');
+  console.log('📋 Destination from state:', destinationFromState);
+  console.log('📋 isAuthenticated:', isAuthenticated);
+  
+  // ✅ NEW: Auto-redirect check for pending visa redirect
+  useEffect(() => {
+    if (isAuthenticated) {
+      const pendingRedirect = sessionStorage.getItem('visaRedirectAfterLogin');
+      if (pendingRedirect) {
+        console.log('✅ VisaApplicationForm - Pending redirect found, clearing...');
+        sessionStorage.removeItem('visaRedirectAfterLogin');
+      }
+    }
+  }, [isAuthenticated]);
+  
   const isBusiness = visaType.toLowerCase().includes('business');
   const isStudent = visaType.toLowerCase().includes('student');
   const isFamily =
@@ -1016,16 +1039,26 @@ const VisaApplicationForm = () => {
     fullName: '',
     mobileNumber: '',
     email: '',
-    destinationCountry: '',
+    destinationCountry: destinationFromState || '',
     travelDate: '',
     purpose: '',
   });
 
   // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
   useEffect(() => {
+    // ✅ Clear custom redirect key when form loads
+    const pendingRedirect = sessionStorage.getItem('visaRedirectAfterLogin');
+    if (pendingRedirect) {
+      console.log('🗑️ Clearing pending visa redirect:', pendingRedirect);
+      sessionStorage.removeItem('visaRedirectAfterLogin');
+    }
+    
     const saved = loadDraft();
     if (saved) {
-      setFormData(saved);
+      setFormData({
+        ...saved,
+        destinationCountry: saved.destinationCountry || destinationFromState || '',
+      });
       if (saved.currentStep) {
         setCurrentStep(saved.currentStep as Step);
       }
@@ -1114,7 +1147,13 @@ const VisaApplicationForm = () => {
       });
       
       const currentPath = window.location.pathname;
+      
+      // ✅ Save in BOTH keys
       sessionStorage.setItem('redirectAfterLogin', currentPath);
+      sessionStorage.setItem('visaRedirectAfterLogin', currentPath);
+      
+      console.log('🔑 Redirect URL saved to sessionStorage:', currentPath);
+      console.log('🔑 Custom visaRedirectAfterLogin saved:', currentPath);
       
       navigate('/b2b', {
         state: {
