@@ -293,7 +293,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
       {/* Hero Banner Section */}
       <div 
         className="w-full h-56 bg-cover bg-center relative p-5 flex flex-col justify-between text-white"
-        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.4)), url('/images/insurance_mobile_ota_background_img.jpg')` }}
+        style={{ backgroundImage: `url('/images/insurance_mobile_ota_background_img.jpg')` }}
       >
         <div className="flex justify-between items-center w-full">
           <button onClick={() => navigate(-1)} className="p-2 rounded-full bg-black/20 backdrop-blur-sm active:scale-95 transition-transform">
@@ -304,9 +304,9 @@ const MobileInsuranceSearchSection: React.FC = () => {
             <MoreHorizontal size={20} />
           </button>
         </div>
-        <div className="mb-4 text-left">
+        <div className="mb-4 text-center">
           <h1 className="text-2xl font-extrabold leading-tight text-[#060E49]">Travel worry-free with Klar</h1>
-          <p className="text-xs opacity-90 mt-1 text-[#060E49]">Trusted protection for every journey with Klar</p>
+          <p className="text-xs opacity-90 mt-1 text-[#060E49] mb-16">Trusted protection for every journey with Klar</p>
         </div>
       </div>
 
