@@ -156,7 +156,7 @@
   }
   html,
   body {
-    @apply overflow-x-hidden w-full max-w-[100vw];
+    @apply overflow-x-clip w-full;
   }
   body {
     @apply bg-background text-foreground;

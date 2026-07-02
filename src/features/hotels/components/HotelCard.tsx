@@ -263,9 +263,14 @@ const HotelCard: React.FC<HotelCardProps> = ({
   };
 
   // Determine if cancellation is free or non-refundable
-  const isNonRefundable =
+  const isNonRefundablePolicy =
+    isRefundable === false ||
     cancellationPolicy?.toUpperCase().includes('NFR') ||
     cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
+    
+  const isRefundablePolicy = 
+    isRefundable === true || 
+    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !isNonRefundablePolicy);
 
   // Combine RateGain Meal Plans & Segments into dynamic UI Tags
   const offerTags: string[] = [...hotelBoards].filter((b) => typeof b === 'string');
@@ -292,7 +297,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
     >
       {/* ── Image container ── */}
       <div
-        className="relative w-full md:w-[268px] md:min-w-[268px] aspect-[4/3] md:aspect-auto md:h-auto overflow-hidden rounded-t-[16px] md:rounded-none md:rounded-l-[16px] bg-gray-50 flex-shrink-0 group/carousel"
+        className="relative w-full md:w-[268px] md:min-w-[268px] h-[180px] sm:h-[220px] md:h-auto md:aspect-auto overflow-hidden rounded-t-[16px] md:rounded-none md:rounded-l-[16px] bg-gray-50 flex-shrink-0 group/carousel"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -380,7 +385,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
       </div>
 
       {/* ── Main content column ── */}
-      <div className="flex-1 min-w-0 flex flex-col p-4">
+      <div className="flex-1 min-w-0 flex flex-col p-3 md:p-4 pb-1 md:pb-4">
         {/* Hotel Name + Source Badge + Mobile Price */}
         <div className="flex justify-between items-start gap-2">
           <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate min-w-0">
@@ -446,9 +451,24 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </span>
         </div>
 
+        {/* Cancellation Policy Badge */}
+        {(isRefundablePolicy || isNonRefundablePolicy) && (
+          <div className="flex mt-2 mb-0.5">
+            <span
+              className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded shadow-sm flex items-center leading-none ${
+                isRefundablePolicy 
+                  ? 'bg-green-50 text-green-700 border border-green-200' 
+                  : 'bg-red-50 text-red-700 border border-red-200'
+              }`}
+            >
+              {isRefundablePolicy ? '✓ Refundable' : 'X Non-Refundable'}
+            </span>
+          </div>
+        )}
+
         {/* Amenities / Tags */}
         {tagsToDisplay.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2">
+          <div className="flex flex-wrap gap-1 mt-1.5">
             {tagsToDisplay.slice(0, 3).map((tag, i) => (
               <span
                 key={i}
@@ -470,11 +490,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
       </div>
 
       {/* ── Right pricing column ── */}
-      <div className="flex-shrink-0 flex flex-col items-end p-4 border-t md:border-t-0 md:border-l border-[#1A1F4D33] md:w-[160px]">
+      <div className="flex-shrink-0 flex flex-col items-end px-3 pb-3 pt-1 md:p-4 md:pt-4 md:border-l border-[#1A1F4D33] md:w-[160px]">
         {/* Review rating box - Removed per user request */}
 
         {/* Spacer */}
-        <div className="flex-1" />
+        <div className="hidden md:block flex-1" />
 
         {/* Pricing Block */}
         <div className="hidden md:flex flex-col items-end text-right w-full">
@@ -519,9 +539,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
             e.stopPropagation();
             handleClick();
           }}
-          className="mt-3 w-full h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-[0.98] text-white rounded-[5px] transition-all duration-150 shadow-sm flex items-center justify-center"
+          className="mt-2 md:mt-3 w-full h-[40px] md:h-[45px] bg-[#F22329E5] hover:bg-[#F22329] active:scale-[0.98] text-white rounded-[6px] transition-all duration-150 shadow-sm flex items-center justify-center"
         >
-          <span className="font-sans font-semibold text-[20px] leading-[24px] text-white">
+          <span className="font-sans font-semibold text-[17px] md:text-[20px] leading-[20px] md:leading-[24px] text-white">
             Select
           </span>
         </button>
