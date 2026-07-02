@@ -211,7 +211,7 @@ const PackageBookingConfirmedScreen: React.FC = () => {
                     <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
                       {/* PLACEHOLDER: Replace src with your custom airport transfer image/icon asset */}
                       <img
-                        src="/public/logo/tours_booking_car_icon.png"
+                        src="/logo/tours_booking_car_icon.png"
                         alt="Airport Transfer"
                         className="w-full h-full object-contain"
                         onError={(e) => {
@@ -246,7 +246,7 @@ const PackageBookingConfirmedScreen: React.FC = () => {
                     <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0">
                       {/* PLACEHOLDER: Replace src with your custom travel insurance image/icon asset */}
                       <img
-                        src="/public/logo/tours_booking_travel_icon.png"
+                        src="/logo/tours_booking_travel_icon.png"
                         alt="Travel Insurance"
                         className="w-full h-full object-contain"
                         onError={(e) => {
@@ -291,7 +291,7 @@ const PackageBookingConfirmedScreen: React.FC = () => {
                 <div className="w-full h-14 flex items-center justify-center overflow-hidden">
                   {/* PLACEHOLDER: Replace src with your crisp structural high-res barcode image snippet */}
                   <img
-                    src="/public/images/tours_booking_qr_code.png"
+                    src="/images/tours_booking_qr_code.png"
                     alt="Entry Barcode"
                     className="w-full h-full object-contain object-center"
                     onError={(e) => {

@@ -20,12 +20,12 @@ import { jsPDF } from 'jspdf';
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
-import { searchHotels, cancelActiveSearch } from '@/features/hotels/services/hotelSearchService';
+import { searchHotels, cancelActiveSearch, getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
 import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl } from '@/utils/hotelUtils';
+import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
 
@@ -380,6 +380,102 @@ const SearchResultsMap = ({
   );
 };
 
+const getHotelLocality = (
+  address: string | undefined,
+  name: string | undefined,
+  searchedCityStr: string
+): string => {
+  if (!address) return '';
+
+  const addressParts = address
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const validParts = addressParts.filter((p) => {
+    const lower = p.toLowerCase();
+
+    // Exclude if it contains the searched city name
+    if (searchedCityStr && lower.includes(searchedCityStr)) return false;
+
+    // Exclude common legacy city names
+    if (
+      lower.includes('madras') ||
+      lower.includes('bombay') ||
+      lower.includes('calcutta') ||
+      lower.includes('bengaluru') ||
+      lower.includes('bangalore')
+    )
+      return false;
+
+    // Exclude country variations
+    if (lower === 'in' || lower === 'india' || lower === 'ind') return false;
+
+    // Exclude if it contains numbers (removes pin codes, floor numbers, street numbers, plot numbers)
+    if (/\d/.test(p)) return false;
+
+    // Exclude if it contains specific address/landmark keywords
+    const actualInvalidKeywords = [
+      'floor',
+      'near',
+      'opp',
+      'opposite',
+      'behind',
+      'next to',
+      'beside',
+      'road',
+      'rd',
+      'street',
+      'st',
+      'marg',
+      'highway',
+      'expressway',
+      'gali',
+      'hotel',
+      'resort',
+      'room',
+      'shop',
+      'building',
+      'tower',
+      'mansion',
+      'court',
+      'galaxy',
+      'line',
+      'block',
+      'plot',
+      'estate',
+      'cross',
+      'main',
+    ];
+
+    // Check word match for short keywords to avoid false positives (e.g. "st" in "East")
+    const words = lower.split(/\s+/).map((w) => w.replace(/[^a-z]/g, ''));
+    if (words.some((w) => actualInvalidKeywords.includes(w))) return false;
+
+    // Exclude if the part is too long (likely a full unformatted address line rather than a locality)
+    if (p.length > 25) return false;
+
+    // Exclude if it matches hotel name
+    if (name && lower === name.toLowerCase()) return false;
+
+    return true;
+  });
+
+  if (validParts.length > 0) {
+    // Take the last valid part, which is usually the broadest locality before city/pincode
+    const locality = validParts[validParts.length - 1];
+
+    if (locality.length > 2) {
+      return locality
+        .split(/\s+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+  }
+
+  return '';
+};
+
 const HotelSearchPage = () => {
   const { applyMarkup } = useMarkup('HOTELS');
   const [searchParams, setSearchParams] = useState<{
@@ -589,6 +685,30 @@ const HotelSearchPage = () => {
         setIsLoading(false);
         return;
       }
+
+      if (!params.hotelId && params.location.trim().length > 3) {
+        try {
+          const suggestions = await getHotelSuggestions(params.location.trim());
+          const exactHotel = suggestions.find(s => 
+            s.type === 'hotel' && 
+            (s.name.toLowerCase().trim() === params.location.toLowerCase().trim() ||
+             params.location.toLowerCase().trim().includes(s.name.toLowerCase().trim()) ||
+             s.name.toLowerCase().trim().includes(params.location.toLowerCase().trim()))
+          );
+          if (exactHotel) {
+            const finalHotelId = exactHotel.hotelId || exactHotel.id;
+            const roomsStr = encodeRoomsToUrl(params.rooms);
+            navigate(
+              `/hotels/${finalHotelId}?city=${encodeURIComponent(exactHotel.name)}&checkin=${params.checkIn}&checkout=${params.checkOut}&rooms=${roomsStr}`,
+              { replace: true }
+            );
+            return;
+          }
+        } catch (e) {
+          console.error('Failed to lookup hotel name from suggestions in initial search:', e);
+        }
+      }
+
       setError(null);
       setAllHotels([]);
       setCurrentBatchHotels([]);
@@ -652,6 +772,29 @@ const HotelSearchPage = () => {
 
     if (!searchParams.location) {
       return;
+    }
+
+    let finalHotelId = searchParams.hotelId;
+    let finalLocation = searchParams.location;
+
+    if (!finalHotelId && searchParams.location.trim().length > 3 && page === 1) {
+      try {
+        const suggestions = await getHotelSuggestions(searchParams.location.trim());
+        const exactHotel = suggestions.find(s => 
+          s.type === 'hotel' && 
+          (s.name.toLowerCase().trim() === searchParams.location.toLowerCase().trim() ||
+           searchParams.location.toLowerCase().trim().includes(s.name.toLowerCase().trim()) ||
+           s.name.toLowerCase().trim().includes(searchParams.location.toLowerCase().trim()))
+        );
+        if (exactHotel) {
+          finalHotelId = exactHotel.hotelId || exactHotel.id;
+          finalLocation = exactHotel.name;
+          searchParams.hotelId = finalHotelId;
+          searchParams.location = finalLocation;
+        }
+      } catch (e) {
+        console.error('Failed to lookup hotel name from suggestions:', e);
+      }
     }
 
     if (searchParams.hotelId && page === 1) {
@@ -738,16 +881,19 @@ const HotelSearchPage = () => {
             `No hotels found in "${searchParams.location}". Please check the spelling or try selecting a location from the suggestions.`,
           );
         }
-        setAllHotels(response.hotels);
-        setCurrentBatchHotels(response.hotels); // page 1 batch
-        sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
+        const hotelsWithBatch = response.hotels.map(h => ({ ...h, fetchBatch: page }));
+        setAllHotels(hotelsWithBatch);
+        setCurrentBatchHotels(hotelsWithBatch); // page 1 batch
+        sessionStorage.setItem('hotelSearchResults', JSON.stringify({ ...response, hotels: hotelsWithBatch }));
       } else {
         console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
 
         setAllHotels((prev) => {
           // Deduplicate based on id (frontend-mapped property)
           const existingIds = new Set(prev.map((h) => h.id));
-          const newUniqueHotels = response.hotels.filter((h) => !existingIds.has(h.id));
+          const newUniqueHotels = response.hotels
+            .filter((h) => !existingIds.has(h.id))
+            .map(h => ({ ...h, fetchBatch: page }));
           const skippedCount = response.hotels.length - newUniqueHotels.length;
 
           if (skippedCount > 0) {
@@ -762,7 +908,8 @@ const HotelSearchPage = () => {
         });
 
         // For PDF: track exactly the hotels from this page's API response (not cumulative)
-        setCurrentBatchHotels(response.hotels);
+        const batchHotels = response.hotels.map(h => ({ ...h, fetchBatch: page }));
+        setCurrentBatchHotels(batchHotels);
 
         const storedResults = sessionStorage.getItem('hotelSearchResults');
         if (storedResults) {
@@ -770,7 +917,7 @@ const HotelSearchPage = () => {
             const parsed = JSON.parse(storedResults);
             // Also deduplicate for storage
             const existingIds = new Set(parsed.hotels.map((h: any) => h.id));
-            const uniqueForStorage = response.hotels.filter((h: any) => !existingIds.has(h.id));
+            const uniqueForStorage = batchHotels.filter((h: any) => !existingIds.has(h.id));
             parsed.hotels = [...parsed.hotels, ...uniqueForStorage];
             sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
           } catch (e) {}
@@ -858,128 +1005,9 @@ const HotelSearchPage = () => {
     const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
 
     allHotels.forEach((h) => {
-      if (!h.address) return;
-
-      const addressParts = h.address
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      const validParts = addressParts.filter((p) => {
-        const lower = p.toLowerCase();
-
-        // Exclude if it contains the searched city name
-        if (searchedCityStr && lower.includes(searchedCityStr)) return false;
-
-        // Exclude common legacy city names
-        if (
-          lower.includes('madras') ||
-          lower.includes('bombay') ||
-          lower.includes('calcutta') ||
-          lower.includes('bengaluru') ||
-          lower.includes('bangalore')
-        )
-          return false;
-
-        // Exclude country variations
-        if (lower === 'in' || lower === 'india' || lower === 'ind') return false;
-
-        // Exclude if it contains numbers (removes pin codes, floor numbers, street numbers, plot numbers)
-        if (/\d/.test(p)) return false;
-
-        // Exclude if it contains specific address/landmark keywords
-        const invalidKeywords = [
-          'floor',
-          'near',
-          'opp',
-          'opposite',
-          'behind',
-          'next to',
-          'beside',
-          'road',
-          'rd',
-          'street',
-          'st',
-          'marg',
-          'highway',
-          'expressway',
-          'gali',
-          'hotel',
-          'resort',
-          'room',
-          'shop',
-          'building',
-          'tower',
-          'mansion',
-          'court',
-          'galaxy',
-          'line',
-          'block',
-          'plot',
-          'estate',
-          'nagar',
-        ];
-
-        // We use word boundaries or just include checks.
-        // "nagar" is actually a valid locality suffix (e.g. "T Nagar", "Indira Nagar"). So remove 'nagar' from invalidKeywords.
-        const actualInvalidKeywords = [
-          'floor',
-          'near',
-          'opp',
-          'opposite',
-          'behind',
-          'next to',
-          'beside',
-          'road',
-          'rd',
-          'street',
-          'st',
-          'marg',
-          'highway',
-          'expressway',
-          'gali',
-          'hotel',
-          'resort',
-          'room',
-          'shop',
-          'building',
-          'tower',
-          'mansion',
-          'court',
-          'galaxy',
-          'line',
-          'block',
-          'plot',
-          'estate',
-          'cross',
-          'main',
-        ];
-
-        // Check word match for short keywords to avoid false positives (e.g. "st" in "East")
-        const words = lower.split(/\s+/).map((w) => w.replace(/[^a-z]/g, ''));
-        if (words.some((w) => actualInvalidKeywords.includes(w))) return false;
-
-        // Exclude if the part is too long (likely a full unformatted address line rather than a locality)
-        if (p.length > 25) return false;
-
-        // Exclude if it matches hotel name
-        if (h.name && lower === h.name.toLowerCase()) return false;
-
-        return true;
-      });
-
-      if (validParts.length > 0) {
-        // Take the last valid part, which is usually the broadest locality before city/pincode
-        const locality = validParts[validParts.length - 1];
-
-        if (locality.length > 2) {
-          const normalized = locality
-            .split(/\s+/)
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-            .join(' ');
-
-          locationCount[normalized] = (locationCount[normalized] || 0) + 1;
-        }
+      const normalized = getHotelLocality(h.address, h.name, searchedCityStr);
+      if (normalized) {
+        locationCount[normalized] = (locationCount[normalized] || 0) + 1;
       }
     });
 
@@ -1032,11 +1060,9 @@ const HotelSearchPage = () => {
 
         // 0b. Top locations filter
         if (selectedLocations.length > 0) {
-          const hotelCity = (hotel.city || '').trim();
-          const hotelAddr = (hotel.address || '').split(',')[0]?.trim() || '';
-          const matchesLoc = selectedLocations.some(
-            (loc) => hotelCity === loc || hotelAddr === loc,
-          );
+          const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
+          const hotelLocality = getHotelLocality(hotel.address, hotel.name, searchedCityStr);
+          const matchesLoc = selectedLocations.includes(hotelLocality);
           if (!matchesLoc) return false;
         }
 
@@ -1057,10 +1083,13 @@ const HotelSearchPage = () => {
           if (!activeFilters.starRatings.includes(hotel.starRating || 0)) return false;
         }
 
-        // 3. Price range (only filter if non-zero max set)
+        // 3. Price range — compare per-night price (same value the card displays)
+        // hotel.price is the TOTAL stay price; the checkboxes are per-night thresholds.
         if (activeFilters.priceRange[1] > 0) {
-          const price = hotel.price || 0;
-          if (price < activeFilters.priceRange[0] || price > activeFilters.priceRange[1])
+          const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
+          const effectiveBase = hotel.basePrice ?? hotel.price ?? 0;
+          const perNightPrice = Math.round(effectiveBase / nights);
+          if (perNightPrice < activeFilters.priceRange[0] || perNightPrice > activeFilters.priceRange[1])
             return false;
         }
 
@@ -1109,10 +1138,14 @@ const HotelSearchPage = () => {
       });
 
     // Sort
-    if (!sortBy || sortBy === 'price_asc')
-      return [...filtered].sort((a, b) => (a.price || 0) - (b.price || 0));
-
     return [...filtered].sort((a, b) => {
+      // 1. Keep pagination batches in order (newest chunk at the bottom)
+      const batchA = (a as any).fetchBatch || 0;
+      const batchB = (b as any).fetchBatch || 0;
+      if (batchA !== batchB) return batchA - batchB;
+
+      // 2. Sort within the batch
+      if (!sortBy || sortBy === 'price_asc') return (a.price || 0) - (b.price || 0);
       if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
       if (sortBy === 'rating_desc') {
         const rd = (b.starRating || 0) - (a.starRating || 0);
@@ -1133,7 +1166,7 @@ const HotelSearchPage = () => {
         <SearchLoader location={searchParams?.location || 'Selected Location'} />
       )}
 
-      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0 overflow-x-hidden">
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0">
         {/* Mobile Compact Header */}
         <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
@@ -1181,7 +1214,7 @@ const HotelSearchPage = () => {
             {/* Fields row */}
             <div className="flex flex-col lg:flex-row gap-2 lg:gap-2 items-stretch w-full lg:flex-1">
               {/* Destination */}
-              <div className="group relative flex-[1.5] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/40 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
+              <div className="group relative flex-[2.2] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/40 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <FaSearch className="text-[#272E7C] w-2.5 h-2.5 shrink-0" />
                   <span
@@ -1415,9 +1448,9 @@ const HotelSearchPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
             {/* Sidebar - Hidden on mobile */}
-            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4">
+            <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4 max-h-[calc(100vh-140px)] overflow-y-auto no-scrollbar">
               <HotelFilters
                 hotels={allHotels}
                 isLoading={isLoading}
@@ -1501,16 +1534,16 @@ const HotelSearchPage = () => {
             )}
 
             {/* Main Content */}
-            <div className="flex-grow min-w-0">
+            <div className="flex-grow w-full min-w-0">
               {/* Results Header Row */}
               <div className="flex flex-col gap-3 mb-4">
                 {/* Title + PDF + View Toggle */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex-grow">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full min-w-0">
+                  <div className="flex-grow min-w-0">
                     {isLoading ? (
                       <div className="h-7 w-full max-w-xs bg-gray-200 animate-pulse rounded-lg" />
                     ) : (
-                      <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+                      <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2 min-w-0">
                         <button
                           onClick={() => navigate(-1)}
                           className="p-1.5 hover:bg-gray-100 rounded-full transition-colors shrink-0"
@@ -1518,7 +1551,7 @@ const HotelSearchPage = () => {
                         >
                           <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
-                        <span className="line-clamp-2 leading-tight">
+                        <span className="line-clamp-2 leading-tight flex-grow min-w-0 overflow-hidden text-ellipsis">
                           Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
@@ -1528,14 +1561,14 @@ const HotelSearchPage = () => {
                     )}
                   </div>
                   {!isLoading && (
-                    <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+                    <div className="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar pb-1 sm:pb-0 w-full sm:w-auto justify-start sm:justify-end">
                       {/* PDF Download Button */}
                       {allHotels.length > 0 && (
                         <button
                           onClick={handleDownloadPdf}
                           disabled={isPdfGenerating}
                           title={`Download PDF for Page ${currentPage}`}
-                          className="flex items-center gap-1.5 bg-[#2d3a8c] hover:bg-[#1e1e6e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all duration-200 active:scale-95"
+                          className="flex items-center gap-1.5 bg-[#2d3a8c] hover:bg-[#1e1e6e] disabled:opacity-60 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-md text-xs font-bold shadow-sm transition-all duration-200 active:scale-95 shrink-0"
                         >
                           {isPdfGenerating ? (
                             <>
@@ -1570,7 +1603,7 @@ const HotelSearchPage = () => {
                         </button>
                       )}
                       {/* View Toggle */}
-                      <div className="flex border border-gray-200 rounded-md overflow-hidden">
+                      <div className="flex border border-gray-200 rounded-md overflow-hidden shrink-0">
                         <button
                           onClick={() => setViewMode('list')}
                           className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
@@ -1598,13 +1631,13 @@ const HotelSearchPage = () => {
 
                 {/* MMT-style Sort Tabs + Search Bar */}
                 {!isLoading && (
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                  <div className="flex flex-col lg:flex-row items-start lg:items-center gap-3 w-full min-w-0">
                     {/* Sort Tabs */}
-                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm flex-shrink-0">
-                      <button className="px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
+                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm w-full lg:w-auto max-w-full min-w-0">
+                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
                         <FaChevronRight className="rotate-180 w-2.5 h-2.5" />
                       </button>
-                      <div className="flex overflow-x-auto no-scrollbar">
+                      <div className="flex overflow-x-auto no-scrollbar w-full min-w-0">
                         {SORT_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
@@ -1619,13 +1652,13 @@ const HotelSearchPage = () => {
                           </button>
                         ))}
                       </div>
-                      <button className="px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
+                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
                         <FaChevronRight className="w-2.5 h-2.5" />
                       </button>
                     </div>
 
                     {/* Search bar */}
-                    <div className="relative flex-grow max-w-xs">
+                    <div className="relative flex-grow w-full lg:max-w-xs shrink-0">
                       <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 w-3.5 h-3.5" />
                       <input
                         type="text"

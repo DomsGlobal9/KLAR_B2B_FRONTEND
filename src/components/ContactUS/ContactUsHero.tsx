@@ -43,24 +43,8 @@ const ContactUsHero: React.FC = () => {
             paddingRight: 'clamp(16px, 5vw, 100.13px)',
           }}
         >
-          {/* Left Nav - Hidden on mobile */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-10">
-            {/* <a
-                            href="/"
-                            className="text-white text-[13px] sm:text-[14px] lg:text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
-                        >
-                            Destinations
-                        </a> */}
-            {/* <a
-                            href="/experiences"
-                            className="text-white text-[13px] sm:text-[14px] lg:text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
-                        >
-                            Experiences
-                        </a> */}
-          </nav>
-
-          {/* Center Logo */}
-          <div className="absolute inset-x-0 flex justify-center pointer-events-none">
+          {/* Logo - Left */}
+          <div className="flex items-center">
             <a href="/dashboard" aria-label="Klar Travel Home" className="pointer-events-auto">
               <img
                 src="/logo/KLARBlue.png"
@@ -70,38 +54,29 @@ const ContactUsHero: React.FC = () => {
             </a>
           </div>
 
-          {/* Right Nav - Hidden on mobile */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-10">
+          {/* Center Navigation - Hidden on mobile */}
+          <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-10 ml-auto">
             {/* <a
-                            href="/contact-us"
-                            className="text-white text-[13px] sm:text-[14px] lg:text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
-                        >
-                            Contact Us
-                        </a> */}
-            <a
               href="/"
               className="text-white text-[13px] sm:text-[14px] lg:text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
             >
               Destinations
-            </a>
+            </a> */}
             <a
               href="/about-us"
               className="text-white text-[13px] sm:text-[14px] lg:text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
             >
               About Us
             </a>
-            {/* <a
-                            href="/b2b"
-                            className="text-white text-[13px] sm:text-[14px] lg:text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity duration-200 whitespace-nowrap"
-                        >
-                            Login
-                        </a> */}
           </nav>
 
-          {/* Mobile Menu Button */}
+          {/* Right side - empty for balance */}
+          <div className="w-8 md:hidden"></div>
+
+          {/* Mobile Menu Button - Hidden on desktop */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden relative z-30 text-white p-2 hover:bg-white/10 rounded-lg transition-colors"
+            className="md:hidden relative z-30 text-white p-2 hover:bg-white/10 rounded-lg transition-colors ml-auto"
             aria-label="Toggle menu"
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}

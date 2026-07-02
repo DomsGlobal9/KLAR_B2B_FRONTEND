@@ -186,7 +186,7 @@ export default function DestinationAutocomplete({
     } catch {
       // ignore abort errors
     } finally {
-      if (!abortRef.current?.signal.aborted) setIsLoading(false);
+      setIsLoading(false);
     }
   }, []);
 
@@ -258,7 +258,7 @@ export default function DestinationAutocomplete({
             }
           }}
           placeholder={placeholder}
-          className={className}
+          className={`${className} pr-10`}
           style={style}
           autoComplete="off"
         />
@@ -271,7 +271,7 @@ export default function DestinationAutocomplete({
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto thin-scrollbar">
+        <div className="absolute z-50 w-full md:min-w-[480px] mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto thin-scrollbar">
           {/* ── Empty state: show popular destinations ── */}
           {value.length < MIN_CHARS && popularDestinations.length > 0 && (
             <div className="py-2">
@@ -282,16 +282,16 @@ export default function DestinationAutocomplete({
                 <button
                   key={`pop-${i}`}
                   onClick={() => handleSelect(dest)}
-                  className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                  className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
                 >
                   <div className="flex items-center gap-3">
                     <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors">
                       <TrendingUp className="w-4 h-4 text-orange-500" />
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-900 text-sm">{dest.name || dest.id}</p>
+                      <p className="font-semibold text-gray-900 text-xs">{dest.name || dest.id}</p>
                       {dest.country && (
-                        <p className="text-xs text-gray-400 uppercase tracking-tight">
+                        <p className="text-[10px] text-gray-400 uppercase tracking-tight">
                           {dest.country}
                         </p>
                       )}
@@ -310,19 +310,19 @@ export default function DestinationAutocomplete({
                 <div>
                   {citySuggestions.slice(0, 4).map((s) => (
                     <button
-                      key={`city-${s.id}`}
+                       key={`city-${s.id}`}
                       onClick={() => handleSelect(s)}
-                      className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
+                      className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
                     >
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
                           <MapPin className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">
+                          <p className="font-bold text-gray-900 text-xs leading-tight truncate">
                             {s.name}
                           </p>
-                          <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-tight mt-0.5">
                             {s.country ? `City · ${s.country}` : 'City'}
                           </p>
                         </div>
@@ -353,12 +353,12 @@ export default function DestinationAutocomplete({
                             topCity.destCode || topCity.id || '',
                           )
                         }
-                        className="w-full px-3 py-2.5 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
+                        className="w-full px-3 py-2 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
                       >
                         <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-gray-800 text-sm">{area.name}</span>
+                            <span className="font-semibold text-gray-800 text-xs">{area.name}</span>
                             {area.tag && (
                               <span
                                 className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
@@ -371,7 +371,7 @@ export default function DestinationAutocomplete({
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-gray-400 mt-0.5">{area.description}</p>
+                          <p className="text-[10px] text-gray-400 mt-0.5">{area.description}</p>
                         </div>
                       </button>
                     ))}
@@ -389,17 +389,17 @@ export default function DestinationAutocomplete({
                     <button
                       key={`hotel-${s.id}`}
                       onClick={() => handleSelect(s)}
-                      className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                      className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
                     >
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
                           <Building2 className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">
+                          <p className="font-bold text-gray-900 text-xs leading-tight truncate">
                             {s.name}
                           </p>
-                          <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
+                          <p className="text-[10px] text-gray-400 uppercase tracking-tight mt-0.5">
                             {s.city ? `Hotel · ${s.city}` : 'Hotel'}
                           </p>
                         </div>

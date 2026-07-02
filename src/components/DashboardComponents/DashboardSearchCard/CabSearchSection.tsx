@@ -392,7 +392,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
       {/* DESKTOP VIEW */}
       <div className="hidden md:flex flex-col items-center relative w-full h-full">
         {/* Cab Mode Selection */}
-        <div className="flex items-center justify-center gap-6 mb-2 w-[1050px] mx-auto mt-4">
+        <div className="flex items-center justify-start gap-6 mb-2 w-[1050px] mx-auto mt-4">
           {[
             { id: 'airport', label: 'Airport Transfers' },
             { id: 'outstation', label: 'Outstation' },

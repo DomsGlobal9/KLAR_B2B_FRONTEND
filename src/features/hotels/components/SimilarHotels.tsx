@@ -178,10 +178,14 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
   }
 
   return (
-    <div className="mb-20 SimilarPropertiesSection w-full">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-        <h2 className="text-2xl font-black text-gray-900 tracking-tight">Similar Properties</h2>
+    <div className="mb-20 SimilarPropertiesSection w-full max-w-[1214px] mx-auto">
+      <div className="mb-4">
+        <h2
+          className="font-bold text-[#3771D4]"
+          style={{ fontFamily: 'Inter, sans-serif', fontSize: '24px', lineHeight: '100%' }}
+        >
+          Similar Properties
+        </h2>
       </div>
 
       <div className="relative group/carousel w-full">
@@ -218,7 +222,15 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
               Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="w-[280px] sm:w-[290px] lg:w-[320px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-gray-100 overflow-hidden flex flex-col h-[330px]"
+                  className="shrink-0 overflow-hidden flex flex-col bg-white"
+                  style={{
+                    width: '292px',
+                    height: '371px',
+                    borderRadius: '9.61px',
+                    borderWidth: '0.46px',
+                    borderTop: '0.46px solid #F3F4F6',
+                    boxShadow: '0px 0.69px 1.37px -0.69px #0000001A, 0px 0.69px 2.06px 0px #0000001A'
+                  }}
                 >
                   <div className="h-[170px] bg-gray-100 animate-pulse w-full"></div>
                   <div className="p-4 flex-grow flex flex-col justify-between">
@@ -255,7 +267,15 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
                     <div
                       key={hotel.id}
                       onClick={() => handleCardClick(hotel)}
-                      className="w-[280px] sm:w-[290px] lg:w-[320px] xl:w-[360px] snap-start shrink-0 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden cursor-pointer hover:shadow-[0_10px_30px_-5px_rgba(0,0,0,0.1)] hover:-translate-y-1 transition-all duration-300 flex flex-col group h-[330px]"
+                      className="snap-start shrink-0 overflow-hidden cursor-pointer hover:-translate-y-1 transition-all duration-300 flex flex-col group bg-white"
+                      style={{
+                        width: '292px',
+                        height: '371px',
+                        borderRadius: '9.61px',
+                        borderWidth: '0.46px',
+                        borderTop: '0.46px solid #F3F4F6',
+                        boxShadow: '0px 0.69px 1.37px -0.69px #0000001A, 0px 0.69px 2.06px 0px #0000001A'
+                      }}
                     >
                       {/* Card Image */}
                       <div className="relative h-[160px] w-full overflow-hidden bg-gray-100">

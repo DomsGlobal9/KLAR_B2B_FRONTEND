@@ -186,6 +186,14 @@ export const getRecentSearches = (): any[] => {
   }
 };
 
+export const clearRecentSearches = () => {
+  try {
+    localStorage.removeItem(RECENT_SEARCHES_KEY);
+  } catch (e) {
+    console.error('Failed to clear recent searches:', e);
+  }
+};
+
 /**
  * Safely converts the bed_config (which can be a string or an object) into a clean, human-readable string.
  */

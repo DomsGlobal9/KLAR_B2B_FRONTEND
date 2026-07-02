@@ -3,10 +3,10 @@ import { Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { encodeRoomsToUrl } from '@/utils/hotelUtils';
 
-import Dubai from '../../../../public/images/Dubai.png';
-import Switzerland from '../../../../public/images/Switzerland.png';
-import Indonesia from '../../../../public/images/Indonesia.png';
-import Bali from '../../../../public/images/Bali.png';
+import Dubai from '/images/Dubai.png?url';
+import Switzerland from '/images/Switzerland.png?url';
+import Indonesia from '/images/Indonesia.png?url';
+import Bali from '/images/Bali.png?url';
 
 interface Destination {
   name: string;
