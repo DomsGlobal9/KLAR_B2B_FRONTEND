@@ -13,6 +13,7 @@ import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
 import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
 import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
 
+
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
 import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
@@ -42,6 +43,8 @@ import DomesticFareSelectionPage from '@/components/MobileResponsive/ReturnTripF
 import CabMobilePage from '@/components/MobileResponsive/DashboardPage/mobile-cab-review';
 import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareSelectionPage';
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
+import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
+import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
 
 // Loading component
 const PageLoader = () => (
@@ -119,9 +122,10 @@ export const AppRouter = () => {
                 <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
               </Route>
                <Route path="/packages/search" element={<PackagesPage />} />
-                <Route path="/tours/search" element={<ToursPage />} />
+                {/* <Route path="/tours/search" element={<ToursPage />} /> */}
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
                 <Route path="/package/booking" element={<PackageBookingScreen />} />
+                 <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} />
 
               {/* Dashboard */}
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
@@ -174,6 +178,7 @@ export const AppRouter = () => {
                   path="/package/booking_cancellation"
                   element={<PackageBookingCancellationScreen />}
                 />
+                
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -199,6 +204,7 @@ export const AppRouter = () => {
               <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicy />} />
 
               {/* Insurance Search Route */}
+              <Route path="/mobile-insurance-search" element={<MobileInsuranceSearchSection />} />
               <Route path="/insurance/search" element={<InsuranceSearchPage />} />
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
