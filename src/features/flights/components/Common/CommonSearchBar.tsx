@@ -394,12 +394,14 @@ export const PassengerClassField = ({
   onApply,
 }: PassengerClassFieldProps) => {
   const travelerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string>('');
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (travelerRef.current && !travelerRef.current.contains(event.target as Node)) {
         if (onDropdownToggle) onDropdownToggle(false);
         if (onFieldEdit) onFieldEdit('');
+        setError('');
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -413,15 +415,49 @@ export const PassengerClassField = ({
     if (isCurrentlyOpen) {
       if (onDropdownToggle) onDropdownToggle(false);
       if (onFieldEdit) onFieldEdit('');
+      setError('');
     } else {
       if (onFieldEdit) onFieldEdit('passenger');
       if (onDropdownToggle) onDropdownToggle(true);
+      setError('');
+    }
+  };
+
+  const validatePax = (newPax: any): boolean => {
+    const total = newPax.ADULT + newPax.CHILD + newPax.INFANT;
+
+    if (total > 9) {
+      setError('Total travellers cannot exceed 9');
+      return false;
+    }
+
+    if (newPax.CHILD > newPax.ADULT || newPax.INFANT > newPax.ADULT) {
+      setError('Child or infant count cannot exceed adult count');
+      return false;
+    }
+
+    setError('');
+    return true;
+  };
+
+  const handlePaxChange = (type: string, operation: 'increment' | 'decrement') => {
+    const newPax = {
+      ...paxInfo,
+      [type]: operation === 'increment'
+        ? paxInfo[type as keyof typeof paxInfo] + 1
+        : Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1),
+    };
+
+    if (validatePax(newPax)) {
+      onPaxChange(newPax);
     }
   };
 
   const handleApply = () => {
-    if (onApply) onApply();
-    if (onDropdownToggle) onDropdownToggle(false);
+    if (validatePax(paxInfo)) {
+      if (onApply) onApply();
+      if (onDropdownToggle) onDropdownToggle(false);
+    }
   };
 
   const formatPaxDisplay = () => {
@@ -477,13 +513,7 @@ export const PassengerClassField = ({
                   <div className="flex items-center gap-2 sm:gap-3">
                     <button
                       type="button"
-                      onClick={() => {
-                        const newPax = {
-                          ...paxInfo,
-                          [type]: Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1),
-                        };
-                        onPaxChange(newPax);
-                      }}
+                      onClick={() => handlePaxChange(type, 'decrement')}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                     >
                       <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
@@ -493,13 +523,7 @@ export const PassengerClassField = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        const newPax = {
-                          ...paxInfo,
-                          [type]: paxInfo[type as keyof typeof paxInfo] + 1,
-                        };
-                        onPaxChange(newPax);
-                      }}
+                      onClick={() => handlePaxChange(type, 'increment')}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                     >
                       <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
@@ -508,6 +532,13 @@ export const PassengerClassField = ({
                 </div>
               ))}
             </div>
+
+            {error && (
+              <div className="mt-2 text-[10px] sm:text-xs text-red-500 font-medium">
+                {error}
+              </div>
+            )}
+
             <div className="mt-3 sm:mt-4 pt-3 border-t">
               <select
                 value={cabinClass}
@@ -877,7 +908,7 @@ export default function CommonSearchBarEnhanced({
           </div>
 
           {/* Swap Arrow */}
-          <SwapArrow onSwap={() => {}} />
+          <SwapArrow onSwap={() => { }} />
 
           {/* To */}
           <div className="flex-1 min-w-[70px] flex flex-col">
