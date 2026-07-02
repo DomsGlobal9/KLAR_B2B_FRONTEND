@@ -76,8 +76,30 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
     setShowVisaDropdown(false);
   };
 
+  const today = new Date().toISOString().split('T')[0];
+
+  const handleDepartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchData(prev => ({ ...prev, travelDate: value }));
+    if (searchData.returnDate && value >= searchData.returnDate) {
+      setSearchData(prev => ({ ...prev, returnDate: '' }));
+    }
+  };
+
+  const handleReturnDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (searchData.travelDate && value > searchData.travelDate) {
+      setSearchData(prev => ({ ...prev, returnDate: value }));
+    } else if (!searchData.travelDate) {
+      setSearchData(prev => ({ ...prev, returnDate: value }));
+    } else {
+      alert('Return date must be after departure date');
+      setSearchData(prev => ({ ...prev, returnDate: '' }));
+    }
+  };
+
   return (
-    <div className={`bg-white rounded-2xl shadow-lg border border-gray-100 p-4 md:p-6 ${className}`}>
+    <div className={`bg-white rounded-2xl shadow-lg border border-gray-100 p-4 md:p-6 sm:hidden ${className}`}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* DESTINATION */}
         <div>
@@ -140,7 +162,8 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
             <input
               type="date"
               value={searchData.travelDate}
-              onChange={(e) => setSearchData(prev => ({ ...prev, travelDate: e.target.value }))}
+              onChange={handleDepartDateChange}
+              min={today}
               className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
             />
           </div>
@@ -157,7 +180,8 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
               <input
                 type="date"
                 value={searchData.returnDate}
-                onChange={(e) => setSearchData(prev => ({ ...prev, returnDate: e.target.value }))}
+                onChange={handleReturnDateChange}
+                min={searchData.travelDate || today}
                 className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
               />
             </div>
@@ -312,13 +336,9 @@ export default function VisaContent(): React.ReactElement {
   };
 
   return (
-    // ✅ CHANGED: Added bg-gray-50 for light gray background
     <div className="max-w-7xl mx-auto px-4 py-8 bg-gray-50 min-h-screen">
       
-      {/* ─── SEARCH COMPONENT ─── */}
-      <div className="mb-6">
-        <SearchComponent />
-      </div>
+      <SearchComponent />
       
       {/* ─── HERO SECTION ─── */}
       <div className="text-center mb-12">
@@ -349,7 +369,6 @@ export default function VisaContent(): React.ReactElement {
               key={dest.id}
               className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300"
             >
-              {/* ─── IMAGE ─── */}
               <div className="h-40 w-full bg-gray-200 relative overflow-hidden">
                 <img
                   src={dest.image}
@@ -357,13 +376,11 @@ export default function VisaContent(): React.ReactElement {
                   className="w-full h-full object-cover"
                   loading="lazy"
                 />
-                {/* ─── GOLD BADGE OVERLAY ─── */}
                 <div className={`absolute top-3 left-3 bg-gradient-to-r ${dest.badgeColor} text-white text-xs font-bold px-3 py-1 rounded-full shadow-md`}>
                   {dest.country}
                 </div>
               </div>
               
-              {/* ─── DETAILS ─── */}
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <span className="text-gray-400">📅</span>

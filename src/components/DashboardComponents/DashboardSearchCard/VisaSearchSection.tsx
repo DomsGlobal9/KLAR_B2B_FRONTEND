@@ -140,9 +140,7 @@ const CountryAutocomplete: React.FC<{
                 </div>
                 <div className="text-xs text-gray-400 truncate">{airport.name}</div>
               </div>
-              <div className="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded ml-2 flex-shrink-0">
-                {airport.countryIso}
-              </div>
+             
             </div>
           ))}
         </div>
@@ -547,4 +545,4 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
       </div>
     </div>
   );
-}
+} 
