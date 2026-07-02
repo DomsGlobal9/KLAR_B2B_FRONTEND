@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import KlarLogo from "../../../../public/klar-logo.png";
-import Profile from "../../../../public/logo/Profile.png";
-import KlarLogoDark from "../../../../public/logo/KLARBlue.png";
+import KlarLogo from "/klar-logo.png";
+import Profile from "/logo/Profile.png";
+import KlarLogoDark from "/logo/KLARBlue.png";
 import { useNavigate } from 'react-router-dom';
 
 import { useDispatch } from 'react-redux';

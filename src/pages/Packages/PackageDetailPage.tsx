@@ -149,7 +149,7 @@ const PackageDetailPage = () => {
       <section className="relative w-full overflow-hidden bg-[#1c2e3d]">
         <div className="absolute inset-0 z-0">
           <img
-            src="/public/images/tours_detailed_search_img.jpg"
+            src="/images/tours_detailed_search_img.jpg"
             alt="Amazing Andaman"
             className="w-full h-full object-cover object-center"
           />
@@ -358,7 +358,7 @@ const PackageDetailPage = () => {
             <div className="flex flex-col md:flex-row items-start gap-4 sm:gap-5 md:gap-6">
               <div className="w-full md:w-[240px] aspect-[16/10] md:aspect-[4/3] rounded-[8px] overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
                 <img
-                  src="/public/images/tours_hotel_img.jpg"
+                  src="/images/tours_hotel_img.jpg"
                   alt="The Pearl Port Blair"
                   className="w-full h-full object-cover"
                 />

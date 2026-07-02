@@ -9,11 +9,12 @@ import { User } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import { ROUTES } from '../../routes/routes.config';
-import BackGroundImage from '../../../public/images/LandingPage.png';
+import BackGroundImage from '/images/LandingPage.png';
 import LuxuryFeatures from '@/features/flights/components/LuxuryFeatures';
 import HomePage from '../../components/MobileResponsive/DashboardPage/HomePage';
-import KlarLogo from '../../../public/logo/KLARBlue.png';
+import KlarLogo from '/logo/KLARBlue.png';
 import BottomNav from '@/components/MobileResponsive/DashboardPage/BottomNav';
+import { ToursContent } from '../Packages/ToursContent';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -92,6 +93,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       {activeTab === 'hotels' && <HotelsContent />}
       {activeTab === 'visa' && <VisaContent />}
       {activeTab === 'cabs' && <CabsContent />}
+      {activeTab === 'tours' && <ToursContent />}
     </div>
   );
 

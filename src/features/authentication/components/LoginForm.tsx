@@ -7,9 +7,9 @@ import { RootState } from '../../../app/store';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { requestLoginOTPService } from '../authService';
 import ForgotPassword from './ForgotPassword';
-import LoginBackground from '../../../../public/images/login_background.png';
-import OverlayImage from '../../../../public/images/OverlayImage.jpg';
-import KlarLogo from '../../../../public/logo/KLARBlue.png';
+import LoginBackground from '/images/login_background.png';
+import OverlayImage from '/images/OverlayImage.jpg?url';
+import KlarLogo from '/logo/KLARBlue.png';
 
 export type LoginResult =
   | { type: 'REGISTERED'; reason?: string }

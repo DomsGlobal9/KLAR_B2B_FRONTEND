@@ -1,5 +1,5 @@
 import React from 'react';
-import BaggageLogo from '../../../../public/logo/Baggage.png';
+import BaggageLogo from '/logo/Baggage.png?url';
 import { CheckCircle } from 'lucide-react';
 
 interface SSRItem {

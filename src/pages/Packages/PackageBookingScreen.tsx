@@ -230,7 +230,7 @@ const PackageBookingScreen: React.FC = () => {
 
               <div className="w-full md:w-[130px] aspect-[4/3] md:aspect-square lg:w-[140px] rounded-lg overflow-hidden bg-slate-100 shrink-0 self-center md:self-start">
                 <img
-                  src="/public/images/tours_booking_screen_img.jpg"
+                  src="/images/tours_booking_screen_img.jpg"
                   alt="Andaman Cove"
                   className="w-full h-full object-cover"
                 />
