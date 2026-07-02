@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Calendar, Users, Search, AlertCircle, Loader2, Plane } from 'lucide-react';
-import { useNavigate } from 'react-router-dom'; // React Router navigation
+import { useNavigate } from 'react-router-dom'; 
 import LocationAutocomplete from '@/features/flights/components/Common/LocationAutocomplete';
 import TravelerDropdown from '@/features/flights/components/Common/TravelerDropdown';
 import { FlightSearchValidator, ValidationError } from '@/utils/FlightSearchValidator';
+import { MobileToursAndPackagesSearchSection } from '@/pages/Packages/MobileToursAndPackagesSearchSection';
 
 interface ToursAndPackagesSearchSectionProps {
   onToursSearch: ((params: any) => void) | undefined;
@@ -39,8 +40,17 @@ export default function ToursAndPackagesSearchSection({
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
   const [isSearching, setIsSearching] = useState(false);
 
+  // Responsive Breakpoint State
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
   const travelerCardRef = useRef<HTMLDivElement>(null);
   const travelerButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -56,6 +66,23 @@ export default function ToursAndPackagesSearchSection({
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  // Automatically rerun validation whenever relevant states change to avoid race conditions
+  useEffect(() => {
+    const validationParams = {
+      tripType: 'return',
+      from,
+      to,
+      departureDate,
+      returnDate,
+      adults,
+      children,
+      infants,
+      today,
+    };
+    const result = FlightSearchValidator.validate(validationParams);
+    setValidationErrors(result.errors);
+  }, [from, to, departureDate, returnDate, adults, children, infants, today]);
 
   const validateTravelerCounts = () => {
     if (children > adults || infants > adults) {
@@ -77,15 +104,12 @@ export default function ToursAndPackagesSearchSection({
       today,
     };
 
-    // Using the renamed variable for the validator, but still pointing to the existing file
     const result = FlightSearchValidator.validate(validationParams);
-    setValidationErrors(result.errors);
     return result.isValid;
   };
 
   const markFieldAsTouched = (field: string) => {
     setTouchedFields((prev) => new Set(prev).add(field));
-    runValidation();
   };
 
   const getFieldError = (field: string): string | undefined => {
@@ -155,12 +179,13 @@ export default function ToursAndPackagesSearchSection({
         },
       };
 
-      sessionStorage.setItem('toursSearchParams', JSON.stringify(params)); // Saved with Tours key
+      sessionStorage.setItem('toursSearchParams', JSON.stringify(params));
 
       if (onToursSearch) onToursSearch(params);
 
-      // Redirects to your desired route
-      navigate('/packages/search');
+      // Explicitly pushing 'from' alongside 'location' to avoid fallback overrides in child component headers
+      const queryString = `from=${encodeURIComponent(from || 'Mumbai , India')}&location=${encodeURIComponent(to || 'Goa')}&departure=${departureDate}&return=${returnDate}&guests=${adults + children + infants}&stayType=Hotels`;
+      navigate(`/packages/search?${queryString}`);
     } catch (error) {
       console.error('Search error:', error);
     } finally {
@@ -183,13 +208,48 @@ export default function ToursAndPackagesSearchSection({
     );
   };
 
+  // If mobile viewport is active, return mobile interface and forward execution dependencies
+  if (isMobile) {
+    return (
+      <MobileToursAndPackagesSearchSection
+        from={from}
+        setFrom={setFrom}
+        to={to}
+        setTo={setTo}
+        departureDate={departureDate}
+        setDepartureDate={setDepartureDate}
+        returnDate={returnDate}
+        setReturnDate={setReturnDate}
+        adults={adults}
+        setAdults={setAdults}
+        childrenCount={children}
+        setChildren={setChildren}
+        infants={infants}
+        setInfants={setInfants}
+        travelClass={travelClass}
+        setTravelClass={setTravelClass}
+        fareType={fareType}
+        setFareType={setFareType}
+        totalTravelers={totalTravelers}
+        showTravelerCard={showTravelerCard}
+        setShowTravelerCard={setShowTravelerCard}
+        travelerButtonRef={travelerButtonRef}
+        travelerCardRef={travelerCardRef}
+        validateTravelerCounts={validateTravelerCounts}
+        getFieldError={getFieldError}
+        markFieldAsTouched={markFieldAsTouched}
+        handleToursSearch={handleToursSearch}
+        isSearching={isSearching}
+        today={today}
+      />
+    );
+  }
+
   return (
     <div className="w-full max-w-7xl mx-auto px-4 relative pb-16 pt-6 font-sans">
-      {/* Main container */}
       <div className="w-full bg-[#FAF8F6] border border-[#E5D2B3] rounded-[24px] shadow-sm p-4 md:p-6">
-        {/* Grid layout - Expanded to 4 columns */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* From Column - Expanded */}
+          {/* From Column */}
           <div className="relative flex flex-col w-full col-span-1">
             <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">From</span>
             <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-3 gap-3 hover:border-gray-300 transition-colors">
@@ -208,7 +268,7 @@ export default function ToursAndPackagesSearchSection({
             {renderFieldError('from')}
           </div>
 
-          {/* To Column - Expanded */}
+          {/* To Column */}
           <div className="relative flex flex-col w-full col-span-1">
             <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">To</span>
             <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-3 gap-3 hover:border-gray-300 transition-colors">
@@ -227,11 +287,9 @@ export default function ToursAndPackagesSearchSection({
             {renderFieldError('to')}
           </div>
 
-          {/* Departure Date Column - Expanded */}
+          {/* Departure Date Column */}
           <div className="relative flex flex-col w-full col-span-1">
-            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">
-              Departure
-            </span>
+            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Departure</span>
             <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-3 gap-3 hover:border-gray-300 transition-colors cursor-pointer">
               <Calendar className="w-5 h-5 text-gray-400 shrink-0" />
               <input
@@ -248,11 +306,9 @@ export default function ToursAndPackagesSearchSection({
             {renderFieldError('departureDate')}
           </div>
 
-          {/* Return Date Column - Expanded */}
+          {/* Return Date Column */}
           <div className="relative flex flex-col w-full col-span-1">
-            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">
-              Return
-            </span>
+            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Return</span>
             <div className="relative bg-white rounded-xl border border-gray-200 shadow-sm h-[52px] flex items-center px-3 gap-3 hover:border-gray-300 transition-colors cursor-pointer">
               <Calendar className="w-5 h-5 text-gray-400 shrink-0" />
               <input
@@ -270,12 +326,10 @@ export default function ToursAndPackagesSearchSection({
           </div>
         </div>
 
-        {/* Travellers Row - Placed outside the 4-col grid to give it full width */}
+        {/* Travellers Row */}
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div className="relative flex flex-col w-full col-span-1 lg:col-span-1">
-            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">
-              Travellers & Class
-            </span>
+          <div className="relative flex flex-col w-full col-span-1">
+            <span className="text-xs font-bold text-gray-700 mb-1.5 px-1 tracking-wide">Travellers & Class</span>
             <button
               ref={travelerButtonRef}
               onClick={() => setShowTravelerCard(!showTravelerCard)}
@@ -337,7 +391,7 @@ export default function ToursAndPackagesSearchSection({
         </div>
       </div>
 
-      {/* Search Button - Centered below */}
+      {/* Search Button */}
       <div className="flex justify-center mt-6">
         <button
           onClick={handleToursSearch}

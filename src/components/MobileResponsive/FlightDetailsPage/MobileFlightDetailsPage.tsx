@@ -6,7 +6,7 @@ import MobileExtraBaggage from './ExtraBaggage';
 import MobileSeatSelection from './MobileSeatSelection';
 import MobileInflightMeals from './InflightMeals';
 import MobileTravellerInfo from './MobileTravellerInfo';
-import SeatLogo from '../../../../public/logo/Seat.png';
+import SeatLogo from '/logo/Seat.png';
 import MobilePriceInformation from './MobilePriceInformation';
 import { getSeatDetails, getMealsAndBaggages, initLocalBooking } from '@/api/flightService.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';

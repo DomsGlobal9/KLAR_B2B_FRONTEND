@@ -1,5 +1,5 @@
 import { Plane, Hotel, FileText, Shield, User } from 'lucide-react';
-import Logo from '../../../public/logo/klarLogo.png';
+import Logo from '/logo/klarLogo.png';
 
 interface HeaderProps {
   activeTab: string;

@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Users, Search, ArrowLeftRight, ChevronDown, Minus, Plus, ArrowLeft, Shield, Calendar, Lock, Tag, Plane, Building, Mountain, Clock, MessageCircle } from 'lucide-react';
+import { Users, Search, ArrowLeftRight, ChevronDown, Minus, Plus, ArrowLeft, Calendar, Lock, Tag, Plane, Building, Mountain, Clock, MessageCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CabLocationAutocomplete from '@/features/cabs/components/CabLocationAutocomplete';
 import BottomNav from './BottomNav';
@@ -89,13 +89,51 @@ const MobileCabReview: React.FC = () => {
         setTo(temp);
     };
 
-    const handleBack = () => {
-        navigate(-1);
-    };
+   const handleBack = () => {
+    const fromCabResults = sessionStorage.getItem('fromCabResults') === 'true';
+    
+    if (fromCabResults) {
+        sessionStorage.removeItem('fromCabResults');
+        navigate('/cabs/search');
+    } else {
+        navigate('/'); // Go to dashboard/home
+    }
+};
 
     return (
         <div className="min-h-screen bg-gray-50">
             <div className="container mx-auto px-4 py-4 pb-24">
+                {/* ===== CSS FIX: Show full city name in autocomplete ===== */}
+            <style>{`
+    .react-select__single-value {
+        overflow: visible !important;
+        text-overflow: clip !important;
+        white-space: nowrap !important;
+        max-width: 100% !important;
+        position: relative !important;
+        top: auto !important;
+        transform: none !important;
+    }
+    .react-select__value-container {
+        overflow: visible !important;
+        flex-wrap: nowrap !important;
+    }
+    .react-select__input-container {
+        overflow: visible !important;
+        min-width: 50px !important;
+        flex-shrink: 0 !important;
+    }
+    .react-select__control {
+        flex-wrap: nowrap !important;
+        min-width: 0 !important;
+    }
+    /* Hide state and country from display */
+    .react-select__single-value {
+        max-width: 100% !important;
+        overflow: visible !important;
+    }
+`}</style>
+
                 {/* ===== IMAGE WITH TEXT OVERLAY ===== */}
                 <div className="relative mb-4 rounded-lg overflow-hidden">
                     <img 
@@ -157,7 +195,7 @@ const MobileCabReview: React.FC = () => {
                     min={pickupDateRaw || getLocalISOString(new Date())}
                 />
 
-                {/* ===== CAB MODE SELECTION - OUTSIDE WHITE BOX ===== */}
+                {/* ===== CAB MODE SELECTION ===== */}
                 <div className="flex items-center gap-4 mb-4 overflow-x-auto pb-2">
                     {[
                         { id: 'airport', label: 'Airport Transfers' },
@@ -187,10 +225,14 @@ const MobileCabReview: React.FC = () => {
                 {/* ===== WHITE BOX ===== */}
                 <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
                     
-                    {/* From and To */}
-                    <div className="grid grid-cols-1 gap-2 items-start mb-2 relative z-[60]">
-                        <div className="flex flex-col gap-1 w-full">
-                            <div className={inputWrapperClass('from')}>
+                    {/* ===== FROM AND TO ===== */}
+                    <div className="flex items-start gap-2 mb-2 relative z-[60]">
+                        {/* From */}
+                        <div className="flex-1 min-w-0">
+                            <div className="mb-1">
+                                <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">From</span>
+                            </div>
+                            <div className="bg-gray-50 border border-gray-200 rounded-xl flex items-center px-3 py-2 h-[44px] w-full">
                                 <CabLocationAutocomplete
                                     value={from}
                                     onFocus={() => setFocusedField('from')}
@@ -201,24 +243,38 @@ const MobileCabReview: React.FC = () => {
                                         if (touched.from) validate();
                                     }}
                                     placeholder="Where from?"
+                                    className="!bg-transparent !border-none !shadow-none !h-auto !py-0 !px-0 text-sm font-semibold text-black placeholder:text-gray-400 focus:!ring-0 w-full min-w-0"
                                 />
+                                {from && (
+                                    <button onClick={() => setFrom('')} className="text-gray-400 hover:text-gray-600 flex-shrink-0">
+                                        <X size={14} />
+                                    </button>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-1 mt-0.5">
+                                <span className="text-[11px] font-bold text-black uppercase">HYD</span>
+                                <span className="text-[11px] text-gray-300">|</span>
+                                <span className="text-[11px] font-medium text-black truncate">Rajiv Gandhi International Airport</span>
                             </div>
                             {errors.from && touched.from && (
                                 <p className="text-[11px] text-red-500 font-medium ml-1">{errors.from}</p>
                             )}
                         </div>
 
-                        <div className="flex justify-center -my-3 relative z-10">
-                            <button
-                                onClick={handleSwap}
-                                className="bg-white p-1.5 rounded-full border border-gray-200 shadow-sm text-gray-500"
-                            >
-                                <ArrowLeftRight className="w-4 h-4 rotate-90" />
-                            </button>
-                        </div>
+                        {/* Swap Button */}
+                        <button
+                            onClick={handleSwap}
+                            className="flex-shrink-0 bg-white p-2 rounded-full border border-gray-200 shadow-sm text-gray-500 hover:bg-gray-50 transition-colors mt-6"
+                        >
+                            <ArrowLeftRight className="w-4 h-4 rotate-90" />
+                        </button>
 
-                        <div className="flex flex-col gap-1 w-full">
-                            <div className={inputWrapperClass('to')}>
+                        {/* To */}
+                        <div className="flex-1 min-w-0">
+                            <div className="mb-1">
+                                <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">To</span>
+                            </div>
+                            <div className="bg-gray-50 border border-gray-200 rounded-xl flex items-center px-3 py-2 h-[44px] w-full">
                                 <CabLocationAutocomplete
                                     value={to}
                                     contextCity={fromCity}
@@ -230,7 +286,18 @@ const MobileCabReview: React.FC = () => {
                                         if (touched.to) validate();
                                     }}
                                     placeholder="Where to?"
+                                    className="!bg-transparent !border-none !shadow-none !h-auto !py-0 !px-0 text-sm font-semibold text-black placeholder:text-gray-400 focus:!ring-0 w-full min-w-0"
                                 />
+                                {to && (
+                                    <button onClick={() => setTo('')} className="text-gray-400 hover:text-gray-600 flex-shrink-0">
+                                        <X size={14} />
+                                    </button>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-1 mt-0.5">
+                                <span className="text-[11px] font-bold text-black uppercase">DXB</span>
+                                <span className="text-[11px] text-gray-300">|</span>
+                                <span className="text-[11px] font-medium text-black truncate">Dubai International Airport</span>
                             </div>
                             {errors.to && touched.to && (
                                 <p className="text-[11px] text-red-500 font-medium ml-1">{errors.to}</p>
@@ -346,7 +413,7 @@ const MobileCabReview: React.FC = () => {
                     </div>
                 </div>
 
-                {/* ===== POPULAR OPTIONS SECTION ===== */}
+                {/* ===== POPULAR OPTIONS ===== */}
                 <div className="mt-6">
                     <h2 className="text-center text-xl font-bold text-gray-800 mb-4">
                         Popular Options
