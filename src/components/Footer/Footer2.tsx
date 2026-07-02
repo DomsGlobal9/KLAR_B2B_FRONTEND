@@ -53,26 +53,50 @@ const Footer: React.FC = () => {
 
             {/* Logos */}
             <div className="flex items-center gap-6">
-              <img
-                src="/logo/Facebook.png"
-                alt="Instagram"
-                className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
-              />
-              <img
-                src="/logo/Instagram.png"
-                alt="Twitter"
-                className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
-              />
-              <img
-                src="/logo/Linkedin.png"
-                alt="LinkedIn"
-                className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
-              />
-              <img
-                src="/logo/Twitter.png"
-                alt="Facebook"
-                className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
-              />
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="/logo/Facebook.png"
+                  alt="Facebook"
+                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                />
+              </a>
+              <a
+                href="https://www.instagram.com/klartravelsofficials?igsh=MWN2NXRkeWV1aWZqeA=="
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="/logo/Instagram.png"
+                  alt="Instagram"
+                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                />
+              </a>
+              <a
+                href="https://www.linkedin.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="/logo/Linkedin.png"
+                  alt="LinkedIn"
+                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                />
+              </a>
+              <a
+                href="https://www.twitter.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  src="/logo/Twitter.png"
+                  alt="Twitter"
+                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                />
+              </a>
             </div>
           </div>
         </div>
