@@ -1,13 +1,13 @@
 // components/PopularDestinations.tsx
 import React from 'react';
 import { Clock, Plane, Star } from 'lucide-react';
-import Delhi from '../../../../public/images/Delhi.jpg';
-import Bangalore from '../../../../public/images/Bangalore.jpg';
-import Chennai from '../../../../public/images/Chennai.jpg';
-import Dubai from '../../../../public/images/Dubai.png';
-import Switzerland from '../../../../public/images/Switzerland.png';
-import Indonesia from '../../../../public/images/Indonesia.png';
-import Bali from '../../../../public/images/Bali.png';
+import Delhi from '/images/Delhi.jpg?url';
+import Bangalore from '/images/Bangalore.jpg?url';
+import Chennai from '/images/Chennai.jpg?url';
+import Dubai from '/images/Dubai.png?url';
+import Switzerland from '/images/Switzerland.png?url';
+import Indonesia from '/images/Indonesia.png?url';
+import Bali from '/images/Bali.png?url';
 
 interface Route {
   from: string;

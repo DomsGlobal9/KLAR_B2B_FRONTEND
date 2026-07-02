@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import KlarLogo from '../../../public/logo/klarLogo.png';
+import KlarLogo from '/logo/klarLogo.png';
 import Footer2 from '../../components/Footer/Footer2';
 
 const CookiePolicy: React.FC = () => {
