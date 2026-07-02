@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import LandingBg from '../../../../public/images/MobileBg.png';
-import FlightLogo from '../../../../public/logo/Flight2.png';
-import CabLogo from '../../../../public/logo/Cab.png';
-import ToursLogo from '../../../../public/logo/Tours.png';
-import InsuranceLogo from '../../../../public/logo/Insurance.png';
-import VisaLogo from '../../../../public/logo/Visa.png';
+import LandingBg from '/images/MobileBg.png?url';
+import FlightLogo from '/logo/Flight2.png';
+import CabLogo from '/logo/Cab.png';
+import ToursLogo from '/logo/Tours.png';
+import InsuranceLogo from '/logo/Insurance.png';
+import VisaLogo from '/logo/Visa.png';
 import DestinationsPage from '../DashboardPage/DestinationsPage';
 import LuxurySection from './LuxurySection';
 import JoinSection from './JoinSection';
@@ -20,8 +20,8 @@ const Hero: React.FC = () => {
     { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
     { icon: Building2, label: 'HOTELS', path: '/mobile-hotel-search', isComponent: true },
     { icon: CabLogo, label: 'CABS', path: '/mobile-cab-review' },
-    { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
-    { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
+    { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/mobile-tours-search' },
+    { icon: InsuranceLogo, label: 'INSURANCE', path: '/mobile-insurance-search' },
     { icon: VisaLogo, label: 'VISA', path: '/Visa' },
   ];
 

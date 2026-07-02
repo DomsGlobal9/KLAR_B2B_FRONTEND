@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import BackgroundImage from '../../../../public/images/FlightBg.png';
-import Arrow from '../../../../public/logo/Icon.png';
+import BackgroundImage from '/images/FlightBg.png?url';
+import Arrow from '/logo/Icon.png?url';
 
 const HeroSection: React.FC = () => {
   const navigate = useNavigate();

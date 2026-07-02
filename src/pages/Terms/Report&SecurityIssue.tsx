@@ -4,7 +4,7 @@ import icon1 from '../../../public/logo/Icon (1).png';
 import icon2 from '../../../public/logo/Icon (2).png';
 import icon3 from '../../../public/logo/Icon (3).png';
 import icon4 from '../../../public/logo/Icon (4).png';
-import KlarLogo from '../../../public/logo/klarLogo.png';
+import KlarLogo from '/logo/klarLogo.png';
 import Footer2 from '../../components/Footer/Footer2';
 
 const ReportSecurityIssue: React.FC = () => {
