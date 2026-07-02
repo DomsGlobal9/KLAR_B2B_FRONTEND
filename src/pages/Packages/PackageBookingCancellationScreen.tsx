@@ -118,7 +118,7 @@ const PackageBookingCancellationScreen: React.FC = () => {
               <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center">
                 {/* PLACEHOLDER: Replace src with your custom call option image asset */}
                 <img
-                  src="/public/logo/tours_contact_icon.png"
+                  src="/logo/tours_contact_icon.png"
                   alt="Call Us"
                   className="w-full h-full object-contain"
                   onError={(e) => {
@@ -137,7 +137,7 @@ const PackageBookingCancellationScreen: React.FC = () => {
               <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center">
                 {/* PLACEHOLDER: Replace src with your custom live chat option image asset */}
                 <img
-                  src="/public/logo/tours_chat_icon.png"
+                  src="/logo/tours_chat_icon.png"
                   alt="Live Chat"
                   className="w-full h-full object-contain"
                   onError={(e) => {
@@ -156,7 +156,7 @@ const PackageBookingCancellationScreen: React.FC = () => {
               <div className="w-10 h-10 shrink-0 overflow-hidden flex items-center justify-center">
                 {/* PLACEHOLDER: Replace src with your custom email option image asset */}
                 <img
-                  src="/public/logo/tours_email_icon.png"
+                  src="/logo/tours_email_icon.png"
                   alt="Email Us"
                   className="w-full h-full object-contain"
                   onError={(e) => {

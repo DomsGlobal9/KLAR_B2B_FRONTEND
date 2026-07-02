@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PriceSecurity from '../../../public/images/Price_Security.png';
-import KlarLogo from '../../../public/logo/klarLogo.png'; // Update with your actual logo path
+import KlarLogo from '/logo/klarLogo.png'; // Update with your actual logo path
 import Footer2 from '../../components/Footer/Footer2';
 
 const PaymentSecurity: React.FC = () => {

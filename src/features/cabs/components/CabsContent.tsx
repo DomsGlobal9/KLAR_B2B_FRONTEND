@@ -90,7 +90,7 @@ export default function CabsContent() {
         destination: { lat: 28.6304, long: 77.2177 },
       },
       image:
-        'https://images.unsplash.com/photo-1587474260584-1f3a2b724570?auto=format&fit=crop&q=80&w=600',
+        'https://wallpaperaccess.com/full/1896207.jpg',
     },
     {
       city: 'Mumbai',
@@ -102,7 +102,7 @@ export default function CabsContent() {
         destination: { lat: 18.9431, long: 72.823 },
       },
       image:
-        'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&q=80&w=600',
+        'https://wallpapercave.com/wp/wp3023590.jpg',
     },
     {
       city: 'Bangalore',
@@ -114,7 +114,7 @@ export default function CabsContent() {
         destination: { lat: 12.9698, long: 77.75 },
       },
       image:
-        'https://images.unsplash.com/photo-1596760407110-53994c48911c?auto=format&fit=crop&q=80&w=600',
+        'https://cdn.britannica.com/91/189791-050-4CE6663A/Bangalore-Palace-Bengaluru-India.jpg',
     },
     {
       city: 'Pune',
@@ -126,7 +126,7 @@ export default function CabsContent() {
         destination: { lat: 18.5362, long: 73.894 },
       },
       image:
-        'https://images.unsplash.com/photo-1568282302073-fa29205d519a?auto=format&fit=crop&q=80&w=600',
+        'https://hblimg.mmtcdn.com/content/hubble/img/dest_img/mmt/activities/m_Pune_dest_landscape_l_1181_1784.jpg',
     },
     {
       city: 'Jaipur',
@@ -209,7 +209,7 @@ export default function CabsContent() {
       category: 'About TJ Cabs',
       question: 'Is there a free trial available?',
       answer:
-        "Yes, you can try us for free for 30 days. If you want, we'll provide you with a free, personalized 30-minute onboarding call to get you up and running as soon as possible.",
+        "yes, you can try us for free for 30 days. If you want, we'll provide you with a free, personalized 30-minute onboarding call to get you up and running as soon as possible.",
     },
     {
       category: 'Booking Process',
@@ -223,7 +223,7 @@ export default function CabsContent() {
         'Cancellations made 24 hours prior to the trip start time are eligible for a full refund. Specific operator policies may vary.',
     },
     {
-      category: 'Booking Process',
+      category: 'Vehicle Options & Features',
       question: 'Can other info be added to an invoice?',
       answer:
         'Yes, you can add GST numbers and other corporate details during the booking process or from your profile.',
