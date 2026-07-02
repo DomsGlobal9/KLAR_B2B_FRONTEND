@@ -93,7 +93,7 @@ const Navbar: React.FC = () => {
             </a>
 
             {!isLoggedIn && (
-              <div 
+              <div
                 className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer"
                 onClick={() => navigate('/b2b')}
               >
@@ -109,7 +109,7 @@ const Navbar: React.FC = () => {
           <div className="md:hidden flex items-center gap-4">
             
             {!isLoggedIn && (
-              <div 
+              <div
                 className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center hover:bg-white/20 transition cursor-pointer ${isMenuOpen ? 'bg-gray-100' : 'bg-white/10'
                   }`}
                 onClick={() => navigate('/b2b')}

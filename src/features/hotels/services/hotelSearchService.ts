@@ -250,6 +250,7 @@ export const searchHotels = async (
             checkInTime: hotel.checkInTime || hotel.checkIn || hotel.checkin_time || '',
             checkOutTime: hotel.checkOutTime || hotel.checkOut || hotel.checkout_time || '',
             altDeal: hotel.altDeal,
+            inclusions: hotel.inclusions || [],
             // Carry TripJack session correlationId so Pricing reuses the same Listing session
             correlationId: hotel.rawPayload?._correlationId || hotel.correlationId || '',
             rawPayload: hotel.rawPayload || null,

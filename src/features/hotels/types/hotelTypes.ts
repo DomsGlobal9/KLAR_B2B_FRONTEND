@@ -100,6 +100,7 @@ export interface Hotel {
   cancellationPolicy?: string | null;
   cancellationPolicies?: CancellationPolicy[];
   rateComments?: string;
+  inclusions?: string[];
   checkInTime?: string;
   checkOutTime?: string;
   altDeal?: { source: string; price: number };

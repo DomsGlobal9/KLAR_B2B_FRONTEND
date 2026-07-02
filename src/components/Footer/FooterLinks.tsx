@@ -80,34 +80,64 @@ const FooterLinks = () => {
               QUICK LINKS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Delhi Chennai Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Delhi Mumbai Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Delhi Goa Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Chennai Mumbai Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Mumbai Hyderabad Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Kolkata to Pune Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Bengaluru to Guwahati Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Cheap Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Hotels in Goa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Hotels in Mumbai
               </span>
             </div>
