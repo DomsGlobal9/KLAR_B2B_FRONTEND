@@ -89,9 +89,16 @@ const MobileCabReview: React.FC = () => {
         setTo(temp);
     };
 
-    const handleBack = () => {
-        navigate(-1);
-    };
+   const handleBack = () => {
+    const fromCabResults = sessionStorage.getItem('fromCabResults') === 'true';
+    
+    if (fromCabResults) {
+        sessionStorage.removeItem('fromCabResults');
+        navigate('/cabs/search');
+    } else {
+        navigate('/'); // Go to dashboard/home
+    }
+};
 
     return (
         <div className="min-h-screen bg-gray-50">
