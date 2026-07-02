@@ -1014,8 +1014,27 @@ const VisaApplicationForm = () => {
   console.log('📋 VisaApplicationForm loaded:');
   console.log('📋 Destination from state:', destinationFromState);
   console.log('📋 isAuthenticated:', isAuthenticated);
+
+  // ✅ NEW: Redirect check - If user lands here but there's a redirect, go to it
+  useEffect(() => {
+    const redirectUrl = 
+      sessionStorage.getItem('visaRedirectAfterLogin') ||
+      sessionStorage.getItem('redirectAfterLogin');
+    
+    // If there's a redirect and we're not already on the target page
+    if (redirectUrl && redirectUrl !== window.location.pathname) {
+      console.log('🔄 VisaApplicationForm: Found redirect, going to:', redirectUrl);
+      
+      // Clear the redirect keys
+      sessionStorage.removeItem('visaRedirectAfterLogin');
+      sessionStorage.removeItem('redirectAfterLogin');
+      
+      // Navigate to the saved URL
+      navigate(redirectUrl);
+    }
+  }, [navigate]);
   
-  // ✅ NEW: Auto-redirect check for pending visa redirect
+  // ✅ Auto-redirect check for pending visa redirect (keep existing)
   useEffect(() => {
     if (isAuthenticated) {
       const pendingRedirect = sessionStorage.getItem('visaRedirectAfterLogin');
