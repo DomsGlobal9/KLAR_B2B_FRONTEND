@@ -57,44 +57,48 @@ const Footer: React.FC = () => {
                 href="https://www.facebook.com/"
                 target="_blank"
                 rel="noopener noreferrer"
+                className="hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               >
                 <img
-                  src="/logo/Facebook.png"
+                  src="/logo/FaceBook2.png"
                   alt="Facebook"
-                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                  className="h-8 w-auto object-contain"
                 />
               </a>
               <a
                 href="https://www.instagram.com/klartravelsofficials?igsh=MWN2NXRkeWV1aWZqeA=="
                 target="_blank"
                 rel="noopener noreferrer"
+                className="hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               >
                 <img
-                  src="/logo/Instagram.png"
+                  src="/logo/Instagram2.png"
                   alt="Instagram"
-                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                  className="h-8 w-auto object-contain"
                 />
               </a>
               <a
                 href="https://www.linkedin.com/"
                 target="_blank"
                 rel="noopener noreferrer"
+                className="hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               >
                 <img
-                  src="/logo/Linkedin.png"
+                  src="/logo/Linkedin2.png"
                   alt="LinkedIn"
-                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                  className="h-8 w-auto object-contain"
                 />
               </a>
               <a
                 href="https://www.twitter.com/"
                 target="_blank"
                 rel="noopener noreferrer"
+                className="hover:opacity-70 transition-opacity duration-200 cursor-pointer"
               >
                 <img
-                  src="/logo/Twitter.png"
+                  src="/logo/x2.png"
                   alt="Twitter"
-                  className="h-6 w-auto object-contain hover:opacity-70 transition-opacity duration-200 cursor-pointer"
+                  className="h-8 w-auto object-contain"
                 />
               </a>
             </div>
