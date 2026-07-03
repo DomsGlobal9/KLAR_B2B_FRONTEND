@@ -1682,6 +1682,31 @@ const HotelBookingDetailsModal = ({
                         </ul>
                       </>
                     )}
+                    {/* Price Breakdown */}
+                    {ris.tfcs && (
+                      <>
+                        <div className="w-full h-px bg-gray-100 my-4" />
+                        <h4 style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 'clamp(11px,1.25vw,12px)', letterSpacing: '1px', textTransform: 'uppercase', color: '#45474D', margin: 0, marginBottom: '12px' }}>
+                          Price Breakdown (TripJack)
+                        </h4>
+                        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                          {Object.entries(ris.tfcs).map(([key, val]) => {
+                            let label = key;
+                            if (key === 'BF') label = 'Base Fare (BF)';
+                            if (key === 'TF') label = 'Total Fare (TF)';
+                            if (key === 'NF') label = 'Net Fare (NF)';
+                            if (key === 'CMU') label = 'Markup (CMU)';
+                            if (key === 'TAF') label = 'Taxes & Fees (TAF)';
+                            return (
+                              <div key={key} className="flex flex-col gap-0.5 min-w-0">
+                                <span style={labelSt}>{label}</span>
+                                <span className="truncate" style={valSt}>{booking.currencyCode || 'INR'} {Number(val).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
                   </>
                 );
               })()}
@@ -2797,9 +2822,8 @@ const HotelBookingDetailsModal = ({
             {(() => {
               const currency = booking.currencyCode || '$';
               const grandTotal = booking.totalAmount || 0;
-              const discountVal = grandTotal * 0.02476;
               const taxVal = grandTotal * 0.10036;
-              const roomVal = grandTotal - taxVal + discountVal;
+              const roomVal = grandTotal - taxVal;
 
               const fmt = (val: number) =>
                 val.toLocaleString('en-US', {
@@ -2858,32 +2882,6 @@ const HotelBookingDetailsModal = ({
                       }}
                     >
                       {currency} {fmt(taxVal)}
-                    </span>
-                  </div>
-
-                  {/* Corporate Discount Row */}
-                  <div className="flex justify-between md:justify-end gap-6 items-center w-full md:w-auto">
-                    <span
-                      style={{
-                        fontFamily: "'Inter', sans-serif",
-                        fontWeight: 400,
-                        fontSize: '14px',
-                        lineHeight: '20px',
-                        color: '#45474D',
-                      }}
-                    >
-                      Corporate Discount:
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: "'Inter', sans-serif",
-                        fontWeight: 500,
-                        fontSize: '14px',
-                        lineHeight: '20px',
-                        color: '#16A34A',
-                      }}
-                    >
-                      -{currency} {fmt(discountVal)}
                     </span>
                   </div>
 

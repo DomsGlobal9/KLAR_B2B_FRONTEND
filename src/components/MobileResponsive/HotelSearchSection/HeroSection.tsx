@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import BackgroundImage from '../../../../public/images/MobileBg.png'; // Using MobileBg for now
 import Arrow from '../../../../public/logo/Icon.png';
 
-
 const HeroSection: React.FC = () => {
   const navigate = useNavigate();
 

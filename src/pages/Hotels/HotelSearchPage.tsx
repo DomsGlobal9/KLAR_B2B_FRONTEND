@@ -20,7 +20,7 @@ import { jsPDF } from 'jspdf';
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-maps/api';
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
-import { searchHotels, cancelActiveSearch } from '@/features/hotels/services/hotelSearchService';
+import { searchHotels, cancelActiveSearch, getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
 import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
@@ -685,6 +685,9 @@ const HotelSearchPage = () => {
         setIsLoading(false);
         return;
       }
+
+
+
       setError(null);
       setAllHotels([]);
       setCurrentBatchHotels([]);
@@ -749,6 +752,8 @@ const HotelSearchPage = () => {
     if (!searchParams.location) {
       return;
     }
+
+
 
     if (searchParams.hotelId && page === 1) {
       isFetchingRef.current = false;
@@ -1167,7 +1172,7 @@ const HotelSearchPage = () => {
             {/* Fields row */}
             <div className="flex flex-col lg:flex-row gap-2 lg:gap-2 items-stretch w-full lg:flex-1">
               {/* Destination */}
-              <div className="group relative flex-[1.5] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/40 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
+              <div className="group relative flex-[2.2] w-full min-w-0 bg-gray-50 border border-gray-200 hover:border-[#272E7C]/40 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-text">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <FaSearch className="text-[#272E7C] w-2.5 h-2.5 shrink-0" />
                   <span

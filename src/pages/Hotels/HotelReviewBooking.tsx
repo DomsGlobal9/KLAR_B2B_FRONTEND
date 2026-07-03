@@ -508,6 +508,10 @@ const HotelReviewBooking = () => {
                 netPriceInINR: Number(baseNetPrice),
                 taxes: taxOnTop,
                 boardName: rate.boardName || room.boardName || '',
+                mealBasis: rate.mealBasis || room.mealBasis || '',
+                optionType: rate.optionType || null,
+                roomInfo: rate.roomInfo || room.roomInfo || [],
+                pricingBreakdown: rate.pricing || room.pricing || null,
                 adults: rate.adults || adults,
                 children: rate.children || children,
                 pricing: pricingObj,
@@ -2148,7 +2152,7 @@ const HotelReviewBooking = () => {
                           width: '100%',
                           fontFamily: '"Mplus 1p", sans-serif',
                           fontWeight: 500,
-                          fontSize: '17.33px',
+                          fontSize: 'clamp(17px, 5.5vw, 20px)',
                           lineHeight: '100%',
                           letterSpacing: '0%',
                           color: '#1E293B',
@@ -2167,7 +2171,7 @@ const HotelReviewBooking = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '2.99px',
-                          fontSize: '12px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           color: '#4A5E78',
                         }}
                       >
@@ -2183,7 +2187,7 @@ const HotelReviewBooking = () => {
                           display: 'flex',
                           alignItems: 'flex-start',
                           gap: '4px',
-                          fontSize: '11px',
+                          fontSize: 'clamp(11px, 3vw, 13px)',
                           color: '#64748B',
                           lineHeight: '130%',
                         }}
@@ -2215,7 +2219,7 @@ const HotelReviewBooking = () => {
                       <div>
                         <span
                           style={{
-                            fontSize: '9px',
+                            fontSize: 'clamp(10px, 2.5vw, 11px)',
                             fontWeight: 600,
                             color: '#94A3B8',
                             textTransform: 'uppercase',
@@ -2226,7 +2230,7 @@ const HotelReviewBooking = () => {
                         </span>
                         <span
                           style={{
-                            fontSize: '12px',
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
                             fontWeight: 600,
                             color: '#1E293B',
                             display: 'block',
@@ -2256,7 +2260,7 @@ const HotelReviewBooking = () => {
                       <div>
                         <span
                           style={{
-                            fontSize: '9px',
+                            fontSize: 'clamp(10px, 2.5vw, 11px)',
                             fontWeight: 600,
                             color: '#94A3B8',
                             textTransform: 'uppercase',
@@ -2267,7 +2271,7 @@ const HotelReviewBooking = () => {
                         </span>
                         <span
                           style={{
-                            fontSize: '12px',
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
                             fontWeight: 600,
                             color: '#1E293B',
                             display: 'block',
@@ -2283,7 +2287,7 @@ const HotelReviewBooking = () => {
                     <div style={{ textAlign: 'right' }}>
                       <span
                         style={{
-                          fontSize: '9px',
+                          fontSize: 'clamp(10px, 2.5vw, 11px)',
                           fontWeight: 600,
                           color: '#94A3B8',
                           textTransform: 'uppercase',
@@ -2295,7 +2299,7 @@ const HotelReviewBooking = () => {
                       </span>
                       <span
                         style={{
-                          fontSize: '12px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           fontWeight: 600,
                           color: '#1E293B',
                           display: 'block',
@@ -2326,7 +2330,7 @@ const HotelReviewBooking = () => {
                         alignItems: 'center',
                       }}
                     >
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: '#1E293B' }}>
+                      <span style={{ fontSize: 'clamp(14px, 4.5vw, 16px)', fontWeight: 600, color: '#1E293B' }}>
                         1x {roomsToBook?.[0]?.title || roomsToBook?.[0]?.roomName || 'Twin Room'}
                       </span>
 
@@ -2335,7 +2339,7 @@ const HotelReviewBooking = () => {
                     {/* Capacity icons & text */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Users size={14} className="text-gray-700" />
-                      <span style={{ fontSize: '11px', fontWeight: 500, color: '#4A5E78' }}>
+                      <span style={{ fontSize: 'clamp(11px, 3vw, 13px)', fontWeight: 500, color: '#4A5E78' }}>
                         ( {totalAdults} Adult {totalChildren} Child )
                       </span>
                     </div>
@@ -2361,23 +2365,32 @@ const HotelReviewBooking = () => {
                         {/* Free WiFi */}
 
 
-                        {/* Room Only */}
-                        <div
-                          style={{
-                            border: '1px solid #D3D3D3',
-                            borderRadius: '4px',
-                            padding: '4px 8px',
-                            fontSize: '11px',
-                            color: '#64748B',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            backgroundColor: '#FAFAFA',
-                          }}
-                        >
-                          <CheckCircle2 size={11} className="text-emerald-500" />
-                          <span>{roomsToBook?.[0]?.boardName || 'Room Only'}</span>
-                        </div>
+                        {/* Meal Plan */}
+                        {(() => {
+                          const meal = roomsToBook?.[0]?.roomInfo?.[0]?.mealBasis ||
+                            roomsToBook?.[0]?.roomInfo?.[0]?.boardName ||
+                            roomsToBook?.[0]?.boardName ||
+                            roomsToBook?.[0]?.mealBasis;
+                          if (!meal) return null;
+                          return (
+                            <div
+                              style={{
+                                border: '1px solid #D3D3D3',
+                                borderRadius: '4px',
+                                padding: '4px 8px',
+                                fontSize: 'clamp(11px, 3vw, 13px)',
+                                color: '#64748B',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                backgroundColor: '#FAFAFA',
+                              }}
+                            >
+                              <CheckCircle2 size={11} className="text-emerald-500" />
+                              <span>{meal}</span>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* Refundability */}
@@ -2390,7 +2403,7 @@ const HotelReviewBooking = () => {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '4px',
-                              fontSize: '11px',
+                              fontSize: 'clamp(11px, 3vw, 13px)',
                               fontWeight: 600,
                               color: '#10B981',
                             }}
@@ -2404,12 +2417,12 @@ const HotelReviewBooking = () => {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '4px',
-                              fontSize: '11px',
+                              fontSize: 'clamp(11px, 3vw, 13px)',
                               fontWeight: 600,
                               color: '#EF4444',
                             }}
                           >
-                            <span style={{ fontSize: '12px' }}>×</span>
+                            <span style={{ fontSize: 'clamp(12px, 3.5vw, 14px)' }}>×</span>
                             <span>Non Refundable</span>
                           </div>
                         )}
@@ -2470,30 +2483,34 @@ const HotelReviewBooking = () => {
                       ) : (
                         <>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                            {specialRequests.map((req) => (
-                              <label
-                                key={req.code}
-                                className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${selectedRequests.includes(req.code)
-                                  ? 'bg-blue-50 border-blue-300'
-                                  : 'hover:bg-gray-50 border-gray-100'
-                                  }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  className="hidden"
-                                  checked={selectedRequests.includes(req.code)}
-                                  onChange={() => handleRequestToggle(req.code)}
-                                />
-                                {selectedRequests.includes(req.code) ? (
-                                  <FaCheckCircle className="text-blue-600" size={14} />
-                                ) : (
-                                  <div className="w-3.5 h-3.5 rounded-full border border-gray-300"></div>
-                                )}
-                                <span className="text-xs text-gray-700 font-medium">
-                                  {req.specialrequest || req.name}
-                                </span>
-                              </label>
-                            ))}
+                            {specialRequests.map((req) => {
+                              const isSelected = selectedRequests.includes(req.code);
+                              const reqName = req.specialrequest || req.name || '';
+                              const lowerName = reqName.toLowerCase();
+
+                              // Determine a relevant icon
+                              let Icon = FaInfoCircle;
+                              if (lowerName.includes('bed') || lowerName.includes('cot') || lowerName.includes('mattress')) Icon = Bed;
+                              else if (lowerName.includes('time') || lowerName.includes('early') || lowerName.includes('late')) Icon = Clock;
+                              else if (lowerName.includes('floor') || lowerName.includes('view') || lowerName.includes('room')) Icon = Building;
+                              else if (lowerName.includes('wifi') || lowerName.includes('internet')) Icon = Wifi;
+
+                              return (
+                                <button
+                                  type="button"
+                                  key={req.code}
+                                  onClick={() => handleRequestToggle(req.code)}
+                                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all text-left w-full ${isSelected
+                                      ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm'
+                                      : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                                    }`}
+                                >
+                                  <Icon size={14} className={isSelected ? 'text-blue-500' : 'text-gray-400'} />
+                                  <span className="flex-1 leading-tight">{reqName}</span>
+                                  {isSelected && <FaCheckCircle className="text-blue-600 shrink-0" size={14} />}
+                                </button>
+                              );
+                            })}
                             {specialRequests.length === 0 && (
                               <p className="col-span-full text-xs text-gray-500">
                                 No special requests available for this property.
@@ -3038,11 +3055,10 @@ const HotelReviewBooking = () => {
             </div>
 
             {/* Right Column - Price Information */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 lg:sticky lg:top-6 self-start flex flex-col gap-6 pb-6 z-10">
               <div
                 style={{
                   width: '100%',
-                  minHeight: '459.26px',
                   borderRadius: '8px',
                   borderWidth: '1px',
                   borderColor: '#E2E8F0',
@@ -3055,7 +3071,7 @@ const HotelReviewBooking = () => {
                     '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)',
                   boxSizing: 'border-box',
                 }}
-                className="shadow-sm sticky top-6"
+                className="shadow-sm"
               >
                 {/* Header */}
                 <div
@@ -3078,7 +3094,7 @@ const HotelReviewBooking = () => {
                     style={{
                       fontFamily: 'Poppins, sans-serif',
                       fontWeight: 600,
-                      fontSize: '16px',
+                      fontSize: 'clamp(16px, 5vw, 18px)',
                       color: '#1E293B',
                       margin: 0,
                     }}
@@ -3113,7 +3129,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 400,
-                        fontSize: '12px',
+                        fontSize: 'clamp(12px, 3.5vw, 14px)',
                         lineHeight: '100%',
                         color: '#64748B',
                       }}
@@ -3124,7 +3140,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 400,
-                        fontSize: '12px',
+                        fontSize: 'clamp(12px, 3.5vw, 14px)',
                         lineHeight: '100%',
                         color: '#64748B',
                       }}
@@ -3148,7 +3164,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '12px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           lineHeight: '100%',
                           color: '#64748B',
                         }}
@@ -3159,7 +3175,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '12px',
+                          fontSize: 'clamp(12px, 3.5vw, 14px)',
                           lineHeight: '100%',
                           color: '#64748B',
                         }}
@@ -3294,7 +3310,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '14.72px',
+                          fontSize: 'clamp(14px, 4.5vw, 16px)',
                           lineHeight: '100%',
                           color: '#1E293B',
                         }}
@@ -3305,7 +3321,7 @@ const HotelReviewBooking = () => {
                         style={{
                           fontFamily: 'Poppins',
                           fontWeight: 400,
-                          fontSize: '14.72px',
+                          fontSize: 'clamp(14px, 4.5vw, 16px)',
                           lineHeight: '100%',
                           color: '#1E293B',
                         }}
@@ -3313,258 +3329,7 @@ const HotelReviewBooking = () => {
                         INR {formatPrice(markupAmount)}
                       </span>
                     </div>
-
-                    {/* Commission Row */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        width: '100%',
-                        height: '21px',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontWeight: 400,
-                          fontSize: '12px',
-                          lineHeight: '100%',
-                          color: '#64748B',
-                        }}
-                      >
-                        Commission
-                      </span>
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontWeight: 400,
-                          fontSize: '12px',
-                          lineHeight: '100%',
-                          color: '#64748B',
-                        }}
-                      >
-                        INR -{agentCommission}
-                      </span>
-                    </div>
-
-                    {/* Commission TDS Row */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        width: '100%',
-                        height: '21px',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontWeight: 400,
-                          fontSize: '12px',
-                          lineHeight: '100%',
-                          color: '#64748B',
-                        }}
-                      >
-                        Commission TDS
-                      </span>
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontWeight: 400,
-                          fontSize: '12px',
-                          lineHeight: '100%',
-                          color: '#64748B',
-                        }}
-                      >
-                        INR {commissionTDS}
-                      </span>
-                    </div>
-
-                    {/* Additional Markup & Discount Selection and Counter */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        width: '100%',
-                      }}
-                    >
-                      {/* Radio Options */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <label
-                          onClick={() => {
-                            setMarkupActive(true);
-                            setAdditionalDiscount(0);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            cursor: 'pointer',
-                            userSelect: 'none',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: '20px',
-                              height: '20px',
-                              borderRadius: '50%',
-                              border: markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              boxSizing: 'border-box',
-                            }}
-                          >
-                            {markupActive && (
-                              <div
-                                style={{
-                                  width: '10px',
-                                  height: '10px',
-                                  borderRadius: '50%',
-                                  backgroundColor: '#1E3A8A',
-                                }}
-                              />
-                            )}
-                          </div>
-                          <span
-                            style={{
-                              fontFamily: 'Poppins',
-                              fontSize: '12px',
-                              fontWeight: 500,
-                              color: markupActive ? '#1E293B' : '#64748B',
-                            }}
-                          >
-                            Additional Markup
-                          </span>
-                        </label>
-
-                        <label
-                          onClick={() => {
-                            setMarkupActive(false);
-                            setAdditionalMarkup(0);
-                          }}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            cursor: 'pointer',
-                            userSelect: 'none',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: '20px',
-                              height: '20px',
-                              borderRadius: '50%',
-                              border: !markupActive ? '2px solid #1E3A8A' : '2px solid #94A3B8',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              boxSizing: 'border-box',
-                            }}
-                          >
-                            {!markupActive && (
-                              <div
-                                style={{
-                                  width: '10px',
-                                  height: '10px',
-                                  borderRadius: '50%',
-                                  backgroundColor: '#1E3A8A',
-                                }}
-                              />
-                            )}
-                          </div>
-                          <span
-                            style={{
-                              fontFamily: 'Poppins',
-                              fontSize: '12px',
-                              fontWeight: 500,
-                              color: !markupActive ? '#1E293B' : '#64748B',
-                            }}
-                          >
-                            Additional Discount
-                          </span>
-                        </label>
-                      </div>
-
-                      {/* Counter Control */}
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          border: '1px solid #E2E8F0',
-                          borderRadius: '6px',
-                          padding: '4px 10px',
-                          backgroundColor: '#FFFFFF',
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <button
-                          onClick={() => {
-                            if (markupActive) {
-                              setAdditionalMarkup((prev) => Math.max(0, prev - 100));
-                            } else {
-                              setAdditionalDiscount((prev) => Math.max(0, prev - 100));
-                            }
-                          }}
-                          style={{
-                            fontSize: '16px',
-                            fontWeight: 600,
-                            color: '#3B82F6',
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            padding: '0 4px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          -
-                        </button>
-                        <span
-                          style={{
-                            fontFamily: 'Poppins',
-                            fontSize: '14px',
-                            fontWeight: 600,
-                            color: '#1E3A8A',
-                            minWidth: '24px',
-                            textAlign: 'center',
-                          }}
-                        >
-                          {markupActive ? additionalMarkup : additionalDiscount}
-                        </span>
-                        <button
-                          onClick={() => {
-                            if (markupActive) {
-                              setAdditionalMarkup((prev) => prev + 100);
-                            } else {
-                              setAdditionalDiscount((prev) => prev + 100);
-                            }
-                          }}
-                          style={{
-                            fontSize: '16px',
-                            fontWeight: 600,
-                            color: '#3B82F6',
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            padding: '0 4px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
                   </>
-
                   {/* Total Amount Box */}
                   <div
                     style={{
@@ -3582,7 +3347,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 500,
-                        fontSize: '13px',
+                        fontSize: 'clamp(13px, 4vw, 15px)',
                         color: '#1E3A8A',
                       }}
                     >
@@ -3592,7 +3357,7 @@ const HotelReviewBooking = () => {
                       style={{
                         fontFamily: 'Poppins',
                         fontWeight: 700,
-                        fontSize: '16px',
+                        fontSize: 'clamp(16px, 5vw, 18px)',
                         color: '#1E3A8A',
                       }}
                     >
@@ -3618,7 +3383,7 @@ const HotelReviewBooking = () => {
                     '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)',
                   boxSizing: 'border-box',
                 }}
-                className="shadow-sm sticky top-[485px]"
+                className="shadow-sm"
               >
                 {/* Secret Coupon Field */}
                 <div className="flex flex-col gap-2">

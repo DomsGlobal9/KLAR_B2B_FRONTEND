@@ -305,7 +305,14 @@ export default function CabSearchResultsPage() {
         {/* Header Section */}
         <div className="mb-8">
           <button
-            onClick={() => navigate('/dashboard')}
+            onClick={() => {
+    const isMobile = window.innerWidth < 768;
+    if (isMobile) {
+        navigate('/mobile-cab-review'); // Mobile: go to MobileCabReview page
+    } else {
+        navigate('/dashboard'); // Desktop: go to dashboard
+    }
+}}
             className="flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors mb-4 group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />

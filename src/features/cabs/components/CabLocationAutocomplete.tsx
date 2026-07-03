@@ -98,7 +98,8 @@ export default function CabLocationAutocomplete({
 
     setValueState(selection);
     const placeId = selection.value;
-    const description = selection.label;
+    
+     const description = selection.label.split(',')[0].trim(); 
 
     if (!placeId) {
       onChange(description);

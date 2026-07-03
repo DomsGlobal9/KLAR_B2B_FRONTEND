@@ -6,7 +6,7 @@ import DestinationAutocomplete from '@/features/hotels/components/DestinationAut
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { config } from '@/config/env.config';
 import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
-import { searchHotels } from '@/features/hotels/services/hotelSearchService';
+import { searchHotels, getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
 import { encodeRoomsToUrl, saveRecentSearch } from '@/utils/hotelUtils';
 import HotelDateRangePicker from '@/features/hotels/components/HotelDateRangePicker';
 
@@ -101,10 +101,7 @@ export default function HotelSearchSection() {
         ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
         : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
 
-      // Add a small delay for the loader effect as requested
-      setTimeout(() => {
-        navigate(searchUrl, { state: { triggerSearch: true } });
-      }, 800);
+      navigate(searchUrl, { state: { triggerSearch: true } });
     } catch (error) {
       console.error('Search failed:', error);
       setSearching(false);
