@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import BackgroundImage from '../../../../public/images/MobileBg.png'; // Using MobileBg for now
 import Arrow from '../../../../public/logo/Icon.png';
-import { MoreHorizontal } from 'lucide-react';
+
 
 const HeroSection: React.FC = () => {
   const navigate = useNavigate();
@@ -52,9 +52,7 @@ const HeroSection: React.FC = () => {
             Hotels
           </h1>
 
-          <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center cursor-pointer hover:bg-white/40 transition-all duration-300">
-            <MoreHorizontal className="w-5 h-5 text-white" />
-          </div>
+          <div className="w-10 h-10" aria-hidden="true" />
         </div>
 
         {/* Text Content */}
