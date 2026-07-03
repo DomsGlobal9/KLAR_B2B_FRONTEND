@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PriceSecurity from '../../../public/images/Price_Security.png';
-import KlarLogo from '/logo/klarLogo.png'; // Update with your actual logo path
+import KlarLogo from '../../../public/logo/KLARBlue.png'; 
 import Footer2 from '../../components/Footer/Footer2';
+import Footer from '@/components/layout/Footer';
 
 const PaymentSecurity: React.FC = () => {
   const navigate = useNavigate();
@@ -578,7 +579,7 @@ const PaymentSecurity: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  security@klartravels.com
+                  info.klarworld@gmail.com
                 </a>
               </div>
 
@@ -609,7 +610,7 @@ const PaymentSecurity: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  support@klartravels.com
+                  info.klarworld@gmail.com
                 </a>
               </div>
 
@@ -640,7 +641,7 @@ const PaymentSecurity: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  +91 XXXXX XXXXX
+                  +91 8099359377
                 </a>
               </div>
             </div>
@@ -648,7 +649,7 @@ const PaymentSecurity: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <Footer2 />
+        <Footer/>
       </div>
     </>
   );
