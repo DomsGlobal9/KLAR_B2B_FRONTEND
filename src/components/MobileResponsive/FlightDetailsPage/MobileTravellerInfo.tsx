@@ -221,13 +221,12 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
             <button
               key={key}
               onClick={() => setActivePassenger?.(index)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
-                isActive
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
                   ? 'bg-[#001B85] text-white shadow-md'
                   : isComplete
                     ? 'bg-green-100 text-green-700 border border-green-300'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+                }`}
             >
               {key}
               {isComplete && <CheckCircle className="w-3 h-3" />}
@@ -296,9 +295,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Enter first name"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors[`firstName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors[`firstName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors[`firstName_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">
@@ -342,9 +340,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Enter last name"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors[`lastName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors[`lastName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors[`lastName_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">
@@ -384,9 +381,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                     onNameErrorsChange(newErrors);
                   }
                 }}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 ${
-                  nameErrors[`dob_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 ${nameErrors[`dob_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors[`dob_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${activePassenger}`]}</p>
@@ -520,9 +516,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                 }
               }}
               placeholder="Enter email address"
-              className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                nameErrors['email'] ? 'border-red-500' : 'border-[#C5C5D7]'
-              }`}
+              className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['email'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
             />
             {nameErrors['email'] && (
               <p className="text-xs text-red-500 mt-1">{nameErrors['email']}</p>
@@ -562,9 +557,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Enter mobile number"
-                className={`flex-1 px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors['mobileNumber'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-48 px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
                 maxLength={10}
               />
             </div>
@@ -613,9 +607,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                     }
                   }}
                   placeholder="Enter GST number"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                    nameErrors['gst_number'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['gst_number'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
                 />
                 {nameErrors['gst_number'] && (
                   <p className="text-xs text-red-500 mt-1">{nameErrors['gst_number']}</p>
@@ -631,9 +624,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   value={gstInfo.registeredName}
                   onChange={(e) => updateGSTField('registeredName', e.target.value)}
                   placeholder="Enter registered business name"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                    nameErrors['gst_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['gst_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
                 />
                 {nameErrors['gst_name'] && (
                   <p className="text-xs text-red-500 mt-1">{nameErrors['gst_name']}</p>
@@ -719,9 +711,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Emergency contact email"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors['emergency_email'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors['emergency_email'] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_email']}</p>
@@ -747,9 +738,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Emergency contact number"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors['emergency_phone'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
                 maxLength={10}
               />
               {nameErrors['emergency_phone'] && (
