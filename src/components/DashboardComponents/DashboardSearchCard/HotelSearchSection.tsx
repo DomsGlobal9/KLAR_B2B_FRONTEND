@@ -59,33 +59,9 @@ export default function HotelSearchSection() {
     }
 
     setSearching(true);
-
-    let finalHotelId = hotelId;
-    let finalLocation = hotelLocation;
-    let finalDestCode = hotelDestCode;
-
-    if (!finalHotelId && hotelLocation.trim().length > 3) {
-      try {
-        // Call suggestions API to resolve hotel name directly if typed
-        const suggestions = await getHotelSuggestions(hotelLocation.trim());
-        const exactHotel = suggestions.find(s => 
-          s.type === 'hotel' && 
-          (s.name.toLowerCase().trim() === hotelLocation.toLowerCase().trim() ||
-           hotelLocation.toLowerCase().trim().includes(s.name.toLowerCase().trim()) ||
-           s.name.toLowerCase().trim().includes(hotelLocation.toLowerCase().trim()))
-        );
-        if (exactHotel) {
-          finalHotelId = exactHotel.hotelId || exactHotel.id;
-          finalLocation = exactHotel.name;
-        }
-      } catch (e) {
-        console.error('Failed to lookup hotel name from suggestions:', e);
-      }
-    }
-
     const searchParams = {
-      location: finalLocation,
-      destinationCode: finalDestCode,
+      location: hotelLocation,
+      destinationCode: hotelDestCode,
       checkIn,
       checkOut,
       rooms,
@@ -93,9 +69,9 @@ export default function HotelSearchSection() {
     };
 
     const apiParams: any = {
-      destination: finalHotelId || finalLocation, // send TJ ID directly when hotel selected
-      hotelId: finalHotelId || undefined,
-      destinationCode: finalDestCode,
+      destination: hotelId || hotelLocation, // send TJ ID directly when hotel selected
+      hotelId: hotelId || undefined,
+      destinationCode: hotelDestCode,
       checkin: checkIn,
       checkout: checkOut,
       rooms: rooms,
@@ -111,19 +87,19 @@ export default function HotelSearchSection() {
       searchHotels(apiParams).catch((err) => console.error('Early search initiation failed:', err));
 
       saveRecentSearch({
-        name: finalLocation,
-        type: finalHotelId ? 'hotel' : 'city',
+        name: hotelLocation,
+        type: hotelId ? 'hotel' : 'city',
         checkIn,
         checkOut,
         rooms: rooms,
-        destCode: finalDestCode,
-        hotelId: finalHotelId,
+        destCode: hotelDestCode,
+        hotelId: hotelId,
       });
 
       const roomsStr = encodeRoomsToUrl(rooms);
-      const searchUrl = finalHotelId
-        ? `/hotels/${finalHotelId}?city=${encodeURIComponent(finalLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
-        : `/hotels/search?city=${encodeURIComponent(finalLocation)}&destCode=${encodeURIComponent(finalDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+      const searchUrl = hotelId
+        ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
+        : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
 
       navigate(searchUrl, { state: { triggerSearch: true } });
     } catch (error) {

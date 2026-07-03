@@ -686,28 +686,7 @@ const HotelSearchPage = () => {
         return;
       }
 
-      if (!params.hotelId && params.location.trim().length > 3) {
-        try {
-          const suggestions = await getHotelSuggestions(params.location.trim());
-          const exactHotel = suggestions.find(s => 
-            s.type === 'hotel' && 
-            (s.name.toLowerCase().trim() === params.location.toLowerCase().trim() ||
-             params.location.toLowerCase().trim().includes(s.name.toLowerCase().trim()) ||
-             s.name.toLowerCase().trim().includes(params.location.toLowerCase().trim()))
-          );
-          if (exactHotel) {
-            const finalHotelId = exactHotel.hotelId || exactHotel.id;
-            const roomsStr = encodeRoomsToUrl(params.rooms);
-            navigate(
-              `/hotels/${finalHotelId}?city=${encodeURIComponent(exactHotel.name)}&checkin=${params.checkIn}&checkout=${params.checkOut}&rooms=${roomsStr}`,
-              { replace: true }
-            );
-            return;
-          }
-        } catch (e) {
-          console.error('Failed to lookup hotel name from suggestions in initial search:', e);
-        }
-      }
+
 
       setError(null);
       setAllHotels([]);
@@ -774,28 +753,7 @@ const HotelSearchPage = () => {
       return;
     }
 
-    let finalHotelId = searchParams.hotelId;
-    let finalLocation = searchParams.location;
 
-    if (!finalHotelId && searchParams.location.trim().length > 3 && page === 1) {
-      try {
-        const suggestions = await getHotelSuggestions(searchParams.location.trim());
-        const exactHotel = suggestions.find(s => 
-          s.type === 'hotel' && 
-          (s.name.toLowerCase().trim() === searchParams.location.toLowerCase().trim() ||
-           searchParams.location.toLowerCase().trim().includes(s.name.toLowerCase().trim()) ||
-           s.name.toLowerCase().trim().includes(searchParams.location.toLowerCase().trim()))
-        );
-        if (exactHotel) {
-          finalHotelId = exactHotel.hotelId || exactHotel.id;
-          finalLocation = exactHotel.name;
-          searchParams.hotelId = finalHotelId;
-          searchParams.location = finalLocation;
-        }
-      } catch (e) {
-        console.error('Failed to lookup hotel name from suggestions:', e);
-      }
-    }
 
     if (searchParams.hotelId && page === 1) {
       isFetchingRef.current = false;
