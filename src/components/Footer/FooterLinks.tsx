@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
 
 const FooterLinks = () => {
   const navigate = useNavigate();
@@ -37,6 +38,124 @@ const FooterLinks = () => {
     sessionStorage.removeItem('hotelSearchResults');
 
     const searchUrl = `/hotels/search?city=${encodeURIComponent(destName)}&destCode=&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+    navigate(searchUrl, { state: { triggerSearch: true } });
+  };
+
+  const handleHotelLinkClick = async (e: React.MouseEvent, hotelName: string) => {
+    e.preventDefault();
+    const checkIn = getTomorrowStr();
+    const checkOut = getDayAfterStr(checkIn);
+    const rooms = [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
+    const roomsStr = encodeRoomsToUrl(rooms);
+
+    // Hardcoded mapping for instant redirection and direct details loading
+    const HOTEL_MAP: Record<string, { id: string; city: string }> = {
+      'Fairmont Jaipur': { id: 'TJ:100000418549', city: 'amer' },
+      'ITC Grand Chola': { id: 'TJ:100000430897', city: 'chennai' },
+      'The Oberoi Udaivilas': { id: 'TJ:100000000021', city: 'udaipur' },
+      'The Leela Palace': { id: 'TJ:100000000223', city: 'bengaluru' },
+      'Taj Bengal': { id: 'TJ:100000415274', city: 'kolkata' },
+      'The Westin Goa': { id: 'TJ:100000488204', city: 'anjuna' },
+      'Marina Bay Sands': { id: 'TJ:100000606085', city: 'singapore' },
+      'Burj Al Arab': { id: 'TJ:100000442894', city: 'dubai' },
+      'The Palm Dubai': { id: 'TJ:100000457923', city: 'dubai' },
+      'Bangkok Palace Hotel': { id: 'TJ:100000583015', city: 'bangkok' },
+      'Hilton Pattaya': { id: 'TJ:100000364705', city: 'pattaya' }
+    };
+
+    const mapped = HOTEL_MAP[hotelName];
+    if (mapped) {
+      const hotelId = mapped.id;
+      const city = mapped.city;
+
+      const searchParams = {
+        location: city,
+        destinationCode: '',
+        checkIn,
+        checkOut,
+        rooms,
+        bookForGroup: false,
+        hotelId: hotelId,
+      };
+      sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+      sessionStorage.removeItem('hotelSearchResults');
+
+      navigate(`/hotels/${hotelId}?city=${encodeURIComponent(city)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`, {
+        state: {
+          triggerSearch: true,
+          hotel: {
+            id: hotelId,
+            propertyCode: hotelId.replace('TJ:', '').replace('RG:', ''),
+            brandCode: '',
+            name: hotelName,
+            city: city,
+            images: [],
+            amenities: [],
+            address: ''
+          },
+          searchParams: searchParams
+        }
+      });
+      return;
+    }
+
+    try {
+      const suggestions = await getHotelSuggestions(hotelName);
+      const hotelSuggestion = suggestions.find(
+        (s: any) => s.type === 'hotel' || s.hotelId || s.id?.includes(':')
+      );
+
+      if (hotelSuggestion) {
+        const hotelId = hotelSuggestion.id || hotelSuggestion.hotelId;
+        const city = hotelSuggestion.location || hotelSuggestion.city || hotelName;
+
+        const searchParams = {
+          location: city,
+          destinationCode: hotelSuggestion.destinationCode || '',
+          checkIn,
+          checkOut,
+          rooms,
+          bookForGroup: false,
+          hotelId: hotelId,
+        };
+        sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+        sessionStorage.removeItem('hotelSearchResults');
+
+        navigate(`/hotels/${hotelId}?city=${encodeURIComponent(city)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`, {
+          state: {
+            triggerSearch: true,
+            hotel: {
+              id: hotelId,
+              propertyCode: hotelId.replace('TJ:', '').replace('RG:', ''),
+              brandCode: '',
+              name: hotelName,
+              city: city,
+              images: [],
+              amenities: [],
+              address: ''
+            },
+            searchParams: searchParams
+          }
+        });
+        return;
+      }
+    } catch (err) {
+      console.error('Failed to resolve hotel suggestions:', err);
+    }
+
+    // Fallback: general search by name
+    const searchParams = {
+      location: hotelName,
+      destinationCode: '',
+      checkIn,
+      checkOut,
+      rooms,
+      bookForGroup: false,
+    };
+    sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+    sessionStorage.removeItem('hotelSearchResults');
+
+    const searchUrl = `/hotels/search?city=${encodeURIComponent(hotelName)}&destCode=&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
     navigate(searchUrl, { state: { triggerSearch: true } });
   };
 
@@ -221,24 +340,53 @@ const FooterLinks = () => {
               TOP HOTELS IN INDIA
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'Fairmont Jaipur')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 Fairmont Jaipur
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'ITC Grand Chola')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 ITC Grand Chola
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'The Oberoi Udaivilas')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 The Oberoi Udaivilas
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'The Leela Palace')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 The Leela Palace
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'Taj Bengal')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 Taj Bengal
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'The Westin Goa')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 The Westin Goa
-              </span>
+              </a>
             </div>
           </div>
 
@@ -248,21 +396,45 @@ const FooterLinks = () => {
               TOP INTERNATIONAL HOTELS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'Marina Bay Sands Singapore')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 Marina Bay Sands
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'Burj Al Arab Dubai')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 Burj Al Arab
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'The Palm Dubai')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 The Palm Dubai
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'Bangkok Palace Hotel')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 Bangkok Palace Hotel
-              </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              </a>
+              <span className="text-gray-300">|</span>
+              <a
+                href="#"
+                onClick={(e) => handleHotelLinkClick(e, 'Hilton Pattaya')}
+                className="hover:text-[#272E7C] transition-colors duration-200"
+              >
                 Hilton Pattaya
-              </span>
+              </a>
             </div>
           </div>
 
