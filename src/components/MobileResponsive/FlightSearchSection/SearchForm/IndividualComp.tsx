@@ -408,6 +408,8 @@ export const TravellerOptions: React.FC<TravellerOptionsProps> = ({
   onInfantChange,
   onClassChange,
 }) => {
+  const totalTravellers = adults + children + infants;
+  const canAddMore = totalTravellers < 9;
   const travellerTypes = [
     {
       label: 'Adults',
@@ -447,7 +449,7 @@ export const TravellerOptions: React.FC<TravellerOptionsProps> = ({
             <div className="flex items-center gap-3">
               <button
                 onClick={() => type.onChange(Math.max(type.min, type.count - 1))}
-                className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
+                className={`w-7 h-7 rounded-full ${type.count <= type.min ? 'bg-gray-100 cursor-not-allowed' : 'bg-gray-200 hover:bg-gray-300'} text-gray-700 flex items-center justify-center text-sm font-bold transition-colors`}
               >
                 -
               </button>
@@ -455,8 +457,27 @@ export const TravellerOptions: React.FC<TravellerOptionsProps> = ({
                 {type.count}
               </span>
               <button
-                onClick={() => type.onChange(Math.min(type.max, type.count + 1))}
-                className="w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-sm font-bold hover:bg-gray-300 transition-colors"
+                onClick={() => {
+                  if (type.label === 'Adults') {
+                    if (canAddMore) {
+                      type.onChange(Math.min(type.max, type.count + 1));
+                    }
+                  } else if (type.label === 'Children') {
+                    if (canAddMore && children + 1 <= adults) {
+                      type.onChange(Math.min(type.max, type.count + 1));
+                    }
+                  } else if (type.label === 'Infants') {
+                    if (canAddMore && infants + 1 <= adults) {
+                      type.onChange(Math.min(type.max, type.count + 1));
+                    }
+                  }
+                }}
+                className={`w-7 h-7 rounded-full ${(type.label === 'Adults' && canAddMore) ||
+                    (type.label === 'Children' && canAddMore && children + 1 <= adults) ||
+                    (type.label === 'Infants' && canAddMore && infants + 1 <= adults)
+                    ? 'bg-gray-200 hover:bg-gray-300'
+                    : 'bg-gray-100 cursor-not-allowed'
+                  } text-gray-700 flex items-center justify-center text-sm font-bold transition-colors`}
               >
                 +
               </button>
