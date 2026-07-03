@@ -5,7 +5,7 @@ import MobileFlightHeader from './FlightHeader';
 import MobileExtraBaggage from './ExtraBaggage';
 import MobileSeatSelection from './MobileSeatSelection';
 import MobileInflightMeals from './InflightMeals';
-import MobileTravellerInfo from './MobileTravellerInfo';
+import MobileTravellerInfo, { validateEmergencyContact } from './MobileTravellerInfo';
 import SeatLogo from '/logo/Seat.png';
 import MobilePriceInformation from './MobilePriceInformation';
 import { getSeatDetails, getMealsAndBaggages, initLocalBooking } from '@/api/flightService.api';
@@ -881,20 +881,13 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       hasErrors = true;
     }
 
-    const hasAnyEmergencyField = emergencyContact.name || emergencyContact.email || emergencyContact.phone;
-    if (hasAnyEmergencyField) {
-      if (emergencyContact.name && !emergencyContact.name.trim()) {
-        newErrors['emergency_name'] = 'Emergency contact name is required if provided';
-        hasErrors = true;
-      }
-      if (emergencyContact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
-        newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
-        hasErrors = true;
-      }
-      if (emergencyContact.phone && !/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
-        newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
-        hasErrors = true;
-      }
+    const emergencyValidation = validateEmergencyContact(emergencyContact);
+    if (!emergencyValidation.isValid) {
+      setNameErrors({
+        ...newErrors,
+        ...emergencyValidation.errors
+      });
+      hasErrors = true;
     }
 
     if (showGST && gstInfo.gstNumber) {
