@@ -4,7 +4,6 @@ import { ChevronLeft, Loader2, AlertCircle } from 'lucide-react';
 import InsuranceNavbar from './InsuranceNavbar';
 import { reviewInsurancePlan } from '@/api/insuranceService.api';
 
-
 interface InsurancePlan {
   id: string;
   plid: string;
@@ -270,11 +269,6 @@ const InsuranceSearchPage: React.FC = () => {
         })}
       </main>
 
-      {/* ✅ ADD INSURANCE CONNECT WITH TRUST BANNER HERE */}
-      <div className="max-w-6xl mx-auto px-4 mt-8">
-        <InsuranceConnect />
-      </div>
-
       {/* Persistent Flow Handler Bottom Bar */}
       <footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-4 px-6 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] z-40">
         <div className="max-w-6xl mx-auto flex justify-between items-center">
@@ -301,7 +295,6 @@ const InsuranceSearchPage: React.FC = () => {
         </div>
       </footer>
     </div>
-    
   );
 };
 
