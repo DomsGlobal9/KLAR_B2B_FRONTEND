@@ -5,23 +5,20 @@ const Header: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { href: '/', label: 'Destinations' },
+    // { href: '/', label: 'Destinations' },
     { href: '/contact-us', label: 'Contact Us' },
   ];
 
   return (
     <header className="w-full bg-white border-b border-gray-100 relative">
       <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-20">
-        <div className="flex items-center justify-between h-[50px] sm:h-[55px] md:h-[60px] relative">
-          {/* Left Nav - Hidden on mobile */}
-          <div className="hidden md:block w-1/3">{/* Empty div for flex spacing */}</div>
-
-          {/* Center Logo - Desktop only */}
-          <div className="hidden md:block absolute left-1/2 transform -translate-x-1/2 pointer-events-none">
+        <div className="flex items-center justify-between h-[50px] sm:h-[55px] md:h-[60px]">
+          {/* Logo - Left */}
+          <div className="flex items-center">
             <a
               href="/dashboard"
               aria-label="Klar Travel Home"
-              className="pointer-events-auto block"
+              className="block"
             >
               <img
                 src="/logo/KLARBlue.png"
@@ -32,7 +29,7 @@ const Header: React.FC = () => {
           </div>
 
           {/* Right Nav - Desktop */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-10 ml-auto">
+          <nav className="hidden md:flex items-center gap-4 lg:gap-6 xl:gap-10">
             {navLinks.map((link) => (
               <a
                 key={link.href}
@@ -44,16 +41,13 @@ const Header: React.FC = () => {
             ))}
           </nav>
 
-          {/* Mobile Layout - Logo centered with hamburger on right */}
+          {/* Mobile Layout - Logo left with hamburger on right */}
           <div className="flex md:hidden items-center justify-between w-full">
-            {/* Empty div for spacing to keep logo centered */}
-            <div className="w-8"></div>
-
-            {/* Mobile Logo - Centered */}
+            {/* Mobile Logo - Left */}
             <a
               href="/dashboard"
               aria-label="Klar Travel Home"
-              className="flex items-center justify-center"
+              className="flex items-center"
             >
               <img
                 src="/logo/KLARBlue.png"

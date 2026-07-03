@@ -48,6 +48,12 @@ interface FormData {
   coverageDuration: string;
 }
 
+interface FormErrors {
+  startDate?: string;
+  endDate?: string;
+  travellers?: string;
+}
+
 const searchAirports = async (query: string): Promise<Airport[]> => {
   if (!query) return [];
   const lowerQuery = query.toLowerCase();
@@ -253,11 +259,14 @@ const InsuranceSearchSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('International');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
+
+  const todayStr = new Date().toISOString().split('T')[0];
 
   const [formData, setFormData] = useState<FormData>({
     destination: '',
     destinationCode: '',
-    startDate: '',
+    startDate: todayStr,
     endDate: '',
     travellerDetails: [{ dob: '', age: '22' }],
     region: 'Worldwide',
@@ -267,6 +276,8 @@ const InsuranceSearchSection: React.FC = () => {
 
   const handleInputChange = (field: keyof FormData, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === 'startDate') setErrors((prev) => ({ ...prev, startDate: undefined }));
+    if (field === 'endDate') setErrors((prev) => ({ ...prev, endDate: undefined }));
   };
 
   const handleAirportSelect = (airport: Airport) => {
@@ -304,6 +315,7 @@ const InsuranceSearchSection: React.FC = () => {
     newDetails[index][field] = value;
     if (field === 'dob' && value) {
       newDetails[index].age = calculateAge(value, formData.startDate);
+      setErrors((prev) => ({ ...prev, travellers: undefined }));
     }
     setFormData((prev) => ({ ...prev, travellerDetails: newDetails }));
   };
@@ -329,8 +341,24 @@ const InsuranceSearchSection: React.FC = () => {
   };
 
   const handleSearch = async () => {
+    let localErrors: FormErrors = {};
+
     if (!formData.startDate) {
-      alert('Please select a start date.');
+      localErrors.startDate = 'Please select a start date.';
+    }
+
+    if (activeTab !== 'Students' && !formData.endDate) {
+      localErrors.endDate = 'Please select an end date.';
+    }
+
+    const hasEmptyDob = formData.travellerDetails.some((t) => !t.dob);
+    if (hasEmptyDob) {
+      localErrors.travellers = 'Please enter the Date of Birth for all travellers.';
+      setShowTravellerDropdown(true);
+    }
+
+    if (Object.keys(localErrors).length > 0) {
+      setErrors(localErrors);
       return;
     }
 
@@ -388,11 +416,15 @@ const InsuranceSearchSection: React.FC = () => {
               <DateInput
                 label="Start Date"
                 value={formData.startDate}
+                min={todayStr}
+                error={errors.startDate}
                 onChange={(val) => handleInputChange('startDate', val)}
               />
               <DateInput
                 label="End Date"
                 value={formData.endDate}
+                min={formData.startDate || todayStr}
+                error={errors.endDate}
                 onChange={(val) => handleInputChange('endDate', val)}
               />
             </div>
@@ -402,6 +434,7 @@ const InsuranceSearchSection: React.FC = () => {
               onUpdateTraveller={updateTraveller}
               showDropdown={showTravellerDropdown}
               setShowDropdown={setShowTravellerDropdown}
+              error={errors.travellers}
               label="Travellers"
             />
           </div>
@@ -415,6 +448,8 @@ const InsuranceSearchSection: React.FC = () => {
               <DateInput
                 label="Start Date"
                 value={formData.startDate}
+                min={todayStr}
+                error={errors.startDate}
                 onChange={(val) => handleInputChange('startDate', val)}
               />
               <div className="relative">
@@ -442,6 +477,7 @@ const InsuranceSearchSection: React.FC = () => {
               onUpdateTraveller={updateTraveller}
               showDropdown={showTravellerDropdown}
               setShowDropdown={setShowTravellerDropdown}
+              error={errors.travellers}
               label="No. of Students"
             />
           </div>
@@ -455,11 +491,15 @@ const InsuranceSearchSection: React.FC = () => {
               <DateInput
                 label="Start Date"
                 value={formData.startDate}
+                min={todayStr}
+                error={errors.startDate}
                 onChange={(val) => handleInputChange('startDate', val)}
               />
               <DateInput
                 label="End Date"
                 value={formData.endDate}
+                min={formData.startDate || todayStr}
+                error={errors.endDate}
                 onChange={(val) => handleInputChange('endDate', val)}
               />
             </div>
@@ -469,6 +509,7 @@ const InsuranceSearchSection: React.FC = () => {
               onUpdateTraveller={updateTraveller}
               showDropdown={showTravellerDropdown}
               setShowDropdown={setShowTravellerDropdown}
+              error={errors.travellers}
               label={activeTab === 'Group' ? 'No. of Members' : 'No. of Travelers'}
             />
           </div>
@@ -476,7 +517,7 @@ const InsuranceSearchSection: React.FC = () => {
     }
   };
 
-  // Desktop Responsive Form Fields (Breakpoints optimized down to Tablet view grid metrics)
+  // Desktop Responsive Form Fields
   const renderDesktopForm = () => {
     switch (activeTab) {
       case 'Annual Multi Trip':
@@ -506,23 +547,35 @@ const InsuranceSearchSection: React.FC = () => {
                 <option value="90 Days">90 Days</option>
               </select>
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Start Date</span>
               <input
                 type="date"
                 value={formData.startDate}
+                min={todayStr}
                 onChange={(e) => handleInputChange('startDate', e.target.value)}
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
+              {errors.startDate && (
+                <span className="absolute bottom-[-16px] left-4 text-[10px] text-red-500 font-medium whitespace-nowrap">
+                  {errors.startDate}
+                </span>
+              )}
             </div>
-            <div className="px-4 md:border-r lg:border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
+            <div className="px-4 md:border-r lg:border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">End Date</span>
               <input
                 type="date"
                 value={formData.endDate}
+                min={formData.startDate || todayStr}
                 onChange={(e) => handleInputChange('endDate', e.target.value)}
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
+              {errors.endDate && (
+                <span className="absolute bottom-[-16px] left-4 text-[10px] text-red-500 font-medium whitespace-nowrap">
+                  {errors.endDate}
+                </span>
+              )}
             </div>
             <div className="px-4 h-[55px] flex flex-col justify-center col-span-2 md:col-span-2 lg:col-span-1 text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Travellers</span>
@@ -532,6 +585,7 @@ const InsuranceSearchSection: React.FC = () => {
                 onUpdateTraveller={updateTraveller}
                 showDropdown={showTravellerDropdown}
                 setShowDropdown={setShowTravellerDropdown}
+                error={errors.travellers}
                 label="Travellers"
                 isDesktopInline={true}
               />
@@ -551,14 +605,20 @@ const InsuranceSearchSection: React.FC = () => {
                 isDesktopInline={true}
               />
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Start Date</span>
               <input
                 type="date"
                 value={formData.startDate}
+                min={todayStr}
                 onChange={(e) => handleInputChange('startDate', e.target.value)}
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
+              {errors.startDate && (
+                <span className="absolute bottom-[-16px] left-4 text-[10px] text-red-500 font-medium whitespace-nowrap">
+                  {errors.startDate}
+                </span>
+              )}
             </div>
             <div className="px-4 md:border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Coverage Period</span>
@@ -580,6 +640,7 @@ const InsuranceSearchSection: React.FC = () => {
                 onUpdateTraveller={updateTraveller}
                 showDropdown={showTravellerDropdown}
                 setShowDropdown={setShowTravellerDropdown}
+                error={errors.travellers}
                 label="Students"
                 isDesktopInline={true}
               />
@@ -599,23 +660,35 @@ const InsuranceSearchSection: React.FC = () => {
                 isDesktopInline={true}
               />
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Start Date</span>
               <input
                 type="date"
                 value={formData.startDate}
+                min={todayStr}
                 onChange={(e) => handleInputChange('startDate', e.target.value)}
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
+              {errors.startDate && (
+                <span className="absolute bottom-[-16px] left-4 text-[10px] text-red-500 font-medium whitespace-nowrap">
+                  {errors.startDate}
+                </span>
+              )}
             </div>
-            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
+            <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">End Date</span>
               <input
                 type="date"
                 value={formData.endDate}
+                min={formData.startDate || todayStr}
                 onChange={(e) => handleInputChange('endDate', e.target.value)}
                 className="w-full bg-transparent text-[15px] font-semibold text-[#2c3e50] outline-none cursor-pointer"
               />
+              {errors.endDate && (
+                <span className="absolute bottom-[-16px] left-4 text-[10px] text-red-500 font-medium whitespace-nowrap">
+                  {errors.endDate}
+                </span>
+              )}
             </div>
             <div className="px-4 h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">
@@ -627,6 +700,7 @@ const InsuranceSearchSection: React.FC = () => {
                 onUpdateTraveller={updateTraveller}
                 showDropdown={showTravellerDropdown}
                 setShowDropdown={setShowTravellerDropdown}
+                error={errors.travellers}
                 label={activeTab === 'Group' ? 'Members' : 'Travellers'}
                 isDesktopInline={true}
               />
@@ -715,16 +789,6 @@ const InsuranceSearchSection: React.FC = () => {
           {renderDesktopForm()}
         </div>
 
-        {/* Global Action Trigger Button */}
-        {/* <button
-          onClick={handleSearch}
-          disabled={isSubmitting}
-          className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-xl shadow-xl transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed active:scale-95"
-          style={{ width: '240px', height: '48px', marginTop: '-24px', position: 'relative', zIndex: 15 }}
-        >
-          {isSubmitting ? <Loader2 className="animate-spin" size={20} /> : <Search size={20} />}
-          <span className="text-[16px]">Search Insurance</span>
-        </button> */}
         <div className="flex justify-center mt-6">
           <button
             onClick={handleSearch}
@@ -754,23 +818,31 @@ const InsuranceSearchSection: React.FC = () => {
 const DateInput = ({
   label,
   value,
+  min,
+  error,
   onChange,
 }: {
   label: string;
   value: string;
+  min?: string;
+  error?: string;
   onChange: (v: string) => void;
 }) => (
-  <div className="relative group w-full text-left">
-    <div className="absolute left-4 top-2.5 text-[10px] font-bold text-blue-600 uppercase tracking-wider z-10">
-      {label}
+  <div className="relative group w-full text-left flex flex-col">
+    <div className="relative w-full">
+      <div className="absolute left-4 top-2.5 text-[10px] font-bold text-blue-600 uppercase tracking-wider z-10">
+        {label}
+      </div>
+      <Calendar className="absolute left-4 top-[65%] -translate-y-1/2 text-gray-400" size={18} />
+      <input
+        type="date"
+        value={value}
+        min={min}
+        onChange={(e) => onChange(e.target.value)}
+        className={`w-full bg-[#F3F5F7] p-4 pl-11 pt-6 rounded-2xl outline-none text-gray-800 border-2 transition-all font-medium text-sm ${error ? 'border-red-500 focus:border-red-500' : 'border-transparent focus:border-blue-500 focus:bg-white'}`}
+      />
     </div>
-    <Calendar className="absolute left-4 top-[65%] -translate-y-1/2 text-gray-400" size={18} />
-    <input
-      type="date"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full bg-[#F3F5F7] p-4 pl-11 pt-6 rounded-2xl outline-none text-gray-800 border-2 border-transparent focus:border-blue-500 focus:bg-white transition-all font-medium text-sm"
-    />
+    {error && <span className="text-[11px] text-red-500 font-medium mt-1 pl-2">{error}</span>}
   </div>
 );
 
@@ -781,6 +853,7 @@ const TravellerSelector: React.FC<{
   onUpdateTraveller: (index: number, field: keyof Traveller, value: string) => void;
   showDropdown: boolean;
   setShowDropdown: (show: boolean) => void;
+  error?: string;
   label?: string;
   isDesktopInline?: boolean;
 }> = ({
@@ -789,6 +862,7 @@ const TravellerSelector: React.FC<{
   onUpdateTraveller,
   showDropdown,
   setShowDropdown,
+  error,
   label = 'Travellers',
   isDesktopInline = false,
 }) => {
@@ -816,10 +890,15 @@ const TravellerSelector: React.FC<{
       <div ref={wrapperRef} className="w-full relative">
         <div
           onClick={() => setShowDropdown(!showDropdown)}
-          className="text-[16px] font-semibold text-[#2c3e50] cursor-pointer select-none truncate"
+          className={`text-[16px] font-semibold text-[#2c3e50] cursor-pointer select-none truncate ${error ? 'text-red-500 border-b-2 border-dashed border-red-500 pb-0.5' : ''}`}
         >
           {travellerDetails.length} {label}
         </div>
+        {error && (
+          <span className="absolute bottom-[-16px] left-0 text-[10px] text-red-500 font-medium whitespace-nowrap">
+            DOB Required
+          </span>
+        )}
 
         {showDropdown && (
           <div
@@ -852,35 +931,44 @@ const TravellerSelector: React.FC<{
               </div>
             </div>
 
+            {error && (
+              <div className="mb-3 px-3 py-1.5 bg-red-50 border border-red-100 text-red-600 rounded-xl text-xs font-medium">
+                {error}
+              </div>
+            )}
+
             <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
               {travellerDetails.map((traveller, index) => (
                 <div
                   key={index}
-                  className="p-3 border border-gray-100 rounded-xl bg-white shadow-sm space-y-2"
+                  className={`p-3 border rounded-xl bg-white shadow-sm space-y-2 ${error && !traveller.dob ? 'border-red-200 bg-red-50/20' : 'border-gray-100'}`}
                 >
                   <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wide">
                     {label.endsWith('s') ? label.slice(0, -1) : label} {index + 1}
                   </p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="date"
-                      value={traveller.dob}
-                      onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
-                      className="w-1/2 bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500"
-                    />
-                    <span className="text-[9px] font-bold text-gray-400">OR</span>
-                    <select
-                      value={traveller.age}
-                      onChange={(e) => onUpdateTraveller(index, 'age', e.target.value)}
-                      className="w-1/2 bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500"
-                    >
-                      <option value="">Age</option>
-                      {[...Array(120)].map((_, i) => (
-                        <option key={i} value={i + 1}>
-                          {i + 1} yrs
-                        </option>
-                      ))}
-                    </select>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-gray-500">Date of Birth</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="date"
+                        value={traveller.dob}
+                        onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
+                        className={`w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500 ${error && !traveller.dob ? 'border-red-400' : ''}`}
+                      />
+                      <span className="text-[9px] font-bold text-gray-400">OR</span>
+                      <select
+                        value={traveller.age}
+                        onChange={(e) => onUpdateTraveller(index, 'age', e.target.value)}
+                        className="w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500"
+                      >
+                        <option value="">Age</option>
+                        {[...Array(120)].map((_, i) => (
+                          <option key={i} value={i + 1}>
+                            {i + 1} yrs
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   {traveller.dob && traveller.age && (
                     <p className="text-[11px] text-green-600 font-medium">
@@ -907,19 +995,20 @@ const TravellerSelector: React.FC<{
   }
 
   return (
-    <div ref={wrapperRef} className="relative w-full text-left">
+    <div ref={wrapperRef} className="relative w-full text-left flex flex-col">
       <div
         onClick={() => setShowDropdown(!showDropdown)}
-        className="w-full bg-[#F3F5F7] p-4 rounded-2xl flex items-center justify-between cursor-pointer border-2 border-transparent hover:border-blue-400 transition-all"
+        className={`w-full bg-[#F3F5F7] p-4 rounded-2xl flex items-center justify-between cursor-pointer border-2 transition-all ${error ? 'border-red-500' : 'border-transparent hover:border-blue-400'}`}
       >
         <div className="flex items-center gap-3">
-          <Users className="text-gray-400" size={20} />
-          <span className="text-gray-700 font-medium">
+          <Users className={error ? 'text-red-400' : 'text-gray-400'} size={20} />
+          <span className={`font-medium ${error ? 'text-red-600' : 'text-gray-700'}`}>
             {travellerDetails.length} {label}
           </span>
         </div>
-        <Search size={18} className="text-gray-400" />
+        <Search size={18} className={error ? 'text-red-400' : 'text-gray-400'} />
       </div>
+      {error && <span className="text-[11px] text-red-500 font-medium mt-1 pl-2">{error}</span>}
 
       {showDropdown && (
         <div
@@ -928,7 +1017,6 @@ const TravellerSelector: React.FC<{
           className="absolute z-[150] left-0 right-0 mt-2 w-full bg-white rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-6 animate-in slide-in-from-top-2 duration-200"
           style={{ maxWidth: 'calc(100vw - 32px)' }}
         >
-          {/* UPDATED MOBILE POPUP COUNTER MANAGEMENT TO STACK VERTICALLY TO AVOID OVERFLOW ON NARROW SCREENS */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-y-3 mb-5 border-b pb-3 border-gray-100">
             <span className="font-bold text-gray-800 text-base sm:text-lg flex items-center gap-2">
               <Users size={20} /> Select {label}
@@ -958,18 +1046,19 @@ const TravellerSelector: React.FC<{
             {travellerDetails.map((traveller, index) => (
               <div
                 key={index}
-                className="space-y-3 p-3 border border-gray-100 rounded-xl bg-white shadow-sm"
+                className={`space-y-3 p-3 border rounded-xl bg-white shadow-sm ${error && !traveller.dob ? 'border-red-200 bg-red-50/20' : 'border-gray-100'}`}
               >
                 <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wide">
                   {label.endsWith('s') ? label.slice(0, -1) : label} {index + 1}
                 </p>
                 <div className="flex flex-col gap-2">
-                  <div className="w-full">
+                  <div className="w-full flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-gray-500">Date of Birth</label>
                     <input
                       type="date"
                       value={traveller.dob}
                       onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
-                      className="w-full bg-gray-50 border rounded-xl p-2.5 text-xs outline-none focus:border-blue-500"
+                      className={`w-full bg-gray-50 border rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 ${error && !traveller.dob ? 'border-red-400' : ''}`}
                     />
                   </div>
                   <div className="text-center text-[10px] font-bold text-gray-400 select-none uppercase tracking-wider py-0.5">

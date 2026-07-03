@@ -2,10 +2,10 @@ import React from 'react';
 import DestinationCard from '../DashboardPage/DestinationCard';
 
 // Sample image - replace with your actual images
-import AlpineImage from '../../../../public/images/Alpine.png';
-import AzureImage from '../../../../public/images/Azure.png';
-import Overwater from '../../../../public/images/Overwater.png';
-import Infinite from '../../../../public/images/Infinite.png';
+import AlpineImage from '/images/Alpine.png?url';
+import AzureImage from '/images/Azure.png?url';
+import Overwater from '/images/Overwater.png?url';
+import Infinite from '/images/Infinite.png?url';
 
 const DestinationsPage: React.FC = () => {
   const destinations = [

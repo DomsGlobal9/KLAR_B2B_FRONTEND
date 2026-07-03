@@ -2,7 +2,7 @@ import GuestInformation from '../components/BookingConfirmation/GuestInformation
 import FlightDetails from '../components/BookingConfirmation/FlightDetails';
 import PriceInformation from '../components/BookingConfirmation/PriceInformation';
 import BookingActions from '../components/BookingConfirmation/BookingActions';
-import Success from '../../public/logo/book.png';
+import Success from '/logo/book.png';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import PriceCard from '@/components/BookingConfirmation/PriceCard';
