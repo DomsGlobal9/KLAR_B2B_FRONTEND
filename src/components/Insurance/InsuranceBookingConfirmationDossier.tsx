@@ -477,7 +477,7 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
           {/* Banner section image occupying full available vertical height */}
           <div className="hidden md:block w-1/3 min-w-[320px] self-stretch relative">
             <img
-              src="/public/images/insurance_booking_conformation_banner_img_1.png"
+              src="/images/insurance_booking_conformation_banner_img_1.png"
               alt="Confirmation Banner"
               className="w-full h-full object-cover object-center"
             />
