@@ -117,10 +117,10 @@ export const AppRouter = () => {
               <Route path="/" element={<HomePage />} />
 
               {/* Public Routes - Auth Container handles both login and signup flows */}
-              <Route element={<PublicRoute />}>
+              {/* <Route element={<PublicRoute />}> */}
                 <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
                 <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
-              </Route>
+              {/* </Route> */}
                <Route path="/packages/search" element={<PackagesPage />} />
                 {/* <Route path="/tours/search" element={<ToursPage />} /> */}
                 <Route path="/packages/:id" element={<PackageDetailPage />} />
