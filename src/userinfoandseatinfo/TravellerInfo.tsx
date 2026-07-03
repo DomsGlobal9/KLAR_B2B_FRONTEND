@@ -95,7 +95,6 @@ const getAuthToken = (): string | null => {
 
     return token || null;
   } catch (error) {
-    console.error('Error getting auth token:', error);
     return null;
   }
 };
@@ -153,6 +152,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const [isDataRestored, setIsDataRestored] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [priceDetails, setPriceDetails] = useState<any>(null);
+  const [activeTravelerTab, setActiveTravelerTab] = useState(0);
 
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
@@ -394,6 +394,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
 
       const tripInfo = mappedData?.TripInformation?.[tripIndex];
+
       if (!tripInfo) {
         return null;
       }
@@ -537,7 +538,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         baggage.cabin ||
         '';
 
-      return {
+      const result = {
         origin: departureAirport?.city || departureAirport?.CityName || departureAirport?.code || '',
         destination: arrivalAirport?.city || arrivalAirport?.CityName || arrivalAirport?.code || '',
         originAirport: departureAirport?.AirlineName || departureAirport?.airportName || departureAirport?.name || '',
@@ -580,6 +581,8 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
           totalAmount: totalFare
         },
       };
+
+      return result;
     } catch (error) {
       return null;
     }
@@ -681,7 +684,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
       return false;
     } catch (error) {
-      console.error('Error restoring state:', error);
       return false;
     }
   };
@@ -770,31 +772,65 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         tripInfoArray.forEach((trip: any, tripIndex: number) => {
           const segmentInfoArray = trip?.SegmentInformation || [];
 
-          segmentInfoArray.forEach((segmentIndex: number) => {
-            const extractedData = extractFlightDetailsFromOnewayReview(
-              parsedData,
-              tripIndex,
-              segmentIndex,
-            );
+          // Check if segmentInfoArray is an array of objects or array of indices
+          if (Array.isArray(segmentInfoArray) && segmentInfoArray.length > 0) {
+            // If it's an array of objects, iterate over them
+            if (typeof segmentInfoArray[0] === 'object') {
+              segmentInfoArray.forEach((segment: any, segIndex: number) => {
+                const extractedData = extractFlightDetailsFromOnewayReview(
+                  parsedData,
+                  tripIndex,
+                  segIndex,
+                );
 
-            if (extractedData) {
-              let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
+                if (extractedData) {
+                  let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
 
-              if (searchType === 'RETURN') {
-                segmentType = tripIndex === 0 ? 'outbound' : 'return';
-              } else if (searchType === 'MULTICITY') {
-                segmentType = 'multicity';
-              }
+                  if (searchType === 'RETURN') {
+                    segmentType = tripIndex === 0 ? 'outbound' : 'return';
+                  } else if (searchType === 'MULTICITY') {
+                    segmentType = 'multicity';
+                  }
 
-              allSegments.push({
-                ...extractedData,
-                segmentType: segmentType,
-                tripNumber: tripIndex + 1,
-                segmentNumber: segmentIndex + 1,
-                totalSegmentsInTrip: segmentInfoArray.length,
+                  allSegments.push({
+                    ...extractedData,
+                    segmentType: segmentType,
+                    tripNumber: tripIndex + 1,
+                    segmentNumber: segIndex + 1,
+                    totalSegmentsInTrip: segmentInfoArray.length,
+                  });
+                }
+              });
+            } 
+            // If it's an array of indices, use them as indices
+            else if (typeof segmentInfoArray[0] === 'number') {
+              segmentInfoArray.forEach((segmentIndex: number) => {
+                const extractedData = extractFlightDetailsFromOnewayReview(
+                  parsedData,
+                  tripIndex,
+                  segmentIndex,
+                );
+
+                if (extractedData) {
+                  let segmentType: 'outbound' | 'return' | 'multicity' = 'multicity';
+
+                  if (searchType === 'RETURN') {
+                    segmentType = tripIndex === 0 ? 'outbound' : 'return';
+                  } else if (searchType === 'MULTICITY') {
+                    segmentType = 'multicity';
+                  }
+
+                  allSegments.push({
+                    ...extractedData,
+                    segmentType: segmentType,
+                    tripNumber: tripIndex + 1,
+                    segmentNumber: segmentIndex + 1,
+                    totalSegmentsInTrip: segmentInfoArray.length,
+                  });
+                }
               });
             }
-          });
+          }
         });
 
         let finalTripType = 'oneway';
@@ -1022,9 +1058,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     }
   }, [travelerCounts.ADULT, travelerCounts.CHILD, travelerCounts.INFANT, isDataRestored, travelers]);
 
-  // ✅ NEW: This effect ensures travelers are initialized after restoration
   useEffect(() => {
-    // If data is restored but travelers array is empty, initialize it
     if (isDataRestored && travelers.length === 0) {
       const totalTravelers = travelerCounts.ADULT + travelerCounts.CHILD + travelerCounts.INFANT;
       if (totalTravelers > 0) {
@@ -1374,6 +1408,29 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // Get traveler label for tab
+  const getTravelerLabel = (index: number, traveler: TravelerFormData) => {
+    let typeLabel = '';
+    let count = 1;
+    
+    // Count how many of this type come before this index
+    for (let i = 0; i < index; i++) {
+      if (travelers[i].type === traveler.type) {
+        count++;
+      }
+    }
+    
+    if (traveler.type === 'ADULT') {
+      typeLabel = 'Adult';
+    } else if (traveler.type === 'CHILD') {
+      typeLabel = 'Child';
+    } else {
+      typeLabel = 'Infant';
+    }
+    
+    return `${typeLabel} ${count}`;
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {isLoading && <Loader />}
@@ -1405,20 +1462,47 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
             <div className="mt-8">
               <h2 className="text-xl font-bold text-gray-900 mb-6">Traveller Information</h2>
 
+              {/* Tabs */}
+              <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200">
+                {travelers.map((traveler, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setActiveTravelerTab(index)}
+                    className={`px-4 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${
+                      activeTravelerTab === index
+                        ? 'border-blue-600 text-blue-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
+                  >
+                    {getTravelerLabel(index, traveler)}
+                    {traveler.firstName && traveler.lastName && (
+                      <span className="ml-2 text-xs text-gray-400">
+                        ({traveler.firstName} {traveler.lastName})
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* Active Traveler Form */}
               <div className="space-y-4">
                 {travelers.map((traveler, index) => (
-                  <TravellerFormCard
+                  <div
                     key={index}
-                    traveler={traveler}
-                    index={index}
-                    travelers={travelers}
-                    updateTraveler={updateTraveler}
-                    getDateRangeForType={getDateRangeForType}
-                    isDateValidForType={isDateValidForType}
-                    validateNameInput={validateNameInput}
-                    nameErrors={nameErrors}
-                    setNameErrors={setNameErrors}
-                  />
+                    className={activeTravelerTab === index ? 'block' : 'hidden'}
+                  >
+                    <TravellerFormCard
+                      traveler={traveler}
+                      index={index}
+                      travelers={travelers}
+                      updateTraveler={updateTraveler}
+                      getDateRangeForType={getDateRangeForType}
+                      isDateValidForType={isDateValidForType}
+                      validateNameInput={validateNameInput}
+                      nameErrors={nameErrors}
+                      setNameErrors={setNameErrors}
+                    />
+                  </div>
                 ))}
 
                 <ContactDetailsForm

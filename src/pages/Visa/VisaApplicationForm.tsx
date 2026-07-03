@@ -1017,16 +1017,13 @@ const VisaApplicationForm = () => {
 
   // ✅ NEW: Redirect check - If user lands here but there's a redirect, go to it
   useEffect(() => {
-    const redirectUrl = 
-      sessionStorage.getItem('visaRedirectAfterLogin') ||
-      sessionStorage.getItem('redirectAfterLogin');
+    const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
     
     // If there's a redirect and we're not already on the target page
     if (redirectUrl && redirectUrl !== window.location.pathname) {
       console.log('🔄 VisaApplicationForm: Found redirect, going to:', redirectUrl);
       
-      // Clear the redirect keys
-      sessionStorage.removeItem('visaRedirectAfterLogin');
+      // Clear the redirect key
       sessionStorage.removeItem('redirectAfterLogin');
       
       // Navigate to the saved URL
@@ -1034,13 +1031,13 @@ const VisaApplicationForm = () => {
     }
   }, [navigate]);
   
-  // ✅ Auto-redirect check for pending visa redirect (keep existing)
+  // ✅ Auto-redirect check for pending redirect (keep existing)
   useEffect(() => {
     if (isAuthenticated) {
-      const pendingRedirect = sessionStorage.getItem('visaRedirectAfterLogin');
+      const pendingRedirect = sessionStorage.getItem('redirectAfterLogin');
       if (pendingRedirect) {
         console.log('✅ VisaApplicationForm - Pending redirect found, clearing...');
-        sessionStorage.removeItem('visaRedirectAfterLogin');
+        sessionStorage.removeItem('redirectAfterLogin');
       }
     }
   }, [isAuthenticated]);
@@ -1065,11 +1062,11 @@ const VisaApplicationForm = () => {
 
   // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
   useEffect(() => {
-    // ✅ Clear custom redirect key when form loads
-    const pendingRedirect = sessionStorage.getItem('visaRedirectAfterLogin');
+    // ✅ Clear redirect key when form loads
+    const pendingRedirect = sessionStorage.getItem('redirectAfterLogin');
     if (pendingRedirect) {
-      console.log('🗑️ Clearing pending visa redirect:', pendingRedirect);
-      sessionStorage.removeItem('visaRedirectAfterLogin');
+      console.log('🗑️ Clearing pending redirect:', pendingRedirect);
+      sessionStorage.removeItem('redirectAfterLogin');
     }
     
     const saved = loadDraft();
@@ -1167,12 +1164,10 @@ const VisaApplicationForm = () => {
       
       const currentPath = window.location.pathname;
       
-      // ✅ Save in BOTH keys
+      // ✅ Save redirect URL
       sessionStorage.setItem('redirectAfterLogin', currentPath);
-      sessionStorage.setItem('visaRedirectAfterLogin', currentPath);
       
       console.log('🔑 Redirect URL saved to sessionStorage:', currentPath);
-      console.log('🔑 Custom visaRedirectAfterLogin saved:', currentPath);
       
       navigate('/b2b', {
         state: {

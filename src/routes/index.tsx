@@ -117,15 +117,17 @@ export const AppRouter = () => {
               <Route path="/" element={<HomePage />} />
 
               {/* Public Routes - Auth Container handles both login and signup flows */}
-              <Route element={<PublicRoute />}>
-                <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
-                <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
-              </Route>
-               <Route path="/packages/search" element={<PackagesPage />} />
-                {/* <Route path="/tours/search" element={<ToursPage />} /> */}
-                <Route path="/packages/:id" element={<PackageDetailPage />} />
-                <Route path="/package/booking" element={<PackageBookingScreen />} />
-                 <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} />
+              {/* <Route element={<PublicRoute />}> */}
+              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+              <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
+              {/* </Route>
+              
+              */}
+              <Route path="/packages/search" element={<PackagesPage />} />
+              {/* <Route path="/tours/search" element={<ToursPage />} /> */}
+              <Route path="/packages/:id" element={<PackageDetailPage />} />
+              <Route path="/package/booking" element={<PackageBookingScreen />} />
+              <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} />
 
               {/* Dashboard */}
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
@@ -168,7 +170,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-                
+
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route
                   path="/package/booking_confirmed"
@@ -178,7 +180,7 @@ export const AppRouter = () => {
                   path="/package/booking_cancellation"
                   element={<PackageBookingCancellationScreen />}
                 />
-                
+
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
