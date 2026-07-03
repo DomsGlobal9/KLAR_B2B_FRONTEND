@@ -140,7 +140,6 @@ const CountryAutocomplete: React.FC<{
                 </div>
                 <div className="text-xs text-gray-400 truncate">{airport.name}</div>
               </div>
-             
             </div>
           ))}
         </div>
@@ -171,6 +170,9 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
   const [visaType, setVisaType] = useState('Tourist Visa');
   const [showDepartPicker, setShowDepartPicker] = useState(false);
   const [showReturnPicker, setShowReturnPicker] = useState(false);
+  
+  // ─── NEW: State for inline error message ──────────────────────────────────
+  const [returnError, setReturnError] = useState('');
 
   const handleAirportSelect = (airport: Airport) => {
     setSelectedAirport(airport);
@@ -219,6 +221,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
   const handleDepartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setDepartDate(value);
+    setReturnError(''); // Clear error when departure is set
     if (returnDate && value >= returnDate) {
       setReturnDate('');
     }
@@ -229,13 +232,32 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     const value = e.target.value;
     if (departDate && value > departDate) {
       setReturnDate(value);
+      setReturnError('');
     } else if (!departDate) {
       setReturnDate(value);
+      setReturnError('');
     } else {
-      alert('Return date must be after departure date');
+      setReturnError('Return date must be after departure date');
       setReturnDate('');
     }
     setShowReturnPicker(false);
+  };
+
+  // ─── NEW: Handle Return Date Focus with inline error ──────────────────────
+  const handleReturnFocus = () => {
+    if (departDate) {
+      setShowReturnPicker(true);
+      setReturnError('');
+    } else {
+      setReturnError('Please select a departure date first');
+      setShowReturnPicker(false);
+      // Auto-focus on departure date
+      const departInput = document.querySelector('input[type="date"]') as HTMLInputElement;
+      if (departInput) {
+        departInput.focus();
+        setShowDepartPicker(true);
+      }
+    }
   };
 
   return (
@@ -304,6 +326,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                   <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Departure</label>
                   <span className="text-[9px] text-gray-400 block">dd/mm/yyyy</span>
                   <input
+                    id="departure-date-input"
                     type="text"
                     value={formatDateForInput(departDate)}
                     onFocus={() => setShowDepartPicker(true)}
@@ -339,17 +362,19 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                   <input
                     type="text"
                     value={formatDateForInput(returnDate)}
-                    onFocus={() => {
-                      if (departDate) {
-                        setShowReturnPicker(true);
-                      } else {
-                        alert('Please select a departure date first');
-                      }
-                    }}
+                    onFocus={handleReturnFocus}
                     placeholder="dd/mm/yyyy"
-                    className="w-full bg-transparent text-sm font-medium text-gray-800 outline-none placeholder:text-gray-300 mt-0.5 cursor-pointer"
+                    className={`w-full bg-transparent text-sm font-medium outline-none mt-0.5 cursor-pointer ${
+                      returnError ? 'text-red-600' : 'text-gray-800'
+                    } placeholder:text-gray-300`}
                     readOnly
                   />
+                  {/* ─── NEW: Inline error message ─── */}
+                  {returnError && (
+                    <div className="text-xs text-red-500 mt-0.5 flex items-center gap-1">
+                      <span className="text-red-400">⚠</span> {returnError}
+                    </div>
+                  )}
                   {showReturnPicker && (
                     <div className="absolute z-10 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2">
                       <input
@@ -447,6 +472,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
               </div>
               <div className="flex-1 relative">
                 <input
+                  id="departure-date-input-mobile"
                   type="text"
                   value={formatDateForInput(departDate)}
                   onFocus={() => setShowDepartPicker(true)}
@@ -482,17 +508,21 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                 <input
                   type="text"
                   value={formatDateForInput(returnDate)}
-                  onFocus={() => {
-                    if (departDate) {
-                      setShowReturnPicker(true);
-                    } else {
-                      alert('Please select a departure date first');
-                    }
-                  }}
+                  onFocus={handleReturnFocus}
                   placeholder="dd/mm/yyyy"
-                  className="w-full bg-[#F7F8FA] px-3 py-2 rounded-xl outline-none border border-gray-200 focus:border-[#1F2A6B] text-sm cursor-pointer"
+                  className={`w-full bg-[#F7F8FA] px-3 py-2 rounded-xl outline-none border ${
+                    returnError ? 'border-red-300 focus:border-red-500' : 'border-gray-200 focus:border-[#1F2A6B]'
+                  } text-sm cursor-pointer ${
+                    returnError ? 'text-red-600' : 'text-gray-800'
+                  }`}
                   readOnly
                 />
+                {/* ─── NEW: Inline error message ─── */}
+                {returnError && (
+                  <div className="text-xs text-red-500 mt-0.5 flex items-center gap-1">
+                    <span className="text-red-400">⚠</span> {returnError}
+                  </div>
+                )}
                 {showReturnPicker && (
                   <div className="absolute z-10 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2">
                     <input
@@ -545,4 +575,4 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
       </div>
     </div>
   );
-} 
+}
