@@ -4,8 +4,7 @@ import { getMyProfile, updateProfile } from '../../../api/user.api';
 
 const ProfileEditForm: React.FC = () => {
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
+    fullName: '',
     email: '',
     mobile: '',
   });
@@ -31,33 +30,31 @@ const ProfileEditForm: React.FC = () => {
         }
 
         if (user) {
-          const rawFirstName = user.firstName;
-          const rawLastName = user.lastName;
-          const rawMobile = user.mobile;
           const rawEmail = user.email;
-          const contactPerson = user.businessProfile?.contactPerson;
+          const rawMobile = user.mobile;
           const bizMobile = user.businessProfile?.businessMobile;
 
-          let finalFirstName = rawFirstName || '';
-          let finalLastName = rawLastName || '';
-          let finalMobile = rawMobile || bizMobile || '';
+          // ✅ Get name from contactPerson (from API response)
+          const contactPerson = user.contactPerson || user.businessProfile?.contactPerson || '';
 
-          if (!finalFirstName && !finalLastName && contactPerson) {
-            console.log(
-              'Using fallback for name from businessProfile.contactPerson:',
-              contactPerson,
-            );
-            const parts = contactPerson.trim().split(/\s+/);
-            finalFirstName = parts[0] || '';
-            finalLastName = parts.length > 1 ? parts.slice(1).join(' ') : '';
+          // ✅ Use contactPerson as full name
+          let fullName = contactPerson;
+
+          // Fallback: if contactPerson is empty but firstName/lastName exist
+          if (!fullName && (user.firstName || user.lastName)) {
+            fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
           }
 
+          // Set mobile (use mobile from user or from businessProfile)
+          const finalMobile = rawMobile || bizMobile || '';
+
           setFormData({
-            firstName: finalFirstName,
-            lastName: finalLastName,
+            fullName: fullName,
             email: rawEmail || '',
             mobile: finalMobile,
           });
+
+          console.log('✅ Profile loaded:', { fullName, email: rawEmail, mobile: finalMobile });
         }
       } catch (error) {
         console.error('Failed to fetch profile:', error);
@@ -80,8 +77,7 @@ const ProfileEditForm: React.FC = () => {
     setMessage(null);
     try {
       const response = await updateProfile({
-        firstName: formData.firstName,
-        lastName: formData.lastName,
+        fullName: formData.fullName,
         mobile: formData.mobile,
       });
       if (response.data?.success) {
@@ -116,9 +112,8 @@ const ProfileEditForm: React.FC = () => {
         <h2 className="text-xl font-bold text-gray-900">Profile Settings</h2>
         {message && (
           <div
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium animate-in fade-in slide-in-from-top-2 ${
-              message.type === 'success' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium animate-in fade-in slide-in-from-top-2 ${message.type === 'success' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
+              }`}
           >
             {message.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
             {message.text}
@@ -141,31 +136,20 @@ const ProfileEditForm: React.FC = () => {
 
       {/* Form Fields */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <div className="space-y-2">
-          <label className="text-sm font-bold text-gray-700">First Name</label>
+        <div className="space-y-2 md:col-span-2">
+          <label className="text-sm font-bold text-gray-700">Full Name</label>
           <input
             type="text"
-            name="firstName"
-            value={formData.firstName}
+            name="fullName"
+            value={formData.fullName}
             onChange={handleChange}
-            placeholder="Enter first name"
-            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-gray-800"
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-sm font-bold text-gray-700">Last Name</label>
-          <input
-            type="text"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            placeholder="Enter last name"
+            placeholder="Enter full name"
             className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-gray-800"
           />
         </div>
 
         <div className="space-y-2 md:col-span-2">
-          <label className="text-sm font-bold text-gray-700">Email Address (Read Only)</label>
+          <label className="text-sm font-bold text-gray-700">Email Address</label>
           <input
             type="email"
             value={formData.email}
@@ -180,9 +164,9 @@ const ProfileEditForm: React.FC = () => {
             type="tel"
             name="mobile"
             value={formData.mobile}
-            onChange={handleChange}
+            disabled
             placeholder="Enter phone number"
-            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-gray-800"
+            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-400 cursor-not-allowed"
           />
         </div>
       </div>

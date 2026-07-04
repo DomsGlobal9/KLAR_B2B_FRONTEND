@@ -36,8 +36,7 @@ export interface ProfileResponse {
 }
 
 export interface UpdateProfilePayload {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   mobile: string;
 }
 
