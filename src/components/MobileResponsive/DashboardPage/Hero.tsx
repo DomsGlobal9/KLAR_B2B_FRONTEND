@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import LandingBg from '../../../../public/images/MobileBg.png';
-import FlightLogo from '../../../../public/logo/BrownFlight.png';
-import CabLogo from '../../../../public/logo/BrownCab.png';
-import ToursLogo from '../../../../public/logo/BrownTours.png';
-import InsuranceLogo from '../../../../public/logo/BrownInsurance.png';
-import VisaLogo from '../../../../public/logo/BrownVisa.png';
+import React, { useEffect } from 'react';
+import LandingBg from '/images/MobileBg.png';
+import FlightLogo from '/logo/Flight2.png';
+import CabLogo from '/logo/Cab.png';
+import ToursLogo from '/logo/Tours.png';
+import InsuranceLogo from '/logo/Insurance.png';
+import VisaLogo from '/logo/Visa.png';
 import DestinationsPage from '../DashboardPage/DestinationsPage';
 import LuxurySection from './LuxurySection';
 import JoinSection from './JoinSection';
