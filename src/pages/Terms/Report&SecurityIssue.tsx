@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import icon1 from '../../../public/logo/Icon (1).png';
-import icon2 from '../../../public/logo/Icon (2).png';
-import icon3 from '../../../public/logo/Icon (3).png';
-import icon4 from '../../../public/logo/Icon (4).png';
-import KlarLogo from '../../../public/logo/KLARBlue.png';
+import icon1 from '/logo/Icon (1).png';
+import icon2 from '/logo/Icon (2).png';
+import icon3 from '/logo/Icon (3).png';
+import icon4 from '/logo/Icon (4).png';
+import KlarLogo from '/logo/KLARBlue.png';
 import Footer2 from '../../components/Footer/Footer2';
 import Footer from '@/components/layout/Footer';
 
