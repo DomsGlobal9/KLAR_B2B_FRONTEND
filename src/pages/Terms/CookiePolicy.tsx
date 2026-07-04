@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import KlarLogo from '/logo/klarLogo.png';
+import KlarLogo from '../../../public/logo/KLARBlue.png';
 import Footer2 from '../../components/Footer/Footer2';
 
 const CookiePolicy: React.FC = () => {
@@ -440,7 +440,7 @@ const CookiePolicy: React.FC = () => {
                       lineHeight: '24px',
                     }}
                   >
-                    support@klartravels.com
+                    info.klarworld@gmail.com.com
                   </a>
                 </div>
 
@@ -474,7 +474,7 @@ const CookiePolicy: React.FC = () => {
                       lineHeight: '24px',
                     }}
                   >
-                    +91 XXXX XXXX
+                    +91 8099359377
                   </a>
                 </div>
 

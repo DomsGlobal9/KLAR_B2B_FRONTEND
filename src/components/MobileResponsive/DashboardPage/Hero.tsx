@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import LandingBg from '../../../../public/images/MobileBg.png';
-import FlightLogo from '../../../../public/logo/Flight2.png';
-import CabLogo from '../../../../public/logo/Cab.png';
-import ToursLogo from '../../../../public/logo/Tours.png';
-import InsuranceLogo from '../../../../public/logo/Insurance.png';
-import VisaLogo from '../../../../public/logo/Visa.png';
+import FlightLogo from '../../../../public/logo/BrownFlight.png';
+import CabLogo from '../../../../public/logo/BrownCab.png';
+import ToursLogo from '../../../../public/logo/BrownTours.png';
+import InsuranceLogo from '../../../../public/logo/BrownInsurance.png';
+import VisaLogo from '../../../../public/logo/BrownVisa.png';
 import DestinationsPage from '../DashboardPage/DestinationsPage';
 import LuxurySection from './LuxurySection';
 import JoinSection from './JoinSection';
@@ -15,6 +15,7 @@ import { Building2 } from 'lucide-react';
 const Hero: React.FC = () => {
   const navigate = useNavigate();
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [activeService, setActiveService] = useState<string | null>(null);
 
   const services = [
     { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
@@ -39,11 +40,11 @@ const Hero: React.FC = () => {
     };
   }, []);
 
-  // ✅ REMOVED: Session storage clearing logic - Keeping all data intact
 
-  const handleServiceClick = (path: string) => {
-    navigate(path);
-  };
+  const handleServiceClick = (path: string, label: string) => {
+  setActiveService(label);
+  navigate(path);
+};
 
   return (
     <>
@@ -90,30 +91,50 @@ const Hero: React.FC = () => {
           <div className="mt-8 md:mt-12 ml-0 md:ml-8 lg:ml-16">
             <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 gap-6 sm:gap-8 max-w-3xl">
               {services.map((service, index) => {
-                const IconComponent = service.isComponent ? (service.icon as React.ElementType) : null;
-                return (
-                  <div
-                    key={index}
-                    onClick={() => handleServiceClick(service.path)}
-                    className="flex flex-col items-center gap-2 cursor-pointer group"
-                  >
-                    <div className="flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-transparent rounded-full hover:bg-white transition border-2 border-white hover:border-[#4E0004] group-hover:scale-110 transition-transform duration-300">
-                      {service.isComponent && IconComponent ? (
-                        <IconComponent className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-white group-hover:text-[#4E0004] transition-colors duration-300" />
-                      ) : (
-                        <img
-                          src={service.icon as string}
-                          alt={service.label}
-                          className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain brightness-0 invert group-hover:brightness-100 group-hover:invert-0"
-                        />
-                      )}
-                    </div>
-                    <span className="text-[10px] sm:text-xs font-semibold text-white/90 text-center tracking-wider group-hover:text-[#4E0004]">
-                      {service.label}
-                    </span>
-                  </div>
-                );
-              })}
+  const IconComponent = service.isComponent ? (service.icon as React.ElementType) : null;
+  const isActive = activeService === service.label;
+  
+  return (
+    <div
+      key={index}
+      onClick={() => handleServiceClick(service.path, service.label)}
+      onMouseEnter={() => setActiveService(service.label)}
+      onMouseLeave={() => setActiveService(null)}
+      className="flex flex-col items-center gap-2 cursor-pointer group"
+    >
+      <div 
+        className={`flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full transition-all duration-300 border-2 ${
+          isActive 
+            ? 'bg-white border-[#4E0004]' 
+            : 'bg-transparent border-white hover:bg-white hover:border-[#4E0004]'
+        } group-hover:scale-110 transition-transform duration-300`}
+      >
+        {service.isComponent && IconComponent ? (
+          <IconComponent 
+            className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 transition-colors duration-300 ${
+              isActive ? 'text-[#4E0004]' : 'text-white group-hover:text-[#4E0004]'
+            }`} 
+          />
+        ) : (
+          <img
+            src={service.icon as string}
+            alt={service.label}
+            className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 object-contain transition-all duration-300 ${
+              isActive 
+                ? 'brightness-100 invert-0' 
+                : 'brightness-0 invert group-hover:brightness-100 group-hover:invert-0'
+            }`}
+          />
+        )}
+      </div>
+      <span className={`text-[10px] sm:text-xs font-semibold text-center tracking-wider transition-colors duration-300 ${
+        isActive ? 'text-[#4E0004]' : 'text-white/90 group-hover:text-[#4E0004]'
+      }`}>
+        {service.label}
+      </span>
+    </div>
+  );
+})}
             </div>
           </div>
         </div>

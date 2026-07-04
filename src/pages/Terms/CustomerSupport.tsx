@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import KlarLogo from '/logo/klarLogo.png';
+import KlarLogo from '../../../public/logo/KLARBlue.png';
 import Footer2 from '../../components/Footer/Footer2';
+import Footer from '@/components/layout/Footer';
 
 const CustomerSupport: React.FC = () => {
   const navigate = useNavigate();
@@ -298,7 +299,7 @@ const CustomerSupport: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  support@klartravels.com
+                  info.klarworld@gmail.com
                 </a>
                 <p
                   className="text-[#45556C] text-sm"
@@ -334,7 +335,7 @@ const CustomerSupport: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  +91 98765 43210
+                  +91 8099359377
                 </a>
                 <p
                   className="text-[#45556C] text-sm"
@@ -372,7 +373,7 @@ const CustomerSupport: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  Text "HELP" to +91 98765 00000
+                  Text "HELP" to +91 8099359377
                 </a>
                 <p
                   className="text-[#45556C] text-sm"
@@ -795,14 +796,14 @@ const CustomerSupport: React.FC = () => {
                   fontSize: '18px',
                 }}
               >
-                +91 99999 99999
+                +91 8099359377
               </a>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <Footer2 />
+        <Footer/>
       </div>
     </>
   );

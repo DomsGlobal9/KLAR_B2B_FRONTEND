@@ -48,7 +48,7 @@ const SecurityForm: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-6 border-t border-gray-50">
+        {/* <div className="pt-6 border-t border-gray-50">
           <div className="flex items-center justify-between">
             <div>
               <h4 className="text-sm font-bold text-gray-900">Two-Factor Authentication</h4>
@@ -56,7 +56,7 @@ const SecurityForm: React.FC = () => {
             </div>
             <ToggleSwitch checked={twoFactor} onChange={setTwoFactor} />
           </div>
-        </div>
+        </div> */}
       </div>
 
       <div className="flex justify-end items-center gap-4 pt-4 border-t border-gray-50">

@@ -75,6 +75,8 @@ export const ROUTES = {
 
   MOBILE_CAB_REVIEW: '/mobile-cab-review',
 
+  OFFER_PAGE: '/offer-page',
+
 
   // Error routes
   NOT_FOUND: '/404',
