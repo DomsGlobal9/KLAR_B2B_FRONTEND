@@ -153,6 +153,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const [isInitialized, setIsInitialized] = useState(false);
   const [priceDetails, setPriceDetails] = useState<any>(null);
   const [activeTravelerTab, setActiveTravelerTab] = useState(0);
+  const [showAuthBanner, setShowAuthBanner] = useState(false);
 
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
@@ -170,6 +171,15 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const [bookingId, setBookingId] = useState('');
 
   const hasInitialized = useRef(false);
+
+  // Check authentication on page load
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setShowAuthBanner(true);
+    } else {
+      setShowAuthBanner(false);
+    }
+  }, [isAuthenticated]);
 
   const getDateRangeForType = (type: 'ADULT' | 'CHILD' | 'INFANT'): DateRange => {
     const today = new Date();
@@ -1112,6 +1122,11 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   }, [isDataRestored, travelerCounts, travelers.length]);
 
   const updateTraveler = (index: number, field: keyof TravelerFormData, value: string) => {
+    // If not authenticated, prevent any updates
+    if (!isAuthenticated) {
+      return;
+    }
+    
     const updatedTravelers = [...travelers];
     updatedTravelers[index] = {
       ...updatedTravelers[index],
@@ -1128,6 +1143,12 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   };
 
   const handleContinue = async () => {
+    // Check authentication first
+    if (!isAuthenticated) {
+      setShowAuthBanner(true);
+      return;
+    }
+
     if (timeLeft <= 0) {
       navigate('/', { replace: true });
       return;
@@ -1326,6 +1347,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     const currentPath = window.location.pathname;
     sessionStorage.setItem('redirectAfterLogin', currentPath);
 
+    // Already checked authentication above, but keeping this as a safety check
     if (!isAuthenticated) {
       saveCurrentStateForRedirect();
       navigate('/b2b', {
@@ -1431,6 +1453,18 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     return `${typeLabel} ${count}`;
   };
 
+  // Handle login redirect
+  const handleLoginRedirect = () => {
+    // Save current state before redirect
+    saveCurrentStateForRedirect();
+    navigate('/b2b', {
+      state: {
+        from: window.location.pathname,
+        message: 'Please login to continue with your booking',
+      },
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {isLoading && <Loader />}
@@ -1439,6 +1473,33 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         <ProgressSteps steps={steps} currentStep={currentStep} />
       </div>
       <TimerBanner timeLeft={timeLeft} formatTime={formatTime} />
+
+      {/* Authentication Banner */}
+      {showAuthBanner && (
+        <div className="w-full max-w-[1800px] mx-auto px-6 py-4 mt-4">
+          <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-md shadow-sm">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="text-2xl">🔒</div>
+                <div>
+                  <h3 className="text-amber-800 font-semibold text-lg">
+                    You have not logged in yet
+                  </h3>
+                  <p className="text-amber-700">
+                    Please log in first to proceed with filling traveller details and complete your booking.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleLoginRedirect}
+                className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg transition-colors duration-200 shadow-sm whitespace-nowrap"
+              >
+                Login Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="w-full max-w-[1800px] mx-auto px-6 py-8">
         <h2 className="text-xl font-bold text-gray-900 mb-6">Fill Traveller Details</h2>
@@ -1468,11 +1529,12 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   <button
                     key={index}
                     onClick={() => setActiveTravelerTab(index)}
+                    disabled={!isAuthenticated}
                     className={`px-4 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${
                       activeTravelerTab === index
                         ? 'border-blue-600 text-blue-600'
                         : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    }`}
+                    } ${!isAuthenticated ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
                     {getTravelerLabel(index, traveler)}
                     {traveler.firstName && traveler.lastName && (
@@ -1501,6 +1563,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                       validateNameInput={validateNameInput}
                       nameErrors={nameErrors}
                       setNameErrors={setNameErrors}
+                      disabled={!isAuthenticated}
                     />
                   </div>
                 ))}
@@ -1514,6 +1577,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   setMobileNumber={setMobileNumber}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
+                  disabled={!isAuthenticated}
                 />
 
                 <GSTInfoForm
@@ -1523,6 +1587,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   setGstInfo={setGstInfo}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
+                  disabled={!isAuthenticated}
                 />
 
                 <EmergencyContactForm
@@ -1530,6 +1595,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   setEmergencyContact={setEmergencyContact}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
+                  disabled={!isAuthenticated}
                 />
               </div>
             </div>
@@ -1552,6 +1618,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                 }
               }}
               onContinue={handleContinue}
+              disabled={!isAuthenticated}
             />
           </div>
         </div>
