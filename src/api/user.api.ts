@@ -97,6 +97,27 @@ export interface WalletResponse {
   };
 }
 
+export interface UpdateAddressPayload {
+  address: string;
+  city?: string;
+  country?: string;
+  pincode?: string;
+  state?: string;
+}
+
+export interface UpdateAddressResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    address: string;
+    city?: string;
+    country?: string;
+    pincode?: string;
+    state?: string;
+  };
+}
+
+
 /**
  * Get Current User Profile
  * @returns
@@ -161,4 +182,13 @@ export const getUserWallet = () => {
  */
 export const updateProfileName = (payload: { fullName: string }) => {
   return API.patch<ProfileResponse>('/user/auth/profile/update', payload);
+};
+
+/**
+ * Update User Address
+ * @param payload - Address fields to update
+ * @returns
+ */
+export const updateAddress = (payload: UpdateAddressPayload) => {
+  return API.patch<UpdateAddressResponse>('/user/auth/profile/address', payload);
 };

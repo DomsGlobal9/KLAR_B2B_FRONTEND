@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { getMyProfile } from '@/api/user.api';
+import { getMyProfile, updateAddress } from '@/api/user.api';
 
 const BusinessDetailsForm: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -23,13 +23,13 @@ const BusinessDetailsForm: React.FC = () => {
 
       if (response.data?.success && response.data?.data?.user) {
         const user = response.data.data.user as any;
-        console.log('User data:', user); 
+        console.log('User data:', user);
 
         setFormData({
-          companyName: user.companyName || '',  
-          gstin: user.gstNumber || '',          
-          address: user.registeredAddress || '', 
-          website: user.website || ''            
+          companyName: user.companyName || '',
+          gstin: user.gstNumber || '',
+          address: user.registeredAddress || '',
+          website: user.website || ''
         });
         setBusinessData(user);
       }
@@ -52,8 +52,28 @@ const BusinessDetailsForm: React.FC = () => {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Add your update API call here
-    console.log('Saving business details:', formData);
+
+    try {
+      setIsLoading(true);
+
+      // Call the updateAddress API
+      const response = await updateAddress({
+        address: formData.address,
+        // Add other fields if needed
+      });
+
+      if (response.data.success) {
+        // Optional: Show success message
+        console.log('Address updated successfully');
+
+        // Optional: Refetch business data to get latest
+        await fetchBusinessData();
+      }
+    } catch (error) {
+      console.error('Error updating address:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   if (isLoading) {
@@ -129,9 +149,10 @@ const BusinessDetailsForm: React.FC = () => {
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 bg-[#FF5A5F] text-white font-bold rounded-lg hover:bg-[#ff4046] transition-colors shadow-lg shadow-red-500/20"
+            disabled={isLoading}
+            className="px-6 py-2.5 bg-[#FF5A5F] text-white font-bold rounded-lg hover:bg-[#ff4046] transition-colors shadow-lg shadow-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Save Changes
+            {isLoading ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>
