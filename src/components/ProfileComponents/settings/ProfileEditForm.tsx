@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
-import { getMyProfile, updateProfile } from '../../../api/user.api';
+import { getMyProfile, updateProfileName } from '../../../api/user.api';
 
 const ProfileEditForm: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -76,9 +76,8 @@ const ProfileEditForm: React.FC = () => {
     setIsSaving(true);
     setMessage(null);
     try {
-      const response = await updateProfile({
+      const response = await updateProfileName({
         fullName: formData.fullName,
-        mobile: formData.mobile,
       });
       if (response.data?.success) {
         setMessage({ type: 'success', text: 'Profile updated successfully!' });

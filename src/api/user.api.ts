@@ -153,3 +153,12 @@ export const getMarkupByServiceName = (serviceType: string) => {
 export const getUserWallet = () => {
   return API.get<WalletResponse>('/user/wallet');
 };
+
+/**
+ * Update User Profile Name Only (PATCH)
+ * @param payload - { fullName: string }
+ * @returns
+ */
+export const updateProfileName = (payload: { fullName: string }) => {
+  return API.patch<ProfileResponse>('/user/auth/profile/update', payload);
+};
