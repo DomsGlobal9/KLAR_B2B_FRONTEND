@@ -1393,12 +1393,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           </div>
         )}
 
-        {apiError && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-700">Error: {apiError}</p>
-          </div>
-        )}
-
+        
         <SectionCard
           title="Flight Information"
           isOpen={openSections.includes('flight')}
