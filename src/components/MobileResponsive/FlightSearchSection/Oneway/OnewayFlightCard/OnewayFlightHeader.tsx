@@ -96,7 +96,7 @@ const OnewayFlightHeader: React.FC<OnewayFlightHeaderProps> = ({
         </div>
 
         {/* Edit/Save/Cancel Buttons */}
-        {isEditing ? (
+        {/* {isEditing ? (
           <div className="flex items-center space-x-2 sm:space-x-3">
             <button
               onClick={onCancel}
@@ -120,7 +120,7 @@ const OnewayFlightHeader: React.FC<OnewayFlightHeaderProps> = ({
           >
             <Pencil className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2} />
           </button>
-        )}
+        )} */}
       </div>
 
       {/* Trip Details Display */}

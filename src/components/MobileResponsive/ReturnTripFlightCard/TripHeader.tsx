@@ -178,7 +178,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
           )}
         </div>
 
-        {isEditing ? (
+        {/* {isEditing ? (
           <div className="flex items-center space-x-2 sm:space-x-3">
             <button
               onClick={onCancel}
@@ -214,7 +214,7 @@ const TripHeader: React.FC<TripHeaderProps> = ({
               />
             </svg>
           </button>
-        )}
+        )} */}
       </div>
 
       <div className="text-xs sm:text-sm text-gray-500 mt-2">
