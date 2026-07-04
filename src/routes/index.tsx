@@ -45,6 +45,7 @@ import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityF
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
 import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
+import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
 
 // Loading component
 const PageLoader = () => (
@@ -222,6 +223,7 @@ export const AppRouter = () => {
               <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
               <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
               <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
+              <Route path={ROUTES.OFFER_PAGE} element={<ExploreOffersPage />} />
 
               {/*Mobile Responsive routes*/}
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
