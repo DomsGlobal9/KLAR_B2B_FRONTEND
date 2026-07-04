@@ -21,8 +21,8 @@ const Hero: React.FC = () => {
     { icon: FlightLogo, label: 'FLIGHTS', path: '/mobile-flight-search' },
     { icon: Building2, label: 'HOTELS', path: '/mobile-hotel-search', isComponent: true },
     { icon: CabLogo, label: 'CABS', path: '/mobile-cab-review' },
-    { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
-    { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
+    { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/mobile/tours-search' },
+    { icon: InsuranceLogo, label: 'INSURANCE', path: '/mobile-insurance-search' },
     { icon: VisaLogo, label: 'VISA', path: '/Visa' },
   ];
 

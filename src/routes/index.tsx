@@ -46,6 +46,7 @@ import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFligh
 import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
 import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
 import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
+import { MobileToursAndPackagesSearchSection } from '@/pages/Packages/MobileToursAndPackagesSearchSection';
 
 // Loading component
 const PageLoader = () => (
@@ -171,7 +172,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-
+                <Route path="/mobile/tours-search" element={<MobileToursAndPackagesSearchSection />}/>
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route
                   path="/package/booking_confirmed"
