@@ -126,7 +126,10 @@ const ProfileEditForm: React.FC = () => {
           <User size={40} />
         </div>
         <div>
-          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+          <button
+            className="px-4 py-2 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
+            onClick={() => alert('Photo upload feature coming soon!')}
+          >
             Change Photo
           </button>
           <p className="text-xs text-gray-400 mt-2">JPG, GIF or PNG. Max size 800K</p>
