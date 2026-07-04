@@ -14,7 +14,7 @@ const LuxurySection: React.FC<LuxurySectionProps> = ({ className = '' }) => {
     },
     {
       id: 2,
-      icon: '/logo/HeadPhone.png',
+      icon: '/logo/HeadSet2.png',
       title: 'Concierge Support',
       description: '24/7 dedicated support for a seamless and stress-free journey.',
     },
