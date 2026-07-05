@@ -24,7 +24,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
   error: externalError = null,
   remarks: externalRemarks = '',
   bookingId: propBookingId,
-  cancellationPayload, // Receive the payload to submit
+  cancellationPayload,
 }) => {
   const [confirmed, setConfirmed] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -56,17 +56,19 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     errorMessage = extractErrorMessage(cancellationData);
   }
 
+  // Only treat as critical if it explicitly says auto-cancellation is not enabled or has error code 2563
+  // Don't treat "contact support" as critical since users should still be able to cancel
   const isCriticalError =
     isErrorResponse &&
     (cancellationData?.status?.httpStatus === 400 ||
       errorMessage?.toLowerCase().includes('autocancellation is not enabled') ||
-      errorMessage?.toLowerCase().includes('contact support') ||
       cancellationData?.errors?.[0]?.errCode === '2563' ||
       cancellationData?.status?.errorCode === '2563');
 
-  const allowCancellation = isErrorResponse ? !isCriticalError : true;
+  // const allowCancellation = isErrorResponse ? !isCriticalError : true;
+  const allowCancellation = true;
 
-  // Handle the final cancellation submission
+
   const handleConfirmCancellation = async () => {
     if (!confirmed || isCancelling) return;
 
@@ -74,31 +76,24 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     setInternalError(null);
 
     try {
-      // If we have cancellationPayload, call cancelSubmit directly
       if (cancellationPayload) {
         console.log('Submitting cancellation with payload:', cancellationPayload);
-
-        // Call the cancelSubmit API with the payload
         const response = await cancelSubmit(cancellationPayload);
         console.log('Cancellation submit response:', response);
 
-        // Check if response indicates success
         if (response?.success === false || response?.status === false) {
           const errorMsg =
             response?.message || response?.errors?.[0]?.details || 'Cancellation failed';
           throw new Error(errorMsg);
         }
 
-        // Call onConfirmCancel if provided (for parent notification/UI update)
         if (onConfirmCancel) {
           await onConfirmCancel();
         }
 
         alert('Booking cancelled successfully!');
         onClose();
-      }
-      // Fallback to old method (if no payload)
-      else if (onConfirmCancel) {
+      } else if (onConfirmCancel) {
         await onConfirmCancel();
       } else {
         throw new Error('No cancellation payload or confirm handler provided');
@@ -117,7 +112,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     }
   };
 
-  // Handle error response with allowed cancellation
   if (isErrorResponse && allowCancellation) {
     return (
       <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[90] p-4">
@@ -172,9 +166,12 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
             <h4 className="text-lg font-semibold text-gray-900 mb-2 text-center">
               Unable to Fetch Cancellation Charges
             </h4>
-            <p className="text-gray-600 mb-4 text-center">
-              {errorMessage || 'Request failed with status code 400'}
-            </p>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 text-left">
+              <p className="text-sm text-red-800 font-medium mb-1">Error Details:</p>
+              <p className="text-sm text-red-700">
+                {errorMessage || 'Request failed with status code 400'}
+              </p>
+            </div>
 
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
               <p className="text-sm text-amber-800">
@@ -184,17 +181,45 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
               </p>
             </div>
 
+            <div className="bg-gray-50 rounded-lg p-4 mb-6">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-1 rounded text-red-600 focus:ring-red-500"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                  disabled={isCancelling}
+                />
+                <div>
+                  <span className="text-sm font-medium text-gray-700">
+                    I understand that cancellation charges may apply and I want to proceed
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            {internalError && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                <p className="text-sm text-red-700">{internalError}</p>
+              </div>
+            )}
+
             <div className="flex gap-3">
               <button
                 onClick={onClose}
                 className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                disabled={isCancelling}
               >
                 Go Back
               </button>
               <button
                 onClick={handleConfirmCancellation}
-                disabled={isCancelling}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+                disabled={!confirmed || isCancelling}
+                className={`flex-1 px-4 py-2 rounded-lg transition-colors ${
+                  !confirmed || isCancelling
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-red-600 text-white hover:bg-red-700'
+                }`}
               >
                 {isCancelling ? 'Processing...' : 'Proceed with Cancellation'}
               </button>
@@ -205,7 +230,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
     );
   }
 
-  // Handle critical error (cancellation not possible)
   if (isErrorResponse && !allowCancellation) {
     return (
       <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[90] p-4">
@@ -266,6 +290,9 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 {errorMessage || 'Unable to raise amendment. Please try again after sometime'}
               </p>
             </div>
+            <p className="text-sm text-gray-600 mb-4">
+              Please contact support team for assistance with this cancellation.
+            </p>
             <button
               onClick={onClose}
               className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
@@ -432,7 +459,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
         ) : (
           <>
             <div className="p-6 space-y-6">
-              {/* Amount Summary Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4 border border-blue-200">
                   <p className="text-sm text-blue-700 font-medium mb-1">Total Booking Amount</p>
@@ -452,7 +478,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               </div>
 
-              {/* Booking ID */}
               {bookingId && (
                 <div className="bg-gray-50 rounded-lg p-3">
                   <p className="text-xs text-gray-500">Booking ID</p>
@@ -460,7 +485,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
-              {/* Passenger Names */}
               {passengerNames.length > 0 && (
                 <div>
                   <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
@@ -487,7 +511,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
-              {/* Trip Details */}
               {trips.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
@@ -561,7 +584,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
-              {/* Cancellation Reason */}
               {remarks && (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <p className="text-xs text-gray-500 mb-1">Cancellation Reason</p>
@@ -569,7 +591,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
                 </div>
               )}
 
-              {/* Confirmation Checkbox */}
               <div className="bg-gray-50 rounded-lg p-4">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
@@ -591,7 +612,6 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="sticky bottom-0 bg-white border-t border-gray-100 px-6 py-4 flex gap-3">
               <button
                 onClick={onClose}
