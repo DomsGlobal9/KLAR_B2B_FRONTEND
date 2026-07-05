@@ -19,11 +19,9 @@ const AuthContainer: React.FC = () => {
   const handleLoginResult = (result: LoginResult) => {
     setLoginState(result);
 
-    // Handle different login states
     switch (result.type) {
       case 'DASHBOARD':
         console.log('Redirecting to dashboard...', result.user);
-        // Get the redirect path from state, or default to home
         const from = (location.state as any)?.from?.pathname || '/';
         const search = (location.state as any)?.from?.search || '';
         navigate(from + search, { replace: true });
@@ -71,7 +69,24 @@ const AuthContainer: React.FC = () => {
   };
 
   return (
-    <div>
+    <div className="relative">
+      {loginState && loginState.type === 'VERIFICATION_PENDING' && (
+        <div className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-4">
+          <div className="bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 rounded-lg px-8 py-4 shadow-2xl animate-pulse">
+            <div className="flex items-center gap-3">
+              <div className="flex gap-1">
+                <span className="w-2 h-2 bg-white rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                <span className="w-2 h-2 bg-white rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                <span className="w-2 h-2 bg-white rounded-full animate-bounce"></span>
+              </div>
+              <p className="text-white font-semibold text-lg tracking-wide">
+                Verifying your OTP .....
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {currentView === 'login' && (
         <Login onNavigateToSignup={handleNavigateToSignup} onLoginResult={handleLoginResult} />
       )}
@@ -90,25 +105,15 @@ const AuthContainer: React.FC = () => {
         </div>
       )}
 
-      {/* Optional: Display login state messages */}
-      {loginState && loginState.type !== 'DASHBOARD' && (
+      {(loginState && loginState.type !== 'DASHBOARD' && loginState.type !== 'VERIFICATION_PENDING') && (
         <div className="fixed bottom-4 right-4 max-w-md">
-          {loginState.type === 'VERIFICATION_PENDING' && (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <p className="text-yellow-800">
-                Verification pending for {loginState.email}.
-                {loginState.reason && ` Reason: ${loginState.reason}`}
-              </p>
-            </div>
-          )}
-
           {(loginState.type === 'BLOCKED' ||
             loginState.type === 'REJECTED' ||
             loginState.type === 'TOO_MANY_ATTEMPTS') && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-red-800">{loginState.reason || 'Login failed'}</p>
-            </div>
-          )}
+              <div className="bg-gradient-to-r from-red-500 to-red-600 rounded-lg p-4 shadow-xl">
+                <p className="text-white font-medium">{loginState.reason || 'Login failed'}</p>
+              </div>
+            )}
         </div>
       )}
     </div>

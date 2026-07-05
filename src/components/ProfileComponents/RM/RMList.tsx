@@ -223,10 +223,11 @@ export const RMList: React.FC = () => {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-visible">
-      <div className="p-6 border-b border-gray-100">
+      {/* Header Section */}
+      <div className="p-4 sm:p-6 border-b border-gray-100">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Relationship Managers</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900">Relationship Managers</h2>
             <p className="text-sm text-gray-500 mt-1">
               Manage your RM team members and their access
             </p>
@@ -238,14 +239,14 @@ export const RMList: React.FC = () => {
           </div>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF5A5F] text-white font-semibold rounded-xl hover:bg-[#ff4046] transition-colors shadow-lg shadow-red-500/20"
+            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 bg-[#FF5A5F] text-white font-semibold rounded-xl hover:bg-[#ff4046] transition-colors shadow-lg shadow-red-500/20 text-sm sm:text-base"
           >
             <Plus size={18} />
             Add New RM
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col sm:flex-row gap-3">
+        <div className="mt-4 sm:mt-5 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -253,13 +254,13 @@ export const RMList: React.FC = () => {
               placeholder="Search by name, email or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800 placeholder:text-gray-400"
+              className="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800 placeholder:text-gray-400 text-sm"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800"
+            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800 text-sm w-full sm:w-auto"
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
@@ -270,98 +271,50 @@ export const RMList: React.FC = () => {
       </div>
 
       {error && (
-        <div className="mx-6 mt-4 px-4 py-2 bg-red-50 border border-red-200 rounded-lg">
+        <div className="mx-4 sm:mx-6 mt-4 px-4 py-2 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-sm text-red-600">{error}</p>
         </div>
       )}
 
+      {/* Mobile: Cards View - Tablet/Desktop: Table View */}
       <div>
-        <table className="w-full min-w-[800px]">
-          <thead className="bg-gray-50 border-b border-gray-100">
-            <tr>
-              <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Member Name
-              </th>
-              <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Contact
-              </th>
-              <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Status
-              </th>
-              <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Created At
-              </th>
-              {/* <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Created By
-                            </th> */}
-              <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
-            {!rms || rms.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
-                  {searchTerm || statusFilter !== 'all'
-                    ? 'No matching Relationship Managers found'
-                    : 'No Relationship Managers found'}
-                </td>
-              </tr>
-            ) : (
-              rms.map((rm) => (
-                <tr
+        {/* Mobile Cards View - visible only on small screens */}
+        <div className="block md:hidden p-4">
+          {!rms || rms.length === 0 ? (
+            <div className="text-center py-12 text-gray-400">
+              {searchTerm || statusFilter !== 'all'
+                ? 'No matching Relationship Managers found'
+                : 'No Relationship Managers found'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {rms.map((rm) => (
+                <div
                   key={getRMId(rm) || Math.random()}
-                  className={`hover:bg-gray-50/50 transition-colors relative ${
-                    openMenuId === getRMId(rm) ? 'z-50' : ''
-                  }`}
+                  className="bg-white rounded-xl border border-gray-200 hover:border-gray-300 transition-all hover:shadow-md p-4 relative"
                 >
-                  <td className="px-6 py-4">
+                  {/* Header: Avatar + Name + Menu */}
+                  <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 bg-gradient-to-br from-red-100 to-red-200 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">
+                      <div className="w-10 h-10 bg-gradient-to-br from-red-100 to-red-200 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">
                         {getInitials(rm?.memberName)}
                       </div>
                       <div>
-                        <p className="font-medium text-gray-900">{rm?.memberName || 'N/A'}</p>
+                        <p className="font-semibold text-gray-900 text-sm">
+                          {rm?.memberName || 'N/A'}
+                        </p>
                         <p className="text-xs text-gray-400 font-mono">
                           ID: {getShortId(getRMId(rm))}
                         </p>
                       </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                        <Mail size={14} className="text-gray-400" />
-                        {rm?.email || 'N/A'}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                        <Phone size={14} className="text-gray-400" />
-                        {rm?.mobile || 'N/A'}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">{getStatusBadge(rm?.status)}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                      <Calendar size={14} className="text-gray-400" />
-                      {formatDate(rm?.createdAt)}
-                    </div>
-                  </td>
-                  {/* <td className="px-6 py-4">
-                                        <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                                            <Shield size={14} className="text-gray-400" />
-                                            {getCreatedByName(rm?.createdBy)}
-                                        </div>
-                                    </td> */}
-                  <td className="px-6 py-4 text-right relative">
-                    <div className="relative inline-block">
+                    <div className="relative">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           setOpenMenuId(openMenuId === getRMId(rm) ? null : getRMId(rm));
                         }}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
                         disabled={updatingStatusId === getRMId(rm)}
                       >
                         {updatingStatusId === getRMId(rm) ? (
@@ -373,11 +326,7 @@ export const RMList: React.FC = () => {
                       {openMenuId === getRMId(rm) && rm && (
                         <div
                           ref={activeMenuRef}
-                          className="absolute right-0 mt-2 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-visible"
-                          style={{
-                            top: '100%',
-                            position: 'absolute',
-                          }}
+                          className="absolute right-0 mt-1 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
                         >
                           <button
                             onClick={() => handleViewDetails(rm)}
@@ -403,20 +352,172 @@ export const RMList: React.FC = () => {
                         </div>
                       )}
                     </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="my-3 border-t border-gray-100"></div>
+
+                  {/* Contact Info */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <Mail size={15} className="text-gray-400 flex-shrink-0" />
+                      <span className="truncate">{rm?.email || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <Phone size={15} className="text-gray-400 flex-shrink-0" />
+                      {rm?.mobile || 'N/A'}
+                    </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="my-3 border-t border-gray-100"></div>
+
+                  {/* Footer: Status + Created At */}
+                  <div className="flex items-center justify-between">
+                    <div>{getStatusBadge(rm?.status)}</div>
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                      <Calendar size={13} className="text-gray-400" />
+                      {formatDate(rm?.createdAt)}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop/Tablet Table View - hidden on mobile */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full min-w-[800px]">
+            <thead className="bg-gray-50 border-b border-gray-100">
+              <tr>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  Member Name
+                </th>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  Contact
+                </th>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  Created At
+                </th>
+                <th className="text-right px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {!rms || rms.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-400">
+                    {searchTerm || statusFilter !== 'all'
+                      ? 'No matching Relationship Managers found'
+                      : 'No Relationship Managers found'}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                rms.map((rm) => (
+                  <tr
+                    key={getRMId(rm) || Math.random()}
+                    className={`hover:bg-gray-50/50 transition-colors relative ${
+                      openMenuId === getRMId(rm) ? 'z-50' : ''
+                    }`}
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-gradient-to-br from-red-100 to-red-200 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">
+                          {getInitials(rm?.memberName)}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{rm?.memberName || 'N/A'}</p>
+                          <p className="text-xs text-gray-400 font-mono">
+                            ID: {getShortId(getRMId(rm))}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                          <Mail size={14} className="text-gray-400" />
+                          {rm?.email || 'N/A'}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                          <Phone size={14} className="text-gray-400" />
+                          {rm?.mobile || 'N/A'}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">{getStatusBadge(rm?.status)}</td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                        <Calendar size={14} className="text-gray-400" />
+                        {formatDate(rm?.createdAt)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right relative">
+                      <div className="relative inline-block">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenuId(openMenuId === getRMId(rm) ? null : getRMId(rm));
+                          }}
+                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                          disabled={updatingStatusId === getRMId(rm)}
+                        >
+                          {updatingStatusId === getRMId(rm) ? (
+                            <Loader2 size={18} className="animate-spin text-gray-400" />
+                          ) : (
+                            <MoreVertical size={18} className="text-gray-400" />
+                          )}
+                        </button>
+                        {openMenuId === getRMId(rm) && rm && (
+                          <div
+                            ref={activeMenuRef}
+                            className="absolute right-0 mt-2 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
+                          >
+                            <button
+                              onClick={() => handleViewDetails(rm)}
+                              className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                            >
+                              <UserCheck size={14} />
+                              View Details
+                            </button>
+                            <button
+                              onClick={() => handleEditRM(rm)}
+                              className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                            >
+                              <Edit size={14} />
+                              Edit Details
+                            </button>
+                            <button
+                              onClick={() => handleToggleStatus(rm)}
+                              className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                            >
+                              <UserX size={14} />
+                              {rm?.status?.toLowerCase() === 'active' ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
+      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
-          <div className="text-sm text-gray-500">
+        <div className="px-4 sm:px-6 py-4 border-t border-gray-100 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:justify-between">
+          <div className="text-sm text-gray-500 order-2 sm:order-1">
             Page {currentPage} of {totalPages}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 order-1 sm:order-2">
             <button
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}

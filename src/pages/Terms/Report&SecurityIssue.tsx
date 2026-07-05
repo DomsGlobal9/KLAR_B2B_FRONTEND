@@ -4,8 +4,9 @@ import icon1 from '../../../public/logo/Icon (1).png';
 import icon2 from '../../../public/logo/Icon (2).png';
 import icon3 from '../../../public/logo/Icon (3).png';
 import icon4 from '../../../public/logo/Icon (4).png';
-import KlarLogo from '/logo/klarLogo.png';
+import KlarLogo from '../../../public/logo/KLARBlue.png';
 import Footer2 from '../../components/Footer/Footer2';
+import Footer from '@/components/layout/Footer';
 
 const ReportSecurityIssue: React.FC = () => {
   const navigate = useNavigate();
@@ -315,7 +316,7 @@ const ReportSecurityIssue: React.FC = () => {
                   letterSpacing: '0px',
                 }}
               >
-                security@klartravels.com
+                info.klarworld@gmail.com
               </p>
 
               <p
@@ -542,7 +543,7 @@ const ReportSecurityIssue: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <Footer2 />
+        <Footer />
       </div>
     </>
   );

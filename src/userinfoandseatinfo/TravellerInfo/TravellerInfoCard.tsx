@@ -1,5 +1,3 @@
-
-
 interface TravellerInfoCardProps {
   flightSegments?: Array<{
     origin: string;

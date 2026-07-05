@@ -80,34 +80,64 @@ const FooterLinks = () => {
               QUICK LINKS
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Delhi Chennai Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Delhi Mumbai Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Delhi Goa Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Chennai Mumbai Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Mumbai Hyderabad Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Kolkata to Pune Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Bengaluru to Guwahati Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Cheap Flights
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Hotels in Goa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span
+                onClick={() => window.location.href = '/'}
+                className="cursor-pointer text-[#555555] hover:text-black transition-colors"
+              >
                 Hotels in Mumbai
               </span>
             </div>
@@ -173,19 +203,29 @@ const FooterLinks = () => {
               CORPORATE TRAVEL
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Business Travel
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+              onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Corporate Travel
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+              onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Corporate Travel Management
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Corporate Hotel Booking
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 GST on Hotel Rooms
               </span>
             </div>
@@ -216,34 +256,46 @@ const FooterLinks = () => {
           </div>
 
           {/* TOP HOTELS IN INDIA */}
-          <div>
+          {/* <div>
             <h3 className="font-semibold text-[20px] uppercase tracking-wide text-black mb-2">
               TOP HOTELS IN INDIA
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Fairmont Jaipur
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 ITC Grand Chola
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 The Oberoi Udaivilas
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 The Leela Palace
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Taj Bengal
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 The Westin Goa
               </span>
             </div>
-          </div>
+          </div> */}
 
           {/* TOP INTERNATIONAL HOTELS */}
-          <div>
+          {/* <div>
             <h3 className="font-semibold text-[20px] uppercase tracking-wide text-black mb-2">
               TOP INTERNATIONAL HOTELS
             </h3>
@@ -264,7 +316,7 @@ const FooterLinks = () => {
                 Hilton Pattaya
               </span>
             </div>
-          </div>
+          </div> */}
 
           {/* VISA OFFERING */}
           <div>
@@ -272,25 +324,39 @@ const FooterLinks = () => {
               VISA OFFERING
             </h3>
             <div className="flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Australia Visa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Canada Visa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Dubai Visa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 France Visa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Germany Visa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 Singapore Visa
               </span>
-              <span className="cursor-not-allowed text-gray-400" title="Coming Soon">
+              <span 
+               onClick={() => window.location.href = '/'}
+              className="cursor-pointer text-[#555555] hover:text-black transition-colors">
                 UK Visa
               </span>
             </div>

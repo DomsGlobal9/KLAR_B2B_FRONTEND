@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Home, Printer, Calendar, LayoutDashboard } from 'lucide-react';
+import { Home, Printer, Calendar, LayoutDashboard, Loader2 } from 'lucide-react';
 import { downloadFlightVoucher } from '@/api/flightService.api';
 
 interface BookingActionsProps {
@@ -9,6 +9,7 @@ interface BookingActionsProps {
 
 export default function BookingActions({ bookingId }: BookingActionsProps) {
   const navigate = useNavigate();
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const handlePrint = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -19,6 +20,9 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
       alert('Booking ID is required to download the voucher. Please try again.');
       return;
     }
+
+    // Set loading state
+    setIsDownloading(true);
 
     try {
       console.log('📥 Downloading voucher for booking ID:', bookingId);
@@ -44,6 +48,9 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
     } catch (error: any) {
       console.error('❌ Voucher download failed:', error);
       alert(error?.response?.data?.message || 'Failed to download voucher. Please try again.');
+    } finally {
+      // Reset loading state
+      setIsDownloading(false);
     }
   };
 
@@ -67,10 +74,29 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
         <button
           type="button"
           onClick={handlePrint}
-          className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 rounded-lg text-sm font-medium text-blue-700 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-blue-200"
+          disabled={isDownloading}
+          className={`
+            flex items-center justify-center gap-2 px-4 py-3 
+            rounded-lg text-sm font-medium 
+            transition-all duration-200 hover:scale-105 active:scale-95 
+            cursor-pointer border 
+            ${isDownloading 
+              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed hover:scale-100' 
+              : 'bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-blue-700 border-blue-200'
+            }
+          `}
         >
-          <Printer className="w-4 h-4" />
-          Download Voucher
+          {isDownloading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Downloading...
+            </>
+          ) : (
+            <>
+              <Printer className="w-4 h-4" />
+              Download Voucher
+            </>
+          )}
         </button>
         <button
           type="button"

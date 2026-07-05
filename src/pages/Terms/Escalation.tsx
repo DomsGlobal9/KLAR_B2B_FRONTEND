@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import KlarLogo from '/logo/klarLogo.png';
+import KlarLogo from '../../../public/logo/KLARBlue.png';
 import Footer2 from '../../components/Footer/Footer2';
+import Footer from '@/components/layout/Footer';
 
 const EscalationPage: React.FC = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const EscalationPage: React.FC = () => {
 
             <div className="text-center">
               <h1
-                className="mb-4"
+                className="mb-0"
                 style={{
                   fontFamily: "'Playfair Display', serif",
                   fontWeight: 700,
@@ -66,7 +67,7 @@ const EscalationPage: React.FC = () => {
           <div className="border-t border-[#EAE4DA]/60 my-8"></div>
 
           {/* When Should You Escalate? & Before Escalating - Two Columns */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
             {/* When Should You Escalate? */}
             <div
               className="p-6 rounded-lg"
@@ -802,7 +803,7 @@ const EscalationPage: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  escalations@klartravels.com
+                  info.klarworld@gmail.com
                 </a>
                 <p
                   className="text-[#EAE4DA]"
@@ -860,7 +861,7 @@ const EscalationPage: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  support@klartravels.com
+                  info.klarworld@gmail.com
                 </a>
                 <a
                   href="tel:+91XXXXXXXXX"
@@ -871,7 +872,7 @@ const EscalationPage: React.FC = () => {
                     fontSize: '16px',
                   }}
                 >
-                  +91 XXXXX XXXXX
+                  +91 8099359377
                 </a>
               </div>
             </div>
@@ -918,7 +919,7 @@ const EscalationPage: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <Footer2 />
+        <Footer/>
       </div>
     </>
   );

@@ -45,6 +45,7 @@ import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityF
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
 import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
+import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
 
 // Loading component
 const PageLoader = () => (
@@ -117,15 +118,17 @@ export const AppRouter = () => {
               <Route path="/" element={<HomePage />} />
 
               {/* Public Routes - Auth Container handles both login and signup flows */}
-              <Route element={<PublicRoute />}>
-                <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
-                <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
-              </Route>
-               <Route path="/packages/search" element={<PackagesPage />} />
-                {/* <Route path="/tours/search" element={<ToursPage />} /> */}
-                <Route path="/packages/:id" element={<PackageDetailPage />} />
-                <Route path="/package/booking" element={<PackageBookingScreen />} />
-                 <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} />
+              {/* <Route element={<PublicRoute />}> */}
+              <Route path={ROUTES.LOGIN} element={<AuthContainer />} />
+              <Route path={ROUTES.SIGNUP} element={<AuthContainer />} />
+              {/* </Route>
+              
+              */}
+              <Route path="/packages/search" element={<PackagesPage />} />
+              {/* <Route path="/tours/search" element={<ToursPage />} /> */}
+              <Route path="/packages/:id" element={<PackageDetailPage />} />
+              <Route path="/package/booking" element={<PackageBookingScreen />} />
+              <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} />
 
               {/* Dashboard */}
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
@@ -168,7 +171,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-                
+
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route
                   path="/package/booking_confirmed"
@@ -178,7 +181,7 @@ export const AppRouter = () => {
                   path="/package/booking_cancellation"
                   element={<PackageBookingCancellationScreen />}
                 />
-                
+
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -220,6 +223,7 @@ export const AppRouter = () => {
               <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
               <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
               <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
+              <Route path={ROUTES.OFFER_PAGE} element={<ExploreOffersPage />} />
 
               {/*Mobile Responsive routes*/}
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />

@@ -235,23 +235,28 @@ export const CompanyList: React.FC = () => {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-      <div className="p-6 border-b border-gray-100">
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-visible">
+      <div className="p-4 sm:p-6 border-b border-gray-100">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Sub-Companies</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900">Sub-Companies</h2>
             <p className="text-sm text-gray-500 mt-1">Manage your sub-companies and their access</p>
+            {totalCompanies > 0 && (
+              <p className="text-xs text-gray-400 mt-1">
+                Total: {totalCompanies} Company{totalCompanies !== 1 ? 'ies' : ''}
+              </p>
+            )}
           </div>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF5A5F] text-white font-semibold rounded-xl hover:bg-[#ff4046] transition-colors shadow-lg shadow-red-500/20 whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 bg-[#FF5A5F] text-white font-semibold rounded-xl hover:bg-[#ff4046] transition-colors shadow-lg shadow-red-500/20 text-sm sm:text-base whitespace-nowrap"
           >
             <Plus size={18} />
             Add New Company
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col sm:flex-row gap-3">
+        <div className="mt-4 sm:mt-5 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -259,13 +264,13 @@ export const CompanyList: React.FC = () => {
               placeholder="Search by business name, email or phone..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800 placeholder:text-gray-400"
+              className="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800 placeholder:text-gray-400 text-sm"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800"
+            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800 text-sm w-full sm:w-auto"
           >
             <option value="all">All Status</option>
             <option value="active">Active</option>
@@ -276,12 +281,141 @@ export const CompanyList: React.FC = () => {
       </div>
 
       {error && (
-        <div className="mx-6 mt-4 px-4 py-2 bg-red-50 border border-red-200 rounded-lg">
+        <div className="mx-4 sm:mx-6 mt-4 px-4 py-2 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-sm text-red-600">{error}</p>
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      {/* Mobile Cards View - visible only on small screens */}
+      <div className="block md:hidden p-4">
+        {!companies || companies.length === 0 ? (
+          <div className="text-center py-12 text-gray-400">
+            {searchTerm || statusFilter !== 'all'
+              ? 'No matching companies found'
+              : 'No sub-companies found'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4">
+            {companies.map((company) => (
+              <div
+                key={getCompanyId(company) || Math.random()}
+                className="bg-white rounded-xl border border-gray-200 hover:border-gray-300 transition-all hover:shadow-md p-4 relative"
+              >
+                {/* Header: Avatar + Name + Menu */}
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-blue-200 rounded-full flex items-center justify-center text-blue-600 font-semibold text-sm flex-shrink-0">
+                      {getInitials(
+                        company?.businessProfile?.businessName || company?.email || 'C',
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-gray-900 text-sm truncate" title={company?.businessProfile?.businessName || 'N/A'}>
+                        {truncateText(company?.businessProfile?.businessName || 'N/A', 20)}
+                      </p>
+                      <p className="text-xs text-gray-400 font-mono">
+                        ID: {getShortId(getCompanyId(company))}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="relative flex-shrink-0 ml-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuId(
+                          openMenuId === getCompanyId(company) ? null : getCompanyId(company),
+                        );
+                      }}
+                      className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+                      disabled={updatingStatusId === getCompanyId(company)}
+                    >
+                      {updatingStatusId === getCompanyId(company) ? (
+                        <Loader2 size={18} className="animate-spin text-gray-400" />
+                      ) : (
+                        <MoreVertical size={18} className="text-gray-400" />
+                      )}
+                    </button>
+                    {openMenuId === getCompanyId(company) && company && (
+                      <div
+                        ref={activeMenuRef}
+                        className="absolute right-0 mt-1 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
+                      >
+                        <button
+                          onClick={() => handleViewDetails(company)}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <UserCheck size={14} />
+                          View Details
+                        </button>
+                        <button
+                          onClick={() => handleEditCompany(company)}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <Edit size={14} />
+                          Edit Details
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(company)}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <UserX size={14} />
+                          {company?.status?.toLowerCase() === 'active'
+                            ? 'Deactivate'
+                            : 'Activate'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <div className="my-3 border-t border-gray-100"></div>
+
+                {/* Contact Info */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <Mail size={15} className="text-gray-400 flex-shrink-0" />
+                    <span className="truncate" title={company?.email || 'N/A'}>
+                      {truncateEmail(company?.email || 'N/A', 25)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <Phone size={15} className="text-gray-400 flex-shrink-0" />
+                    <span className="truncate" title={company?.businessProfile?.businessMobile || company?.mobile || 'N/A'}>
+                      {company?.businessProfile?.businessMobile || company?.mobile || 'N/A'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <div className="my-3 border-t border-gray-100"></div>
+
+                {/* Footer: Wallet + Status */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Wallet size={15} className="text-gray-400 flex-shrink-0" />
+                    <span
+                      className={`text-sm font-semibold ${
+                        (company?.wallet?.balance || 0) < 0
+                          ? 'text-red-600'
+                          : (company?.wallet?.balance || 0) === 0
+                            ? 'text-gray-600'
+                            : 'text-green-600'
+                      }`}
+                    >
+                      {formatCurrency(company?.wallet?.balance || 0, company?.wallet?.currency)}
+                    </span>
+                  </div>
+                  <div>{getStatusBadge(company?.status)}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop/Tablet Table View - hidden on mobile */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[1000px] lg:min-w-full">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
@@ -297,9 +431,6 @@ export const CompanyList: React.FC = () => {
               <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[10%]">
                 Status
               </th>
-              {/* <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[13%]">
-                                Created At
-                            </th> */}
               <th className="text-right px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[10%]">
                 Actions
               </th>
@@ -308,7 +439,7 @@ export const CompanyList: React.FC = () => {
           <tbody className="divide-y divide-gray-50">
             {!companies || companies.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-gray-400">
+                <td colSpan={5} className="px-6 py-12 text-center text-gray-400">
                   {searchTerm || statusFilter !== 'all'
                     ? 'No matching companies found'
                     : 'No sub-companies found'}
@@ -380,12 +511,6 @@ export const CompanyList: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-4 md:px-6 py-4">{getStatusBadge(company?.status)}</td>
-                  {/* <td className="px-4 md:px-6 py-4">
-                                        <div className="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
-                                            <Calendar size={14} className="text-gray-400 flex-shrink-0" />
-                                            {formatDate(company?.createdAt)}
-                                        </div>
-                                    </td> */}
                   <td className="px-4 md:px-6 py-4 text-right relative">
                     <div className="relative inline-block">
                       <button
@@ -407,11 +532,7 @@ export const CompanyList: React.FC = () => {
                       {openMenuId === getCompanyId(company) && company && (
                         <div
                           ref={activeMenuRef}
-                          className="absolute right-0 mt-2 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-visible"
-                          style={{
-                            top: '100%',
-                            position: 'absolute',
-                          }}
+                          className="absolute right-0 mt-2 z-50 w-44 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden"
                         >
                           <button
                             onClick={() => handleViewDetails(company)}
@@ -448,11 +569,11 @@ export const CompanyList: React.FC = () => {
       </div>
 
       {totalPages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
-          <div className="text-sm text-gray-500">
+        <div className="px-4 sm:px-6 py-4 border-t border-gray-100 flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:justify-between">
+          <div className="text-sm text-gray-500 order-2 sm:order-1">
             Page {currentPage} of {totalPages}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 order-1 sm:order-2">
             <button
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
