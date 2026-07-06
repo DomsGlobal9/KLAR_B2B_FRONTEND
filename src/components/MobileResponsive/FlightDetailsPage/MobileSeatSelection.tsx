@@ -61,10 +61,18 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   const selectedSegmentId = currentSegmentId;
 
   const getSeatColor = (seat: Seat, segmentId: string) => {
-    const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
+    let isSelectedByAnyone = false;
+    for (const key of passengerKeys) {
+      const passengerSeatMap = selectedSeats[key] || {};
+      const selectedSeat = passengerSeatMap[segmentId];
+      if (selectedSeat && selectedSeat.code === seat.seatNo) {
+        isSelectedByAnyone = true;
+        break;
+      }
+    }
 
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
-    if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
+    if (isSelectedByAnyone) return 'bg-blue-500 border-blue-500 text-white';  // ✅ Use this instead
     if (seat.isLegroom || seat.isExitRow)
       return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
@@ -73,6 +81,22 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handleSeatClick = (seat: Seat, segmentId: string) => {
     if (seat.isBooked) return;
+
+    let isSelectedByOther = false;
+    for (const key of passengerKeys) {
+      if (key === currentPassenger) continue;
+      const passengerSeatMap = selectedSeats[key] || {};
+      const selectedSeat = passengerSeatMap[segmentId];
+      if (selectedSeat && selectedSeat.code === seat.seatNo) {
+        isSelectedByOther = true;
+        break;
+      }
+    }
+
+    if (isSelectedByOther) {
+      // Seat is taken by another passenger - prevent selection
+      return;
+    }
 
     const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
 
@@ -210,10 +234,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                   handlePassengerClick(index);
                 }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                    ? 'bg-[#001B85] text-white shadow-md'
-                    : isComplete
-                      ? 'bg-green-100 text-green-700 border border-green-300'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
               >
                 {key}
@@ -303,10 +327,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                   handlePassengerClick(index);
                 }}
                 className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                    ? 'bg-[#001B85] text-white shadow-md'
-                    : isComplete
-                      ? 'bg-green-100 text-green-700 border border-green-300'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
               >
                 {key}
@@ -339,10 +363,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                   key={segId}
                   onClick={() => onSegmentChange?.(index)}
                   className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${isActiveSegment
-                      ? 'bg-[#001B85] text-white'
-                      : hasSeatInSegment
-                        ? 'bg-green-100 text-green-700 border border-green-300'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'bg-[#001B85] text-white'
+                    : hasSeatInSegment
+                      ? 'bg-green-100 text-green-700 border border-green-300'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                 >
                   Segment {index + 1}
@@ -416,10 +440,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                 handlePassengerClick(index);
               }}
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                  ? 'bg-[#001B85] text-white shadow-md'
-                  : isComplete
-                    ? 'bg-green-100 text-green-700 border border-green-300'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-[#001B85] text-white shadow-md'
+                : isComplete
+                  ? 'bg-green-100 text-green-700 border border-green-300'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
             >
               {key}
@@ -460,10 +484,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                 key={segId}
                 onClick={() => onSegmentChange?.(index)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${selectedSegmentId === segId
-                    ? 'bg-[#001B85] text-white'
-                    : hasSeatInSegment
-                      ? 'bg-green-100 text-green-700 border border-green-300'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-[#001B85] text-white'
+                  : hasSeatInSegment
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
               >
                 Segment {index + 1}
@@ -506,7 +530,16 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                   return (
                     <div key={row} className="grid grid-cols-6 gap-2 mb-2">
                       {sortedSeats.map((seat) => {
-                        const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
+                        // Check if this seat is selected by ANY passenger
+                        let isSelectedByAnyone = false;
+                        for (const key of passengerKeys) {
+                          const passengerSeatMap = selectedSeats[key] || {};
+                          const selectedSeat = passengerSeatMap[segmentId];
+                          if (selectedSeat && selectedSeat.code === seat.seatNo) {
+                            isSelectedByAnyone = true;
+                            break;
+                          }
+                        }
 
                         return (
                           <button
@@ -517,15 +550,15 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                             }}
                             disabled={seat.isBooked}
                             className={`
-                              w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
-                              ${getSeatColor(seat, segmentId)}
-                              ${!seat.isBooked && 'hover:scale-105 hover:shadow-md'}
-                            `}
+        w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
+        ${getSeatColor(seat, segmentId)}
+        ${!seat.isBooked && 'hover:scale-105 hover:shadow-md'}
+      `}
                           >
                             <span>{seat.seatNo}</span>
                             {seat.amount > 0 && !seat.isBooked && (
                               <span className="text-[8px] font-normal">
-                                {isAlreadySelected ? '✓' : `₹${seat.amount}`}
+                                {isSelectedByAnyone ? '✓' : `₹${seat.amount}`}  {/* ✅ Use the correct variable */}
                               </span>
                             )}
                           </button>

@@ -10,6 +10,8 @@ import SeatLogo from '/logo/Seat.png';
 import MobilePriceInformation from './MobilePriceInformation';
 import { getSeatDetails, getMealsAndBaggages, initLocalBooking } from '@/api/flightService.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
+import BottomNav from '../DashboardPage/BottomNav';
+
 
 interface FlightDetailsPageProps {
   onBack?: () => void;
@@ -188,7 +190,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, user, isLoading: isAuthLoading } = useAuth();
-  
+
   const [reviewData, setReviewData] = useState<ReviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -301,7 +303,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         // User is authenticated
         setShowLoginBanner(false);
       }
-      
+
       setIsCheckingAuth(false);
     };
 
@@ -312,10 +314,10 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const handleLoginRedirect = () => {
     // Save current state before redirecting
     saveCurrentStateForRedirect();
-    
+
     // Store current path for redirect after login
     sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
-    
+
     // Navigate to login page
     navigate('/b2b', {
       state: {
@@ -549,10 +551,20 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             setApiError(null);
 
             try {
-              const [seatResponse, ancillaryResponse] = await Promise.all([
-                getSeatDetails({ bookingId: bookingIdFromStorage }),
-                getMealsAndBaggages(sessionId),
-              ]);
+              let seatResponse = null;
+              let ancillaryResponse = null;
+
+              try {
+                seatResponse = await getSeatDetails({ bookingId: bookingIdFromStorage });
+              } catch (error) {
+                console.error('Seat API failed:', error);
+              }
+
+              try {
+                ancillaryResponse = await getMealsAndBaggages(sessionId);
+              } catch (error) {
+                console.error('Ancillary API failed:', error);
+              }
 
               setSeatData(seatResponse);
               setAncillaryData(ancillaryResponse);
@@ -876,11 +888,11 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
     // 🔐 CHECK AUTHENTICATION FIRST
     const token = getAuthToken();
-    
+
     if (!token || !isAuthenticated) {
       // Save current state for redirect
       saveCurrentStateForRedirect();
-      
+
       // Redirect to login
       navigate('/b2b', {
         state: {
@@ -1393,7 +1405,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           </div>
         )}
 
-        
+
         <SectionCard
           title="Flight Information"
           isOpen={openSections.includes('flight')}
@@ -1652,6 +1664,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           )}
         </button>
       </div>
+      <BottomNav />
     </div>
   );
 };

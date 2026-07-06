@@ -3228,8 +3228,10 @@ const MyBookingsPage = () => {
     { id: 'checkedout', label: 'Checked Out' },
   ];
 
-  // Fetch flight bookings
+
   useEffect(() => {
+    const abortController = new AbortController();
+
     const fetchFlightBookings = async () => {
       if (mainTab !== 'flight') return;
 
@@ -3238,20 +3240,25 @@ const MyBookingsPage = () => {
 
       try {
         const response = await getFlightBookings();
-        console.log('The booking response', response);
+        if (!abortController.signal.aborted && mainTab === 'flight') {
+          console.log('The booking response', response);
 
-        if (response.success === true) {
-          setBookings(response.data);
+          if (response.success === true) {
+            setBookings(response.data);
+          }
         }
       } catch (err) {
-        console.error('Error fetching flight bookings:', err);
-        setBookings([]);
+        if (!abortController.signal.aborted && mainTab === 'flight') {
+          console.error('Error fetching flight bookings:', err);
+          setBookings([]);
+        }
       } finally {
-        setLoading(false);
+        if (!abortController.signal.aborted && mainTab === 'flight') {
+          setLoading(false);
+        }
       }
     };
 
-    // Fetch hotel bookings
     const fetchHotelBookings = async () => {
       if (mainTab !== 'hotel') return;
 
@@ -3260,19 +3267,25 @@ const MyBookingsPage = () => {
 
       try {
         const response = await getBookings();
-        if (response && response.body && Array.isArray(response.body.bookings)) {
-          setHotelBookings(response.body.bookings);
-        } else if (Array.isArray(response)) {
-          setHotelBookings(response);
-        } else {
-          setHotelBookings([]);
+        if (!abortController.signal.aborted && mainTab === 'hotel') {
+          if (response && response.body && Array.isArray(response.body.bookings)) {
+            setHotelBookings(response.body.bookings);
+          } else if (Array.isArray(response)) {
+            setHotelBookings(response);
+          } else {
+            setHotelBookings([]);
+          }
         }
       } catch (err: any) {
-        console.error('Error fetching hotel bookings:', err);
-        setError(err.message || 'Failed to load hotel bookings');
-        setHotelBookings([]);
+        if (!abortController.signal.aborted && mainTab === 'hotel') {
+          console.error('Error fetching hotel bookings:', err);
+          setError(err.message || 'Failed to load hotel bookings');
+          setHotelBookings([]);
+        }
       } finally {
-        setLoading(false);
+        if (!abortController.signal.aborted && mainTab === 'hotel') {
+          setLoading(false);
+        }
       }
     };
 
@@ -3283,6 +3296,10 @@ const MyBookingsPage = () => {
     } else if (mainTab === 'cab' || mainTab === 'insurance') {
       setLoading(false);
     }
+
+    return () => {
+      abortController.abort();
+    };
   }, [mainTab]);
 
   // Handlers
