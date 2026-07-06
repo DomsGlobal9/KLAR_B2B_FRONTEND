@@ -299,10 +299,15 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   const isCapacityExceeded = !!capacityErrors;
 
+  // True only when the API actually provided image data — used to gate the
+  // "No Photo" fallback so it is reachable (Crash-Bug fix: always-truthy check).
+  const hasRealImages = (images && images.length > 0) || !!image;
+
   const allImages = React.useMemo(() => {
     if (images && images.length > 0) return images;
     if (image) return [image];
-    return ['https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'];
+    // No real images — return empty array so the fallback UI renders
+    return [];
   }, [image, images]);
 
   useEffect(() => {
