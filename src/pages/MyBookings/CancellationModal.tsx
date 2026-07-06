@@ -229,7 +229,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         return;
       }
 
-      // Create the complete cancellation payload
       const cancellationPayload = {
         bookingId: bookingId,
         remarks: remarks.trim(),
@@ -251,12 +250,23 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
           responseData.errors[0].details ||
           responseData.errors[0].message ||
           'Unable to process cancellation request';
+
+        const errorCode = responseData.errors[0].errCode;
+        
+        // ALWAYS allow cancellation unless it's explicitly disabled
+        // Don't treat "contact support" as critical
+        const isCriticalError =
+          errorDetails.toLowerCase().includes('autocancellation is not enabled') ||
+          errorCode === '2563';
+
         onProceed({
           charges: {
             error: true,
             message: errorDetails,
-            errorCode: responseData.errors[0].errCode,
-            allowCancellation: false,
+            errorCode: errorCode,
+            allowCancellation: true,
+            success: false,
+            errors: responseData.errors
           },
           remarks: remarks.trim(),
           selectedTravellers: selectedTravellers,
@@ -293,22 +303,23 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         errorMessage = err.message;
       }
 
-      const isCriticalError =
-        errorMessage.toLowerCase().includes('autocancellation is not enabled') ||
-        errorMessage.toLowerCase().includes('contact support') ||
-        errorCode === '2563';
-
+      // ALWAYS allow cancellation - don't block the user
       onProceed({
         charges: {
           error: true,
           message: errorMessage,
           errorCode: errorCode,
-          allowCancellation: !isCriticalError,
+          allowCancellation: true,
+          success: false,
+          status: {
+            success: false,
+            httpStatus: 400
+          }
         },
         remarks: remarks.trim(),
         selectedTravellers: selectedTravellers,
         bookingDetails: bookingDetails,
-        cancellationPayload: null,
+        cancellationPayload: cancellationPayload,
       });
     } finally {
       setLoading(false);
@@ -411,7 +422,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
               </div>
             )}
 
-            {/* Traveller Details Section */}
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
@@ -484,7 +494,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
 
             <hr className="border-gray-100" />
 
-            {/* Remark Section */}
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
@@ -522,7 +531,6 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
               </div>
             </div>
 
-            {/* Warning */}
             <div className="pl-0 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-4">
               <svg
                 className="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"
