@@ -2846,7 +2846,7 @@ const HotelDetailPage: React.FC = () => {
       </div>
 
       <main className="flex-grow">
-        <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 py-4 md:py-6">
+        <div className="w-full py-4 md:py-6 px-6 sm:px-8 lg:px-12">
           <div className="flex flex-wrap items-center gap-y-1 mb-4 md:mb-6 font-sans text-sm md:text-base">
             <span
               onClick={() => navigate('/')}
@@ -3137,7 +3137,7 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="w-full max-w-[1210px] h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mx-auto mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300">
+          <div className="w-full h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300 -mx-6 sm:-mx-8 lg:-mx-12 px-6 sm:px-8 lg:px-12 w-[calc(100%+3rem)] sm:w-[calc(100%+4rem)] lg:w-[calc(100%+6rem)]">
             {['Description', 'Rooms', 'Location', 'Facilities', 'Policies'].map((tab) => (
               <button
                 key={tab}
@@ -3185,7 +3185,7 @@ const HotelDetailPage: React.FC = () => {
           <div className="mb-8 md:mb-12" id="section-rooms">
 
 
-            <div className="w-full max-w-[1214px] mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6 lg:h-[39px]">
+            <div className="w-full mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6 lg:h-[39px]">
               {/* Left Side: Room Type Dropdown */}
               <div className="flex items-center flex-shrink-0 min-w-0 relative z-20">
                 <span className="text-[16px] text-gray-600 font-medium mr-3">Room Type :</span>
@@ -3854,7 +3854,7 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Detailed Popular Facilities (Moved from top) */}
-          <div className="mb-20 w-full max-w-[1214px] mx-auto" id="section-facilities">
+          <div className="mb-20 w-full mx-auto" id="section-facilities">
             <div className="mb-4">
               <h2
                 className="font-bold text-[#3771D4]"
@@ -3944,7 +3944,7 @@ const HotelDetailPage: React.FC = () => {
 
             if (!hasAnyPolicy) return null;
             return (
-              <div className="w-full max-w-[1214px] mx-auto mb-20 flex flex-col" id="section-policies">
+              <div className="w-full mx-auto mb-20 flex flex-col" id="section-policies">
                 <div className="mb-4">
                   <h2
                     className="font-bold text-[#3771D4]"
