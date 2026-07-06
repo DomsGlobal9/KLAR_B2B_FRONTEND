@@ -149,13 +149,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
     return originalPrice ? Math.round(originalPrice / (nights || 1)) : null;
   }, [originalPrice, nights]);
 
+  // True only when the API actually provided image data — used to gate the
+  // "No Photo" fallback so it is reachable (Crash-Bug fix: always-truthy check).
+  const hasRealImages = (images && images.length > 0) || !!image;
+
   const allImages = React.useMemo(() => {
-    const fallbackList = [
-      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
-    ];
     if (images && images.length > 0) return images;
     if (image) return [image];
-    return fallbackList;
+    // No real images — return empty array so the fallback UI renders
+    return [];
   }, [image, images]);
 
   const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
@@ -305,7 +307,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {allImages.length > 0 ? (
+        {hasRealImages && allImages.length > 0 ? (
           <>
             {allImages.slice(0, 5).map((imgUrl, idx) => (
               <img
