@@ -152,6 +152,10 @@ const SearchResultsMap = ({
   });
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [activeHotel, setActiveHotel] = useState<Hotel | null>(null);
+  const [visibleHotels, setVisibleHotels] = useState<Hotel[]>([]);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const hotelsWithCoords = useMemo(
     () => hotels.filter((h) => h.latitude && h.longitude).slice(0, 100),
     [hotels],
@@ -168,6 +172,55 @@ const SearchResultsMap = ({
     return { lat: 20.5937, lng: 78.9629 };
   }, [hotelsWithCoords]);
 
+  // Update visible hotels based on map bounds
+  const updateVisibleHotels = useCallback(() => {
+    if (!map) return;
+    const bounds = map.getBounds();
+    if (!bounds) return;
+    const visible = hotelsWithCoords.filter((h) => {
+      const lat = parseFloat(String(h.latitude));
+      const lng = parseFloat(String(h.longitude));
+      return bounds.contains({ lat, lng });
+    });
+    setVisibleHotels(visible);
+  }, [map, hotelsWithCoords]);
+
+  // When map or hotels change, recalculate visible hotels
+  useEffect(() => {
+    if (!map) return;
+    updateVisibleHotels();
+    const boundsListener = map.addListener('bounds_changed', updateVisibleHotels);
+    return () => {
+      google.maps.event.removeListener(boundsListener);
+    };
+  }, [map, updateVisibleHotels]);
+
+  // When a bubble is clicked, highlight + scroll carousel to that card
+  const handleBubbleClick = useCallback((hotel: Hotel) => {
+    setActiveHotel(hotel);
+    // Scroll carousel to the card
+    setTimeout(() => {
+      const card = cardRefs.current[hotel.id];
+      if (card && carouselRef.current) {
+        carouselRef.current.scrollTo({
+          left: card.offsetLeft - carouselRef.current.offsetLeft - 12,
+          behavior: 'smooth',
+        });
+      }
+    }, 50);
+  }, []);
+
+  // When a card is clicked, pan map to hotel and open popup
+  const handleCardClick = useCallback((hotel: Hotel) => {
+    if (map) {
+      map.panTo({
+        lat: parseFloat(String(hotel.latitude)),
+        lng: parseFloat(String(hotel.longitude)),
+      });
+    }
+    setActiveHotel(hotel);
+  }, [map]);
+
   if (!isLoaded)
     return (
       <div className="w-full h-full bg-gray-100 animate-pulse flex items-center justify-center">
@@ -176,207 +229,409 @@ const SearchResultsMap = ({
     );
 
   return (
-    <GoogleMap
-      mapContainerStyle={{ width: '100%', height: '100%' }}
-      center={center}
-      zoom={12}
-      onLoad={(mapInstance) => setMap(mapInstance)}
-      onUnmount={() => setMap(null)}
-      options={{
-        mapId: 'DEMO_MAP_ID',
-        disableDefaultUI: false,
-        zoomControl: true,
-        streetViewControl: false,
-        mapTypeControl: false,
-      }}
-    >
-      {hotelsWithCoords.map((hotel) => (
-        <AdvancedMarker
-          key={hotel.id}
-          map={map}
-          position={{
-            lat: parseFloat(String(hotel.latitude)),
-            lng: parseFloat(String(hotel.longitude)),
-          }}
-          title={hotel.name}
-          price={hotel.price || 0}
-          isActive={activeHotel?.id === hotel.id}
-          onClick={() => setActiveHotel(hotel)}
-        />
-      ))}
-
-      {activeHotel && (
-        <InfoWindowF
-          position={{
-            lat: parseFloat(String(activeHotel.latitude)),
-            lng: parseFloat(String(activeHotel.longitude)),
-          }}
-          onCloseClick={() => setActiveHotel(null)}
-        >
-          <div
-            style={{
-              width: '240px',
-              fontFamily: "'Inter', sans-serif",
-              background: '#ffffff',
-              borderRadius: '16px',
-              overflow: 'hidden',
-              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-              border: '1px solid #e5e7eb',
-              display: 'flex',
-              flexDirection: 'column',
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <GoogleMap
+        mapContainerStyle={{ width: '100%', height: '100%' }}
+        center={center}
+        zoom={12}
+        onLoad={(mapInstance) => {
+          setMap(mapInstance);
+        }}
+        onUnmount={() => setMap(null)}
+        options={{
+          mapId: 'DEMO_MAP_ID',
+          disableDefaultUI: false,
+          zoomControl: true,
+          streetViewControl: false,
+          mapTypeControl: false,
+        }}
+      >
+        {hotelsWithCoords.map((hotel) => (
+          <AdvancedMarker
+            key={hotel.id}
+            map={map}
+            position={{
+              lat: parseFloat(String(hotel.latitude)),
+              lng: parseFloat(String(hotel.longitude)),
             }}
+            title={hotel.name}
+            price={hotel.price || 0}
+            isActive={activeHotel?.id === hotel.id}
+            onClick={() => handleBubbleClick(hotel)}
+          />
+        ))}
+
+        {activeHotel && (
+          <InfoWindowF
+            position={{
+              lat: parseFloat(String(activeHotel.latitude)),
+              lng: parseFloat(String(activeHotel.longitude)),
+            }}
+            onCloseClick={() => setActiveHotel(null)}
           >
-            {/* Image Section */}
             <div
               style={{
-                width: '100%',
-                height: '120px',
-                position: 'relative',
+                width: '240px',
+                fontFamily: "'Inter', sans-serif",
+                background: '#ffffff',
+                borderRadius: '16px',
                 overflow: 'hidden',
-                background: '#f3f4f6',
+                boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                border: '1px solid #e5e7eb',
+                display: 'flex',
+                flexDirection: 'column',
               }}
             >
-              <img
-                src={
-                  activeHotel.images && activeHotel.images.length > 0
-                    ? formatHotelImageUrl(activeHotel.images[0])
-                    : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'
-                }
-                alt={activeHotel.name}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                }}
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
-                }}
-              />
-
-              {/* Star Rating Badge */}
-              {(activeHotel.starRating || activeHotel.rating) && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '8px',
-                    left: '8px',
-                    background: 'rgba(30, 30, 110, 0.95)',
-                    backdropFilter: 'blur(4px)',
-                    color: '#ffffff',
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '3px',
-                    fontSize: '10px',
-                    fontWeight: '700',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  }}
-                >
-                  <span style={{ color: '#fbbf24', fontSize: '11px' }}>★</span>
-                  <span>{activeHotel.starRating || activeHotel.rating}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Details Section */}
-            <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                <h4
-                  style={{
-                    fontWeight: '800',
-                    fontSize: '13px',
-                    color: '#111827',
-                    margin: 0,
-                    lineHeight: '1.3',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                  }}
-                >
-                  {activeHotel.name}
-                </h4>
-
-                <p
-                  style={{
-                    fontSize: '11px',
-                    color: '#6b7280',
-                    margin: 0,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <span style={{ color: '#9ca3af' }}>📍</span>
-                  {activeHotel.city || activeHotel.address || 'Unknown Location'}
-                </p>
-              </div>
-
-              {/* Price and Action */}
+              {/* Image Section */}
               <div
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginTop: '4px',
-                  borderTop: '1px solid #f3f4f6',
-                  paddingTop: '8px',
+                  width: '100%',
+                  height: '120px',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  background: '#f3f4f6',
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span
-                    style={{
-                      fontSize: '9px',
-                      textTransform: 'uppercase',
-                      color: '#9ca3af',
-                      fontWeight: '700',
-                      letterSpacing: '0.05em',
-                    }}
-                  >
-                    Price/Night
-                  </span>
-                  <span style={{ fontWeight: '800', fontSize: '14px', color: '#1e1e6e' }}>
-                    ₹{Math.round(activeHotel.price || 0).toLocaleString('en-IN')}
-                  </span>
-                </div>
+                <img
+                  src={
+                    activeHotel.images && activeHotel.images.length > 0
+                      ? formatHotelImageUrl(activeHotel.images[0])
+                      : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'
+                  }
+                  alt={activeHotel.name}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
+                  }}
+                />
 
-                {onHotelClick && (
-                  <button
-                    onClick={() => onHotelClick(activeHotel)}
+                {/* Star Rating Badge */}
+                {(activeHotel.starRating || activeHotel.rating) && (
+                  <div
                     style={{
-                      background: '#1e1e6e',
+                      position: 'absolute',
+                      top: '8px',
+                      left: '8px',
+                      background: 'rgba(30, 30, 110, 0.95)',
+                      backdropFilter: 'blur(4px)',
                       color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      padding: '6px 12px',
-                      fontSize: '11px',
+                      padding: '3px 8px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '3px',
+                      fontSize: '10px',
                       fontWeight: '700',
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 6px -1px rgba(30, 30, 110, 0.2)',
-                      transition: 'all 0.2s',
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.target as HTMLButtonElement).style.background = '#2563eb';
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.target as HTMLButtonElement).style.background = '#1e1e6e';
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
                     }}
                   >
-                    Select
-                  </button>
+                    <span style={{ color: '#fbbf24', fontSize: '11px' }}>★</span>
+                    <span>{activeHotel.starRating || activeHotel.rating}</span>
+                  </div>
                 )}
               </div>
+
+              {/* Details Section */}
+              <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <h4
+                    style={{
+                      fontWeight: '800',
+                      fontSize: '13px',
+                      color: '#111827',
+                      margin: 0,
+                      lineHeight: '1.3',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                    }}
+                  >
+                    {activeHotel.name}
+                  </h4>
+
+                  <p
+                    style={{
+                      fontSize: '11px',
+                      color: '#6b7280',
+                      margin: 0,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <span style={{ color: '#9ca3af' }}>📍</span>
+                    {activeHotel.city || activeHotel.address || 'Unknown Location'}
+                  </p>
+                </div>
+
+                {/* Price and Action */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginTop: '4px',
+                    borderTop: '1px solid #f3f4f6',
+                    paddingTop: '8px',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span
+                      style={{
+                        fontSize: '9px',
+                        textTransform: 'uppercase',
+                        color: '#9ca3af',
+                        fontWeight: '700',
+                        letterSpacing: '0.05em',
+                      }}
+                    >
+                      Price/Night
+                    </span>
+                    <span style={{ fontWeight: '800', fontSize: '14px', color: '#1e1e6e' }}>
+                      ₹{Math.round(activeHotel.price || 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+
+                  {onHotelClick && (
+                    <button
+                      onClick={() => onHotelClick(activeHotel)}
+                      style={{
+                        background: '#1e1e6e',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '6px 12px',
+                        fontSize: '11px',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        boxShadow: '0 4px 6px -1px rgba(30, 30, 110, 0.2)',
+                        transition: 'all 0.2s',
+                      }}
+                      onMouseEnter={(e) => {
+                        (e.target as HTMLButtonElement).style.background = '#2563eb';
+                      }}
+                      onMouseLeave={(e) => {
+                        (e.target as HTMLButtonElement).style.background = '#1e1e6e';
+                      }}
+                    >
+                      Select
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
+          </InfoWindowF>
+        )}
+      </GoogleMap>
+
+      {/* ── Hotel Card Carousel (fixed at bottom of map) ── */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 10,
+          background: 'linear-gradient(to top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.18) 70%, transparent 100%)',
+          paddingBottom: '12px',
+          paddingTop: '32px',
+          pointerEvents: 'none',
+        }}
+      >
+        {visibleHotels.length === 0 ? (
+          /* No hotels in viewport */
+          <div
+            style={{
+              pointerEvents: 'auto',
+              margin: '0 auto',
+              width: 'fit-content',
+              background: 'rgba(255,255,255,0.97)',
+              borderRadius: '12px',
+              padding: '10px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
+              fontSize: '13px',
+              fontWeight: '600',
+              color: '#374151',
+              fontFamily: "'Inter', sans-serif",
+            }}
+          >
+            <span style={{ fontSize: '16px' }}>🔍</span>
+            No hotels found in this area
           </div>
-        </InfoWindowF>
-      )}
-    </GoogleMap>
+        ) : (
+          /* Carousel */
+          <div
+            ref={carouselRef}
+            style={{
+              pointerEvents: 'auto',
+              display: 'flex',
+              overflowX: 'auto',
+              gap: '10px',
+              paddingLeft: '12px',
+              paddingRight: '12px',
+              paddingBottom: '4px',
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none',
+              WebkitOverflowScrolling: 'touch',
+            }}
+            className="hide-scrollbar"
+          >
+            {visibleHotels.map((hotel) => {
+              const isHighlighted = activeHotel?.id === hotel.id;
+              const stars = hotel.starRating || hotel.rating || 0;
+              const hasDiscount = hotel.originalPrice && hotel.originalPrice > (hotel.price || 0);
+              const discountPct = hasDiscount
+                ? Math.round(((hotel.originalPrice! - (hotel.price || 0)) / hotel.originalPrice!) * 100)
+                : 0;
+
+              return (
+                <div
+                  key={hotel.id}
+                  ref={(el) => { cardRefs.current[hotel.id] = el; }}
+                  onClick={() => handleCardClick(hotel)}
+                  style={{
+                    flexShrink: 0,
+                    width: 'clamp(160px, 22vw, 210px)',
+                    background: '#ffffff',
+                    borderRadius: '14px',
+                    overflow: 'hidden',
+                    boxShadow: isHighlighted
+                      ? '0 0 0 3px #1e1e6e, 0 8px 24px rgba(30,30,110,0.30)'
+                      : '0 4px 16px rgba(0,0,0,0.18)',
+                    cursor: 'pointer',
+                    transform: isHighlighted ? 'translateY(-4px) scale(1.03)' : 'none',
+                    transition: 'all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                    border: isHighlighted ? '2px solid #1e1e6e' : '2px solid transparent',
+                    fontFamily: "'Inter', sans-serif",
+                  }}
+                >
+                  {/* Hotel Image */}
+                  <div style={{ position: 'relative', height: 'clamp(90px, 12vw, 120px)', background: '#f3f4f6' }}>
+                    <img
+                      src={
+                        hotel.images && hotel.images.length > 0
+                          ? formatHotelImageUrl(hotel.images[0])
+                          : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70'
+                      }
+                      alt={hotel.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src =
+                          'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70';
+                      }}
+                    />
+                    {/* Star rating overlay */}
+                    {stars > 0 && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '6px',
+                          left: '6px',
+                          background: 'rgba(30,30,110,0.92)',
+                          color: '#fff',
+                          borderRadius: '6px',
+                          padding: '2px 6px',
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '2px',
+                        }}
+                      >
+                        <span style={{ color: '#fbbf24' }}>★</span> {stars}
+                      </div>
+                    )}
+                    {/* Discount badge */}
+                    {hasDiscount && discountPct > 0 && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '6px',
+                          right: '6px',
+                          background: '#ef4444',
+                          color: '#fff',
+                          borderRadius: '6px',
+                          padding: '2px 6px',
+                          fontSize: '9px',
+                          fontWeight: '800',
+                        }}
+                      >
+                        -{discountPct}%
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card Details */}
+                  <div style={{ padding: '8px 10px 10px' }}>
+                    {/* Hotel Name */}
+                    <p
+                      style={{
+                        margin: '0 0 2px',
+                        fontWeight: '700',
+                        fontSize: '11px',
+                        color: '#111827',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        lineHeight: '1.3',
+                      }}
+                    >
+                      {hotel.name}
+                    </p>
+
+                    {/* Location */}
+                    <p
+                      style={{
+                        margin: '0 0 6px',
+                        fontSize: '10px',
+                        color: '#6b7280',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '2px',
+                      }}
+                    >
+                      <span style={{ fontSize: '9px' }}>📍</span>
+                      {hotel.city || hotel.address || 'Unknown Location'}
+                    </p>
+
+                    {/* Price Row */}
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '13px', fontWeight: '800', color: '#1e1e6e' }}>
+                        ₹{Math.round(hotel.price || 0).toLocaleString('en-IN')}
+                      </span>
+                      {hasDiscount && (
+                        <span
+                          style={{ fontSize: '10px', color: '#9ca3af', textDecoration: 'line-through' }}
+                        >
+                          ₹{Math.round(hotel.originalPrice!).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ margin: '1px 0 0', fontSize: '9px', color: '#9ca3af' }}>per night</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 
