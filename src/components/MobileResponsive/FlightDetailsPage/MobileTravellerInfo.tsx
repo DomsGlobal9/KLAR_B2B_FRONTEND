@@ -221,13 +221,12 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
             <button
               key={key}
               onClick={() => setActivePassenger?.(index)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${
-                isActive
-                  ? 'bg-[#001B85] text-white shadow-md'
-                  : isComplete
-                    ? 'bg-green-100 text-green-700 border border-green-300'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
+                ? 'bg-[#001B85] text-white shadow-md'
+                : isComplete
+                  ? 'bg-green-100 text-green-700 border border-green-300'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
             >
               {key}
               {isComplete && <CheckCircle className="w-3 h-3" />}
@@ -296,9 +295,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Enter first name"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors[`firstName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors[`firstName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors[`firstName_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">
@@ -342,9 +340,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Enter last name"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors[`lastName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors[`lastName_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors[`lastName_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">
@@ -384,9 +381,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                     onNameErrorsChange(newErrors);
                   }
                 }}
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 ${
-                  nameErrors[`dob_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 ${nameErrors[`dob_${activePassenger}`] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
               />
               {nameErrors[`dob_${activePassenger}`] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${activePassenger}`]}</p>
@@ -520,9 +516,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                 }
               }}
               placeholder="Enter email address"
-              className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                nameErrors['email'] ? 'border-red-500' : 'border-[#C5C5D7]'
-              }`}
+              className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['email'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                }`}
             />
             {nameErrors['email'] && (
               <p className="text-xs text-red-500 mt-1">{nameErrors['email']}</p>
@@ -562,9 +557,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   }
                 }}
                 placeholder="Enter mobile number"
-                className={`flex-1 px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors['mobileNumber'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
+                className={`w-48 px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['mobileNumber'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                  }`}
                 maxLength={10}
               />
             </div>
@@ -613,9 +607,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                     }
                   }}
                   placeholder="Enter GST number"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                    nameErrors['gst_number'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['gst_number'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
                 />
                 {nameErrors['gst_number'] && (
                   <p className="text-xs text-red-500 mt-1">{nameErrors['gst_number']}</p>
@@ -631,9 +624,8 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
                   value={gstInfo.registeredName}
                   onChange={(e) => updateGSTField('registeredName', e.target.value)}
                   placeholder="Enter registered business name"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                    nameErrors['gst_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                  }`}
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['gst_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
                 />
                 {nameErrors['gst_name'] && (
                   <p className="text-xs text-red-500 mt-1">{nameErrors['gst_name']}</p>
@@ -687,80 +679,142 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
       </div>
 
       <div className="mt-4">
-        <div className="bg-white rounded-lg border border-[#C5C5D7] p-4">
-          <h4 className="text-sm font-bold text-gray-800 mb-4">Emergency Contact</h4>
+        <div className="mt-4">
+          <div className="bg-white rounded-lg border border-[#C5C5D7] p-4">
+            <h4 className="text-sm font-bold text-gray-800 mb-4">Emergency Contact <span className="text-red-500">*</span></h4>
 
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">CONTACT NAME</label>
-              <input
-                type="text"
-                value={emergencyContact.name}
-                onChange={(e) => updateEmergencyField('name', e.target.value)}
-                placeholder="Emergency contact name"
-                className="w-full px-4 py-2.5 border border-[#C5C5D7] rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400"
-              />
-            </div>
+            <div className="space-y-4">
+              {/* CONTACT NAME */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">CONTACT NAME <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  value={emergencyContact.name}
+                  onChange={(e) => updateEmergencyField('name', e.target.value)}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim() && onNameErrorsChange) {
+                      const newErrors = {
+                        ...nameErrors,
+                        emergency_name: 'Emergency contact name is required',
+                      };
+                      onNameErrorsChange(newErrors);
+                    } else if (e.target.value.trim().length < 2 && e.target.value.trim().length > 0 && onNameErrorsChange) {
+                      const newErrors = {
+                        ...nameErrors,
+                        emergency_name: 'Name must be at least 2 characters',
+                      };
+                      onNameErrorsChange(newErrors);
+                    }
+                  }}
+                  placeholder="Emergency contact name"
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_name'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
+                />
+                {nameErrors['emergency_name'] && (
+                  <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_name']}</p>
+                )}
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">EMAIL</label>
-              <input
-                type="email"
-                value={emergencyContact.email}
-                onChange={(e) => updateEmergencyField('email', e.target.value)}
-                onBlur={(e) => {
-                  const value = e.target.value;
-                  if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && onNameErrorsChange) {
-                    const newErrors = {
-                      ...nameErrors,
-                      emergency_email: 'Please enter a valid email address',
-                    };
-                    onNameErrorsChange(newErrors);
+              {/* EMAIL */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">EMAIL <span className="text-red-500">*</span></label>
+                <input
+                  type="email"
+                  value={emergencyContact.email}
+                  onChange={(e) => updateEmergencyField('email', e.target.value)}
+                  onBlur={(e) => {
+                    const value = e.target.value;
+                    if (!value && onNameErrorsChange) {
+                      const newErrors = {
+                        ...nameErrors,
+                        emergency_email: 'Emergency contact email is required',
+                      };
+                      onNameErrorsChange(newErrors);
+                    } else if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && onNameErrorsChange) {
+                      const newErrors = {
+                        ...nameErrors,
+                        emergency_email: 'Please enter a valid email address',
+                      };
+                      onNameErrorsChange(newErrors);
+                    }
+                  }}
+                  placeholder="Emergency contact email"
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
+                />
+                {nameErrors['emergency_email'] && (
+                  <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_email']}</p>
+                )}
+              </div>
+
+              {/* PHONE NUMBER */}
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 mb-1">PHONE NUMBER <span className="text-red-500">*</span></label>
+                <input
+                  type="tel"
+                  value={emergencyContact.phone}
+                  onChange={(e) =>
+                    updateEmergencyField('phone', e.target.value.replace(/\D/g, '').slice(0, 10))
                   }
-                }}
-                placeholder="Emergency contact email"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors['emergency_email'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
-              />
-              {nameErrors['emergency_email'] && (
-                <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_email']}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">PHONE NUMBER</label>
-              <input
-                type="tel"
-                value={emergencyContact.phone}
-                onChange={(e) =>
-                  updateEmergencyField('phone', e.target.value.replace(/\D/g, '').slice(0, 10))
-                }
-                onBlur={(e) => {
-                  const value = e.target.value;
-                  if (value && !/^\d{10}$/.test(value) && onNameErrorsChange) {
-                    const newErrors = {
-                      ...nameErrors,
-                      emergency_phone: 'Please enter a valid 10-digit number',
-                    };
-                    onNameErrorsChange(newErrors);
-                  }
-                }}
-                placeholder="Emergency contact number"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${
-                  nameErrors['emergency_phone'] ? 'border-red-500' : 'border-[#C5C5D7]'
-                }`}
-                maxLength={10}
-              />
-              {nameErrors['emergency_phone'] && (
-                <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_phone']}</p>
-              )}
+                  onBlur={(e) => {
+                    const value = e.target.value;
+                    if (!value && onNameErrorsChange) {
+                      const newErrors = {
+                        ...nameErrors,
+                        emergency_phone: 'Emergency contact phone number is required',
+                      };
+                      onNameErrorsChange(newErrors);
+                    } else if (value && !/^\d{10}$/.test(value) && onNameErrorsChange) {
+                      const newErrors = {
+                        ...nameErrors,
+                        emergency_phone: 'Please enter a valid 10-digit number',
+                      };
+                      onNameErrorsChange(newErrors);
+                    }
+                  }}
+                  placeholder="Emergency contact number"
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:outline-none focus:border-[#001B85] text-gray-800 placeholder:text-gray-400 ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-[#C5C5D7]'
+                    }`}
+                  maxLength={10}
+                />
+                {nameErrors['emergency_phone'] && (
+                  <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_phone']}</p>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
   );
+};
+
+// Add this function before the export default
+export const validateEmergencyContact = (emergencyContact: EmergencyContact): { isValid: boolean; errors: { [key: string]: string } } => {
+  const errors: { [key: string]: string } = {};
+
+  if (!emergencyContact.name || emergencyContact.name.trim() === '') {
+    errors['emergency_name'] = 'Emergency contact name is required';
+  } else if (emergencyContact.name.trim().length < 2) {
+    errors['emergency_name'] = 'Name must be at least 2 characters';
+  }
+
+  if (!emergencyContact.email) {
+    errors['emergency_email'] = 'Emergency contact email is required';
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
+    errors['emergency_email'] = 'Please enter a valid email address';
+  }
+
+  if (!emergencyContact.phone) {
+    errors['emergency_phone'] = 'Emergency contact phone number is required';
+  } else if (!/^\d{10}$/.test(emergencyContact.phone)) {
+    errors['emergency_phone'] = 'Please enter a valid 10-digit phone number';
+  }
+
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors
+  };
 };
 
 export default MobileTravellerInfo;

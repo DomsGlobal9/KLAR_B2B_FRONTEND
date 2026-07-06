@@ -40,7 +40,7 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
 
   return (
     <nav
-      className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300 `}
+      className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300`}
     >
       <div
         className="flex items-center pointer-events-auto bg-white/90 backdrop-blur-md px-2 sm:px-4 lg:px-6"
@@ -51,11 +51,11 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
         }}
       >
         {/* Logo */}
-        <Link to="/" className="flex-shrink-0 flex items-center gap-2 group mr-auto">
+        <Link to="/dashboard" className="flex-shrink-0 flex items-center gap-2 group mr-auto">
           <img
             src={klar}
             alt="Klar Travel"
-            className="h-8 sm:h-10 lg:h-12 w-auto transition-transform duration-500 group-hover:scale-110"
+            className="h-7 sm:h-8 lg:h-10 xl:h-12 w-auto transition-transform duration-500 group-hover:scale-110"
           />
         </Link>
 

@@ -4,9 +4,6 @@ import LocationAutocomplete from './LocationAutocomplete';
 import { CommonSearchBarProps, Segment } from '../../types/types.commonSearchbar';
 import { Button } from '../../../../../@/components/ui/button';
 
-/**
- * 1. TRIP TYPE FIELD
- */
 interface TripTypeFieldProps {
   tripType: 'oneway' | 'return' | 'multicity';
   className?: string;
@@ -41,14 +38,12 @@ export const TripTypeField = ({ tripType, className = '' }: TripTypeFieldProps) 
   );
 };
 
-/**
- * 2. FROM FIELD
- */
 interface FromFieldProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 export const FromField = ({
@@ -56,6 +51,7 @@ export const FromField = ({
   onChange,
   className = '',
   placeholder = 'From',
+  disabled = false,
 }: FromFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -66,7 +62,9 @@ export const FromField = ({
   };
 
   const handleClick = () => {
-    setIsEditing(true);
+    if (!disabled) {
+      setIsEditing(true);
+    }
   };
 
   const handleBlur = () => {
@@ -80,11 +78,12 @@ export const FromField = ({
       ref={containerRef}
     >
       <div
-        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-blue-400'
+          }`}
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
-        {isEditing ? (
+        {isEditing && !disabled ? (
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <LocationAutocomplete
               value={value}
@@ -113,20 +112,19 @@ export const FromField = ({
   );
 };
 
-/**
- * 3. SWAP ARROW BUTTON
- */
 interface SwapArrowProps {
   onSwap: () => void;
   className?: string;
+  disabled?: boolean;
 }
 
-export const SwapArrow = ({ onSwap, className = '' }: SwapArrowProps) => {
+export const SwapArrow = ({ onSwap, className = '', disabled = false }: SwapArrowProps) => {
   return (
     <div
-      className={`flex-shrink-0 p-1 rounded-full cursor-pointer transition-colors hover:bg-gray-100 flex items-center justify-center ${className}`}
+      className={`flex-shrink-0 p-1 rounded-full transition-colors flex items-center justify-center ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-gray-100'
+        }`}
       style={{ width: '4%', minWidth: '28px' }}
-      onClick={onSwap}
+      onClick={!disabled ? onSwap : undefined}
       aria-label="Swap origin and destination"
     >
       <ArrowRightLeft className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 text-black" />
@@ -134,17 +132,15 @@ export const SwapArrow = ({ onSwap, className = '' }: SwapArrowProps) => {
   );
 };
 
-/**
- * 4. TO FIELD
- */
 interface ToFieldProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
   placeholder?: string;
+  disabled?: boolean;
 }
 
-export const ToField = ({ value, onChange, className = '', placeholder = 'To' }: ToFieldProps) => {
+export const ToField = ({ value, onChange, className = '', placeholder = 'To', disabled = false }: ToFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -154,7 +150,9 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
   };
 
   const handleClick = () => {
-    setIsEditing(true);
+    if (!disabled) {
+      setIsEditing(true);
+    }
   };
 
   const handleBlur = () => {
@@ -168,11 +166,12 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
       ref={containerRef}
     >
       <div
-        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-blue-400'
+          }`}
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
-        {isEditing ? (
+        {isEditing && !disabled ? (
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <LocationAutocomplete
               value={value}
@@ -201,14 +200,12 @@ export const ToField = ({ value, onChange, className = '', placeholder = 'To' }:
   );
 };
 
-/**
- * 5. DEPARTURE DATE FIELD
- */
 interface DepartureDateFieldProps {
   value: string;
   onChange: (value: string) => void;
   minDate?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export const DepartureDateField = ({
@@ -216,6 +213,7 @@ export const DepartureDateField = ({
   onChange,
   minDate,
   className = '',
+  disabled = false,
 }: DepartureDateFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -230,12 +228,14 @@ export const DepartureDateField = ({
   };
 
   const handleClick = () => {
-    setIsEditing(true);
-    setTimeout(() => {
-      if (inputRef.current) {
-        inputRef.current.showPicker?.();
-      }
-    }, 50);
+    if (!disabled) {
+      setIsEditing(true);
+      setTimeout(() => {
+        if (inputRef.current) {
+          inputRef.current.showPicker?.();
+        }
+      }, 50);
+    }
   };
 
   const handleBlur = () => {
@@ -249,11 +249,12 @@ export const DepartureDateField = ({
       ref={containerRef}
     >
       <div
-        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-blue-400'
+          }`}
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
-        {isEditing ? (
+        {isEditing && !disabled ? (
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <input
               ref={inputRef}
@@ -282,14 +283,12 @@ export const DepartureDateField = ({
   );
 };
 
-/**
- * 6. RETURN DATE FIELD
- */
 interface ReturnDateFieldProps {
   value: string;
   onChange: (value: string) => void;
   minDate?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export const ReturnDateField = ({
@@ -297,6 +296,7 @@ export const ReturnDateField = ({
   onChange,
   minDate,
   className = '',
+  disabled = false,
 }: ReturnDateFieldProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -309,12 +309,14 @@ export const ReturnDateField = ({
   };
 
   const handleClick = () => {
-    setIsEditing(true);
-    setTimeout(() => {
-      if (inputRef.current) {
-        inputRef.current.showPicker?.();
-      }
-    }, 50);
+    if (!disabled) {
+      setIsEditing(true);
+      setTimeout(() => {
+        if (inputRef.current) {
+          inputRef.current.showPicker?.();
+        }
+      }, 50);
+    }
   };
 
   const handleBlur = () => {
@@ -328,11 +330,12 @@ export const ReturnDateField = ({
       ref={containerRef}
     >
       <div
-        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center cursor-pointer hover:border-blue-400 transition-colors"
+        className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex items-center transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-blue-400'
+          }`}
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleClick}
       >
-        {isEditing ? (
+        {isEditing && !disabled ? (
           <div onClick={(e) => e.stopPropagation()} className="w-full h-full flex items-center">
             <input
               ref={inputRef}
@@ -361,9 +364,6 @@ export const ReturnDateField = ({
   );
 };
 
-/**
- * 7. PASSENGER & CLASS FIELD
- */
 interface PassengerClassFieldProps {
   paxInfo: {
     ADULT: number;
@@ -379,6 +379,7 @@ interface PassengerClassFieldProps {
   editingField?: string | null;
   onFieldEdit?: (fieldName: string) => void;
   onApply?: () => void;
+  disabled?: boolean;
 }
 
 export const PassengerClassField = ({
@@ -392,14 +393,17 @@ export const PassengerClassField = ({
   editingField = null,
   onFieldEdit,
   onApply,
+  disabled = false,
 }: PassengerClassFieldProps) => {
   const travelerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string>('');
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (travelerRef.current && !travelerRef.current.contains(event.target as Node)) {
         if (onDropdownToggle) onDropdownToggle(false);
         if (onFieldEdit) onFieldEdit('');
+        setError('');
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -408,20 +412,60 @@ export const PassengerClassField = ({
 
   const handleFieldClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (disabled) return;
+
     const isCurrentlyOpen = showDropdown && editingField === 'passenger';
 
     if (isCurrentlyOpen) {
       if (onDropdownToggle) onDropdownToggle(false);
       if (onFieldEdit) onFieldEdit('');
+      setError('');
     } else {
       if (onFieldEdit) onFieldEdit('passenger');
       if (onDropdownToggle) onDropdownToggle(true);
+      setError('');
+    }
+  };
+
+  const validatePax = (newPax: any): boolean => {
+    const total = newPax.ADULT + newPax.CHILD + newPax.INFANT;
+
+    if (total > 9) {
+      setError('Total travellers cannot exceed 9');
+      return false;
+    }
+
+    if (newPax.CHILD > newPax.ADULT || newPax.INFANT > newPax.ADULT) {
+      setError('Child or infant count cannot exceed adult count');
+      return false;
+    }
+
+    setError('');
+    return true;
+  };
+
+  const handlePaxChange = (type: string, operation: 'increment' | 'decrement') => {
+    if (disabled) return;
+
+    const newPax = {
+      ...paxInfo,
+      [type]: operation === 'increment'
+        ? paxInfo[type as keyof typeof paxInfo] + 1
+        : Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1),
+    };
+
+    if (validatePax(newPax)) {
+      onPaxChange(newPax);
     }
   };
 
   const handleApply = () => {
-    if (onApply) onApply();
-    if (onDropdownToggle) onDropdownToggle(false);
+    if (disabled) return;
+
+    if (validatePax(paxInfo)) {
+      if (onApply) onApply();
+      if (onDropdownToggle) onDropdownToggle(false);
+    }
   };
 
   const formatPaxDisplay = () => {
@@ -444,7 +488,8 @@ export const PassengerClassField = ({
       ref={travelerRef}
     >
       <div
-        className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center cursor-pointer hover:border-blue-400 transition-colors"
+        className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-blue-400'
+          }`}
         style={{ borderWidth: '0.79px', height: '44px' }}
         onClick={handleFieldClick}
       >
@@ -456,7 +501,7 @@ export const PassengerClassField = ({
           <span>{formatPaxDisplay()}</span>
         </div>
 
-        {showDropdown && editingField === 'passenger' && (
+        {showDropdown && editingField === 'passenger' && !disabled && (
           <div
             className="absolute top-full left-0 mt-2 bg-white border rounded-lg shadow-lg p-3 sm:p-4 z-50 w-64 sm:w-72"
             onClick={(e) => e.stopPropagation()}
@@ -477,13 +522,7 @@ export const PassengerClassField = ({
                   <div className="flex items-center gap-2 sm:gap-3">
                     <button
                       type="button"
-                      onClick={() => {
-                        const newPax = {
-                          ...paxInfo,
-                          [type]: Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1),
-                        };
-                        onPaxChange(newPax);
-                      }}
+                      onClick={() => handlePaxChange(type, 'decrement')}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                     >
                       <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
@@ -493,13 +532,7 @@ export const PassengerClassField = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        const newPax = {
-                          ...paxInfo,
-                          [type]: paxInfo[type as keyof typeof paxInfo] + 1,
-                        };
-                        onPaxChange(newPax);
-                      }}
+                      onClick={() => handlePaxChange(type, 'increment')}
                       className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
                     >
                       <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
@@ -508,11 +541,19 @@ export const PassengerClassField = ({
                 </div>
               ))}
             </div>
+
+            {error && (
+              <div className="mt-2 text-[10px] sm:text-xs text-red-500 font-medium">
+                {error}
+              </div>
+            )}
+
             <div className="mt-3 sm:mt-4 pt-3 border-t">
               <select
                 value={cabinClass}
                 onChange={(e) => onCabinChange(e.target.value)}
                 className="w-full border rounded px-2 py-1 text-xs sm:text-sm"
+                disabled={disabled}
               >
                 <option value="ECONOMY">Economy</option>
                 <option value="PREMIUM_ECONOMY">Premium Economy</option>
@@ -536,9 +577,6 @@ export const PassengerClassField = ({
   );
 };
 
-/**
- * 8. SEARCH BUTTON
- */
 interface SearchButtonProps {
   onClick: () => void;
   isLoading?: boolean;
@@ -583,20 +621,20 @@ export const SearchButton = ({
   );
 };
 
-/**
- * 9. ADD BUTTON FOR MULTI-CITY
- */
 interface AddSegmentButtonProps {
   onClick: () => void;
   className?: string;
+  disabled?: boolean;
 }
 
-export const AddSegmentButton = ({ onClick, className = '' }: AddSegmentButtonProps) => {
+export const AddSegmentButton = ({ onClick, className = '', disabled = false }: AddSegmentButtonProps) => {
   return (
     <button
-      onClick={onClick}
-      className={`text-blue-600 hover:text-blue-800 text-[11px] sm:text-sm font-medium flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded hover:bg-blue-50 transition-colors whitespace-nowrap flex-shrink-0 ${className}`}
+      onClick={!disabled ? onClick : undefined}
+      className={`text-blue-600 hover:text-blue-800 text-[11px] sm:text-sm font-medium flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded hover:bg-blue-50 transition-colors whitespace-nowrap flex-shrink-0 ${disabled ? 'opacity-50 cursor-not-allowed' : ''
+        } ${className}`}
       aria-label="Add another city"
+      disabled={disabled}
     >
       <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
       <span className="hidden sm:inline">Add another city</span>
@@ -605,29 +643,26 @@ export const AddSegmentButton = ({ onClick, className = '' }: AddSegmentButtonPr
   );
 };
 
-/**
- * 10. REMOVE SEGMENT BUTTON
- */
 interface RemoveSegmentButtonProps {
   onClick: () => void;
   className?: string;
+  disabled?: boolean;
 }
 
-export const RemoveSegmentButton = ({ onClick, className = '' }: RemoveSegmentButtonProps) => {
+export const RemoveSegmentButton = ({ onClick, className = '', disabled = false }: RemoveSegmentButtonProps) => {
   return (
     <button
-      onClick={onClick}
-      className={`p-1 sm:p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors flex-shrink-0 ${className}`}
+      onClick={!disabled ? onClick : undefined}
+      className={`p-1 sm:p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors flex-shrink-0 ${disabled ? 'opacity-50 cursor-not-allowed' : ''
+        } ${className}`}
       aria-label="Remove segment"
+      disabled={disabled}
     >
       <X className="w-3 h-3 sm:w-4 sm:h-4" />
     </button>
   );
 };
 
-/**
- *  MAIN COMPONENT
- */
 export default function CommonSearchBarEnhanced({
   onSearch,
   isLoading = false,
@@ -681,17 +716,20 @@ export default function CommonSearchBarEnhanced({
   }, [initialParams]);
 
   const handleSwapLocations = () => {
+    if (isLoading) return;
     setFrom(to);
     setTo(from);
   };
 
   const handleAddSegment = () => {
+    if (isLoading) return;
     if (segments.length < 5) {
       setSegments([...segments, { from: '', to: '', date: '' }]);
     }
   };
 
   const handleRemoveSegment = (index: number) => {
+    if (isLoading) return;
     if (segments.length > 2) {
       const newSegments = [...segments];
       newSegments.splice(index, 1);
@@ -700,6 +738,7 @@ export default function CommonSearchBarEnhanced({
   };
 
   const updateSegment = (index: number, field: keyof Segment, value: string) => {
+    if (isLoading) return;
     const newSegments = [...segments];
     if (!newSegments[index]) return;
     newSegments[index][field] = value;
@@ -707,6 +746,7 @@ export default function CommonSearchBarEnhanced({
   };
 
   const handleSegmentFieldClick = (index: number, field: string) => {
+    if (isLoading) return;
     setEditingSegmentIndex(index);
     setEditingSegmentField(field);
   };
@@ -823,12 +863,10 @@ export default function CommonSearchBarEnhanced({
   };
 
   const handleFieldEdit = (fieldName: string) => {
+    if (isLoading) return;
     setEditingField(editingField === fieldName ? null : fieldName);
   };
 
-  /**
-   * Render a single segment row for multi-city
-   */
   const renderSegmentRow = (segment: Segment, index: number, isFirst: boolean, isLast: boolean) => {
     const showAddButton = isLast && segments.length < 5;
     const showRemoveButton = !isFirst;
@@ -836,26 +874,26 @@ export default function CommonSearchBarEnhanced({
     return (
       <div
         key={index}
-        className="bg-white px-2 sm:px-3 py-2 rounded-lg border-1 border-gray-500 w-full"
+        className={`bg-white px-2 sm:px-3 py-2 rounded-lg border-1 border-gray-500 w-full ${isLoading ? 'opacity-60' : ''
+          }`}
       >
         <div className="flex items-center gap-2 w-full">
-          {/* Trip Type - Only show on first row */}
           {isFirst ? (
             <TripTypeField tripType="multicity" className="w-[8%] min-w-[70px]" />
           ) : (
             <div className="w-[8%] min-w-[70px] flex-shrink-0"></div>
           )}
 
-          {/* From */}
           <div className="flex-1 min-w-[70px] flex flex-col">
             <div
-              className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center"
+              className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
               style={{ borderWidth: '0.79px', height: '44px' }}
             >
               <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
                 From
               </div>
-              {editingSegmentIndex === index && editingSegmentField === 'from' ? (
+              {editingSegmentIndex === index && editingSegmentField === 'from' && !isLoading ? (
                 <LocationAutocomplete
                   value={segment.from || ''}
                   onChange={(val) => updateSegment(index, 'from', val)}
@@ -866,7 +904,8 @@ export default function CommonSearchBarEnhanced({
                 />
               ) : (
                 <div
-                  className="text-[13px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600 flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]"
+                  className={`text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px] ${!isLoading ? 'cursor-pointer hover:text-blue-600' : ''
+                    }`}
                   onClick={() => handleSegmentFieldClick(index, 'from')}
                 >
                   <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
@@ -876,19 +915,18 @@ export default function CommonSearchBarEnhanced({
             </div>
           </div>
 
-          {/* Swap Arrow */}
-          <SwapArrow onSwap={() => {}} />
+          <SwapArrow onSwap={handleSwapLocations} disabled={isLoading} />
 
-          {/* To */}
           <div className="flex-1 min-w-[70px] flex flex-col">
             <div
-              className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center"
+              className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
               style={{ borderWidth: '0.79px', height: '44px' }}
             >
               <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
                 To
               </div>
-              {editingSegmentIndex === index && editingSegmentField === 'to' ? (
+              {editingSegmentIndex === index && editingSegmentField === 'to' && !isLoading ? (
                 <LocationAutocomplete
                   value={segment.to || ''}
                   onChange={(val) => updateSegment(index, 'to', val)}
@@ -899,7 +937,8 @@ export default function CommonSearchBarEnhanced({
                 />
               ) : (
                 <div
-                  className="text-[13px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600 flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]"
+                  className={`text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px] ${!isLoading ? 'cursor-pointer hover:text-blue-600' : ''
+                    }`}
                   onClick={() => handleSegmentFieldClick(index, 'to')}
                 >
                   <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
@@ -909,16 +948,16 @@ export default function CommonSearchBarEnhanced({
             </div>
           </div>
 
-          {/* Depart Date */}
           <div className="flex-1 min-w-[70px] flex flex-col">
             <div
-              className="bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center"
+              className={`bg-[#F8F9FA] border rounded-lg p-1 sm:p-1.5 flex flex-col justify-center ${isLoading ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
               style={{ borderWidth: '0.79px', height: '44px' }}
             >
               <div className="text-[10px] sm:text-[11px] font-medium text-gray-600 uppercase leading-[14px] sm:leading-[15.77px]">
                 Depart
               </div>
-              {editingSegmentIndex === index && editingSegmentField === 'date' ? (
+              {editingSegmentIndex === index && editingSegmentField === 'date' && !isLoading ? (
                 <input
                   type="date"
                   value={segment.date || ''}
@@ -930,7 +969,8 @@ export default function CommonSearchBarEnhanced({
                 />
               ) : (
                 <div
-                  className="text-[13px] sm:text-[14px] font-semibold truncate cursor-pointer hover:text-blue-600 flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px]"
+                  className={`text-[13px] sm:text-[14px] font-semibold truncate flex items-center gap-1.5 leading-[19px] sm:leading-[22.08px] ${!isLoading ? 'cursor-pointer hover:text-blue-600' : ''
+                    }`}
                   onClick={() => handleSegmentFieldClick(index, 'date')}
                 >
                   <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 flex-shrink-0" />
@@ -940,7 +980,6 @@ export default function CommonSearchBarEnhanced({
             </div>
           </div>
 
-          {/* Passenger & Class - Only show on first row */}
           {isFirst ? (
             <PassengerClassField
               paxInfo={paxInfo}
@@ -953,12 +992,12 @@ export default function CommonSearchBarEnhanced({
               onFieldEdit={handleFieldEdit}
               onApply={() => setEditingField(null)}
               className="flex-1 min-w-[80px]"
+              disabled={isLoading}
             />
           ) : (
             <div className="flex-1 min-w-[80px] flex-shrink-0"></div>
           )}
 
-          {/* Search Button - Only show on first row */}
           {isFirst ? (
             <SearchButton onClick={handleSearch} isLoading={isLoading} />
           ) : (
@@ -968,31 +1007,28 @@ export default function CommonSearchBarEnhanced({
             ></div>
           )}
 
-          {/* Action Buttons */}
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            {showAddButton && <AddSegmentButton onClick={handleAddSegment} />}
-            {showRemoveButton && <RemoveSegmentButton onClick={() => handleRemoveSegment(index)} />}
+            {showAddButton && <AddSegmentButton onClick={handleAddSegment} disabled={isLoading} />}
+            {showRemoveButton && <RemoveSegmentButton onClick={() => handleRemoveSegment(index)} disabled={isLoading} />}
           </div>
         </div>
       </div>
     );
   };
 
-  /**
-   * Render One-Way Trip
-   */
   const renderOneWay = () => {
     return (
       <div
-        className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full"
+        className={`relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full ${isLoading ? 'opacity-60' : ''
+          }`}
         style={{ padding: '10px' }}
       >
         <div className="flex items-center gap-2 w-full">
           <TripTypeField tripType="oneway" />
-          <FromField value={from} onChange={setFrom} />
-          <SwapArrow onSwap={handleSwapLocations} />
-          <ToField value={to} onChange={setTo} />
-          <DepartureDateField value={departureDate} onChange={setDepartureDate} />
+          <FromField value={from} onChange={setFrom} disabled={isLoading} />
+          <SwapArrow onSwap={handleSwapLocations} disabled={isLoading} />
+          <ToField value={to} onChange={setTo} disabled={isLoading} />
+          <DepartureDateField value={departureDate} onChange={setDepartureDate} disabled={isLoading} />
           <PassengerClassField
             paxInfo={paxInfo}
             cabinClass={cabinClass}
@@ -1003,6 +1039,7 @@ export default function CommonSearchBarEnhanced({
             editingField={editingField}
             onFieldEdit={handleFieldEdit}
             onApply={() => setEditingField(null)}
+            disabled={isLoading}
           />
           <SearchButton onClick={handleSearch} isLoading={isLoading} />
         </div>
@@ -1010,22 +1047,20 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  /**
-   * Render Return Trip
-   */
   const renderReturn = () => {
     return (
       <div
-        className="relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full"
+        className={`relative bg-white px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg border-1 border-gray-500 transition-shadow w-full ${isLoading ? 'opacity-60' : ''
+          }`}
         style={{ padding: '10px' }}
       >
         <div className="flex items-center gap-2 w-full">
           <TripTypeField tripType="return" />
-          <FromField value={from} onChange={setFrom} />
-          <SwapArrow onSwap={handleSwapLocations} />
-          <ToField value={to} onChange={setTo} />
-          <DepartureDateField value={departureDate} onChange={setDepartureDate} />
-          <ReturnDateField value={returnDate} onChange={setReturnDate} minDate={departureDate} />
+          <FromField value={from} onChange={setFrom} disabled={isLoading} />
+          <SwapArrow onSwap={handleSwapLocations} disabled={isLoading} />
+          <ToField value={to} onChange={setTo} disabled={isLoading} />
+          <DepartureDateField value={departureDate} onChange={setDepartureDate} disabled={isLoading} />
+          <ReturnDateField value={returnDate} onChange={setReturnDate} minDate={departureDate} disabled={isLoading} />
           <PassengerClassField
             paxInfo={paxInfo}
             cabinClass={cabinClass}
@@ -1036,6 +1071,7 @@ export default function CommonSearchBarEnhanced({
             editingField={editingField}
             onFieldEdit={handleFieldEdit}
             onApply={() => setEditingField(null)}
+            disabled={isLoading}
           />
           <SearchButton onClick={handleSearch} isLoading={isLoading} />
         </div>
@@ -1043,9 +1079,6 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  /**
-   * Render Multi-City Trip
-   */
   const renderMultiCity = () => {
     return (
       <div className="space-y-2 w-full">
@@ -1058,9 +1091,6 @@ export default function CommonSearchBarEnhanced({
     );
   };
 
-  /**
-   * Main render based on trip type
-   */
   return (
     <div className={`w-full ${className}`}>
       {tripType === 'multicity' && renderMultiCity()}

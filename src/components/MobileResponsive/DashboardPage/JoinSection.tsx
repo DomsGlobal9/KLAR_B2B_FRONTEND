@@ -66,7 +66,7 @@ const JoinSection: React.FC<JoinSectionProps> = ({ className = '', backgroundIma
               style={{
                 backgroundColor: '#FFFFFF',
               }}
-              onClick={() => console.log('Start Planning')}
+              onClick={() => window.location.href = '/dashboard'}
             >
               Start Planning
               <svg
@@ -91,10 +91,11 @@ const JoinSection: React.FC<JoinSectionProps> = ({ className = '', backgroundIma
                 border: '1px solid #FFFFFF',
                 backgroundColor: 'transparent',
               }}
-              onClick={() => console.log('Explore Offers')}
+              onClick={() => window.location.href = '/offer-page'}
             >
               Explore Offers
-            </button>
+            </button> Offers
+
           </div>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import Footer2 from '@/components/Footer/Footer2';
+import Footer from '@/components/layout/Footer';
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -38,7 +40,7 @@ const PrivacyPolicy: React.FC = () => {
   };
 
   return (
-    <div className="bg-white min-h-screen pb-20">
+    <div className="bg-white min-h-screen">
       <div style={containerStyle}>
         <div className="flex justify-center mb-12 cursor-pointer" onClick={() => navigate('/')}>
           <img
@@ -214,10 +216,11 @@ const PrivacyPolicy: React.FC = () => {
         <div style={bodyStyle}>
           <p>Klar Travels</p>
           <p>Hyderabad, Telangana, India</p>
-          <p>Email: support@klartravels.com</p>
-          <p>Phone: +91-XXXXXXXXXX</p>
+          <p>Email: info.klarworld@gmail.com</p>
+          <p>Phone: +91-8099359377</p>
         </div>
       </div>
+      <Footer/>
     </div>
   );
 };

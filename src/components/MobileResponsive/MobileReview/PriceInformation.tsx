@@ -81,7 +81,7 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
       </div>
 
       {/* Additional Markup */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+      {/* <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
         <span className="text-xs sm:text-sm text-gray-500">Additional Markup</span>
         <div className="flex items-center gap-2">
           <button
@@ -98,10 +98,10 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
             <span className="text-sm font-bold">+</span>
           </button>
         </div>
-      </div>
+      </div> */}
 
       {/* Additional Discount */}
-      <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
+      {/* <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
         <span className="text-xs sm:text-sm text-gray-500">Additional Discount</span>
         <div className="flex items-center gap-2">
           <button
@@ -118,7 +118,7 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
             <span className="text-sm font-bold">+</span>
           </button>
         </div>
-      </div>
+      </div> */}
 
       {/* Total Amount */}
       <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">

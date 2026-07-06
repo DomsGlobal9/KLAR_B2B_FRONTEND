@@ -127,59 +127,47 @@ const WalletPage: React.FC = () => {
         </div>
 
         {/* Balance Card */}
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#FF5A5F] to-[#FF4046] p-10 mb-10 shadow-xl shadow-red-500/10">
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
-            <div>
-              <p className="text-white/80 text-lg font-medium mb-2">Total Balance</p>
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#FF5A5F] to-[#FF4046] p-6 sm:p-8 md:p-10 mb-6 sm:mb-8 md:mb-10 shadow-xl shadow-red-500/10">
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 sm:gap-8">
+            <div className="w-full md:w-auto">
+              <p className="text-white/80 text-base sm:text-lg font-medium mb-1 sm:mb-2">Total Balance</p>
               <div className="flex items-baseline gap-2">
                 {isBalanceLoading ? (
                   <Loader2 className="text-white animate-spin" size={40} />
                 ) : (
-                  <span className="text-white text-6xl font-black">
+                  <span className="text-white text-4xl sm:text-5xl md:text-6xl font-black break-words">
                     ₹ {balance.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 mt-4 bg-white/10 w-fit px-4 py-1.5 rounded-full border border-white/10">
-                <CheckCircle2 size={16} className="text-white" />
-                <span className="text-white text-sm font-bold tracking-tight">
+              <div className="flex items-center gap-2 mt-3 sm:mt-4 bg-white/10 w-fit px-3 sm:px-4 py-1.5 rounded-full border border-white/10">
+                <CheckCircle2 size={14} className="text-white flex-shrink-0" />
+                <span className="text-white text-xs sm:text-sm font-bold tracking-tight whitespace-nowrap">
                   Verified Business Account
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 w-full md:w-auto">
               <button
                 onClick={() => setIsAddFundsOpen(true)}
-                className="bg-white text-[#FF5A5F] px-8 py-4 rounded-2xl font-black text-sm flex items-center gap-2 hover:bg-white/90 transition-all active:scale-[0.98] shadow-lg shadow-black/5"
+                className="bg-white text-[#FF5A5F] px-6 sm:px-8 py-3 sm:py-4 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-2 hover:bg-white/90 transition-all active:scale-[0.98] shadow-lg shadow-black/5 w-full sm:w-auto justify-center"
               >
                 Add Money
-                <ArrowDownRight size={20} />
+                <ArrowDownRight size={18} className="flex-shrink-0" />
               </button>
             </div>
           </div>
 
           {/* Decorative spheres */}
-          <div className="absolute -right-20 -top-20 w-80 h-80 bg-white/5 rounded-full blur-3xl"></div>
-          <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-black/5 rounded-full blur-3xl"></div>
+          <div className="absolute -right-20 -top-20 w-60 sm:w-80 h-60 sm:h-80 bg-white/5 rounded-full blur-3xl"></div>
+          <div className="absolute -left-20 -bottom-20 w-60 sm:w-80 h-60 sm:h-80 bg-black/5 rounded-full blur-3xl"></div>
         </div>
 
         <div className="grid grid-cols-1 gap-8 items-start">
-          {/* Transaction History - Full width */}
-          <div className="w-full">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900">Transaction History</h2>
-              <div className="flex items-center gap-2">
-                <button className="p-2.5 bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-gray-900 hover:shadow-md transition-all shadow-sm">
-                  <Filter size={20} />
-                </button>
-                <button className="p-2.5 bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-gray-900 hover:shadow-md transition-all shadow-sm">
-                  <Download size={20} />
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-white border border-gray-100 rounded-[2rem] overflow-hidden shadow-sm">
+          <div className="bg-white border border-gray-100 rounded-[2rem] overflow-hidden shadow-sm">
+            {/* Desktop Table View - hidden on mobile */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-gray-50">
@@ -207,13 +195,12 @@ const WalletPage: React.FC = () => {
                         <td className="px-8 py-6">
                           <div className="flex items-center gap-4">
                             <div
-                              className={`w-10 h-10 rounded-full flex items-center justify-center border border-gray-100 ${
-                                isCredit ? 'bg-green-50' : 'bg-gray-50'
-                              }`}
+                              className={`w-10 h-10 rounded-full flex items-center justify-center border border-gray-100 ${isCredit ? 'bg-green-50' : 'bg-red-50'
+                                }`}
                             >
                               <Icon
                                 size={18}
-                                className={isCredit ? 'text-green-500' : 'text-gray-400'}
+                                className={isCredit ? 'text-green-500' : 'text-red-500'}
                               />
                             </div>
                             <span className="text-sm font-medium text-gray-900">
@@ -231,7 +218,7 @@ const WalletPage: React.FC = () => {
                             {t.status}
                           </span>
                         </td>
-                        <td className="px-8 py-6 text-right">
+                        <td className="px-8 py-6 text-right whitespace-nowrap">
                           <span
                             className={`text-sm font-black ${isCredit ? 'text-green-600' : 'text-gray-900'}`}
                           >
@@ -243,6 +230,48 @@ const WalletPage: React.FC = () => {
                   })}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Card View - shown only on mobile */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {transactions.map((t) => {
+                const isCredit = t.direction === 'CREDIT';
+                const Icon = isCredit ? ArrowDownLeft : ArrowUpRight;
+
+                return (
+                  <div key={t._id} className="px-4 py-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-full flex items-center justify-center border border-gray-100 ${isCredit ? 'bg-green-50' : 'bg-red-50'
+                            }`}
+                        >
+                          <Icon
+                            size={18}
+                            className={isCredit ? 'text-green-500' : 'text-red-500'}
+                          />
+                        </div>
+                        <span className="text-sm font-medium text-gray-900">
+                          {t.description || t.type}
+                        </span>
+                      </div>
+                      <span
+                        className={`text-sm font-black whitespace-nowrap ${isCredit ? 'text-green-600' : 'text-gray-900'}`}
+                      >
+                        {isCredit ? '+ ' : '- '}₹ {Math.abs(t.amount).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pl-14">
+                      <span className="text-xs font-light text-gray-400">
+                        {formatDate(t.createdAt)}
+                      </span>
+                      <span className="inline-flex items-center px-2 py-0.5 bg-green-50 text-green-600 rounded-full text-[10px] font-black uppercase tracking-tight ring-1 ring-green-100">
+                        {t.status}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

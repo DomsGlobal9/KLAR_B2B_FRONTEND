@@ -6,8 +6,10 @@ import AlpineImage from '/images/Alpine.png?url';
 import AzureImage from '/images/Azure.png?url';
 import Overwater from '/images/Overwater.png?url';
 import Infinite from '/images/Infinite.png?url';
+import { useNavigate } from 'react-router-dom';
 
 const DestinationsPage: React.FC = () => {
+  const navigate = useNavigate();
   const destinations = [
     {
       id: 1,
@@ -48,7 +50,8 @@ const DestinationsPage: React.FC = () => {
 
   const handleCardClick = (id: number) => {
     console.log('Clicked destination:', id);
-    // Navigate to destination details
+    // Navigate to hotel search page
+    navigate('/mobile-hotel-search');
   };
 
   return (
@@ -101,7 +104,7 @@ const DestinationsPage: React.FC = () => {
         <button
           className="text-white font-medium text-sm flex items-center gap-1 hover:opacity-80 transition px-6 py-2.5 rounded-lg"
           style={{ backgroundColor: '#46191A' }}
-          onClick={() => console.log('View all properties')}
+          onClick={() => navigate('/mobile-hotel-search')}
         >
           View All Properties
           <svg
