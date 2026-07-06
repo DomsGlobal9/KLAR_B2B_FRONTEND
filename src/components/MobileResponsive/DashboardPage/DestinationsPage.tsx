@@ -50,7 +50,8 @@ const DestinationsPage: React.FC = () => {
 
   const handleCardClick = (id: number) => {
     console.log('Clicked destination:', id);
-    // Navigate to destination details
+    // Navigate to hotel search page
+    navigate('/mobile-hotel-search');
   };
 
   return (
