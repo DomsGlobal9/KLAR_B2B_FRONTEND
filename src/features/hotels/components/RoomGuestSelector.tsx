@@ -125,6 +125,8 @@ const RoomGuestSelector = ({
 
       {isOpen && (
         <div
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
           className={`absolute left-1/2 -translate-x-1/2 z-50 mt-2 bg-white border border-gray-200 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] p-4 transition-all duration-300 ${
             rooms.length > 1 ? 'w-[95vw] sm:w-[600px]' : 'w-[320px]'
           }`}

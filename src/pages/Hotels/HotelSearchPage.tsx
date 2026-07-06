@@ -493,6 +493,7 @@ const HotelSearchPage = () => {
 
   // allHotels = full unfiltered API result
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
+  const [facets, setFacets] = useState<any>(null);
   // Only show loader if we have params but NO cached results — avoids loader flash on back navigation
   const [isLoading, setIsLoading] = useState(() => {
     const hasParams = !!sessionStorage.getItem('hotelSearchParams');
@@ -679,6 +680,17 @@ const HotelSearchPage = () => {
     }
   }, [location.search, location.state]);
 
+  const isInitialFilterMount = useRef(true);
+
+  useEffect(() => {
+    if (!searchParams) return;
+    if (isInitialFilterMount.current) {
+      isInitialFilterMount.current = false;
+      return;
+    }
+    handleSearch(1);
+  }, [activeFilters, sortBy, selectedLocations, debouncedSearchText]);
+
   const handleInitialSearch = async (params: any) => {
     try {
       if (!params.location) {
@@ -733,6 +745,7 @@ const HotelSearchPage = () => {
       setAllHotels(response.hotels);
       setCurrentBatchHotels(response.hotels); // page 1 batch = all hotels from page 1
       setTotalHotels(response.total || response.hotels.length);
+      setFacets(response.facets);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
     } catch (error) {
       console.error('Initial search failed', error);
@@ -818,10 +831,8 @@ const HotelSearchPage = () => {
         countryCode: 'IN',
         currency: searchParams.Currency || 'INR',
         pageNo: page,
-        providers:
-          activeFilters.providers && activeFilters.providers.length > 0
-            ? activeFilters.providers
-            : undefined,
+        filters: activeFilters,
+        sortBy: sortBy,
       };
 
       const startTime = Date.now();
@@ -842,6 +853,7 @@ const HotelSearchPage = () => {
         const hotelsWithBatch = response.hotels.map(h => ({ ...h, fetchBatch: page }));
         setAllHotels(hotelsWithBatch);
         setCurrentBatchHotels(hotelsWithBatch); // page 1 batch
+        setFacets(response.facets);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify({ ...response, hotels: hotelsWithBatch }));
       } else {
         console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
@@ -1003,120 +1015,8 @@ const HotelSearchPage = () => {
   }, [allHotels, applyMarkup]);
 
   const filteredHotels = useMemo(() => {
-    if (!hotelsWithMarkup.length) return [];
-
-    const filtered = hotelsWithMarkup
-      .filter((hotel) => {
-        // 0. Inline search text
-        if (debouncedSearchText.trim()) {
-          const q = debouncedSearchText.toLowerCase();
-          const name = (hotel.name || '').toLowerCase();
-          const city = (hotel.city || '').toLowerCase();
-          const address = (hotel.address || '').toLowerCase();
-          if (!name.includes(q) && !city.includes(q) && !address.includes(q)) return false;
-        }
-
-        // 0b. Top locations filter
-        if (selectedLocations.length > 0) {
-          const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
-          const hotelLocality = getHotelLocality(hotel.address, hotel.name, searchedCityStr);
-          const matchesLoc = selectedLocations.includes(hotelLocality);
-          if (!matchesLoc) return false;
-        }
-
-        return true;
-      })
-      .filter((hotel) => {
-        // 1. Text search (hotel name or city)
-        if (activeFilters.searchText.trim()) {
-          const q = activeFilters.searchText.toLowerCase();
-          const name = (hotel.name || '').toLowerCase();
-          const city = (hotel.city || '').toLowerCase();
-          const address = (hotel.address || '').toLowerCase();
-          if (!name.includes(q) && !city.includes(q) && !address.includes(q)) return false;
-        }
-
-        // 2. Star rating
-        if (activeFilters.starRatings.length > 0) {
-          if (!activeFilters.starRatings.includes(hotel.starRating || 0)) return false;
-        }
-
-        // 3. Price range — compare per-night price (same value the card displays)
-        // hotel.price is the TOTAL stay price; the checkboxes are per-night thresholds.
-        if (activeFilters.priceRange[1] > 0) {
-          const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
-          const effectiveBase = hotel.basePrice ?? hotel.price ?? 0;
-          const perNightPrice = Math.round(effectiveBase / nights);
-          if (perNightPrice < activeFilters.priceRange[0] || perNightPrice > activeFilters.priceRange[1])
-            return false;
-        }
-
-        // 4. Meal types
-        if (activeFilters.mealTypes.length > 0) {
-          const hotelMealTypes = getHotelMealTypes(hotel);
-          if (hotelMealTypes.length === 0) return false;
-
-          const hasMatch = hotelMealTypes.some((t) => activeFilters.mealTypes.includes(t));
-          if (!hasMatch) return false;
-        }
-
-        // 5. Property types
-        if (activeFilters.propertyTypes.length > 0) {
-          const hotelPropType = getPropertyTypeLabel(hotel);
-          if (!hotelPropType || !activeFilters.propertyTypes.includes(hotelPropType)) return false;
-        }
-
-        // 6. Amenities — hotel must have ALL selected amenities
-        if (activeFilters.amenities.length > 0) {
-          const hotelAmenities = (hotel.amenities || []).map((a) => a.toLowerCase());
-          const allPresent = activeFilters.amenities.every((a) =>
-            hotelAmenities.some((ha) => ha.includes(a.toLowerCase())),
-          );
-          if (!allPresent) return false;
-        }
-
-        // 7. Alternative Deals (mapped from both providers)
-        if (activeFilters.showOnlyAltDeals) {
-          if (!hotel.altDeal) return false;
-        }
-
-        // 8. Providers/Sources
-        if (activeFilters.providers && activeFilters.providers.length > 0) {
-          if (!hotel.source || !activeFilters.providers.includes(hotel.source)) return false;
-        }
-
-        // 9. User Ratings
-        if (activeFilters.userRatings && activeFilters.userRatings.length > 0) {
-          const rating = hotel.rating || hotel.starRating || 0;
-          const minRating = Math.min(...activeFilters.userRatings);
-          if (rating < minRating) return false;
-        }
-
-        return true;
-      });
-
-    // Sort
-    return [...filtered].sort((a, b) => {
-      // 1. Keep pagination batches in order (newest chunk at the bottom)
-      const batchA = (a as any).fetchBatch || 0;
-      const batchB = (b as any).fetchBatch || 0;
-      if (batchA !== batchB) return batchA - batchB;
-
-      // 2. Sort within the batch
-      if (!sortBy || sortBy === 'price_asc') return (a.price || 0) - (b.price || 0);
-      if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
-      if (sortBy === 'rating_desc') {
-        const rd = (b.starRating || 0) - (a.starRating || 0);
-        return rd !== 0 ? rd : (a.price || 0) - (b.price || 0);
-      }
-      if (sortBy === 'price_rating') {
-        const scoreA = (a.price || 0) * 0.5 + (5 - (a.starRating || 0)) * 10000 * 0.5;
-        const scoreB = (b.price || 0) * 0.5 + (5 - (b.starRating || 0)) * 10000 * 0.5;
-        return scoreA - scoreB;
-      }
-      return 0;
-    });
-  }, [hotelsWithMarkup, activeFilters, sortBy, debouncedSearchText, selectedLocations]);
+    return hotelsWithMarkup;
+  }, [hotelsWithMarkup]);
 
   return (
     <>
@@ -1388,7 +1288,7 @@ const HotelSearchPage = () => {
 
         <div className="w-full mx-auto px-4 md:px-8 xl:px-12 py-4">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 mb-6 font-sans">
+          <div className="flex items-center gap-2 mb-3 md:mb-6 font-sans">
             <div className="flex items-center gap-0">
               <span
                 onClick={() => navigate('/')}
@@ -1419,6 +1319,7 @@ const HotelSearchPage = () => {
                 selectedLocations={selectedLocations}
                 onLocationToggle={handleLocationToggle}
                 onClearLocations={handleClearLocations}
+                facets={facets}
               />
 
               <button
@@ -1478,6 +1379,7 @@ const HotelSearchPage = () => {
                     selectedLocations={selectedLocations}
                     onLocationToggle={handleLocationToggle}
                     onClearLocations={handleClearLocations}
+                    facets={facets}
                   />
                 </div>
                 <div className="bg-white p-4 border-t sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
@@ -1494,9 +1396,9 @@ const HotelSearchPage = () => {
             {/* Main Content */}
             <div className="flex-grow w-full min-w-0">
               {/* Results Header Row */}
-              <div className="flex flex-col gap-3 mb-4">
+              <div className="flex flex-col gap-2 md:gap-3 mb-3 md:mb-4">
                 {/* Title + PDF + View Toggle */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 w-full min-w-0">
                   <div className="flex-grow min-w-0">
                     {isLoading ? (
                       <div className="h-7 w-full max-w-xs bg-gray-200 animate-pulse rounded-lg" />
@@ -1589,7 +1491,7 @@ const HotelSearchPage = () => {
 
                 {/* MMT-style Sort Tabs + Search Bar */}
                 {!isLoading && (
-                  <div className="flex flex-col lg:flex-row items-start lg:items-center gap-3 w-full min-w-0">
+                  <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 lg:gap-3 w-full min-w-0">
                     {/* Sort Tabs */}
                     <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm w-full lg:w-auto max-w-full min-w-0">
                       <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">

@@ -19,6 +19,19 @@ export interface CancellationPolicy {
   description?: string;
 }
 
+export interface HotelFiltersState {
+  starRatings?: number[];
+  priceRange?: [number, number];
+  mealTypes?: string[];
+  propertyTypes?: string[];
+  amenities?: string[];
+  searchText?: string;
+  showOnlyAltDeals?: boolean;
+  providers?: string[];
+  userRatings?: number[];
+  selectedLocations?: string[];
+}
+
 // Hotel search request parameters
 export interface HotelSearchParams {
   destination: string;
@@ -31,6 +44,8 @@ export interface HotelSearchParams {
   currency?: string;
   pageNo?: number;
   providers?: string[];
+  filters?: HotelFiltersState;
+  sortBy?: string;
 }
 
 // Destination from API
@@ -111,6 +126,7 @@ export interface HotelSearchResponse {
   hotels: Hotel[];
   meta?: { rgCount: number; tjCount: number; errors: string[] };
   total?: number;
+  facets?: any;
 }
 
 // Room product details

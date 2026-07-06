@@ -96,6 +96,30 @@ export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
   return popularDestinationsPromise;
 };
 
+let popularAreasPromise: Promise<Record<string, Array<{ name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }>>> | null = null;
+
+/**
+ * Get popular sub-areas grouped by city key from DB
+ */
+export const getPopularAreas = async (): Promise<Record<string, Array<{ name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }>>> => {
+  if (popularAreasPromise) {
+    return popularAreasPromise;
+  }
+
+  popularAreasPromise = (async () => {
+    try {
+      const response = await api.get(HOTEL_API_ENDPOINTS.POPULAR_AREAS);
+      return response.data.body || {};
+    } catch (error) {
+      console.error('Error fetching popular areas:', error);
+      popularAreasPromise = null;
+      return {};
+    }
+  })();
+
+  return popularAreasPromise;
+};
+
 /**
  * Search for hotel and destination suggestions
  */
@@ -145,6 +169,8 @@ export const searchHotels = async (
       currency: params.currency || 'INR',
       pageNo: params.pageNo || 1,
       providers: params.providers,
+      filters: params.filters,
+      sortBy: params.sortBy,
       rooms: params.rooms.map((room: any) => ({
         adults: room.Adults || room.adults || 2,
         children: room.Children || room.children || 0,
@@ -261,6 +287,7 @@ export const searchHotels = async (
           hotels,
           meta: response.data.meta,
           total: response.data.total || hotels.length,
+          facets: response.data.facets,
         };
 
         // ✅ Clear singleton after success so next search/page always fires a fresh request
