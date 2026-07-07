@@ -114,6 +114,11 @@ const HotelList = ({
   onPageChange,
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
+  useEffect(() => {
+    return () => {
+      if (observer.current) observer.current.disconnect();
+    };
+  }, []);
   const lastFetchTimeRef = useRef<number>(0);
   const isFetchingMoreRef = useRef(isFetchingMore);
 

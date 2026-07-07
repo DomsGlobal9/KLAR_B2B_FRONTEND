@@ -65,7 +65,7 @@ export const useMarkup = (serviceType: string = 'HOTELS') => {
       if (!config.enableMarkups) return basePrice;
 
       const numPrice = Number(basePrice);
-      if (isNaN(numPrice)) return basePrice;
+      if (isNaN(numPrice)) return 0;
 
       const markup = calculateMarkup(numPrice);
       return numPrice + markup;

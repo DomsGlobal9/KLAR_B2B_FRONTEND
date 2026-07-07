@@ -300,7 +300,8 @@ const HotelReviewBooking = () => {
         if (newTime <= 0) {
           clearInterval(interval);
           localStorage.removeItem(timerKey);
-          navigate('/');
+          alert('Your booking session has expired. Please search again.');
+          navigate('/hotels/search');
           return 0;
         }
         return newTime;

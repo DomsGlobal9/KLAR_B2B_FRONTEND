@@ -221,9 +221,12 @@ const HotelBookingConfirmed = () => {
   }, [bookingStatus, error, bookingIdFromUrl]);
 
   useEffect(() => {
-    const handlePopState = () => navigate('/dashboard', { replace: true });
-    window.addEventListener('popstate', handlePopState);
     window.history.pushState(null, '', window.location.href);
+    const handlePopState = () => {
+      window.history.pushState(null, '', window.location.href);
+      navigate('/dashboard', { replace: true });
+    };
+    window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [navigate]);
 

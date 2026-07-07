@@ -20,12 +20,15 @@ const api = axios.create({
 // Singleton trackers for the "Senior Dev" optimization
 let activeSearchPromise: Promise<HotelSearchResponse> | null = null;
 let activeSearchParams: string | null = null;
+let activeAbortController: AbortController | null = null;
 
 /**
  * Cancel any in-flight hotel search. Call this on component unmount to prevent
  * stale promises resolving into unmounted components.
  */
 export const cancelActiveSearch = () => {
+  activeAbortController?.abort();
+  activeAbortController = null;
   activeSearchPromise = null;
   activeSearchParams = null;
 };
@@ -187,6 +190,11 @@ export const searchHotels = async (
     }
 
     activeSearchParams = paramKey;
+    activeAbortController = new AbortController();
+    
+    // Use local controller signal unless caller provided one explicitly
+    const requestSignal = signal || activeAbortController.signal;
+
     activeSearchPromise = (async () => {
       try {
         console.log(
@@ -195,7 +203,7 @@ export const searchHotels = async (
           'page:',
           searchPayload.pageNo,
         );
-        const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload, { signal });
+        const response = await api.post(HOTEL_API_ENDPOINTS.SEARCH, searchPayload, { signal: requestSignal });
         console.log(
           'Hotel Search Response: received',
           (response.data.results || response.data.body || []).length,
