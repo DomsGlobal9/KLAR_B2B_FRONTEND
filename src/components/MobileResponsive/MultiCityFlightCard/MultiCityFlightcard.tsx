@@ -424,7 +424,7 @@ const MultiCityFlightcard: React.FC = () => {
               or routes.
             </p>
             <button
-              onClick={() => navigate('/flights')}
+              onClick={() => navigate('/')}
               className="bg-[#060E49] text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition-colors"
             >
               Modify Search

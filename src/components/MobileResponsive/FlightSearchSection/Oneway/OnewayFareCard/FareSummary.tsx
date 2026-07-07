@@ -14,18 +14,19 @@ interface FareSummaryProps {
 }
 
 const FareSummary: React.FC<FareSummaryProps> = ({
-  totalFare = '₹4,110',
+  totalFare = '',
   adultCount = 1,
   childCount = 0,
   infantCount = 0,
-  baseFare = '₹3,500',
-  taxes = '₹610',
+  baseFare = '',
+  taxes = '',
   onContinue,
   fareId = '',
   flowType = 'oneway',
 }) => {
   const [showPriceBreakup, setShowPriceBreakup] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const getPassengerText = () => {
     const parts = [];
@@ -57,9 +58,7 @@ const FareSummary: React.FC<FareSummaryProps> = ({
     } catch (error) {
       console.error('Error fetching fare rule:', error);
 
-      if (onContinue) {
-        onContinue();
-      }
+      setErrorMessage('Failed to fetch fare rules. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -67,6 +66,11 @@ const FareSummary: React.FC<FareSummaryProps> = ({
 
   return (
     <div className="bg-white rounded-xl border border-[#C5C5D7] p-5 mb-4">
+      {errorMessage && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+          {errorMessage}
+        </div>
+      )}
       <div className="flex justify-between items-center mb-3">
         <div>
           <div className="text-sm text-gray-600">Total Fare ({getPassengerText()})</div>
@@ -112,11 +116,10 @@ const FareSummary: React.FC<FareSummaryProps> = ({
       <button
         onClick={handleContinue}
         disabled={loading}
-        className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${
-          loading
+        className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${loading
             ? 'bg-gray-400 text-white cursor-not-allowed'
             : 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
-        }`}
+          }`}
       >
         {loading ? (
           <>

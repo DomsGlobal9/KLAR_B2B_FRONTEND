@@ -171,7 +171,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-
+                <Route path="/mobile/tours-search" element={<MobileToursSearchPage />}/>
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route
                   path="/package/booking_confirmed"
@@ -242,6 +242,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
               <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
               <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route path={ROUTES.MULTICITY_FARE_CARD} element={<MultiCityFareSelectionPage />} />
+              <Route path={ROUTES.MULTICITY_FARE_RULES} element={<MultiCityFareRulesPage />} />
               <Route path={ROUTES.MOBILE_CAB_REVIEW} element={<CabMobilePage />} />
 
               {/* Error Routes */}

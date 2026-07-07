@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, Loader2, Search, TrendingUp } from 'lucide-react';
-import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
+import { getHotelSuggestions, getPopularDestinations, getPopularAreas } from '../services/hotelSearchService';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
 interface DestinationAutocompleteProps {
@@ -11,120 +11,7 @@ interface DestinationAutocompleteProps {
   style?: React.CSSProperties;
 }
 
-// Hardcoded popular sub-areas for well-known Indian cities.
-// Keys are the first word of the city name in lowercase (e.g. "hyderabad india" → "hyderabad")
-const POPULAR_AREAS: Record<
-  string,
-  { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[]
-> = {
-  hyderabad: [
-    { name: 'Gachibowli', description: 'IT hub with premium stays', tag: 'POPULAR' },
-    { name: 'Hitech City', description: 'Digital Innovation Hub', tag: 'TRENDING' },
-    { name: 'Banjara Hills', description: 'Upscale stays & dining' },
-    { name: 'Jubilee Hills', description: 'Luxury hotels & resorts' },
-    { name: 'Secunderabad', description: 'Twin city business stays' },
-  ],
-  mumbai: [
-    { name: 'Bandra', description: 'Trendy stays near sea link', tag: 'POPULAR' },
-    { name: 'Colaba', description: 'Heritage & business hotels', tag: 'TRENDING' },
-    { name: 'Andheri', description: 'Near airport, business stays' },
-    { name: 'Lower Parel', description: 'Corporate & luxury hotels' },
-    { name: 'Juhu', description: 'Beach-facing premium hotels' },
-  ],
-  delhi: [
-    { name: 'Connaught Place', description: 'Central Delhi stays', tag: 'POPULAR' },
-    { name: 'Aerocity', description: 'Close to IGI Airport', tag: 'TRENDING' },
-    { name: 'Karol Bagh', description: 'Budget & mid-range stays' },
-    { name: 'Saket', description: 'South Delhi premium hotels' },
-    { name: 'Noida', description: 'NCR business & tech stays' },
-  ],
-  new: [
-    // matches "new delhi"
-    { name: 'Connaught Place', description: 'Central Delhi stays', tag: 'POPULAR' },
-    { name: 'Aerocity', description: 'Close to IGI Airport', tag: 'TRENDING' },
-    { name: 'Karol Bagh', description: 'Budget & mid-range stays' },
-  ],
-  bangalore: [
-    { name: 'Whitefield', description: 'IT corridor business stays', tag: 'POPULAR' },
-    { name: 'Indiranagar', description: 'Trendy locality with boutique hotels', tag: 'TRENDING' },
-    { name: 'MG Road', description: 'Central Bangalore hotels' },
-    { name: 'Electronic City', description: 'Tech park proximity stays' },
-    { name: 'Koramangala', description: 'Startup hub & cafes' },
-  ],
-  bengaluru: [
-    { name: 'Whitefield', description: 'IT corridor business stays', tag: 'POPULAR' },
-    { name: 'Indiranagar', description: 'Trendy locality with boutique hotels', tag: 'TRENDING' },
-    { name: 'MG Road', description: 'Central Bangalore hotels' },
-    { name: 'Electronic City', description: 'Tech park proximity stays' },
-    { name: 'Koramangala', description: 'Startup hub & cafes' },
-  ],
-  chennai: [
-    { name: 'T Nagar', description: 'Shopping & business hub', tag: 'POPULAR' },
-    { name: 'Adyar', description: 'Upscale residential & hotels', tag: 'TRENDING' },
-    { name: 'Anna Nagar', description: 'Mid-range family stays' },
-    { name: 'OMR', description: 'IT corridor hotels' },
-    { name: 'Velachery', description: 'South Chennai business stays' },
-  ],
-  kolkata: [
-    { name: 'Park Street', description: 'Heritage & luxury stays', tag: 'POPULAR' },
-    { name: 'Salt Lake', description: 'IT sector business hotels', tag: 'TRENDING' },
-    { name: 'New Town', description: 'Modern planned area hotels' },
-    { name: 'Howrah', description: 'Station-side budget stays' },
-  ],
-  goa: [
-    { name: 'Calangute', description: 'North Goa beach stays', tag: 'POPULAR' },
-    { name: 'Baga', description: 'Beach party hub hotels', tag: 'TRENDING' },
-    { name: 'Panjim', description: 'Capital city heritage stays' },
-    { name: 'Candolim', description: 'Quiet north Goa resorts' },
-    { name: 'Anjuna', description: 'Bohemian beach boutique stays' },
-  ],
-  jaipur: [
-    { name: 'MI Road', description: 'Central Jaipur stays', tag: 'POPULAR' },
-    { name: 'C Scheme', description: 'Upscale residential hotels', tag: 'TRENDING' },
-    { name: 'Amer', description: 'Fort-view heritage hotels' },
-    { name: 'Vaishali Nagar', description: 'West Jaipur budget stays' },
-  ],
-  pune: [
-    { name: 'Koregaon Park', description: 'Upscale stays & nightlife', tag: 'POPULAR' },
-    { name: 'Hinjewadi', description: 'IT hub business hotels', tag: 'TRENDING' },
-    { name: 'Camp', description: 'Central Pune colonial stays' },
-    { name: 'Kharadi', description: 'East Pune IT corridor' },
-    { name: 'Baner', description: 'West Pune residential hotels' },
-  ],
-  ahmedabad: [
-    { name: 'SG Highway', description: 'Business corridor stays', tag: 'POPULAR' },
-    { name: 'Navrangpura', description: 'Central city hotels', tag: 'TRENDING' },
-    { name: 'Prahlad Nagar', description: 'Upscale western Ahmedabad' },
-  ],
-  surat: [
-    { name: 'Athwa', description: 'Central Surat commercial stays', tag: 'POPULAR' },
-    { name: 'Vesu', description: 'South Surat upscale hotels', tag: 'TRENDING' },
-  ],
-  kochi: [
-    { name: 'Marine Drive', description: 'Waterfront hotels', tag: 'POPULAR' },
-    { name: 'Fort Kochi', description: 'Heritage & boutique stays', tag: 'TRENDING' },
-    { name: 'Edapally', description: 'Near airport business stays' },
-  ],
-  cochin: [
-    { name: 'Marine Drive', description: 'Waterfront hotels', tag: 'POPULAR' },
-    { name: 'Fort Kochi', description: 'Heritage & boutique stays', tag: 'TRENDING' },
-  ],
-  agra: [
-    { name: 'Taj Ganj', description: 'Closest to Taj Mahal', tag: 'POPULAR' },
-    { name: 'Fatehabad Road', description: 'Heritage hotel strip', tag: 'TRENDING' },
-    { name: 'Sadar Bazaar', description: 'Central Agra budget stays' },
-  ],
-  varanasi: [
-    { name: 'Assi Ghat', description: 'Riverside spiritual stays', tag: 'POPULAR' },
-    { name: 'Dashashwamedh', description: 'Near main ghat hotels', tag: 'TRENDING' },
-    { name: 'Cantonment', description: 'Near station business stays' },
-  ],
-  udaipur: [
-    { name: 'Lake Pichola', description: 'Lake-view luxury hotels', tag: 'POPULAR' },
-    { name: 'Fateh Sagar', description: 'Lakeside boutique stays', tag: 'TRENDING' },
-    { name: 'Hiran Magri', description: 'Budget & mid-range areas' },
-  ],
-};
+// Popular areas will be loaded dynamically from the backend database.
 
 const DEBOUNCE_MS = 500;
 const MIN_CHARS = 2;
@@ -139,6 +26,7 @@ export default function DestinationAutocomplete({
   const [isOpen, setIsOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<HotelSuggestion[]>([]);
   const [popularDestinations, setPopularDestinations] = useState<HotelSuggestion[]>([]);
+  const [popularAreasRecord, setPopularAreasRecord] = useState<Record<string, Array<{ name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }>>>({});
   const [isLoading, setIsLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,6 +36,13 @@ export default function DestinationAutocomplete({
   useEffect(() => {
     getPopularDestinations()
       .then((data) => setPopularDestinations(data.slice(0, 6)))
+      .catch(() => {});
+  }, []);
+
+  // Load popular sub-areas dynamically from database
+  useEffect(() => {
+    getPopularAreas()
+      .then((data) => setPopularAreasRecord(data))
       .catch(() => {});
   }, []);
 
@@ -233,7 +128,7 @@ export default function DestinationAutocomplete({
   let popularAreas: { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[] = [];
   for (const city of citySuggestions) {
     const firstWord = city.name.toLowerCase().split(/[\s,]/)[0].trim();
-    const areas = POPULAR_AREAS[firstWord];
+    const areas = popularAreasRecord[firstWord];
     if (areas && areas.length > 0) {
       topCity = city;
       popularAreas = areas;

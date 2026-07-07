@@ -197,3 +197,19 @@ export const resetPassword = async (payload: {
   );
   return response.data;
 };
+
+/**
+ * Change Password API
+ * Allows authenticated users to change their password
+ */
+export const changePassword = async (payload: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}) => {
+  const response = await API.post<{ success: boolean; message: string }>(
+    '/user/auth/change-password',
+    payload,
+  );
+  return response.data;
+};

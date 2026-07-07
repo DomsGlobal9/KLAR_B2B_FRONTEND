@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import PriceSecurity from '../../../public/images/Price_Security.png';
-import KlarLogo from '../../../public/logo/KLARBlue.png'; 
+import PriceSecurity from '/images/Price_Security.png';
+import KlarLogo from '/logo/KLARBlue.png'; 
 import Footer2 from '../../components/Footer/Footer2';
 import Footer from '@/components/layout/Footer';
 

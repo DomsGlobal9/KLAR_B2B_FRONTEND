@@ -36,8 +36,7 @@ export interface ProfileResponse {
 }
 
 export interface UpdateProfilePayload {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   mobile: string;
 }
 
@@ -98,6 +97,27 @@ export interface WalletResponse {
   };
 }
 
+export interface UpdateAddressPayload {
+  address: string;
+  city?: string;
+  country?: string;
+  pincode?: string;
+  state?: string;
+}
+
+export interface UpdateAddressResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    address: string;
+    city?: string;
+    country?: string;
+    pincode?: string;
+    state?: string;
+  };
+}
+
+
 /**
  * Get Current User Profile
  * @returns
@@ -153,4 +173,22 @@ export const getMarkupByServiceName = (serviceType: string) => {
  */
 export const getUserWallet = () => {
   return API.get<WalletResponse>('/user/wallet');
+};
+
+/**
+ * Update User Profile Name Only (PATCH)
+ * @param payload - { fullName: string }
+ * @returns
+ */
+export const updateProfileName = (payload: { fullName: string }) => {
+  return API.patch<ProfileResponse>('/user/auth/profile/update', payload);
+};
+
+/**
+ * Update User Address
+ * @param payload - Address fields to update
+ * @returns
+ */
+export const updateAddress = (payload: UpdateAddressPayload) => {
+  return API.patch<UpdateAddressResponse>('/user/auth/profile/address', payload);
 };
