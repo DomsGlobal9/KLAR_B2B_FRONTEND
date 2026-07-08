@@ -482,3 +482,41 @@ export const getModificationPolicy = async (confirmationNumber: string) => {
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
   }
 };
+
+/**
+ * Download booking PDF (Voucher or Invoice) from the backend
+ */
+export const downloadBookingPdf = async (bookingId: string, type: 'Voucher' | 'GST_Invoice'): Promise<Blob> => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] Fetching PDF ${type} for booking:`, bookingId);
+    
+    const endpoint = type === 'Voucher' 
+      ? BOOKING_API_ENDPOINTS.DOWNLOAD_VOUCHER(bookingId) 
+      : BOOKING_API_ENDPOINTS.DOWNLOAD_INVOICE(bookingId);
+
+    const response = await api.get(endpoint, {
+      responseType: 'blob', // Important for downloading files
+      timeout: 60000,
+    });
+
+    console.log(`[${requestId}] PDF ${type} fetched successfully.`);
+    return response.data;
+  } catch (error: any) {
+    console.error('API Error:', error?.response?.data || error);
+    
+    // If the blob itself contains a JSON error message, we try to parse it
+    if (error.response && error.response.data && error.response.data.type === 'application/json') {
+      try {
+        const errorText = await error.response.data.text();
+        const errorJson = JSON.parse(errorText);
+        throw new Error(errorJson.description || errorJson.message || 'Failed to download PDF');
+      } catch (e) {
+        // Fall back to standard error handling
+      }
+    }
+    
+    throw new Error(error?.message || 'Failed to download PDF');
+  }
+};
