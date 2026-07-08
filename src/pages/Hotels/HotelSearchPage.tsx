@@ -782,7 +782,7 @@ const HotelSearchPage = () => {
 
   // Inline search bar
   const [searchText, setSearchText] = useState('');
-  const debouncedSearchText = useDebounce(searchText, 500);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Top locations filter (dynamic from API)
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
@@ -944,7 +944,7 @@ const HotelSearchPage = () => {
       return;
     }
     handleSearch(1);
-  }, [activeFilters, sortBy, selectedLocations, debouncedSearchText]);
+  }, [activeFilters, sortBy, selectedLocations]);
 
   const handleInitialSearch = async (params: any) => {
     try {
@@ -1273,6 +1273,21 @@ const HotelSearchPage = () => {
     return hotelsWithMarkup;
   }, [hotelsWithMarkup]);
 
+  const searchSuggestions = useMemo(() => {
+    if (!searchText.trim()) return [];
+    const lowerQuery = searchText.toLowerCase();
+    // Unique list of hotels matching search text
+    const matches = allHotels.filter((h) => h.name.toLowerCase().includes(lowerQuery));
+    const uniqueMatches = Array.from(new Map(matches.map((h) => [h.name, h])).values());
+    return uniqueMatches.slice(0, 5);
+  }, [searchText, allHotels]);
+
+  const handleSearchSubmit = useCallback((text: string) => {
+    setSearchText(text);
+    setActiveFilters((prev) => ({ ...prev, searchText: text }));
+    setShowSuggestions(false);
+  }, []);
+
   return (
     <>
       {isLoading && currentPage === 1 && (
@@ -1483,8 +1498,10 @@ const HotelSearchPage = () => {
               {/* Rooms & Guests */}
               <div
                 onClick={(e) => {
-                  const btn = e.currentTarget.querySelector('button');
-                  if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                  // Only forward click to the trigger button — never when the dropdown
+                  // panel itself or any of its children is the click target
+                  const btn = e.currentTarget.querySelector<HTMLButtonElement>(':scope > button');
+                  if (btn && e.target === e.currentTarget) {
                     btn.click();
                   }
                 }}
@@ -1778,18 +1795,52 @@ const HotelSearchPage = () => {
                       <input
                         type="text"
                         value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
+                        onChange={(e) => {
+                          setSearchText(e.target.value);
+                          setShowSuggestions(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleSearchSubmit(searchText);
+                          }
+                        }}
+                        onFocus={() => setShowSuggestions(true)}
+                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
                         placeholder="Search for"
-                        className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
+                        className="w-full pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
                         style={{ fontFamily: 'Inter, sans-serif' }}
                       />
                       {searchText && (
                         <button
-                          onClick={() => setSearchText('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          onClick={() => {
+                            setSearchText('');
+                            handleSearchSubmit('');
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 z-10 p-1"
                         >
                           <FaTimes size={10} />
                         </button>
+                      )}
+                      {showSuggestions && searchSuggestions.length > 0 && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
+                          {searchSuggestions.map((hotel) => (
+                            <div
+                              key={hotel.id}
+                              className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 truncate"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                const r = encodeRoomsToUrl(searchParams?.rooms || []);
+                                navigate(
+                                  `/hotels/${hotel.id}?city=${encodeURIComponent(searchParams?.location || '')}&checkin=${searchParams?.checkIn || ''}&checkout=${searchParams?.checkOut || ''}&rooms=${r}`,
+                                  { state: { hotel, searchParams } }
+                                );
+                                setShowSuggestions(false);
+                              }}
+                            >
+                              {hotel.name}
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
