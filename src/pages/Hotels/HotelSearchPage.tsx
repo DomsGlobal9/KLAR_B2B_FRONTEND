@@ -28,6 +28,7 @@ import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface AdvancedMarkerProps {
   map: google.maps.Map | null;
@@ -1149,7 +1150,11 @@ const HotelSearchPage = () => {
         }
       }
 
-      setTotalHotels(response.total || response.hotels.length);
+      if (page > 1 && response.hotels.length === 0) {
+        setTotalHotels(allHotels.length);
+      } else {
+        setTotalHotels(response.total || response.hotels.length);
+      }
     } catch (error) {
       console.error('Search failed', error);
       if (page === 1) {
@@ -1290,13 +1295,14 @@ const HotelSearchPage = () => {
 
   return (
     <>
+      <MainNavbar activeService="hotels" />
       {isLoading && currentPage === 1 && (
         <SearchLoader location={searchParams?.location || 'Selected Location'} />
       )}
 
-      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0">
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pt-[54px] pb-[120px] md:pb-0">
         {/* Mobile Compact Header */}
-        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
+        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-[54px] z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
             <span className="font-bold text-[15px] leading-tight truncate">
               {searchParams?.location || 'Selected Location'}
@@ -1333,7 +1339,7 @@ const HotelSearchPage = () => {
 
         {/* Search Header - Hidden on mobile unless opened */}
         <div
-          className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white/90 backdrop-blur-md py-4 sticky top-[66px] lg:top-0 z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}
+          className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white pt-0 pb-3 sticky top-[114px] lg:top-[54px] z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}
         >
           <div
             className="w-full mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"

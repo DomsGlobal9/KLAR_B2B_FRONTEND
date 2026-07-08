@@ -434,6 +434,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
     pricingBreakdown?.basePrice ?? Math.max(0, Number(price) - taxesAmountInINR);
   const perNightPrice = basePriceForNight / Math.max(nights, 1);
 
+  const displayTotal = pricingBreakdown?.finalTotalPrice
+    ? Number(pricingBreakdown.finalTotalPrice)
+    : Number(price);
+
   const buildRoomData = () => ({
     title,
     price, // full precision
@@ -735,6 +739,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 ) : (
                   <span className="text-[12px] font-medium text-gray-500">(Incl. taxes)</span>
                 )}
+                <span className="text-[14px] font-bold text-gray-900 mt-1">
+                  Total: INR {formatPrice(displayTotal)}
+                </span>
               </p>
             </div>
 
