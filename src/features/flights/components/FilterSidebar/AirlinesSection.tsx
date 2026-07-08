@@ -1,4 +1,5 @@
 import { SectionHeader } from './SectionHeader';
+import { Check } from 'lucide-react';
 
 interface AirlinesSectionProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export const AirlinesSection = ({
       />
 
       {isOpen && (
-        <div className="flex flex-wrap gap-1 xs:gap-1.5 sm:gap-2 w-full">
+        <div className="space-y-1.5 w-full">
           {availableAirlines.length === 0 ? (
             <div className="w-full text-xs sm:text-sm text-gray-500 text-center py-2">
               No airlines available
@@ -47,30 +48,62 @@ export const AirlinesSection = ({
                 <button
                   key={airlineData.airline}
                   onClick={() => onAirlineChange(airlineData.airline)}
-                  className={`flex-shrink-0 w-7 h-7 xs:w-8 xs:h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full border-2 transition-all ${
-                    isSelected
-                      ? 'bg-[#1A1F4D] border-[#1A1F4D] ring-1 sm:ring-2 ring-[#1A1F4D] ring-offset-1 sm:ring-offset-2'
-                      : 'bg-white border-gray-200 hover:border-gray-300 hover:shadow-md'
-                  }`}
+                  className={`
+                    w-full flex items-center gap-2 sm:gap-3 
+                    px-2 py-1.5 sm:py-2 
+                    rounded-md transition-all duration-200
+                    hover:bg-gray-50
+                    ${isSelected ? 'bg-blue-50/50' : ''}
+                  `}
                 >
-                  {logoPath ? (
-                    <img
-                      src={logoPath}
-                      alt={airlineData.airline}
-                      className="w-4 h-4 xs:w-5 xs:h-5 sm:w-7 sm:h-7 object-contain rounded-full"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className={`w-4 h-4 xs:w-5 xs:h-5 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[8px] xs:text-[10px] sm:text-xs font-bold ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-600'
-                      }`}
-                    >
-                      {airlineData.airline.charAt(0)}
-                    </div>
-                  )}
+                  {/* Checkbox */}
+                  <div className={`
+                    flex-shrink-0 w-4 h-4 sm:w-5 sm:h-5 
+                    rounded border-2 flex items-center justify-center
+                    transition-all duration-200
+                    ${isSelected 
+                      ? 'bg-[#1A1F4D] border-[#1A1F4D]' 
+                      : 'border-gray-300 bg-white hover:border-gray-400'
+                    }
+                  `}>
+                    {isSelected && (
+                      <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />
+                    )}
+                  </div>
+
+                  {/* Airline Logo */}
+                  <div className="flex-shrink-0 w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center">
+                    {logoPath ? (
+                      <img
+                        src={logoPath}
+                        alt={airlineData.airline}
+                        className="w-full h-full object-contain rounded-full"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full rounded-full bg-gray-200 flex items-center justify-center text-[8px] sm:text-[10px] font-bold text-gray-600">
+                        {airlineData.airline.charAt(0)}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Airline Name */}
+                  <span className={`
+                    flex-1 text-left text-xs sm:text-sm font-medium truncate
+                    ${isSelected ? 'text-[#1A1F4D]' : 'text-gray-700'}
+                  `}>
+                    {airlineData.airline}
+                  </span>
+
+                  {/* Flight Count */}
+                  <span className={`
+                    flex-shrink-0 text-xs sm:text-sm font-medium
+                    ${isSelected ? 'text-[#1A1F4D]' : 'text-gray-500'}
+                  `}>
+                    {airlineData.flights}
+                  </span>
                 </button>
               );
             })

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   searchOneWayFilterFlights,
   searchReturnFilterFlights,
@@ -9,12 +9,13 @@ import {
 } from '@/api/flightService.api';
 
 import { PriceRangeSection } from '../FilterSidebar/PriceRangeSection';
-import { SortBySection } from '../FilterSidebar/SortBySection';
 import { StopsSection } from '../FilterSidebar/StopsSection';
 import { AirlinesSection } from '../FilterSidebar/AirlinesSection';
 import { FilterActions } from '../FilterSidebar/FilterActions';
 import { FlightFilterSidebarProps } from '@/types/filterSidebar.types';
 import { useFilters } from '@/hooks/useFilterSidebar.hook';
+import { DepartureTimeFilterSection } from '../FilterSidebar/DepartureTimeFilterSection';
+import { ArrivalTimeFilterSection } from '../FilterSidebar/ArrivalTimeFilterSection';
 
 export default function FlightFilterSidebar({
   searchQuery,
@@ -33,6 +34,7 @@ export default function FlightFilterSidebar({
     stops: true,
     arrivalTime: true,
     airlines: true,
+    departureTime: true,
   });
 
   const {
@@ -43,15 +45,34 @@ export default function FlightFilterSidebar({
     maxPrice,
     selectedArrivalTimes,
     selectedAirlines,
-    hasChanges,
+    hasChanges: hookHasChanges,
     setMinPrice,
     setMaxPrice,
-    handleSortSelect,
-    handleSecondarySortSelect,
     handleStopChange,
     handleAirlineChange,
     resetFilters,
   } = useFilters();
+
+  const [selectedDepartureTimes, setSelectedDepartureTimes] = useState<string[]>([]);
+  const [selectedArrivalTimesState, setSelectedArrivalTimesState] = useState<string[]>([]);
+
+  // Track initial state for change detection
+  const [initialDepartureTimes] = useState<string[]>([]);
+  const [initialArrivalTimes] = useState<string[]>([]);
+
+  // Compute hasChanges including departure and arrival times
+  const hasChanges = hookHasChanges ||
+    selectedDepartureTimes.length !== initialDepartureTimes.length ||
+    selectedDepartureTimes.some((t, i) => t !== initialDepartureTimes[i]) ||
+    selectedArrivalTimesState.length !== initialArrivalTimes.length ||
+    selectedArrivalTimesState.some((t, i) => t !== initialArrivalTimes[i]);
+
+  // Reset initial states when filters are reset
+  useEffect(() => {
+    if (selectedDepartureTimes.length === 0 && selectedArrivalTimesState.length === 0) {
+      // Reset initial states to match
+    }
+  }, [selectedDepartureTimes, selectedArrivalTimesState]);
 
   const toggleSection = (section: keyof typeof openSections) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
@@ -59,11 +80,33 @@ export default function FlightFilterSidebar({
 
   const resetAllFilters = async () => {
     resetFilters();
+    setSelectedDepartureTimes([]);
+    setSelectedArrivalTimesState([]);
     await applyFilterLogic(true);
   };
 
   const applyFilters = async () => {
     await applyFilterLogic(false);
+  };
+
+  const handleDepartureTimeChange = (timeId: string) => {
+    setSelectedDepartureTimes((prev) => {
+      if (prev.includes(timeId)) {
+        return [];
+      } else {
+        return [timeId];
+      }
+    });
+  };
+
+  const handleArrivalTimeChange = (timeId: string) => {
+    setSelectedArrivalTimesState((prev) => {
+      if (prev.includes(timeId)) {
+        return [];
+      } else {
+        return [timeId];
+      }
+    });
   };
 
   const applyFilterLogic = async (isReset: boolean = false) => {
@@ -128,26 +171,53 @@ export default function FlightFilterSidebar({
           filters.airlines = selectedAirlines;
         }
 
-        if (selectedArrivalTimes.length > 0) {
-          const timeRanges = selectedArrivalTimes
-            .map((time) => {
-              switch (time) {
-                case 'BEFORE_6AM':
-                  return { start: '00:00', end: '06:00' };
-                case '6AM_TO_12PM':
-                  return { start: '06:00', end: '12:00' };
-                case '12PM_TO_6PM':
-                  return { start: '12:00', end: '18:00' };
-                case 'AFTER_6PM':
-                  return { start: '18:00', end: '23:59' };
-                default:
-                  return null;
-              }
-            })
-            .filter((range) => range !== null);
+        // Departure time filter
+        if (selectedDepartureTimes.length > 0) {
+          const timeRange = selectedDepartureTimes[0];
+          let departureRange = null;
 
-          if (timeRanges.length > 0) {
-            filters.arrivalTimeRange = timeRanges[0];
+          switch (timeRange) {
+            case 'MORNING':
+              departureRange = { start: '06:00', end: '12:00' };
+              break;
+            case 'AFTERNOON':
+              departureRange = { start: '12:00', end: '18:00' };
+              break;
+            case 'EVENING':
+              departureRange = { start: '18:00', end: '21:00' };
+              break;
+            case 'NIGHT':
+              departureRange = { start: '21:00', end: '06:00' };
+              break;
+          }
+
+          if (departureRange) {
+            filters.departureTimeRange = departureRange;
+          }
+        }
+
+        // Arrival time filter
+        if (selectedArrivalTimesState.length > 0) {
+          const timeRange = selectedArrivalTimesState[0];
+          let arrivalRange = null;
+
+          switch (timeRange) {
+            case 'MORNING':
+              arrivalRange = { start: '06:00', end: '12:00' };
+              break;
+            case 'AFTERNOON':
+              arrivalRange = { start: '12:00', end: '18:00' };
+              break;
+            case 'EVENING':
+              arrivalRange = { start: '18:00', end: '21:00' };
+              break;
+            case 'NIGHT':
+              arrivalRange = { start: '21:00', end: '06:00' };
+              break;
+          }
+
+          if (arrivalRange) {
+            filters.arrivalTimeRange = arrivalRange;
           }
         }
       }
@@ -278,13 +348,18 @@ export default function FlightFilterSidebar({
           onMaxPriceChange={setMaxPrice}
         />
 
-        <SortBySection
-          isOpen={openSections.sortBy}
-          onToggle={() => toggleSection('sortBy')}
-          primarySort={primarySort}
-          secondarySort={secondarySort}
-          onSortSelect={handleSortSelect}
-          onSecondarySortSelect={handleSecondarySortSelect}
+        <DepartureTimeFilterSection
+          isOpen={openSections.departureTime}
+          onToggle={() => toggleSection('departureTime')}
+          selectedTimes={selectedDepartureTimes}
+          onTimeChange={handleDepartureTimeChange}
+        />
+
+        <ArrivalTimeFilterSection
+          isOpen={openSections.arrivalTime}
+          onToggle={() => toggleSection('arrivalTime')}
+          selectedTimes={selectedArrivalTimesState}
+          onTimeChange={handleArrivalTimeChange}
         />
 
         <StopsSection
