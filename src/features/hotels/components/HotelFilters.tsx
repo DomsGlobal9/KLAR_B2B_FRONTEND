@@ -196,7 +196,6 @@ const HotelFilters = ({
 
   // Dynamic Provider counts
   const providerCounts = useMemo(() => {
-    if (facets?.providerCounts) return facets.providerCounts;
     const counts: Record<string, number> = { TJ: 0, RG: 0 };
     hotels.forEach((h) => {
       if (h.source) {
@@ -204,11 +203,10 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels, facets]);
+  }, [hotels]);
 
   // Dynamic Star Rating counts and list
   const starRatingCounts = useMemo(() => {
-    if (facets?.starRatingCounts) return facets.starRatingCounts;
     const counts: Record<number, number> = {};
     hotels.forEach((h) => {
       const rating = h.starRating || h.rating || 0;
@@ -218,7 +216,7 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels, facets]);
+  }, [hotels]);
 
   const availableStars = useMemo(() => {
     return Object.keys(starRatingCounts)
@@ -228,7 +226,6 @@ const HotelFilters = ({
 
   // Dynamic Property Type (Hotel Category) counts and list
   const propertyTypeCounts = useMemo(() => {
-    if (facets?.propertyTypeCounts) return facets.propertyTypeCounts;
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
       const label = getPropertyTypeLabel(h);
@@ -237,7 +234,7 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels, facets]);
+  }, [hotels]);
 
   const propertyTypesList = useMemo(() => {
     return Object.keys(propertyTypeCounts).sort();
@@ -245,12 +242,6 @@ const HotelFilters = ({
 
   // Dynamic Amenity counts and lists
   const allAmenitiesWithCounts = useMemo(() => {
-    if (facets?.amenityCounts) {
-      return Object.entries(facets.amenityCounts).map(([name, count]) => ({
-        name,
-        count: count as number,
-      }));
-    }
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
       const parsed = parseAmenities(h.amenities);
@@ -266,7 +257,7 @@ const HotelFilters = ({
       });
     });
     return Object.entries(counts).map(([name, count]) => ({ name, count }));
-  }, [hotels, facets]);
+  }, [hotels]);
 
   const filteredAmenitiesList = useMemo(() => {
     let list = allAmenitiesWithCounts;
@@ -279,7 +270,6 @@ const HotelFilters = ({
 
   // Dynamic Meal Plan/Board counts from hotelBoards and mealBasis (works for both RG and TJ)
   const mealTypeCounts = useMemo(() => {
-    if (facets?.mealTypeCounts) return facets.mealTypeCounts;
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
       (h.hotelBoards || []).forEach((board) => {
@@ -302,7 +292,7 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels, facets]);
+  }, [hotels]);
 
   const displayMealPlans = useMemo(() => {
     const standard = [

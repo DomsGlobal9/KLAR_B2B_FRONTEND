@@ -128,10 +128,10 @@ const HotelList = ({
   useEffect(() => {
     setRenderedCount(15);
     renderedCountRef.current = 15;
+    lastFetchTimeRef.current = 0;
   }, [hotels?.[0]?.id]);
 
-  // Guard: don't trigger pagination on initial mount — only after user starts scrolling
-  const hasScrolledRef = useRef<boolean>(false);
+  const [isIntersecting, setIsIntersecting] = useState(false);
 
   const lastHotelElementRef = useCallback(
     (node: HTMLDivElement) => {
@@ -140,45 +140,38 @@ const HotelList = ({
 
       observer.current = new IntersectionObserver(
         (entries) => {
-          const currentLoadedCount = unfilteredCount || hotels?.length || 0;
-
-          // Only paginate if user has scrolled at least once (prevents mount-time auto-fetch)
-          if (!hasScrolledRef.current) {
-            hasScrolledRef.current = true;
-            return; // Skip the first intersection (mount)
-          }
-
-          // Throttling: only allow one trigger every 400ms
-          const now = Date.now();
-          if (
-            entries[0]!.isIntersecting &&
-            !isFetchingMoreRef.current &&
-            hotels &&
-            now - lastFetchTimeRef.current > 400
-          ) {
-            lastFetchTimeRef.current = now;
-
-            // 1. If we have more hotels in memory that aren't rendered yet, render them
-            if (renderedCountRef.current < hotels.length) {
-              const nextCount = renderedCountRef.current + 15;
-              setRenderedCount(nextCount);
-              renderedCountRef.current = nextCount;
-            } 
-            // 2. Otherwise, if we haven't hit the API total, fetch the next page from API
-            else if (currentLoadedCount < totalRecords) {
-              onPageChange?.(currentPage + 1);
-            }
-          }
+          setIsIntersecting(entries[0]!.isIntersecting);
         },
         {
-          rootMargin: '600px', // Load next chunk when within 600px of the bottom for seamless scrolling
+          rootMargin: '1000px', // Load next chunk when within 1000px of the bottom (like MMT)
         },
       );
 
       if (node) observer.current.observe(node);
     },
-    [isLoading, hotels, totalRecords, currentPage, onPageChange, unfilteredCount],
+    [isLoading],
   );
+
+  useEffect(() => {
+    if (!isIntersecting || isFetchingMoreRef.current || !hotels) return;
+
+    const currentLoadedCount = unfilteredCount || hotels.length || 0;
+    const now = Date.now();
+
+    // 1. If we have more hotels in memory that aren't rendered yet, render them
+    if (renderedCountRef.current < hotels.length) {
+      const nextCount = renderedCountRef.current + 15;
+      setRenderedCount(nextCount);
+      renderedCountRef.current = nextCount;
+    }
+    // 2. Otherwise, if we haven't hit the API total, fetch the next page from API
+    else if (currentLoadedCount < totalRecords) {
+      if (now - lastFetchTimeRef.current > 1000) { // 1 second debounce for API calls
+        lastFetchTimeRef.current = now;
+        onPageChange?.(currentPage + 1);
+      }
+    }
+  }, [isIntersecting, hotels?.length, totalRecords, currentPage, onPageChange, unfilteredCount]);
 
   if (isLoading && currentPage === 1) {
     return (
