@@ -21,11 +21,10 @@ import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-m
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels, cancelActiveSearch, getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
-import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
+import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights, NO_HOTEL_IMAGE } from '@/utils/hotelUtils';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
@@ -297,7 +296,7 @@ const SearchResultsMap = ({
                   src={
                     activeHotel.images && activeHotel.images.length > 0
                       ? formatHotelImageUrl(activeHotel.images[0])
-                      : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'
+                      : NO_HOTEL_IMAGE
                   }
                   alt={activeHotel.name}
                   style={{
@@ -306,8 +305,7 @@ const SearchResultsMap = ({
                     objectFit: 'cover',
                   }}
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
+                    (e.target as HTMLImageElement).src = NO_HOTEL_IMAGE;
                   }}
                 />
 
@@ -525,13 +523,12 @@ const SearchResultsMap = ({
                       src={
                         hotel.images && hotel.images.length > 0
                           ? formatHotelImageUrl(hotel.images[0])
-                          : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70'
+                          : NO_HOTEL_IMAGE
                       }
                       alt={hotel.name}
                       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70';
+                        (e.target as HTMLImageElement).src = NO_HOTEL_IMAGE;
                       }}
                     />
                     {/* Star rating overlay */}
@@ -733,7 +730,7 @@ const getHotelLocality = (
 };
 
 const HotelSearchPage = () => {
-  const { applyMarkup } = useMarkup('HOTELS');
+  // Markup is applied on the backend (single source of truth); no client-side markup.
   const [searchParams, setSearchParams] = useState<{
     location: string;
     destinationCode: string;
@@ -1261,18 +1258,17 @@ const HotelSearchPage = () => {
 
   // ── Client-side filtering ────────────────────────────────────────────────────
   const hotelsWithMarkup = useMemo(() => {
-    console.log(`[DEBUG] allHotels: ${allHotels.length}, markup applied.`);
+    // Prices already include markup from the backend (single source of truth).
+    // The frontend no longer applies markup — it renders backend prices verbatim.
     return allHotels.map((hotel) => ({
       ...hotel,
       apiPrice: hotel.price || 0,
-      price: applyMarkup(hotel.price || 0),
-      basePrice: hotel.basePrice ? applyMarkup(hotel.basePrice) : applyMarkup(hotel.price || 0),
-      originalPrice: hotel.originalPrice ? applyMarkup(hotel.originalPrice) : hotel.originalPrice,
-      altDeal: hotel.altDeal
-        ? { ...hotel.altDeal, price: applyMarkup(hotel.altDeal.price || 0) }
-        : hotel.altDeal,
+      price: hotel.price || 0,
+      basePrice: hotel.basePrice ?? hotel.price ?? 0,
+      originalPrice: hotel.originalPrice,
+      altDeal: hotel.altDeal,
     }));
-  }, [allHotels, applyMarkup]);
+  }, [allHotels]);
 
   const filteredHotels = useMemo(() => {
     return hotelsWithMarkup;
@@ -1896,8 +1892,8 @@ const HotelSearchPage = () => {
             city: h.city || '',
             address: h.address || '',
             starRating: h.starRating || h.rating || 0,
-            price: applyMarkup(h.price || 0),
-            basePrice: applyMarkup((h as any).basePrice || h.price || 0),
+            price: h.price || 0,
+            basePrice: (h as any).basePrice ?? h.price ?? 0,
             taxAmount: (h as any).taxAmount || 0,
             currency: (h as any).currency || 'INR',
             mealBasis: (h as any).mealBasis || '',

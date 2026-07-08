@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { X, Star, MapPin } from 'lucide-react';
 import type { Hotel } from '@/features/hotels/types/hotelTypes';
-import { formatHotelImageUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, NO_HOTEL_IMAGE } from '@/utils/hotelUtils';
 
 /* ─── Global CSS injected once ─── */
 const CAROUSEL_CSS = `
@@ -499,14 +499,13 @@ const HotelMapModal: React.FC<HotelMapModalProps> = ({ hotels, isOpen, onClose }
                           src={
                             hotel.images && hotel.images.length > 0
                               ? formatHotelImageUrl(hotel.images[0])
-                              : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70'
+                              : NO_HOTEL_IMAGE
                           }
                           alt={hotel.name}
                           className="klar-card-img"
                           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src =
-                              'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70';
+                            (e.target as HTMLImageElement).src = NO_HOTEL_IMAGE;
                           }}
                         />
                         <div style={{
