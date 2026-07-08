@@ -163,42 +163,51 @@ interface VisaSearchSectionProps {
 export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSectionProps) {
   const navigate = useNavigate();
   
-  const [departureCity, setDepartureCity] = useState('');
+  const [departureAirport, setDepartureAirport] = useState<Airport | null>(null);
   const [selectedAirport, setSelectedAirport] = useState<Airport | null>(null);
   const [departDate, setDepartDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
-  const [visaType, setVisaType] = useState('Tourist Visa');
   const [showDepartPicker, setShowDepartPicker] = useState(false);
   const [showReturnPicker, setShowReturnPicker] = useState(false);
   
-  // ─── NEW: State for inline error message ──────────────────────────────────
   const [returnError, setReturnError] = useState('');
 
-  const handleAirportSelect = (airport: Airport) => {
+  const handleDepartureAirportSelect = (airport: Airport) => {
+    setDepartureAirport(airport);
+  };
+
+  const handleDestinationAirportSelect = (airport: Airport) => {
     setSelectedAirport(airport);
   };
 
-  // ─── handleSearch - SAVES REDIRECT URL ────────────────────────────────────
-
   const handleSearch = () => {
+    if (!departureAirport) {
+      alert('Please select a departure city/airport');
+      return;
+    }
     if (!selectedAirport) {
       alert('Please select a destination city/airport');
       return;
     }
     
-    // ✅ SAVE REDIRECT URL BEFORE NAVIGATING
-    const redirectUrl = '/visa/form';
+    // ✅ Redirect to Visa Plans page
+    const redirectUrl = '/visa-plans';
     sessionStorage.setItem('redirectAfterLogin', redirectUrl);
     sessionStorage.setItem('visaRedirectKey', redirectUrl);
-    console.log('🔑 Redirect URL saved to sessionStorage:', redirectUrl);
-    console.log('🔑 Visa Type:', visaType);
-    console.log('🔑 Destination:', selectedAirport.country);
-    console.log('🔑 Country Code:', selectedAirport.countryIso);
+    sessionStorage.setItem('visaCountry', selectedAirport.country);
+    sessionStorage.setItem('departureCountry', departureAirport.country);
     
-    navigate('/visa/form', { 
+    console.log('🔑 Redirect URL saved to sessionStorage:', redirectUrl);
+    console.log('🔑 Departure:', departureAirport.city, departureAirport.country);
+    console.log('🔑 Destination:', selectedAirport.city, selectedAirport.country);
+    
+    // ✅ Navigate to Visa Plans page with country data
+    navigate('/visa-plans', { 
       state: { 
-        visaType: visaType,
-        departureCity: departureCity,
+        departureCity: departureAirport.city,
+        departureCode: departureAirport.code,
+        departureCountry: departureAirport.country,
+        departureCountryIso: departureAirport.countryIso,
         destinationCountry: selectedAirport.country,
         destinationCode: selectedAirport.countryIso,
         destinationCity: selectedAirport.city,
@@ -221,7 +230,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
   const handleDepartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setDepartDate(value);
-    setReturnError(''); // Clear error when departure is set
+    setReturnError('');
     if (returnDate && value >= returnDate) {
       setReturnDate('');
     }
@@ -243,7 +252,6 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     setShowReturnPicker(false);
   };
 
-  // ─── NEW: Handle Return Date Focus with inline error ──────────────────────
   const handleReturnFocus = () => {
     if (departDate) {
       setShowReturnPicker(true);
@@ -251,7 +259,6 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     } else {
       setReturnError('Please select a departure date first');
       setShowReturnPicker(false);
-      // Auto-focus on departure date
       const departInput = document.querySelector('input[type="date"]') as HTMLInputElement;
       if (departInput) {
         departInput.focus();
@@ -266,7 +273,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
         
         {/* ─── DESKTOP LAYOUT (md+) ─── */}
         <div className="hidden md:block">
-          <div className="grid grid-cols-5 divide-x divide-gray-100">
+          <div className="grid grid-cols-4 divide-x divide-gray-100">
             
             {/* From */}
             <div className="p-4">
@@ -277,13 +284,21 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                 <div className="flex-1 min-w-0">
                   <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">From</label>
                   <span className="text-[9px] text-gray-400 block">Departure city</span>
-                  <input
-                    type="text"
-                    value={departureCity}
-                    onChange={(e) => setDepartureCity(e.target.value)}
-                    placeholder="City or airport"
-                    className="w-full bg-transparent text-sm font-medium text-gray-800 outline-none placeholder:text-gray-300 mt-0.5 truncate"
+                  <CountryAutocomplete 
+                    value={departureAirport ? `${departureAirport.city} (${departureAirport.code})` : ''}
+                    onSelect={handleDepartureAirportSelect}
+                    placeholder="Search city or airport..."
                   />
+                  {departureAirport && (
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="text-[10px] font-medium text-green-600 truncate max-w-[120px]">
+                        ✓ {departureAirport.country}
+                      </span>
+                      <span className="text-[8px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-bold flex-shrink-0">
+                        {departureAirport.countryIso}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -299,7 +314,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                   <span className="text-[9px] text-gray-400 block">Destination</span>
                   <CountryAutocomplete 
                     value={selectedAirport ? `${selectedAirport.city} (${selectedAirport.code})` : ''}
-                    onSelect={handleAirportSelect}
+                    onSelect={handleDestinationAirportSelect}
                     placeholder="Search city or airport..."
                   />
                   {selectedAirport && (
@@ -369,7 +384,6 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                     } placeholder:text-gray-300`}
                     readOnly
                   />
-                  {/* ─── NEW: Inline error message ─── */}
                   {returnError && (
                     <div className="text-xs text-red-500 mt-0.5 flex items-center gap-1">
                       <span className="text-red-400">⚠</span> {returnError}
@@ -391,29 +405,6 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
               </div>
             </div>
 
-            {/* Visa Type */}
-            <div className="p-4">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-full bg-red-50 flex items-center justify-center shrink-0 mt-0.5">
-                  <Globe className="w-4.5 h-4.5 text-red-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Visa Type</label>
-                  <span className="text-[9px] text-gray-400 block">Select type</span>
-                  <select
-                    value={visaType}
-                    onChange={(e) => setVisaType(e.target.value)}
-                    className="w-full bg-transparent text-sm font-medium text-gray-800 outline-none cursor-pointer mt-0.5"
-                  >
-                    <option value="Tourist Visa">Tourist Visa</option>
-                    <option value="Business Visa">Business Visa</option>
-                    <option value="Student Visa">Student Visa</option>
-                    <option value="Family Visa">Family Visa</option>
-                    <option value="Group Visa">Group Visa</option>
-                  </select>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -428,14 +419,20 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
               <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
                 <MapPin className="w-4 h-4 text-blue-600" />
               </div>
-              <input
-                type="text"
-                value={departureCity}
-                onChange={(e) => setDepartureCity(e.target.value)}
-                placeholder="City or airport"
-                className="flex-1 bg-[#F7F8FA] px-3 py-2 rounded-xl outline-none border border-gray-200 focus:border-[#1F2A6B] text-sm"
-              />
+              <div className="flex-1">
+                <CountryAutocomplete 
+                  value={departureAirport ? `${departureAirport.city} (${departureAirport.code})` : ''}
+                  onSelect={handleDepartureAirportSelect}
+                  placeholder="Search city or airport..."
+                />
+              </div>
             </div>
+            {departureAirport && (
+              <div className="flex items-center gap-1.5 mt-1 ml-10">
+                <span className="text-[10px] font-medium text-green-600">✓ {departureAirport.country}</span>
+                <span className="text-[8px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-bold">{departureAirport.countryIso}</span>
+              </div>
+            )}
           </div>
 
           {/* To */}
@@ -449,7 +446,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
               <div className="flex-1">
                 <CountryAutocomplete 
                   value={selectedAirport ? `${selectedAirport.city} (${selectedAirport.code})` : ''}
-                  onSelect={handleAirportSelect}
+                  onSelect={handleDestinationAirportSelect}
                   placeholder="Search city or airport..."
                 />
               </div>
@@ -517,7 +514,6 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
                   }`}
                   readOnly
                 />
-                {/* ─── NEW: Inline error message ─── */}
                 {returnError && (
                   <div className="text-xs text-red-500 mt-0.5 flex items-center gap-1">
                     <span className="text-red-400">⚠</span> {returnError}
@@ -539,27 +535,6 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
             </div>
           </div>
 
-          {/* Visa Type */}
-          <div>
-            <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">Visa Type</label>
-            <span className="text-[10px] text-gray-400 block">Select type</span>
-            <div className="flex items-center gap-2 mt-1">
-              <div className="w-8 h-8 rounded-full bg-red-50 flex items-center justify-center shrink-0">
-                <Globe className="w-4 h-4 text-red-600" />
-              </div>
-              <select
-                value={visaType}
-                onChange={(e) => setVisaType(e.target.value)}
-                className="flex-1 bg-[#F7F8FA] px-3 py-2 rounded-xl outline-none border border-gray-200 focus:border-[#1F2A6B] text-sm"
-              >
-                <option value="Tourist Visa">Tourist Visa</option>
-                <option value="Business Visa">Business Visa</option>
-                <option value="Student Visa">Student Visa</option>
-                <option value="Family Visa">Family Visa</option>
-                <option value="Group Visa">Group Visa</option>
-              </select>
-            </div>
-          </div>
         </div>
 
         {/* ─── SEARCH BUTTON ─── */}

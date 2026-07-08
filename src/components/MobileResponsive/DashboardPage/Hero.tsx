@@ -22,7 +22,7 @@ const Hero: React.FC = () => {
     { icon: CabLogo, label: 'CABS', path: '/mobile-cab-review' },
     { icon: ToursLogo, label: 'TOURS & PACKAGES', path: '/' },
     { icon: InsuranceLogo, label: 'INSURANCE', path: '/' },
-    { icon: VisaLogo, label: 'VISA', path: '/Visa' },
+    { icon: VisaLogo, label: 'VISA', path: '/visa-mobile-search' },
   ];
 
   // Handle window resize to detect mobile screen

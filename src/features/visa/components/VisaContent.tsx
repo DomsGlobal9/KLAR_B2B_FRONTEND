@@ -1,6 +1,6 @@
-// VisaContent.tsx - FIXED BACK BUTTON
+// VisaContent.tsx - WITH MAINNAVBAR (Only shows on Visa page)
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Plane,
   Hotel,
@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ArrowLeft,
 } from 'lucide-react';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 // ─── SEARCH COMPONENT (Always Visible) ─────────────────────────────────────
 
@@ -60,13 +61,15 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
       onSearch(searchData);
     }
     
-    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
+    // ✅ Redirect to Visa Plans page
+    sessionStorage.setItem('redirectAfterLogin', '/visa/plans');
     sessionStorage.setItem('searchData', JSON.stringify(searchData));
+    sessionStorage.setItem('visaCountry', searchData.destination);
     
-    navigate('/visa/form', {
+    navigate('/visa/plans', {
       state: {
-        visaType: searchData.visaType || 'Tourist Visa',
         destinationCountry: searchData.destination || '',
+        visaType: searchData.visaType || 'Tourist Visa',
         searchData: searchData,
       },
     });
@@ -244,9 +247,9 @@ const popularDestinations = [
 
 const visaCategories = [
   {
-    id: 'travel',
-    title: 'Travel Visa',
-    subtitle: 'Lifetime 1 Year',
+    id: 'tourist',
+    title: 'Tourist Visa',
+    subtitle: 'Leisure & Holidays',
     icon: Plane,
     visaType: 'Tourist Visa',
     color: 'bg-blue-50 text-blue-600',
@@ -262,7 +265,7 @@ const visaCategories = [
   {
     id: 'student',
     title: 'Student Visa',
-    subtitle: 'Study abroad',
+    subtitle: 'Study Abroad',
     icon: Package,
     visaType: 'Student Visa',
     color: 'bg-green-50 text-green-600',
@@ -274,6 +277,14 @@ const visaCategories = [
     icon: Shield,
     visaType: 'Work Visa',
     color: 'bg-orange-50 text-orange-600',
+  },
+  {
+    id: 'travel',
+    title: 'Travel Visa',
+    subtitle: 'Luxury Travel',
+    icon: Plane,
+    visaType: 'Tourist Visa',
+    color: 'bg-yellow-50 text-yellow-600',
   },
   {
     id: 'family',
@@ -297,6 +308,10 @@ const visaCategories = [
 
 export default function VisaContent(): React.ReactElement {
   const navigate = useNavigate();
+  const location = useLocation();
+  
+  // ─── State for active category ───
+  const [activeCategory, setActiveCategory] = useState<string>('tourist');
 
   // Clear flight session data when Visa page loads
   useEffect(() => {
@@ -306,13 +321,10 @@ export default function VisaContent(): React.ReactElement {
     sessionStorage.removeItem('cabSearchParams');
   }, []);
 
-  // ✅ FIXED: Back button with fallback to home
   const handleBack = () => {
-    // Check if there's a previous page in history
     if (window.history.length > 1) {
       navigate(-1);
     } else {
-      // If no history, go to home
       navigate('/');
     }
   };
@@ -332,8 +344,11 @@ export default function VisaContent(): React.ReactElement {
     });
   };
 
-  const handleCategoryClick = (visaType: string, title: string) => {
+  const handleCategoryClick = (categoryId: string, visaType: string, title: string) => {
     console.log('🔑 Category clicked:', title, '→', visaType);
+    
+    // ─── Set active category ───
+    setActiveCategory(categoryId);
     
     sessionStorage.setItem('redirectAfterLogin', '/visa/form');
     sessionStorage.setItem('selectedVisaType', visaType);
@@ -355,10 +370,16 @@ export default function VisaContent(): React.ReactElement {
     });
   };
 
+  // ✅ Check if we're on the Visa page
+  const isVisaPage = location.pathname === '/visa';
+
   return (
     <>
-      {/* ─── MOBILE ONLY: HERO SECTION ─── */}
-      <div className="lg:hidden relative w-full overflow-hidden" style={{ height: '220px' }}>
+      {/* ─── MAIN NAVBAR - Only show on Visa page ─── */}
+      {isVisaPage && <MainNavbar activeService="visa" />}
+
+      {/* ─── MOBILE ONLY: HERO SECTION (Hidden on md and above) ─── */}
+      <div className="block md:hidden relative w-full overflow-hidden" style={{ height: '220px' }}>
         <div 
           className="absolute inset-0 w-full h-full bg-cover bg-center"
           style={{
@@ -372,7 +393,6 @@ export default function VisaContent(): React.ReactElement {
         
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/30"></div>
         
-        {/* Back Button */}
         <button
           onClick={handleBack}
           className="absolute top-4 left-4 z-20 p-2 rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-all"
@@ -380,7 +400,6 @@ export default function VisaContent(): React.ReactElement {
           <ArrowLeft className="w-5 h-5 text-white" />
         </button>
         
-        {/* Hero Content */}
         <div className="absolute inset-0 flex flex-col justify-center px-6">
           <div className="text-white">
             <p className="text-[10px] font-semibold text-white/70 tracking-[0.2em] uppercase mb-1">
@@ -397,10 +416,10 @@ export default function VisaContent(): React.ReactElement {
       </div>
 
       {/* ─── PAGE CONTENT ─── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 bg-gray-50 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 bg-gray-50 min-h-screen pt-20">
         
-        {/* ─── SEARCH FORM ─── */}
-        <div className="mt-3">
+        {/* ─── SEARCH FORM - Mobile only (Hidden on md and above) ─── */}
+        <div className="block md:hidden mt-3">
           <SearchComponent />
         </div>
         
@@ -474,20 +493,27 @@ export default function VisaContent(): React.ReactElement {
 
         {/* ─── VISA CATEGORIES ─── */}
         <div className="mb-8">
-          <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-2 flex items-center gap-2">
-            <Shield className="w-4 h-4 md:w-5 md:h-5 text-[#1F2A6B]" />
-            VISA CATEGORIES
-          </h2>
-          <p className="text-xs md:text-sm text-gray-500 mb-4">Find the right visa for your travel purpose</p>
+          <div className="text-center">
+            <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-1 flex items-center justify-center gap-2">
+              <Shield className="w-4 h-4 md:w-5 md:h-5 text-[#1F2A6B]" />
+              VISA CATEGORIES
+            </h2>
+            <p className="text-xs md:text-sm text-gray-500 mb-4">Visa by Category • Find the right visa for your travel purpose</p>
+          </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-3 md:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3 md:gap-4 justify-items-center">
             {visaCategories.map((category) => {
               const Icon = category.icon;
+              const isActive = activeCategory === category.id;
               return (
                 <div
                   key={category.id}
-                  onClick={() => handleCategoryClick(category.visaType, category.title)}
-                  className="bg-white border border-gray-100 rounded-xl p-3 md:p-5 text-center cursor-pointer hover:shadow-md hover:border-[#1F2A6B] transition-all duration-200 active:scale-95"
+                  onClick={() => handleCategoryClick(category.id, category.visaType, category.title)}
+                  className={`w-full max-w-[180px] bg-white border-2 rounded-xl p-3 md:p-5 text-center cursor-pointer transition-all duration-200 active:scale-95 ${
+                    isActive 
+                      ? 'border-[#1F2A6B] shadow-md' 
+                      : 'border-gray-100 hover:border-[#1F2A6B] hover:shadow-md'
+                  }`}
                 >
                   <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full ${category.color} flex items-center justify-center mx-auto mb-2`}>
                     <Icon className="w-4 h-4 md:w-5 md:h-5" />
@@ -501,14 +527,15 @@ export default function VisaContent(): React.ReactElement {
         </div>
 
         {/* ─── PLAN MY JOURNEY ─── */}
-        <div className="bg-gradient-to-r from-[#1F2A6B] to-[#2A3B8A] rounded-2xl p-6 md:p-8 text-center text-white">
-          <h3 className="text-lg md:text-xl font-bold mb-2">Not sure where to go?</h3>
-          <p className="text-white/80 text-xs md:text-sm mb-4">
+        <div className="rounded-2xl p-6 md:p-8 text-center" style={{ backgroundColor: '#E5E7EB' }}>
+          <h3 className="text-lg md:text-xl font-bold mb-2" style={{ color: '#1F262E' }}>Not sure where to go?</h3>
+          <p className="text-[#4B5563] text-xs md:text-sm mb-4">
             Let our travel experts curate the perfect destination based on your preferences.
           </p>
           <button
             onClick={handlePlanMyJourney}
-            className="bg-white text-[#1F2A6B] hover:bg-gray-100 font-semibold px-6 md:px-8 py-2 md:py-2.5 rounded-lg transition-colors duration-200 inline-flex items-center gap-2 text-sm md:text-base"
+            className="bg-white hover:bg-gray-100 font-semibold px-6 md:px-8 py-2 md:py-2.5 rounded-lg transition-colors duration-200 inline-flex items-center gap-2 text-sm md:text-base"
+            style={{ color: '#1F262E' }}
           >
             Plan My Journey
             <span>→</span>
