@@ -38,14 +38,13 @@ export default function EmergencyContactForm({
       <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Contact Name</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Contact Name <span className="text-red-500">*</span></label>
             <input
               type="text"
               value={emergencyContact.name}
-              onChange={(e) => updateEmergencyField('name', e.target.value)}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                nameErrors['emergency_name'] ? 'border-red-500' : 'border-gray-300'
-              }`}
+              onChange={(e) => updateEmergencyField('name', e.target.value.toUpperCase())}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_name'] ? 'border-red-500' : 'border-gray-300'
+                }`}
               placeholder="Emergency contact name"
             />
             {nameErrors['emergency_name'] && (
@@ -54,11 +53,11 @@ export default function EmergencyContactForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Email <span className="text-red-500">*</span></label>
             <input
               type="email"
               value={emergencyContact.email}
-              onChange={(e) => updateEmergencyField('email', e.target.value)}
+              onChange={(e) => updateEmergencyField('email', e.target.value.toLowerCase())}
               onBlur={(e) => {
                 const value = e.target.value;
                 if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
@@ -74,9 +73,8 @@ export default function EmergencyContactForm({
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                nameErrors['emergency_email'] ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-gray-300'
+                }`}
               placeholder="Emergency contact email"
             />
             {nameErrors['emergency_email'] && (
@@ -85,7 +83,7 @@ export default function EmergencyContactForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number <span className="text-red-500">*</span></label>
             <input
               type="tel"
               value={emergencyContact.phone}
@@ -107,9 +105,8 @@ export default function EmergencyContactForm({
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                nameErrors['emergency_phone'] ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-gray-300'
+                }`}
               placeholder="Emergency contact number"
               maxLength={10}
             />

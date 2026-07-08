@@ -33,7 +33,7 @@ export default function ContactDetailsForm({
             type="email"
             value={email}
             onChange={(e) => {
-              setEmail(e.target.value);
+              setEmail(e.target.value.toLowerCase());
               if (nameErrors['email']) {
                 setNameErrors((prev) => {
                   const newErrors = { ...prev };
@@ -72,7 +72,7 @@ export default function ContactDetailsForm({
               type="text"
               value={countryCode}
               onChange={(e) => {
-                setCountryCode(e.target.value);
+                setCountryCode(e.target.value.replace(/[^0-9+]/g, ''));
                 if (nameErrors['countryCode']) {
                   setNameErrors((prev) => {
                     const newErrors = { ...prev };
@@ -106,7 +106,7 @@ export default function ContactDetailsForm({
               type="tel"
               value={mobileNumber}
               onChange={(e) => {
-                setMobileNumber(e.target.value);
+                setMobileNumber(e.target.value.replace(/\D/g, ''));
                 if (nameErrors['mobileNumber']) {
                   setNameErrors((prev) => {
                     const newErrors = { ...prev };

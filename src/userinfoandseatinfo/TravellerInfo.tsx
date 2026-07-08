@@ -422,15 +422,15 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       const departureAirport = segmentInfo.DepartureAirport ||
         segmentInfo.departureAirport ||
         segmentInfo.from ||
-        {};
+      {};
       const arrivalAirport = segmentInfo.ArrivalAirport ||
         segmentInfo.arrivalAirport ||
         segmentInfo.to ||
-        {};
+      {};
       const flightDetailsData = segmentInfo.FlightDetails ||
         segmentInfo.flightDetails ||
         segmentInfo.airline ||
-        {};
+      {};
 
       const departureTime = segmentInfo.DepartureTime ||
         segmentInfo.departureTime ||
@@ -448,25 +448,25 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       const paxInfo = mappedData?.searchQuery?.paxInfo ||
         data?.searchQuery?.paxInfo ||
         mappedData?.paxInfo ||
-        {};
+      {};
 
       const totalPriceList = tripInfo?.TotalPriceList || tripInfo?.priceList || [];
       const fareDetails = totalPriceList?.[0]?.FareDetails?.AdultFare ||
         totalPriceList?.[0]?.adultFare ||
         tripInfo?.fareDetails ||
-        {};
+      {};
 
       const baggage = fareDetails?.BaggageInfo ||
         fareDetails?.baggageInfo ||
         fareDetails?.baggage ||
-        {};
+      {};
 
       const fareComponents = fareDetails?.FareComponents ||
         fareDetails?.fareComponents ||
-        {};
+      {};
       const additionalFareComponents = fareDetails?.AdditionalFareComponents?.TotalAdditionalFare ||
         fareDetails?.additionalFareComponents?.totalAdditionalFare ||
-        {};
+      {};
 
       const baseFare = fareComponents?.BaseFare || fareComponents?.baseFare || 0;
       const totalFare = fareComponents?.TotalFare || fareComponents?.totalFare || 0;
@@ -811,7 +811,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   });
                 }
               });
-            } 
+            }
             // If it's an array of indices, use them as indices
             else if (typeof segmentInfoArray[0] === 'number') {
               segmentInfoArray.forEach((segmentIndex: number) => {
@@ -1126,7 +1126,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     if (!isAuthenticated) {
       return;
     }
-    
+
     const updatedTravelers = [...travelers];
     updatedTravelers[index] = {
       ...updatedTravelers[index],
@@ -1157,6 +1157,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     let hasErrors = false;
     const newErrors: { [key: string]: string } = {};
 
+    // Traveller validations (already good)
     travelers.forEach((traveler, index) => {
       if (!traveler.firstName.trim()) {
         newErrors[`firstName_${index}`] = 'First name is required';
@@ -1214,6 +1215,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
     });
 
+    // Contact Details validations (already good)
     if (!email) {
       newErrors['email'] = 'Email is required';
       hasErrors = true;
@@ -1230,24 +1232,36 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       hasErrors = true;
     }
 
+    // FIXED: Emergency Contact Validation - Now all fields are required
+    // Check if ANY emergency contact field has a value
     const hasAnyEmergencyField =
       emergencyContact.name || emergencyContact.email || emergencyContact.phone;
 
     if (hasAnyEmergencyField) {
-      if (emergencyContact.name && !emergencyContact.name.trim()) {
-        newErrors['emergency_name'] = 'Emergency contact name is required if provided';
+      // ALL fields must be filled if any one is provided
+      if (!emergencyContact.name || !emergencyContact.name.trim()) {
+        newErrors['emergency_name'] = 'Emergency contact name is required';
         hasErrors = true;
       }
-      if (emergencyContact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
+
+      if (!emergencyContact.email || !emergencyContact.email.trim()) {
+        newErrors['emergency_email'] = 'Emergency contact email is required';
+        hasErrors = true;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
         newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
         hasErrors = true;
       }
-      if (emergencyContact.phone && !/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
+
+      if (!emergencyContact.phone || !emergencyContact.phone.trim()) {
+        newErrors['emergency_phone'] = 'Emergency contact phone number is required';
+        hasErrors = true;
+      } else if (!/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
         newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
         hasErrors = true;
       }
     }
 
+    // GST validations (already good - optional)
     if (showGST && gstInfo.gstNumber) {
       if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstInfo.gstNumber)) {
         newErrors['gst_number'] = 'Please enter a valid GST number';
@@ -1434,14 +1448,14 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const getTravelerLabel = (index: number, traveler: TravelerFormData) => {
     let typeLabel = '';
     let count = 1;
-    
+
     // Count how many of this type come before this index
     for (let i = 0; i < index; i++) {
-      if (travelers[i].type === traveler.type) {
+      if (travelers[i]?.type === traveler.type) {
         count++;
       }
     }
-    
+
     if (traveler.type === 'ADULT') {
       typeLabel = 'Adult';
     } else if (traveler.type === 'CHILD') {
@@ -1449,7 +1463,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     } else {
       typeLabel = 'Infant';
     }
-    
+
     return `${typeLabel} ${count}`;
   };
 
@@ -1530,11 +1544,10 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                     key={index}
                     onClick={() => setActiveTravelerTab(index)}
                     disabled={!isAuthenticated}
-                    className={`px-4 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${
-                      activeTravelerTab === index
+                    className={`px-4 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${activeTravelerTab === index
                         ? 'border-blue-600 text-blue-600'
                         : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    } ${!isAuthenticated ? 'opacity-60 cursor-not-allowed' : ''}`}
+                      } ${!isAuthenticated ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
                     {getTravelerLabel(index, traveler)}
                     {traveler.firstName && traveler.lastName && (
