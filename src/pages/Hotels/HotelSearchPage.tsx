@@ -780,7 +780,7 @@ const HotelSearchPage = () => {
 
   // Inline search bar
   const [searchText, setSearchText] = useState('');
-  const debouncedSearchText = useDebounce(searchText, 500);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Top locations filter (dynamic from API)
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
@@ -933,8 +933,7 @@ const HotelSearchPage = () => {
     }
   }, [location.search, location.state]);
 
-  // Removed the useEffect that triggered handleSearch on activeFilters change,
-  // since we now do frontend filtering and sorting exactly like B2C.
+
 
   const handleInitialSearch = async (params: any) => {
     try {
@@ -1004,18 +1003,18 @@ const HotelSearchPage = () => {
 
   const isFetchingRef = useRef<boolean>(false);
 
-  const handleSearch = async (page = 1) => {
+  const handleSearch = async (page = 1, isFilterUpdate = false, overrideRooms?: any[]) => {
     if (!searchParams || isFetchingRef.current) return;
 
     if (!searchParams.location) {
       return;
     }
 
-
+    const currentRooms = overrideRooms || searchParams.rooms;
 
     if (searchParams.hotelId && page === 1) {
       isFetchingRef.current = false;
-      const roomsStr = encodeRoomsToUrl(searchParams.rooms);
+      const roomsStr = encodeRoomsToUrl(currentRooms);
       navigate(
         `/hotels/${searchParams.hotelId}?city=${encodeURIComponent(searchParams.location)}&checkin=${searchParams.checkIn}&checkout=${searchParams.checkOut}&rooms=${roomsStr}`,
       );
@@ -1052,11 +1051,11 @@ const HotelSearchPage = () => {
           destCode: searchParams.destinationCode || '',
           checkin: searchParams.checkIn || '',
           checkout: searchParams.checkOut || '',
-          rooms: encodeRoomsToUrl(searchParams.rooms),
+          rooms: encodeRoomsToUrl(currentRooms),
         },
         { replace: true },
       );
-      sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+      sessionStorage.setItem('hotelSearchParams', JSON.stringify({ ...searchParams, rooms: currentRooms }));
     }
 
     try {
@@ -1066,7 +1065,7 @@ const HotelSearchPage = () => {
         destinationCode: searchParams.destinationCode,
         checkin: searchParams.checkIn,
         checkout: searchParams.checkOut,
-        rooms: searchParams.rooms.map((room: any) => ({
+        rooms: currentRooms.map((room: any) => ({
           numberOfRoom: room.numberOfRoom || 1,
           Adults: room.Adults || 2,
           Children: room.Children || 0,
@@ -1166,7 +1165,6 @@ const HotelSearchPage = () => {
       const canvas = await html2canvas(pdfTemplateRef.current, {
         scale: 1.8,
         useCORS: true,
-        allowTaint: true,
         backgroundColor: '#ffffff',
         logging: false,
       });
@@ -1199,8 +1197,9 @@ const HotelSearchPage = () => {
       const dest = searchParams?.location?.replace(/\s+/g, '_') || 'Results';
       const dateStr = new Date().toISOString().slice(0, 10);
       pdf.save(`Klar_Hotels_${dest}_Page${currentPage}_${dateStr}.pdf`);
-    } catch (err) {
+    } catch (err: any) {
       console.error('PDF generation failed:', err);
+      alert('Failed to generate PDF: ' + (err?.message || 'Unknown error.'));
     } finally {
       setIsPdfGenerating(false);
     }
@@ -1217,24 +1216,6 @@ const HotelSearchPage = () => {
       };
     });
   };
-
-  // ── Top Locations from API ───────────────────────────────────────────────────
-  const topLocations = useMemo(() => {
-    const locationCount: Record<string, number> = {};
-    const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
-
-    allHotels.forEach((h) => {
-      const normalized = getHotelLocality(h.address, h.name, searchedCityStr);
-      if (normalized) {
-        locationCount[normalized] = (locationCount[normalized] || 0) + 1;
-      }
-    });
-
-    return Object.entries(locationCount)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([name, count]) => ({ name, count }));
-  }, [allHotels, searchParams?.location]);
 
   const handleLocationToggle = useCallback((loc: string) => {
     setSelectedLocations((prev) =>
@@ -1262,110 +1243,184 @@ const HotelSearchPage = () => {
     }));
   }, [allHotels]);
 
+  // Compute nights once from searchParams so both filteredHotels and HotelFilters use the same value
+  const nights = useMemo(() => {
+    if (!searchParams?.checkIn || !searchParams?.checkOut) return 1;
+    const d1 = new Date(searchParams.checkIn);
+    const d2 = new Date(searchParams.checkOut);
+    const n = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
+    return n > 0 ? n : 1;
+  }, [searchParams?.checkIn, searchParams?.checkOut]);
+
+  const filterHotelsList = useCallback(
+    (options: { excludeLocation?: boolean; excludePrice?: boolean } = {}) => {
+      if (!hotelsWithMarkup.length) return [];
+
+      return hotelsWithMarkup
+        .filter((hotel) => {
+          // 0. Inline search text
+          if (searchText.trim()) {
+            const q = searchText.toLowerCase();
+            const name = (hotel.name || '').toLowerCase();
+            const city = (hotel.city || '').toLowerCase();
+            const address = (hotel.address || '').toLowerCase();
+            if (!name.includes(q) && !city.includes(q) && !address.includes(q)) return false;
+          }
+
+          // 0b. Top locations filter
+          if (!options.excludeLocation && selectedLocations.length > 0) {
+            const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
+            const normalized = getHotelLocality(hotel.address, hotel.name, searchedCityStr);
+            if (!normalized || !selectedLocations.includes(normalized)) {
+              return false;
+            }
+          }
+
+          return true;
+        })
+        .filter((hotel) => {
+          // 1. Text search (hotel name or city)
+          if (activeFilters.searchText && activeFilters.searchText.trim()) {
+            const q = activeFilters.searchText.toLowerCase();
+            const name = (hotel.name || '').toLowerCase();
+            const city = (hotel.city || '').toLowerCase();
+            const address = (hotel.address || '').toLowerCase();
+            if (!name.includes(q) && !city.includes(q) && !address.includes(q)) return false;
+          }
+
+          // 2. Star rating
+          if (activeFilters.starRatings.length > 0) {
+            if (!activeFilters.starRatings.includes(hotel.starRating || 0)) return false;
+          }
+
+          // 3. Price ranges from dynamic buckets
+          if (!options.excludePrice) {
+            const priceRanges = activeFilters.priceRanges;
+            const hasPriceFilter = priceRanges && priceRanges.length > 0;
+            if (hasPriceFilter) {
+              const effectiveBasePrice = (hotel as any).basePrice ?? hotel.price;
+              const pNight = effectiveBasePrice ? Math.round(effectiveBasePrice / nights) : 0;
+              const match = priceRanges.some(([min, max]: [number, number]) => pNight >= min && pNight <= max);
+              if (!match) return false;
+            }
+          }
+
+          // 4. Meal types
+          if (activeFilters.mealTypes.length > 0) {
+            const hotelMealTypes = (hotel as any).mealBasis ? [ (hotel as any).mealBasis ] : ((hotel as any).hotelBoards || []);
+            if (hotelMealTypes.length === 0) return false;
+
+            const hasMatch = hotelMealTypes.some((t: string) => activeFilters.mealTypes.includes(t));
+            if (!hasMatch) return false;
+          }
+
+          // 5. Property types
+          if (activeFilters.propertyTypes.length > 0) {
+            const hotelPropType = getPropertyTypeLabel(hotel);
+            if (!hotelPropType || !activeFilters.propertyTypes.includes(hotelPropType)) return false;
+          }
+
+          // 6. Amenities — hotel must have ALL selected amenities
+          if (activeFilters.amenities.length > 0) {
+            const hotelAmenities = (hotel.amenities || []).map((a) => a.toLowerCase());
+            const allPresent = activeFilters.amenities.every((a) =>
+              hotelAmenities.some((ha) => ha.includes(a.toLowerCase())),
+            );
+            if (!allPresent) return false;
+          }
+
+          // 7. Alternative Deals (mapped from both providers)
+          if (activeFilters.showOnlyAltDeals) {
+            if (!hotel.altDeal) return false;
+          }
+
+          // 8. Providers/Sources
+          if (activeFilters.providers && activeFilters.providers.length > 0) {
+            if (!hotel.source || !activeFilters.providers.includes(hotel.source)) return false;
+          }
+
+          // 9. User Ratings
+          if (activeFilters.userRatings && activeFilters.userRatings.length > 0) {
+            const rating = hotel.rating || hotel.starRating || 0;
+            const minRating = Math.min(...activeFilters.userRatings);
+            if (rating < minRating) return false;
+          }
+
+          return true;
+        });
+    },
+    [hotelsWithMarkup, searchText, selectedLocations, activeFilters, nights, searchParams]
+  );
+
+  const hotelsFilteredExcludingLocation = useMemo(
+    () => filterHotelsList({ excludeLocation: true }),
+    [filterHotelsList]
+  );
+
+  const hotelsFilteredExcludingPrice = useMemo(
+    () => filterHotelsList({ excludePrice: true }),
+    [filterHotelsList]
+  );
+
+  // ── Top Locations from API ───────────────────────────────────────────────────
+  const topLocations = useMemo(() => {
+    const locationCount: Record<string, number> = {};
+    const searchedCityStr = (searchParams?.location || '').toLowerCase().trim();
+
+    hotelsFilteredExcludingLocation.forEach((h) => {
+      const normalized = getHotelLocality(h.address, h.name, searchedCityStr);
+      if (normalized) {
+        locationCount[normalized] = (locationCount[normalized] || 0) + 1;
+      }
+    });
+
+    return Object.entries(locationCount)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([name, count]) => ({ name, count }));
+  }, [hotelsFilteredExcludingLocation, searchParams?.location]);
+
+
   const filteredHotels = useMemo(() => {
-    let result = [...hotelsWithMarkup];
+    const filtered = filterHotelsList();
 
-    // 1. Text Search (if user typed something in search bar)
-    if (activeFilters.searchText) {
-      const q = activeFilters.searchText.toLowerCase();
-      result = result.filter((h) => h.name.toLowerCase().includes(q));
-    }
+    // Sort
+    return [...filtered].sort((a, b) => {
+      // 1. Keep pagination batches in order (newest chunk at the bottom)
+      const batchA = (a as any).fetchBatch || 0;
+      const batchB = (b as any).fetchBatch || 0;
+      if (batchA !== batchB) return batchA - batchB;
 
-    // 2. Providers Filter
-    if (activeFilters.providers && activeFilters.providers.length > 0) {
-      result = result.filter((h) => activeFilters.providers.includes(h.source));
-    }
-
-    // 3. Price Range (skip if both are 0)
-    if (activeFilters.priceRange[0] > 0 || activeFilters.priceRange[1] > 0) {
-      const minP = activeFilters.priceRange[0];
-      const maxP = activeFilters.priceRange[1];
-      result = result.filter((h) => h.price >= minP && h.price <= maxP);
-    }
-
-    // 4. Star Ratings
-    if (activeFilters.starRatings.length > 0) {
-      result = result.filter((h) => {
-        const r = Math.round(Number(h.starRating || h.rating || 0));
-        return activeFilters.starRatings.includes(r);
-      });
-    }
-
-    // 5. Property Types
-    if (activeFilters.propertyTypes.length > 0) {
-      result = result.filter((h) => {
-        const hotelPropType = getPropertyTypeLabel(h);
-        if (!hotelPropType || !activeFilters.propertyTypes.includes(hotelPropType)) return false;
-        return true;
-      });
-    }
-
-    // 6. Amenities — hotel must have ALL selected amenities
-    if (activeFilters.amenities.length > 0) {
-      result = result.filter((h) => {
-        const hotelAmenities = (h.amenities || []).map((a) => a.toLowerCase());
-        const allPresent = activeFilters.amenities.every((a) =>
-          hotelAmenities.some((ha) => ha.includes(a.toLowerCase())),
-        );
-        if (!allPresent) return false;
-        return true;
-      });
-    }
-
-    // 7. Meal Types — hotel must have AT LEAST ONE of the selected meal types
-    if (activeFilters.mealTypes.length > 0) {
-      result = result.filter((h) => {
-        const hMeals = getHotelMealTypes(h).map((m) => m.toLowerCase());
-        return activeFilters.mealTypes.some((m) => hMeals.includes(m.toLowerCase()));
-      });
-    }
-
-    // 8. Top Locations Filter (from chips)
-    if (selectedLocations.length > 0) {
-      result = result.filter((h) => {
-        if (!h.address) return false;
-        return selectedLocations.some((loc) => h.address.toLowerCase().includes(loc.toLowerCase()));
-      });
-    }
-
-    // 9. User Ratings
-    if (activeFilters.userRatings && activeFilters.userRatings.length > 0) {
-      const minRequired = Math.min(...activeFilters.userRatings);
-      result = result.filter((h) => {
-        const score = Number(h.reviewScore || 0);
-        return score >= minRequired;
-      });
-    }
-
-    // === SORTING LOGIC ===
-    if (sortBy === 'price_asc') {
-      result.sort((a, b) => a.price - b.price);
-    } else if (sortBy === 'price_desc') {
-      result.sort((a, b) => b.price - a.price);
-    } else if (sortBy === 'rating_desc') {
-      result.sort((a, b) => {
-        const rA = Number(a.starRating || a.rating || 0);
-        const rB = Number(b.starRating || b.rating || 0);
-        return rB - rA;
-      });
-    } else if (sortBy === 'rating_asc') {
-      result.sort((a, b) => {
-        const rA = Number(a.starRating || a.rating || 0);
-        const rB = Number(b.starRating || b.rating || 0);
-        return rA - rB;
-      });
-    } else if (sortBy === 'price_rating') {
-      // Custom generic weighting: normalized price asc, rating desc
-      // A simple approach is sorting by price first, then boosting by rating
-      result.sort((a, b) => {
-        const scoreA = a.price - (Number(a.starRating || a.rating || 0) * 1000);
-        const scoreB = b.price - (Number(b.starRating || b.rating || 0) * 1000);
+      // 2. Sort within the batch
+      if (!sortBy || sortBy === 'price_asc') return (a.price || 0) - (b.price || 0);
+      if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
+      if (sortBy === 'rating_desc') {
+        const rd = (b.starRating || 0) - (a.starRating || 0);
+        return rd !== 0 ? rd : (a.price || 0) - (b.price || 0);
+      }
+      if (sortBy === 'price_rating') {
+        const scoreA = (a.price || 0) * 0.5 + (5 - (a.starRating || 0)) * 10000 * 0.5;
+        const scoreB = (b.price || 0) * 0.5 + (5 - (b.starRating || 0)) * 10000 * 0.5;
         return scoreA - scoreB;
-      });
-    }
+      }
+      return 0;
+    });
+  }, [filterHotelsList, sortBy]);
 
-    return result;
-  }, [hotelsWithMarkup, activeFilters, selectedLocations, sortBy]);
+  const searchSuggestions = useMemo(() => {
+    if (!searchText.trim()) return [];
+    const lowerQuery = searchText.toLowerCase();
+    // Unique list of hotels matching search text
+    const matches = allHotels.filter((h) => h.name.toLowerCase().includes(lowerQuery));
+    const uniqueMatches = Array.from(new Map(matches.map((h) => [h.name, h])).values());
+    return uniqueMatches.slice(0, 5);
+  }, [searchText, allHotels]);
+
+  const handleSearchSubmit = useCallback((text: string) => {
+    setSearchText(text);
+    setActiveFilters((prev) => ({ ...prev, searchText: text }));
+    setShowSuggestions(false);
+  }, []);
 
   return (
     <>
@@ -1578,8 +1633,10 @@ const HotelSearchPage = () => {
               {/* Rooms & Guests */}
               <div
                 onClick={(e) => {
-                  const btn = e.currentTarget.querySelector('button');
-                  if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                  // Only forward click to the trigger button — never when the dropdown
+                  // panel itself or any of its children is the click target
+                  const btn = e.currentTarget.querySelector<HTMLButtonElement>(':scope > button');
+                  if (btn && e.target === e.currentTarget) {
                     btn.click();
                   }
                 }}
@@ -1612,6 +1669,10 @@ const HotelSearchPage = () => {
                   onChange={(rooms) =>
                     setSearchParams((prev) => (prev ? { ...prev, rooms } : null))
                   }
+                  onApply={(newRooms) => {
+                    handleSearch(1, false, newRooms);
+                    setIsMobileSearchOpen(false);
+                  }}
                   className="!border-none !bg-transparent text-[14px] font-semibold !text-gray-900 focus:!ring-0 p-0 w-full text-left mt-0.5"
                   style={{ fontFamily: 'Poppins, sans-serif' }}
                 />
@@ -1660,9 +1721,10 @@ const HotelSearchPage = () => {
             {/* Sidebar - Hidden on mobile */}
             <div className="hidden lg:block w-full lg:w-[280px] flex-shrink-0 lg:sticky lg:top-[120px] z-10 pb-4 max-h-[calc(100vh-140px)] overflow-y-auto no-scrollbar">
               <HotelFilters
-                hotels={allHotels}
+                hotels={hotelsWithMarkup}
                 isLoading={isLoading}
                 filteredHotels={filteredHotels}
+                hotelsForPriceCounts={hotelsFilteredExcludingPrice}
                 onFilterChange={setActiveFilters}
                 activeFilters={activeFilters}
                 topLocations={topLocations}
@@ -1670,6 +1732,7 @@ const HotelSearchPage = () => {
                 onLocationToggle={handleLocationToggle}
                 onClearLocations={handleClearLocations}
                 facets={facets}
+                nights={nights}
               />
 
               <button
@@ -1720,9 +1783,10 @@ const HotelSearchPage = () => {
                     </select>
                   </div>
                   <HotelFilters
-                    hotels={allHotels}
+                    hotels={hotelsWithMarkup}
                     isLoading={isLoading}
                     filteredHotels={filteredHotels}
+                    hotelsForPriceCounts={hotelsFilteredExcludingPrice}
                     onFilterChange={setActiveFilters}
                     activeFilters={activeFilters}
                     topLocations={topLocations}
@@ -1730,6 +1794,7 @@ const HotelSearchPage = () => {
                     onLocationToggle={handleLocationToggle}
                     onClearLocations={handleClearLocations}
                     facets={facets}
+                    nights={nights}
                   />
                 </div>
                 <div className="bg-white p-4 border-t sticky bottom-0 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
@@ -1873,18 +1938,52 @@ const HotelSearchPage = () => {
                       <input
                         type="text"
                         value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
+                        onChange={(e) => {
+                          setSearchText(e.target.value);
+                          setShowSuggestions(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleSearchSubmit(searchText);
+                          }
+                        }}
+                        onFocus={() => setShowSuggestions(true)}
+                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
                         placeholder="Search for"
-                        className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
+                        className="w-full pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
                         style={{ fontFamily: 'Inter, sans-serif' }}
                       />
                       {searchText && (
                         <button
-                          onClick={() => setSearchText('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                          onClick={() => {
+                            setSearchText('');
+                            handleSearchSubmit('');
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 z-10 p-1"
                         >
                           <FaTimes size={10} />
                         </button>
+                      )}
+                      {showSuggestions && searchSuggestions.length > 0 && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
+                          {searchSuggestions.map((hotel) => (
+                            <div
+                              key={hotel.id}
+                              className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 truncate"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                const r = encodeRoomsToUrl(searchParams?.rooms || []);
+                                navigate(
+                                  `/hotels/${hotel.id}?city=${encodeURIComponent(searchParams?.location || '')}&checkin=${searchParams?.checkIn || ''}&checkout=${searchParams?.checkOut || ''}&rooms=${r}`,
+                                  { state: { hotel, searchParams } }
+                                );
+                                setShowSuggestions(false);
+                              }}
+                            >
+                              {hotel.name}
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -1993,6 +2092,8 @@ const HotelSearchPage = () => {
             isRefundable: (h as any).isRefundable,
             allotment: (h as any).allotment ?? null,
             source: (h as any).source,
+            images: h.images || [],
+            amenities: h.amenities || [],
           }))}
           searchInfo={{
             location: searchParams.location,

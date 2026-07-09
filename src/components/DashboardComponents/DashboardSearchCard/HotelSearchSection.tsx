@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Calendar, Search, Loader2 } from 'lucide-react';
+import { Calendar, Search, Loader2, Users, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
@@ -192,118 +192,139 @@ export default function HotelSearchSection() {
       </div>
 
       {/* DESKTOP VIEW */}
-      <div className="hidden lg:flex flex-col items-center relative w-full h-full">
+      <div className="hidden lg:flex flex-col flex-1">
+        {/* Spacer to align with Flights trip type selector */}
+        <div className="h-[40px] mb-2"></div>
         <div
-          className="flex items-center justify-between bg-white relative mx-auto"
+          className="w-full rounded-2xl p-6"
           style={{
-            width: '1050px',
-            height: '140px',
+            backgroundColor: '#FAF5F5',
+            border: '1px solid #D4AF37',
             borderRadius: '16px',
-            borderWidth: '0.67px',
-            borderColor: '#e5d9c5',
-            marginTop: '22px',
-            boxShadow: '0px 4px 20px rgba(0,0,0,0.05)',
+            boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
           }}
         >
-          {/* Location */}
-          <div className="w-1/4 shrink-0 px-6 border-r border-[#e5d9c5] h-[80px] flex items-center">
-            <div className="flex flex-col justify-center h-full w-full">
-              <span className="text-[13px] text-gray-500 font-medium mb-1">
-                City, Property or Location
-              </span>
-              <HotelAutocomplete
-                value={hotelLocation}
-                onChange={handleAutocompleteChange}
-                placeholder="e.g. Goa, Taj Palace"
-                className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!outline-none focus:!ring-0 transition-all"
-              />
+          {/* Labels row - 4 columns */}
+          <div className="hidden md:grid md:grid-cols-4 gap-4 mb-2">
+            <div>
+              <span className="text-sm font-semibold text-gray-700">City, Property or Location</span>
+            </div>
+            <div>
+              <span className="text-sm font-semibold text-gray-700">Check-In</span>
+            </div>
+            <div>
+              <span className="text-sm font-semibold text-gray-700">Check-Out</span>
+            </div>
+            <div>
+              <span className="text-sm font-semibold text-gray-700">Rooms & Guests</span>
             </div>
           </div>
 
-          <div className="w-1/2 shrink-0 h-[80px] flex items-center">
-            <HotelDateRangePicker
-              checkIn={checkIn}
-              checkOut={checkOut}
-              onSelect={handleDateSelect}
-              isMobile={false}
-              renderTrigger={(openCheckIn, openCheckOut) => (
-                <div className="w-full flex items-center h-full">
-                  {/* Check-In */}
-                  <div
-                    className="w-1/2 shrink-0 px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative hover:bg-gray-50 transition-colors cursor-pointer"
-                    onClick={openCheckIn}
-                  >
-                    <div className="flex flex-col justify-center h-full pointer-events-none">
-                      <span className="text-[13px] text-gray-500 font-medium mb-1">Check-In</span>
-                      <span className="text-[18px] font-semibold text-[#2c3e50]">
-                        {new Date(checkIn).toLocaleDateString('en-GB')}
-                      </span>
-                      <span className="text-[13px] text-gray-400 mt-1">Select date</span>
-                    </div>
-                  </div>
-                  {/* Check-Out */}
-                  <div
-                    className="w-1/2 shrink-0 px-6 border-r border-[#e5d9c5] h-[80px] flex items-center relative hover:bg-gray-50 transition-colors cursor-pointer"
-                    onClick={openCheckOut}
-                  >
-                    <div className="flex flex-col justify-center h-full pointer-events-none">
-                      <span className="text-[13px] text-gray-500 font-medium mb-1">Check-Out</span>
-                      <span className="text-[18px] font-semibold text-[#2c3e50]">
-                        {new Date(checkOut).toLocaleDateString('en-GB')}
-                      </span>
-                      <span className="text-[13px] text-gray-400 mt-1">Select date</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            />
-          </div>
-
-          {/* Rooms & Guests */}
-          <div
-            className="w-1/4 shrink-0 px-6 h-[80px] flex items-center relative cursor-pointer"
-            onClick={(e) => {
-              const btn = e.currentTarget.querySelector('button');
-              if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
-                btn.click();
-              }
-            }}
-          >
-            <div className="flex flex-col justify-center h-full w-full pointer-events-none">
-              <span className="text-[13px] text-gray-500 font-medium mb-1 truncate pointer-events-none">
-                Rooms & Guests
-              </span>
-              <div className="pointer-events-auto">
-                <RoomGuestSelector
-                  rooms={rooms}
-                  onChange={setRooms}
-                  className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all w-full text-left"
+          {/* Inputs row - 4 columns */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+            {/* Location */}
+            <div>
+              <div className="bg-white rounded-xl shadow-sm h-[52px] flex items-center relative w-full border border-gray-200 hover:border-blue-400 transition-colors duration-200">
+                <HotelAutocomplete
+                  value={hotelLocation}
+                  onChange={handleAutocompleteChange}
+                  placeholder="e.g. Goa, Taj Palace"
+                  className="w-full bg-transparent text-sm font-medium text-gray-700 focus:outline-none border-0 h-full !px-4 !pl-11 rounded-xl"
                 />
+                <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-600 pointer-events-none" />
               </div>
+              <div className="text-xs text-gray-400 mt-1">City or property name</div>
+            </div>
+
+            {/* Dates (Check-In & Check-Out) */}
+            <div className="col-span-1 md:col-span-2">
+              <HotelDateRangePicker
+                checkIn={checkIn}
+                checkOut={checkOut}
+                onSelect={handleDateSelect}
+                isMobile={false}
+                renderTrigger={(openCheckIn, openCheckOut) => (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Check-In */}
+                    <div>
+                      <div
+                        className="bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border border-gray-200 hover:border-blue-400 transition-colors duration-200 cursor-pointer"
+                        onClick={openCheckIn}
+                      >
+                        <Calendar className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
+                        <div className="w-full text-sm font-medium text-gray-700 bg-transparent flex items-center h-full">
+                          {checkIn ? new Date(checkIn).toLocaleDateString('en-GB') : 'Select date'}
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">Select date</div>
+                    </div>
+
+                    {/* Check-Out */}
+                    <div>
+                      <div
+                        className="bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border border-gray-200 hover:border-blue-400 transition-colors duration-200 cursor-pointer"
+                        onClick={openCheckOut}
+                      >
+                        <Calendar className="w-5 h-5 text-gray-600 shrink-0 mr-3" />
+                        <div className="w-full text-sm font-medium text-gray-700 bg-transparent flex items-center h-full">
+                          {checkOut ? new Date(checkOut).toLocaleDateString('en-GB') : 'Select date'}
+                        </div>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">Select date</div>
+                    </div>
+                  </div>
+                )}
+              />
+            </div>
+
+            {/* Rooms & Guests */}
+            <div className="relative">
+              <div
+                className="bg-white rounded-xl flex items-center px-4 py-3 shadow-sm h-[52px] w-full relative border border-gray-200 hover:border-blue-400 transition-colors duration-200 cursor-pointer"
+                onClick={(e) => {
+                  const btn = e.currentTarget.querySelector('button');
+                  if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                    btn.click();
+                  }
+                }}
+              >
+                <Users className="w-5 h-5 text-gray-600 shrink-0 mr-3 pointer-events-none" />
+                <div className="pointer-events-auto w-full">
+                  <RoomGuestSelector
+                    rooms={rooms}
+                    onChange={setRooms}
+                    className="w-full text-sm font-medium text-gray-700 bg-transparent focus:outline-none cursor-pointer p-0 border-0 flex items-center"
+                  />
+                </div>
+              </div>
+              <div className="text-xs text-gray-400 mt-1">Add rooms & guests</div>
             </div>
           </div>
         </div>
 
-        {/* Search Button */}
-        <button
-          onClick={handleHotelSearch}
-          disabled={searching}
-          className="bg-[#7A1315] hover:bg-[#5a0e10] text-white font-semibold flex items-center justify-center gap-2 rounded-[12px] shadow-lg transition-all duration-200 mx-auto disabled:opacity-70 disabled:cursor-not-allowed"
-          style={{
-            width: '220px',
-            height: '48px',
-            marginTop: '-24px',
-            position: 'relative',
-            zIndex: 10,
-          }}
-        >
-          {searching ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            <Search className="w-5 h-5" />
-          )}
-          <span className="text-[16px]">{searching ? 'Searching...' : 'Search Hotels'}</span>
-        </button>
+        {/* Footer - Reduced margin top */}
+        <div className="mt-2 flex justify-center">
+          <button
+            onClick={handleHotelSearch}
+            disabled={searching}
+            className="text-white font-semibold flex items-center gap-2 px-8 py-3 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: '#600505',
+            }}
+          >
+            {searching ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Searching...
+              </>
+            ) : (
+              <>
+                <Search className="w-4 h-4" />
+                Search Hotels
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

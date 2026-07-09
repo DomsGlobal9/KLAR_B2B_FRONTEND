@@ -181,18 +181,23 @@ const BoundsWatcher = ({
   hotels: Hotel[];
   onVisibleChange: (visible: Hotel[]) => void;
 }) => {
-  const computeVisible = useCallback(
-    (map: L.Map) => {
-      const bounds = map.getBounds();
-      const visible = hotels.filter(
-        (h) => h.latitude && h.longitude && bounds.contains([Number(h.latitude), Number(h.longitude)]),
-      );
-      onVisibleChange(visible);
-    },
-    [hotels, onVisibleChange],
-  );
+  const map = useMap();
+  // Store latest values in refs so computeVisible never needs to be recreated
+  const hotelsRef = useRef(hotels);
+  const onVisibleChangeRef = useRef(onVisibleChange);
+  hotelsRef.current = hotels;
+  onVisibleChangeRef.current = onVisibleChange;
 
-  const map = useMapEvents({
+  // Created once — reads from refs, never causes re-renders via deps
+  const computeVisible = useCallback((mapInstance: L.Map) => {
+    const bounds = mapInstance.getBounds();
+    const visible = hotelsRef.current.filter(
+      (h) => h.latitude && h.longitude && bounds.contains([Number(h.latitude), Number(h.longitude)]),
+    );
+    onVisibleChangeRef.current(visible);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useMapEvents({
     moveend: () => computeVisible(map),
     zoomend: () => computeVisible(map),
     load:    () => computeVisible(map),

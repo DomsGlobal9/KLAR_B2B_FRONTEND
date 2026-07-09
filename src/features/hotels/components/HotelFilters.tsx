@@ -15,10 +15,12 @@ import { MdHotel } from 'react-icons/md';
 import { useLocation } from 'react-router-dom';
 import type { Hotel } from '@/features/hotels/types/hotelTypes';
 import HotelMapModal from './HotelMapModal';
+import { calculateNights } from '@/utils/hotelUtils';
 
 export interface FilterState {
   starRatings: number[];
   priceRange: [number, number];
+  priceRanges?: Array<[number, number]>;
   mealTypes: string[];
   propertyTypes: string[];
   amenities: string[];
@@ -28,10 +30,20 @@ export interface FilterState {
   userRatings?: number[];
 }
 
+// Represents one price range bucket generated dynamically from actual hotel prices
+interface PriceBucket {
+  id: string; // e.g. "bucket_0"
+  label: string; // e.g. "₹1,810 – ₹2,500"
+  min: number;
+  max: number;
+  count: number;
+}
+
 interface HotelFiltersProps {
   hotels: Hotel[];
   isLoading?: boolean;
   filteredHotels?: Hotel[];
+  hotelsForPriceCounts?: Hotel[];
   onFilterChange?: (filters: FilterState) => void;
   activeFilters?: FilterState;
   topLocations?: { name: string; count: number }[];
@@ -39,6 +51,7 @@ interface HotelFiltersProps {
   onLocationToggle?: (loc: string) => void;
   onClearLocations?: () => void;
   facets?: any;
+  nights?: number;
 }
 
 const SkeletonHotelFilters = () => (
@@ -159,6 +172,7 @@ const HotelFilters = ({
   hotels = [],
   isLoading = false,
   filteredHotels = [],
+  hotelsForPriceCounts,
   onFilterChange,
   activeFilters,
   topLocations = [],
@@ -166,6 +180,7 @@ const HotelFilters = ({
   onLocationToggle,
   onClearLocations,
   facets,
+  nights: nightsProp = 1,
 }: HotelFiltersProps) => {
   const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
   const [selectedStars, setSelectedStars] = useState<number[]>([]);
@@ -192,10 +207,132 @@ const HotelFilters = ({
     userRatings: [] as number[],
   });
 
+  // nights is passed from the parent HotelSearchPage which has accurate date info.
+  // Fallback to reading from sessionStorage if not provided.
+  const nights = useMemo(() => {
+    if (nightsProp && nightsProp > 1) return nightsProp;
+    try {
+      const stored = sessionStorage.getItem('hotelSearchParams');
+      if (stored) {
+        const p = JSON.parse(stored);
+        if (p.checkIn && p.checkOut) {
+          const d1 = new Date(p.checkIn);
+          const d2 = new Date(p.checkOut);
+          const n = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
+          if (n > 0) return n;
+        }
+      }
+    } catch {}
+    return 1;
+  }, [nightsProp]);
+
+  // ── Stable Price Bucket Boundaries ──────────────────────────────────────────
+  const [bucketBoundaries, setBucketBoundaries] = useState<Omit<PriceBucket, 'count'>[]>([]);
+
+  useEffect(() => {
+    // Only redefine bucket boundaries if there are no price filters active
+    // This ensures boundaries remain stable while filtering.
+    if (filterStateRef.current.prices.length === 0 && hotels.length > 0) {
+      const prices = hotels
+        .map((h) => {
+          const effectiveBasePrice = h.basePrice ?? h.price;
+          return effectiveBasePrice ? Math.round(effectiveBasePrice / nights) : 0;
+        })
+        .filter((p) => p > 0);
+
+      if (prices.length === 0) {
+        setBucketBoundaries([]);
+        return;
+      }
+
+      let minPrice = Math.min(...prices);
+      let maxPrice = Math.max(...prices);
+
+      // If facets exist from backend, use them to compute the global min/max price for the entire dataset
+      if (facets && typeof facets.minPrice === 'number' && typeof facets.maxPrice === 'number') {
+        const globalMin = Math.round(facets.minPrice / nights);
+        const globalMax = Math.round(facets.maxPrice / nights);
+        if (globalMax > 0) {
+          minPrice = Math.min(minPrice, globalMin);
+          maxPrice = Math.max(maxPrice, globalMax);
+        }
+      }
+
+      if (minPrice === maxPrice) {
+        setBucketBoundaries([
+          {
+            id: 'bucket_0',
+            label: `₹${Math.round(minPrice).toLocaleString('en-IN')}`,
+            min: minPrice,
+            max: maxPrice,
+          },
+        ]);
+        return;
+      }
+
+      const NUM_BUCKETS = 4;
+      const range = maxPrice - minPrice;
+      
+      // Determine a clean rounding step based on the total price range
+      const step = range > 10000 ? 500 : range > 2000 ? 100 : range > 500 ? 50 : range > 100 ? 10 : 1;
+      // For the absolute min/max, we don't want to round too aggressively (e.g. down to 0)
+      const edgeStep = step >= 500 ? 100 : step;
+      
+      const bucketSize = range / NUM_BUCKETS;
+
+      const boundaries = Array.from({ length: NUM_BUCKETS }, (_, i) => {
+        // Base calculations before rounding
+        const rawPrevMax = minPrice + i * bucketSize;
+        const rawMax = minPrice + (i + 1) * bucketSize;
+
+        // Round to nearest clean step value
+        let bucketMin = i === 0 
+          ? Math.floor(minPrice / edgeStep) * edgeStep 
+          : Math.round(rawPrevMax / step) * step + 1;
+
+        let bucketMax = i === NUM_BUCKETS - 1 
+          ? Math.ceil(maxPrice / edgeStep) * edgeStep 
+          : Math.round(rawMax / step) * step;
+
+        // Safety check to ensure min <= max
+        if (bucketMin > bucketMax) {
+          bucketMax = bucketMin;
+        }
+
+        const fmtMin = `₹${bucketMin.toLocaleString('en-IN')}`;
+        const fmtMax = `₹${bucketMax.toLocaleString('en-IN')}`;
+        return {
+          id: `bucket_${i}`,
+          label: `${fmtMin} – ${fmtMax}`,
+          min: bucketMin,
+          max: bucketMax,
+        };
+      });
+      setBucketBoundaries(boundaries);
+    }
+  }, [hotels, nights, facets]); // only updates when hotels change AND no price filter is active
+
+  // ── Dynamic Price Buckets (Stable Boundaries + Dynamic Counts) ────────────────
+  const priceBuckets = useMemo((): PriceBucket[] => {
+    const listToUse = hotelsForPriceCounts || hotels;
+    const currentPrices = listToUse
+      .map((h) => {
+        const effectiveBasePrice = h.basePrice ?? h.price;
+        return effectiveBasePrice ? Math.round(effectiveBasePrice / nights) : 0;
+      })
+      .filter((p) => p > 0);
+
+    return bucketBoundaries.map((b, i) => {
+      const count = currentPrices.filter((p) => p >= b.min && p <= b.max).length;
+      return { ...b, count };
+    });
+  }, [bucketBoundaries, hotels, hotelsForPriceCounts, nights]);
+
   const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
   // Dynamic Provider counts
   const providerCounts = useMemo(() => {
+    if (facets && facets.providerCounts) return facets.providerCounts;
     const counts: Record<string, number> = { TJ: 0, RG: 0 };
     hotels.forEach((h) => {
       if (h.source) {
@@ -203,10 +340,11 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels]);
+  }, [hotels, facets]);
 
   // Dynamic Star Rating counts and list
   const starRatingCounts = useMemo(() => {
+    if (facets && facets.starRatingCounts) return facets.starRatingCounts;
     const counts: Record<number, number> = {};
     hotels.forEach((h) => {
       const rating = h.starRating || h.rating || 0;
@@ -216,7 +354,7 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels]);
+  }, [hotels, facets]);
 
   const availableStars = useMemo(() => {
     return Object.keys(starRatingCounts)
@@ -226,6 +364,7 @@ const HotelFilters = ({
 
   // Dynamic Property Type (Hotel Category) counts and list
   const propertyTypeCounts = useMemo(() => {
+    if (facets && facets.propertyTypeCounts) return facets.propertyTypeCounts;
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
       const label = getPropertyTypeLabel(h);
@@ -234,7 +373,7 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels]);
+  }, [hotels, facets]);
 
   const propertyTypesList = useMemo(() => {
     return Object.keys(propertyTypeCounts).sort();
@@ -242,6 +381,9 @@ const HotelFilters = ({
 
   // Dynamic Amenity counts and lists
   const allAmenitiesWithCounts = useMemo(() => {
+    if (facets && facets.amenityCounts) {
+      return Object.entries(facets.amenityCounts as Record<string, number>).map(([name, count]) => ({ name, count }));
+    }
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
       const parsed = parseAmenities(h.amenities);
@@ -257,7 +399,7 @@ const HotelFilters = ({
       });
     });
     return Object.entries(counts).map(([name, count]) => ({ name, count }));
-  }, [hotels]);
+  }, [hotels, facets]);
 
   const filteredAmenitiesList = useMemo(() => {
     let list = allAmenitiesWithCounts;
@@ -270,6 +412,7 @@ const HotelFilters = ({
 
   // Dynamic Meal Plan/Board counts from hotelBoards and mealBasis (works for both RG and TJ)
   const mealTypeCounts = useMemo(() => {
+    if (facets && facets.mealTypeCounts) return facets.mealTypeCounts;
     const counts: Record<string, number> = {};
     hotels.forEach((h) => {
       (h.hotelBoards || []).forEach((board) => {
@@ -292,7 +435,7 @@ const HotelFilters = ({
       }
     });
     return counts;
-  }, [hotels]);
+  }, [hotels, facets]);
 
   const displayMealPlans = useMemo(() => {
     const standard = [
@@ -366,26 +509,15 @@ const HotelFilters = ({
     const providers = filterStateRef.current.providers;
     const userRatings = filterStateRef.current.userRatings;
 
-    // 1. Calculate price range
-    let minPriceVal = 0;
-    let maxPriceVal = 0;
+    // 1. Calculate price range from selected dynamic buckets
+    // Store per-night [min, max] from the bucket boundaries — these are compared
+    // against per-night hotel prices in filteredHotels (client-side).
+    let priceRanges: Array<[number, number]> = [];
     if (prices.length > 0) {
-      const minVals = prices.map((id) => {
-        if (id === 'under_1000') return 0;
-        if (id === '1000_2500') return 1000;
-        if (id === '2500_5000') return 2500;
-        if (id === 'above_5000') return 5000;
-        return 0;
-      });
-      const maxVals = prices.map((id) => {
-        if (id === 'under_1000') return 1000;
-        if (id === '1000_2500') return 2500;
-        if (id === '2500_5000') return 5000;
-        if (id === 'above_5000') return 1000000;
-        return 0;
-      });
-      minPriceVal = Math.min(...minVals);
-      maxPriceVal = Math.max(...maxVals);
+      const selectedBuckets = priceBuckets.filter((b) => prices.includes(b.id));
+      if (selectedBuckets.length > 0) {
+        priceRanges = selectedBuckets.map((b) => [b.min, b.max] as [number, number]);
+      }
     }
 
     // 2. Calculate property types
@@ -397,7 +529,8 @@ const HotelFilters = ({
     const updater = (prevFilters: FilterState): FilterState => ({
       ...prevFilters,
       starRatings,
-      priceRange: [minPriceVal, maxPriceVal],
+      priceRange: priceRanges.length > 0 ? priceRanges[0] : [0, 0],
+      priceRanges,
       mealTypes: mealPlans,
       propertyTypes,
       amenities,
@@ -499,12 +632,8 @@ const HotelFilters = ({
     const chips: { label: string; id: string | number; type: string }[] = [];
     selectedLocations.forEach((loc) => chips.push({ label: loc, id: loc, type: 'location' }));
     selectedPrices.forEach((p) => {
-      let label = '';
-      if (p === 'under_1000') label = 'Under ₹1,000';
-      if (p === '1000_2500') label = '₹1,000 - ₹2,500';
-      if (p === '2500_5000') label = '₹2,500 - ₹5,000';
-      if (p === 'above_5000') label = 'Above ₹5,000';
-      if (label) chips.push({ label, id: p, type: 'price' });
+      const bucket = priceBuckets.find((b) => b.id === p);
+      if (bucket) chips.push({ label: bucket.label, id: p, type: 'price' });
     });
     selectedStars.forEach((s) => chips.push({ label: `${s} Star`, id: s, type: 'star' }));
     selectedCategories.forEach((c) => chips.push({ label: c, id: c, type: 'category' }));
@@ -699,7 +828,7 @@ const HotelFilters = ({
         </div>
       )}
 
-      {/* ── 1. Price Range ── */}
+      {/* ── 1. Price Range (Dynamic) ── */}
       <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
         <h4
           className="font-bold text-[15px] text-gray-900 mb-1"
@@ -707,52 +836,52 @@ const HotelFilters = ({
         >
           Price Range
         </h4>
-        {[
-          { id: 'under_1000', label: 'Under ₹1,000' },
-          { id: '1000_2500', label: '₹1,000 – ₹2,500' },
-          { id: '2500_5000', label: '₹2,500 – ₹5,000' },
-          { id: 'above_5000', label: 'Above ₹5,000' },
-        ].map((opt) => {
-          const checked = selectedPrices.includes(opt.id);
-          return (
-            <label
-              key={opt.id}
-              className="flex items-center gap-3 cursor-pointer group"
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              <span
-                className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+        {priceBuckets.length === 0 ? (
+          <p className="text-gray-400 text-[13px]">No prices available</p>
+        ) : (
+          priceBuckets.map((bucket) => {
+            const checked = selectedPrices.includes(bucket.id);
+            return (
+              <label
+                key={bucket.id}
+                className="flex items-center gap-3 cursor-pointer group"
+                style={{ fontFamily: 'Inter, sans-serif' }}
               >
-                {checked && (
-                  <svg
-                    className="w-2.5 h-2.5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={3}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                )}
-              </span>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => handlePriceToggle(opt.id)}
-                className="sr-only"
-              />
-              <span
-                className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
-              >
-                {opt.label}
-              </span>
-            </label>
-          );
-        })}
+                <span
+                  className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                >
+                  {checked && (
+                    <svg
+                      className="w-2.5 h-2.5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={3}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  )}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => handlePriceToggle(bucket.id)}
+                  className="sr-only"
+                />
+                <span
+                  className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                >
+                  {bucket.label}{' '}
+                  <span className="text-gray-400 font-normal ml-1">({bucket.count})</span>
+                </span>
+              </label>
+            );
+          })
+        )}
       </div>
 
       {/* ── Top Locations ── */}
