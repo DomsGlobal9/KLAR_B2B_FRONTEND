@@ -391,7 +391,7 @@ const HotelBookingCard = ({
 
 
   // Hotel location from booking data
-  const hotelLocation = (booking as any).hotelLocation || (booking as any).location || 'Jumelrah Beach Residence';
+  const hotelLocation = (booking as any).city || (booking as any).hotelAddress || (booking as any).hotelLocation || (booking as any).location || 'Location unavailable';
   // Hotel star rating from booking data (1-5)
   const starRating = (booking as any).starRating || (booking as any).rating || 4;
   const refCode = booking.confirmationNumber || booking.reservationId || booking.propertyCode || 'N/A';
@@ -966,15 +966,20 @@ const HotelBookingDetailsModal = ({
     (booking as any).tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0] ||
     {};
   const contactEmail =
+    (booking as any).guestEmail ||
     travelerInfo.Email ||
     travelerInfo.email ||
     (booking as any).tripJackRequest?.deliveryInfo?.emails?.[0] ||
     'N/A';
   const contactPhone =
+    (booking as any).guestMobile ||
+    (booking as any).guestPhone ||
     travelerInfo.Phone ||
     travelerInfo.phone ||
     (booking as any).tripJackRequest?.deliveryInfo?.contacts?.[0] ||
     'N/A';
+  
+  const gstInfo = (booking as any).gstInfo || (booking as any).tripJackRequest?.gstInfo || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0]?.gstInfo;
 
   const cancelPolicies = React.useMemo(() => {
     const tjPolicy =
@@ -1599,6 +1604,39 @@ const HotelBookingDetailsModal = ({
                       {booking.propertyCode || '—'}
                     </span>
                   </div>
+
+                  {/* GST Info */}
+                  {gstInfo && gstInfo.gstNumber && (
+                    <div className="flex flex-col gap-0.5 min-w-0 col-span-2 mt-2 p-3 bg-[#f8f9fc] rounded-lg border border-gray-200">
+                      <span
+                        style={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 700,
+                          fontSize: '11px',
+                          lineHeight: '16.5px',
+                          letterSpacing: '-0.55px',
+                          textTransform: 'uppercase',
+                          color: '#45474D',
+                        }}
+                      >
+                        GST Information
+                      </span>
+                      <div className="grid grid-cols-2 gap-2 mt-1">
+                        <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }}>
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Number:</span> 
+                          {gstInfo.gstNumber}
+                        </span>
+                        <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }} className="truncate">
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Company:</span> 
+                          {gstInfo.companyName || '—'}
+                        </span>
+                        <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }} className="truncate col-span-2">
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Email:</span> 
+                          {gstInfo.email || gstInfo.companyEmail || '—'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -2331,7 +2369,7 @@ const HotelBookingDetailsModal = ({
                 </div>
 
                 {/* Cancellation Timeline Box */}
-                {(booking.cancellationPolicy || (booking.cancellationPolicies && booking.cancellationPolicies.length > 0)) && (
+                {cancelPolicies && cancelPolicies.length > 0 && (
                   <div
                     style={{
                       width: '100%',
@@ -2360,8 +2398,26 @@ const HotelBookingDetailsModal = ({
                     </span>
 
                     <div className="flex flex-col gap-4">
-                      {booking.cancellationPolicies ? (
-                        booking.cancellationPolicies.map((policy: any, idx: number) => (
+                      {cancelPolicies.map((policy: any, idx: number) => {
+                        if (policy.type === 'TEXT') {
+                          return (
+                            <span key={idx} style={{ fontSize: '11px', color: '#05142E' }}>
+                              {policy.text}
+                            </span>
+                          );
+                        }
+                        
+                        let dateText = 'From ';
+                        if (policy.from) {
+                          dateText += new Date(policy.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                        } else {
+                          dateText += 'Now';
+                        }
+                        if (policy.to) {
+                          dateText += ` to ${new Date(policy.to).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+                        }
+
+                        return (
                           <div key={idx} className="flex flex-col gap-0.5">
                             <span
                               style={{
@@ -2372,7 +2428,7 @@ const HotelBookingDetailsModal = ({
                                 color: '#05142E',
                               }}
                             >
-                              From {new Date(policy.fromDate || policy.FromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              {dateText}
                             </span>
                             <span
                               style={{
@@ -2383,17 +2439,11 @@ const HotelBookingDetailsModal = ({
                                 color: '#45474D',
                               }}
                             >
-                              {policy.chargeType === 1 || policy.ChargeType === 1 ? `Penalty: ${booking.currencyCode} ${policy.charge || policy.Charge}` : `Penalty: ${policy.charge || policy.Charge}%`}
+                              Penalty: {booking.currencyCode || 'INR'} {policy.amount}
                             </span>
                           </div>
-                        ))
-                      ) : (
-                        <span style={{ fontSize: '11px', color: '#05142E' }}>
-                          {typeof booking.cancellationPolicy === 'string'
-                            ? booking.cancellationPolicy
-                            : JSON.stringify(booking.cancellationPolicy)}
-                        </span>
-                      )}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

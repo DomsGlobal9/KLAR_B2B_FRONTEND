@@ -233,6 +233,7 @@ const HotelReviewBooking = () => {
   }>({});
   const [dynamicPanRequired, setDynamicPanRequired] = useState(false);
   const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
+  const [dynamicGstType, setDynamicGstType] = useState<string>('NA');
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [expandedRoomIdx, setExpandedRoomIdx] = useState<number>(0);
@@ -263,8 +264,10 @@ const HotelReviewBooking = () => {
           tjOption.compliance?.passportRequired === true ||
           tjOption.ipm === true ||
           tjOption.compliance?.ipm === true;
+        const gstType = tjOption.compliance?.gstType || 'NA';
         setDynamicPanRequired(needsPan);
         setDynamicPassportRequired(needsPassport);
+        setDynamicGstType(gstType);
       }
     }
   }, [precheckResponseData, hotelData]);
@@ -2825,9 +2828,44 @@ const HotelReviewBooking = () => {
                       Modify guest count
                     </button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-1 mb-6">
+                  <p className="text-xs text-gray-400 mt-1 mb-3">
                     Please make sure you add the details as per your ID Proof
                   </p>
+
+                  {/* Compliance Requirements Banner */}
+                  {(dynamicPanRequired || dynamicPassportRequired || (dynamicGstType && dynamicGstType !== 'NA')) && (
+                    <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                      <p className="text-xs font-bold text-amber-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                        <span>⚠️</span> Mandatory Requirements for This Booking
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {dynamicPanRequired && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 border border-orange-200">
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            PAN Card Required
+                          </span>
+                        )}
+                        {dynamicPassportRequired && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                            Passport Required
+                          </span>
+                        )}
+                        {dynamicGstType && dynamicGstType !== 'NA' && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a1 1 0 001-1V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1z" />
+                            </svg>
+                            GST Applicable ({dynamicGstType})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Guest List */}
                   <div className="space-y-4">
