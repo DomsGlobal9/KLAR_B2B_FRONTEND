@@ -453,7 +453,9 @@ const HotelReviewBooking = () => {
           Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }],
         } as any);
 
-        const products = productsResponse?.body?.products || productsResponse?.results || [];
+        // Normalize response: handle both { body: { products } } and { body: { body: { products } } }
+        const productsBody = productsResponse?.body?.body ?? productsResponse?.body;
+        const products = productsBody?.products || productsResponse?.results || [];
         const flattenedRooms: any[] = [];
         products.forEach((room: any) => {
           const rates = Array.isArray(room.rate)
@@ -504,15 +506,15 @@ const HotelReviewBooking = () => {
                   rate.reviewHash ||
                   rate.ReviewHash ||
                   rate.review_hash ||
-                  productsResponse.body?.reviewHash ||
+                  productsBody?.reviewHash ||
                   '',
                 correlationId:
                   rate.correlationId ||
                   rate.CorrelationId ||
                   rate._correlationId ||
-                  productsResponse.body?.correlationId ||
+                  productsBody?.correlationId ||
                   '',
-                hid: rate.hid || rate.tjHotelId || productsResponse.body?.hid || '',
+                hid: rate.hid || rate.tjHotelId || productsBody?.hid || '',
                 price: totalPrice + discount,
                 netPrice: baseNetPrice,
                 netPriceInINR: Number(baseNetPrice),
@@ -552,15 +554,15 @@ const HotelReviewBooking = () => {
                 room.reviewHash ||
                 room.ReviewHash ||
                 room.review_hash ||
-                productsResponse.body?.reviewHash ||
+                productsBody?.reviewHash ||
                 '',
               correlationId:
                 room.correlationId ||
                 room.CorrelationId ||
                 room._correlationId ||
-                productsResponse.body?.correlationId ||
+                productsBody?.correlationId ||
                 '',
-              hid: room.hid || room.tjHotelId || productsResponse.body?.hid || '',
+              hid: room.hid || room.tjHotelId || productsBody?.hid || '',
               bed_config: formatBedConfig(room.bed_config || null),
             });
           }

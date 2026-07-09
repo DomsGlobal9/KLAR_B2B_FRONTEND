@@ -2186,15 +2186,19 @@ const HotelDetailPage: React.FC = () => {
       });
 
       console.log('Room products response:', response);
-      if (response.body) {
+
+      // Normalize response: handle both { body: { products } } and { body: { body: { products } } }
+      const responseBody = response.body?.body ?? response.body;
+
+      if (responseBody) {
         console.log(
           '🔍 [HotelDetailPage] Detailed Info Body:',
-          JSON.stringify(response.body, null, 2),
+          JSON.stringify(responseBody, null, 2),
         );
       }
 
-      if (response.body) {
-        const detailedInfo = response.body;
+      if (responseBody) {
+        const detailedInfo = responseBody;
         const baseAmenities: string[] = detailedInfo.hotelFacility
           ? flattenFacilities(detailedInfo.hotelFacility) || []
           : [];
@@ -2285,8 +2289,8 @@ const HotelDetailPage: React.FC = () => {
 
       const apiHotelImages: string[] = (() => {
         const imgs =
-          Array.isArray(response.body?.images) && response.body.images.length > 0
-            ? response.body.images.map(safeGetImageUrl).filter(Boolean)
+          Array.isArray(responseBody?.images) && responseBody.images.length > 0
+            ? responseBody.images.map(safeGetImageUrl).filter(Boolean)
             : [];
         if (imgs.length > 0) return imgs;
         return Array.isArray(hotelData?.images)
@@ -2295,20 +2299,20 @@ const HotelDetailPage: React.FC = () => {
       })();
 
       if (
-        response.body?.options &&
-        Array.isArray(response.body.options) &&
-        response.body.options.length > 0
+        responseBody?.options &&
+        Array.isArray(responseBody.options) &&
+        responseBody.options.length > 0
       ) {
-        setAllTjOptions(response.body.options);
+        setAllTjOptions(responseBody.options);
         console.log(
           '[TJ Combos] Saved',
-          response.body.options.length,
+          responseBody.options.length,
           'raw options for combo matching',
         );
       }
 
       let rawRooms =
-        response.body?.products || response.products || response.body || response.rooms || [];
+        responseBody?.products || response.products || responseBody || response.rooms || [];
 
       if (rawRooms && !Array.isArray(rawRooms) && typeof rawRooms === 'object') {
         rawRooms = [rawRooms];
@@ -2424,15 +2428,15 @@ const HotelDetailPage: React.FC = () => {
                 rate.reviewHash ||
                 rate.ReviewHash ||
                 rate.review_hash ||
-                response.body?.reviewHash ||
+                responseBody?.reviewHash ||
                 '',
               correlationId:
                 rate.correlationId ||
                 rate.CorrelationId ||
                 rate._correlationId ||
-                response.body?.correlationId ||
+                responseBody?.correlationId ||
                 '',
-              hid: rate.hid || rate.tjHotelId || response.body?.hid || '',
+              hid: rate.hid || rate.tjHotelId || responseBody?.hid || '',
               allocationDetails: rate.allocationDetails || room.allocationDetails || '',
               mealBasis: rate.mealBasis || room.mealBasis || '',
               optionType: rate.optionType || null,
@@ -2445,9 +2449,9 @@ const HotelDetailPage: React.FC = () => {
               refundableLabel: rate.refundableLabel ?? room.refundableLabel ?? null,
               freeCancellationUntil: rate.freeCancellationUntil ?? room.freeCancellationUntil ?? null,
               onHoldAllowed:
-                rate.onHoldAllowed ?? room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
+                rate.onHoldAllowed ?? room.onHoldAllowed ?? responseBody?.onHoldAllowed ?? false,
               holdConfirm:
-                rate.holdConfirm ?? room.holdConfirm ?? response.body?.holdConfirm ?? false,
+                rate.holdConfirm ?? room.holdConfirm ?? responseBody?.holdConfirm ?? false,
               inclusions: rate.inclusions || room.inclusions || [],
               amenities: roomAmenities,
               images:
@@ -2477,20 +2481,20 @@ const HotelDetailPage: React.FC = () => {
               room.reviewHash ||
               room.ReviewHash ||
               room.review_hash ||
-              response.body?.reviewHash ||
+              responseBody?.reviewHash ||
               '',
             correlationId:
               room.correlationId ||
               room.CorrelationId ||
               room._correlationId ||
-              response.body?.correlationId ||
+              responseBody?.correlationId ||
               '',
-            hid: room.hid || room.tjHotelId || response.body?.hid || '',
+            hid: room.hid || room.tjHotelId || responseBody?.hid || '',
             allocationDetails: room.allocationDetails || '',
             bookingNotes: room.bookingNotes || null,
             isRefundable: room.isRefundable ?? false,
-            onHoldAllowed: room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
-            holdConfirm: room.holdConfirm ?? response.body?.holdConfirm ?? false,
+            onHoldAllowed: room.onHoldAllowed ?? responseBody?.onHoldAllowed ?? false,
+            holdConfirm: room.holdConfirm ?? responseBody?.holdConfirm ?? false,
             amenities: roomAmenities,
             images:
               room.images && room.images.length > 0
