@@ -790,35 +790,47 @@ const HotelBookingConfirmed = () => {
                         </div>
                       </div>
                     ))
-                  ) : roomsToBook[0]?.isRefundable || roomsToBook[0]?.cancellationPolicy?.toUpperCase().includes('FREE') || roomsToBook[0]?.refundable ? (
-                    <div className="flex items-center justify-between bg-[#F0FDF4] border border-green-100 rounded-xl p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-green-600 shadow-sm">
-                          <FaCheck />
+                  ) : (() => {
+                    const room = roomsToBook[0] || {};
+                    const isFreeCancel = room.isRefundable || room.cancellationPolicy?.toUpperCase().includes('FREE') || room.refundable;
+                    const source = bookingData?.source || room.source;
+                    const isNonRef = !isFreeCancel && source !== 'RateGain' && source !== 'RG';
+
+                    if (isFreeCancel) {
+                      return (
+                        <div className="flex items-center justify-between bg-[#F0FDF4] border border-green-100 rounded-xl p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-green-600 shadow-sm">
+                              <FaCheck />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-gray-900">Free Cancellation</p>
+                              <p className="text-xs text-gray-500">
+                                This booking is refundable as per hotel policies.
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-bold text-gray-900">Free Cancellation</p>
-                          <p className="text-xs text-gray-500">
-                            This booking is refundable as per hotel policies.
-                          </p>
+                      );
+                    } else if (isNonRef) {
+                      return (
+                        <div className="flex items-center justify-between bg-[#FFF4F6] border border-[#FFE4EB] rounded-xl p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-red-600 shadow-sm">
+                              <FaExclamationCircle />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-gray-900">Non-Refundable</p>
+                              <p className="text-xs text-gray-500">
+                                This booking is non-refundable as per hotel policies.
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between bg-[#FFF4F6] border border-[#FFE4EB] rounded-xl p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-red-600 shadow-sm">
-                          <FaExclamationCircle />
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold text-gray-900">Non-Refundable</p>
-                          <p className="text-xs text-gray-500">
-                            This booking is non-refundable as per hotel policies.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
               </div>
             </div>

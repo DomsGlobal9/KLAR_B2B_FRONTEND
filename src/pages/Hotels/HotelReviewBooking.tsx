@@ -2405,40 +2405,52 @@ const HotelReviewBooking = () => {
 
                       {/* Refundability */}
                       <div>
-                        {((selectedRoom?.cancellationPolicies &&
-                          selectedRoom.cancellationPolicies.length > 0 &&
-                          parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0) ||
-                          selectedRoom?.isRefundable === true ||
-                          selectedRoom?.refundable === true ||
-                          (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'))) ? (
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: 'clamp(11px, 3vw, 13px)',
-                              fontWeight: 600,
-                              color: '#10B981',
-                            }}
-                          >
-                            <Check size={12} />
-                            <span>Free Cancellation</span>
-                          </div>
-                        ) : (
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: 'clamp(11px, 3vw, 13px)',
-                              fontWeight: 600,
-                              color: '#EF4444',
-                            }}
-                          >
-                            <span style={{ fontSize: 'clamp(12px, 3.5vw, 14px)' }}>×</span>
-                            <span>Non Refundable</span>
-                          </div>
-                        )}
+                        {(() => {
+                          const isFreeCancel = (selectedRoom?.cancellationPolicies &&
+                            selectedRoom.cancellationPolicies.length > 0 &&
+                            parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0) ||
+                            selectedRoom?.isRefundable === true ||
+                            selectedRoom?.refundable === true ||
+                            (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'));
+                          
+                          const source = hotelData?.source || selectedRoom?.source;
+                          const isNonRef = !isFreeCancel && source !== 'RateGain' && source !== 'RG';
+
+                          if (isFreeCancel) {
+                            return (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontSize: 'clamp(11px, 3vw, 13px)',
+                                  fontWeight: 600,
+                                  color: '#10B981',
+                                }}
+                              >
+                                <Check size={12} />
+                                <span>Free Cancellation</span>
+                              </div>
+                            );
+                          } else if (isNonRef) {
+                            return (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontSize: 'clamp(11px, 3vw, 13px)',
+                                  fontWeight: 600,
+                                  color: '#EF4444',
+                                }}
+                              >
+                                <span style={{ fontSize: 'clamp(12px, 3.5vw, 14px)' }}>×</span>
+                                <span>Non Refundable</span>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                     </div>
                   </div>

@@ -712,17 +712,25 @@ const RoomCard: React.FC<RoomCardProps> = ({
             )}
 
             {/* Cancellation Policy Badge — always shown, backend-derived (both TJ & RG) */}
-            <div className="flex mt-1">
-              <span
-                className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
-                    ? 'text-green-700'
-                    : 'text-red-700'
-                  }`}
-                style={{ fontFamily: 'Inter, sans-serif' }}
-              >
-                {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `X ${refundableLabel || 'Non-Refundable'}`}
-              </span>
-            </div>
+            {(() => {
+              const isNonRef = !isRefPolicy && hotelData?.source !== 'RateGain' && hotelData?.source !== 'RG';
+              if (isRefPolicy || isNonRef) {
+                return (
+                  <div className="flex mt-1">
+                    <span
+                      className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
+                          ? 'text-green-700'
+                          : 'text-red-700'
+                        }`}
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `X ${refundableLabel || 'Non-Refundable'}`}
+                    </span>
+                  </div>
+                );
+              }
+              return null;
+            })()}
           </div>
 
           {/* Downpart */}
@@ -1018,12 +1026,20 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
             {/* Bottom: cancellation, compliance, capacity, offers */}
             <div className="flex flex-col gap-1 mt-auto">
-              <span
-                className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
-                style={{ fontFamily: 'Inter, sans-serif' }}
-              >
-                {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `✗ ${refundableLabel || 'Non-Refundable'}`}
-              </span>
+              {(() => {
+                const isNonRef = !isRefPolicy && hotelData?.source !== 'RateGain' && hotelData?.source !== 'RG';
+                if (isRefPolicy || isNonRef) {
+                  return (
+                    <span
+                      className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `✗ ${refundableLabel || 'Non-Refundable'}`}
+                    </span>
+                  );
+                }
+                return null;
+              })()}
               {compliance && (compliance.panRequired || compliance.passportRequired) && (
                 <div className="flex gap-2">
                   {compliance.panRequired && <span className="text-[11px] font-medium text-gray-600" style={{ fontFamily: 'Inter, sans-serif' }}>PAN Required</span>}
