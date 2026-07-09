@@ -21,13 +21,13 @@ import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from '@react-google-m
 
 import type { RoomOccupancy, Hotel, HotelSearchResponse } from '@/features/hotels/types/hotelTypes';
 import { searchHotels, cancelActiveSearch, getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
-import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
-import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights } from '@/utils/hotelUtils';
+import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNights, NO_HOTEL_IMAGE } from '@/utils/hotelUtils';
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
+import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface AdvancedMarkerProps {
   map: google.maps.Map | null;
@@ -296,7 +296,7 @@ const SearchResultsMap = ({
                   src={
                     activeHotel.images && activeHotel.images.length > 0
                       ? formatHotelImageUrl(activeHotel.images[0])
-                      : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80'
+                      : NO_HOTEL_IMAGE
                   }
                   alt={activeHotel.name}
                   style={{
@@ -305,8 +305,7 @@ const SearchResultsMap = ({
                     objectFit: 'cover',
                   }}
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80';
+                    (e.target as HTMLImageElement).src = NO_HOTEL_IMAGE;
                   }}
                 />
 
@@ -524,13 +523,12 @@ const SearchResultsMap = ({
                       src={
                         hotel.images && hotel.images.length > 0
                           ? formatHotelImageUrl(hotel.images[0])
-                          : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70'
+                          : NO_HOTEL_IMAGE
                       }
                       alt={hotel.name}
                       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src =
-                          'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=70';
+                        (e.target as HTMLImageElement).src = NO_HOTEL_IMAGE;
                       }}
                     />
                     {/* Star rating overlay */}
@@ -732,7 +730,7 @@ const getHotelLocality = (
 };
 
 const HotelSearchPage = () => {
-  const { applyMarkup } = useMarkup('HOTELS');
+  // Markup is applied on the backend (single source of truth); no client-side markup.
   const [searchParams, setSearchParams] = useState<{
     location: string;
     destinationCode: string;
@@ -1149,7 +1147,11 @@ const HotelSearchPage = () => {
         }
       }
 
-      setTotalHotels(response.total || response.hotels.length);
+      if (page > 1 && response.hotels.length === 0) {
+        setTotalHotels(allHotels.length);
+      } else {
+        setTotalHotels(response.total || response.hotels.length);
+      }
     } catch (error) {
       console.error('Search failed', error);
       if (page === 1) {
@@ -1256,18 +1258,17 @@ const HotelSearchPage = () => {
 
   // ── Client-side filtering ────────────────────────────────────────────────────
   const hotelsWithMarkup = useMemo(() => {
-    console.log(`[DEBUG] allHotels: ${allHotels.length}, markup applied.`);
+    // Prices already include markup from the backend (single source of truth).
+    // The frontend no longer applies markup — it renders backend prices verbatim.
     return allHotels.map((hotel) => ({
       ...hotel,
       apiPrice: hotel.price || 0,
-      price: applyMarkup(hotel.price || 0),
-      basePrice: hotel.basePrice ? applyMarkup(hotel.basePrice) : applyMarkup(hotel.price || 0),
-      originalPrice: hotel.originalPrice ? applyMarkup(hotel.originalPrice) : hotel.originalPrice,
-      altDeal: hotel.altDeal
-        ? { ...hotel.altDeal, price: applyMarkup(hotel.altDeal.price || 0) }
-        : hotel.altDeal,
+      price: hotel.price || 0,
+      basePrice: hotel.basePrice ?? hotel.price ?? 0,
+      originalPrice: hotel.originalPrice,
+      altDeal: hotel.altDeal,
     }));
-  }, [allHotels, applyMarkup]);
+  }, [allHotels]);
 
   const filteredHotels = useMemo(() => {
     return hotelsWithMarkup;
@@ -1275,13 +1276,14 @@ const HotelSearchPage = () => {
 
   return (
     <>
+      <MainNavbar activeService="hotels" />
       {isLoading && currentPage === 1 && (
         <SearchLoader location={searchParams?.location || 'Selected Location'} />
       )}
 
-      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0">
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pt-[54px] pb-[120px] md:pb-0">
         {/* Mobile Compact Header */}
-        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
+        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-[54px] z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
             <span className="font-bold text-[15px] leading-tight truncate">
               {searchParams?.location || 'Selected Location'}
@@ -1318,7 +1320,7 @@ const HotelSearchPage = () => {
 
         {/* Search Header - Hidden on mobile unless opened */}
         <div
-          className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white/90 backdrop-blur-md py-4 sticky top-[66px] lg:top-0 z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}
+          className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white pt-0 pb-3 sticky top-[114px] lg:top-[54px] z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}
         >
           <div
             className="w-full mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
@@ -1890,8 +1892,8 @@ const HotelSearchPage = () => {
             city: h.city || '',
             address: h.address || '',
             starRating: h.starRating || h.rating || 0,
-            price: applyMarkup(h.price || 0),
-            basePrice: applyMarkup((h as any).basePrice || h.price || 0),
+            price: h.price || 0,
+            basePrice: (h as any).basePrice ?? h.price ?? 0,
             taxAmount: (h as any).taxAmount || 0,
             currency: (h as any).currency || 'INR',
             mealBasis: (h as any).mealBasis || '',

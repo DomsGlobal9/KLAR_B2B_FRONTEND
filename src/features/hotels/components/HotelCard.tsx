@@ -11,7 +11,7 @@ import {
   ChevronRight,
   X,
 } from 'lucide-react';
-import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl, NO_HOTEL_IMAGE } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
   name: string;
@@ -318,9 +318,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 decoding="async"
                 onError={(e) => {
                   const t = e.currentTarget;
-                  if (!t.src.includes('unsplash')) {
-                    t.src =
-                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60';
+                  if (!t.src.startsWith('data:')) {
+                    t.src = NO_HOTEL_IMAGE;
                   }
                 }}
                 className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}

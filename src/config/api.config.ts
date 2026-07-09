@@ -69,4 +69,6 @@ export const BOOKING_API_ENDPOINTS = {
   CREATE: '/api/booking/bookings',
   LIST: '/api/booking/bookings',
   DETAILS: (id: string) => `/api/booking/bookings/${id}`,
+  DOWNLOAD_VOUCHER: (id: string) => `/api/booking/templates/hotel/confirmation/client/${id}`,
+  DOWNLOAD_INVOICE: (id: string) => `/api/booking/templates/hotel/confirmation/agent/${id}`,
 };

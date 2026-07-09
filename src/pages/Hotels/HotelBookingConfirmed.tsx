@@ -25,10 +25,7 @@ import {
 } from 'react-icons/fa';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import { formatHotelImageUrl } from '@/utils/hotelUtils';
-import jsPDF from 'jspdf';
-import { toPng } from 'html-to-image';
-import { VoucherTemplate, InvoiceTemplate } from './HotelPdfTemplates';
-import { getHotelBookingDetails } from '@/features/hotels/services/hotelBookingService';
+import { getHotelBookingDetails, downloadBookingPdf } from '@/features/hotels/services/hotelBookingService';
 
 const calculateNights = (checkIn?: string, checkOut?: string) => {
   if (!checkIn || !checkOut) return 1;
@@ -70,8 +67,6 @@ const HotelBookingConfirmed = () => {
     rateComments: stateRateComments = '',
   } = bookingData || {};
 
-  const voucherRef = useRef<HTMLDivElement>(null);
-  const invoiceRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const roomsToBook: any[] =
@@ -319,20 +314,17 @@ const HotelBookingConfirmed = () => {
   };
 
   const handleDownload = async (type: 'Voucher' | 'GST_Invoice') => {
-    const targetRef = type === 'Voucher' ? voucherRef : invoiceRef;
-    if (!targetRef.current) return;
     try {
       setIsDownloading(true);
-      const dataUrl = await toPng(targetRef.current, {
-        backgroundColor: '#ffffff',
-        skipFonts: true,
-      });
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const imgProps = pdf.getImageProperties(dataUrl);
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`Klar_${type}_${bookingId}.pdf`);
+      const blob = await downloadBookingPdf(bookingIdFromUrl as string, type);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Klar_${type}_${bookingId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (error: any) {
       alert(`Failed to download ${type}. Please try again.`);
     } finally {
@@ -358,38 +350,21 @@ const HotelBookingConfirmed = () => {
   };
 
   const handleShareBooking = async () => {
-    if (!voucherRef.current) return;
     try {
-      setIsDownloading(true);
-      const dataUrl = await toPng(voucherRef.current, {
-        backgroundColor: '#ffffff',
-        skipFonts: true,
-      });
-      const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], `Klar_Booking_${bookingId}.png`, { type: 'image/png' });
-
       const text = `I've booked a stay at ${name} from ${formatDate(searchParams?.checkIn)} to ${formatDate(searchParams?.checkOut)}!`;
-
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      
+      if (navigator.share) {
         await navigator.share({
           title: `Hotel Booking - ${name}`,
           text: text,
-          files: [file],
         });
       } else {
-        const link = document.createElement('a');
-        link.download = file.name;
-        link.href = dataUrl;
-        link.click();
         alert(
-          'Booking image downloaded! Your device does not support direct image sharing, so we downloaded it for you to share manually.',
+          'Direct sharing is not supported on this device. Please use the download button to get the PDF.',
         );
       }
     } catch (err) {
-      console.error('Error sharing image:', err);
-      alert('Failed to generate image for sharing. Please try again.');
-    } finally {
-      setIsDownloading(false);
+      console.error('Error sharing:', err);
     }
   };
 
@@ -937,31 +912,6 @@ const HotelBookingConfirmed = () => {
         </div>
       </div>
 
-      {/* Hidden PDFs */}
-      <div style={{ position: 'absolute', top: '-10000px', left: '-10000px' }}>
-        <div ref={voucherRef}>
-          <VoucherTemplate
-            hotel={{ name, address, city, images, starRating, rating }}
-            booking={{ id: bookingId, supplierRef }}
-            rooms={roomsToBook}
-            search={searchParams}
-            traveler={traveler}
-            prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
-            pricingBreakdown={pricingBreakdown}
-          />
-        </div>
-        <div ref={invoiceRef}>
-          <InvoiceTemplate
-            hotel={{ name, address, city, images, starRating, rating }}
-            booking={{ id: bookingId, supplierRef }}
-            rooms={roomsToBook}
-            search={searchParams}
-            traveler={traveler}
-            prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
-            pricingBreakdown={pricingBreakdown}
-          />
-        </div>
-      </div>
     </div>
   );
 };
