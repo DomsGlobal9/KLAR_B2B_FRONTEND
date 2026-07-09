@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
 import { confirmCancellation } from '@/api/flights.api';
-import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import { downloadFlightVoucher, getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 import TripjackBookingDetailsModal from './TripjackBookingDetailsModal';
 
 const getStatusColor = (status: any) => {
@@ -313,88 +313,56 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                       <p className="text-blue-800">Fetching full booking details...</p>
                     </div>
                   ) : (
-                    <p className="text-yellow-800">
-                      <span
-                        onClick={handleFetchFullDetails}
-                        className="text-blue-600 underline cursor-pointer font-medium"
+                    <div className="flex items-center justify-between">
+                      <p className="text-yellow-800">
+                        <span
+                          onClick={handleFetchFullDetails}
+                          className="text-blue-600 underline cursor-pointer font-medium"
+                        >
+                          Click here
+                        </span>{' '}
+                        to see full details
+                      </p>
+                      <button
+                        onClick={async () => {
+                          try {
+                            const bookingId = booking?.bookingId;
+                            if (!bookingId) {
+                              alert('Booking ID not found');
+                              return;
+                            }
+
+                            const response = await downloadFlightVoucher(bookingId);
+
+                            const blob = new Blob([response.data], { type: 'application/pdf' });
+                            const url = window.URL.createObjectURL(blob);
+
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.download = `voucher-${bookingId}.pdf`;
+                            document.body.appendChild(link);
+                            link.click();
+
+                            document.body.removeChild(link);
+                            window.URL.revokeObjectURL(url);
+                          } catch (error) {
+                            console.error('Failed to download voucher:', error);
+                            alert('Failed to download voucher. Please try again.');
+                          }
+                        }}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors"
                       >
-                        Click here
-                      </span>{' '}
-                      to see full details
-                    </p>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Download Voucher
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
 
-            {(!booking?.itemInfos?.AIR?.tripInfos ||
-              booking.itemInfos.AIR.tripInfos.length === 0) &&
-              bookingStatus === 'initiated' && (
-                <div className="mb-6 bg-blue-50 p-4 rounded-lg">
-                  <p className="text-blue-800">
-                    ⏳ Your booking is being progressed. Full details will be available after
-                    booking completed.
-                  </p>
-                </div>
-              )}
-
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-500">Booking ID</p>
-                <p className="font-semibold">{booking?.bookingId}</p>
-              </div>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-500">Status</p>
-                <p className={`font-semibold capitalize ${getStatusColor(booking?.status)}`}>
-                  {booking?.status || 'Unknown'}
-                </p>
-              </div>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-500">Number of Passengers</p>
-                <p className="font-semibold">{travellers?.length || 0} Passenger(s)</p>
-              </div>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-500">Contact Email</p>
-                <p className="font-semibold truncate">{contactInfo.email}</p>
-              </div>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-500">Contact Phone</p>
-                <p className="font-semibold">{contactInfo.phone}</p>
-              </div>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-500">Base Price</p>
-                <p className="font-semibold text-blue-600">
-                  ₹{' '}
-                  {basePrice.toLocaleString('en-IN', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              </div>
-              {markupPrice > 0 && (
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500">Markup Price</p>
-                  <p className="font-semibold text-orange-600">
-                    ₹{' '}
-                    {markupPrice.toLocaleString('en-IN', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
-                </div>
-              )}
-              <div className="bg-gray-50 p-3 rounded-lg col-span-2">
-                <p className="text-xs text-gray-500">Total Price</p>
-                <p className="font-semibold text-lg text-green-600">
-                  ₹{' '}
-                  {totalAmount.toLocaleString('en-IN', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              </div>
-            </div>
-
-            {travellers && travellers.length > 0 && (
+               {travellers && travellers.length > 0 && (
               <div className="mb-6">
                 <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
                 <div className="space-y-3">
@@ -467,20 +435,72 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
               </div>
             )}
 
-            <div className="flex gap-3 border-t border-gray-200 pt-6">
-              <button
-                onClick={onClose}
-                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-              >
-                Close
-              </button>
+            {(!booking?.itemInfos?.AIR?.tripInfos ||
+              booking.itemInfos.AIR.tripInfos.length === 0) &&
+              bookingStatus === 'initiated' && (
+                <div className="mb-6 bg-blue-50 p-4 rounded-lg">
+                  <p className="text-blue-800">
+                    ⏳ Your booking is being progressed. Full details will be available after
+                    booking completed.
+                  </p>
+                </div>
+              )}
 
-              {/* <button
-                                onClick={onClose}
-                                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-                            >
-                                Modification
-                            </button> */}
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs text-gray-500">Booking ID</p>
+                <p className="font-semibold">{booking?.bookingId}</p>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs text-gray-500">Status</p>
+                <p className={`font-semibold capitalize ${getStatusColor(booking?.status)}`}>
+                  {booking?.status || 'Unknown'}
+                </p>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs text-gray-500">Number of Passengers</p>
+                <p className="font-semibold">{travellers?.length || 0} Passenger(s)</p>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs text-gray-500">Contact Email</p>
+                <p className="font-semibold truncate">{contactInfo.email}</p>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs text-gray-500">Contact Phone</p>
+                <p className="font-semibold">{contactInfo.phone}</p>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-xs text-gray-500">Base Price</p>
+                <p className="font-semibold text-blue-600">
+                  ₹{' '}
+                  {basePrice.toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
+              {markupPrice > 0 && (
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-500">Markup Price</p>
+                  <p className="font-semibold text-orange-600">
+                    ₹{' '}
+                    {markupPrice.toLocaleString('en-IN', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </p>
+                </div>
+              )}
+              <div className="bg-gray-50 p-3 rounded-lg col-span-2">
+                <p className="text-xs text-gray-500">Total Price</p>
+                <p className="font-semibold text-lg text-green-600">
+                  ₹{' '}
+                  {totalAmount.toLocaleString('en-IN', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
             </div>
           </div>
         </div>
