@@ -24,6 +24,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers['x-client-type'] = 'B2B';
     return config;
   },
   (error) => Promise.reject(error),
@@ -325,6 +326,7 @@ export const getBookings = async (status?: string) => {
   try {
     const params: any = {};
     if (status) params.status = status;
+    params.clientType = 'B2B';
 
     console.log(`[${requestId}] Fetching bookings...`, params);
 
@@ -408,8 +410,10 @@ export const getHotelBookings = async () => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching all bookings...`);
-    const response = await api.get(BOOKING_API_ENDPOINTS.LIST);
+    console.log(`[${requestId}] Fetching all bookings for B2B...`);
+    const response = await api.get(BOOKING_API_ENDPOINTS.LIST, {
+      params: { clientType: 'B2B' }
+    });
 
     console.log(`[${requestId}] Bookings fetched successfully:`, response.data);
     if (response.data.body === null || response.data.body === undefined) {
