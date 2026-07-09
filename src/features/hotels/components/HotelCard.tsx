@@ -277,7 +277,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
     
   const isRefundablePolicy = 
     isRefundable === true || 
-    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !isNonRefundablePolicy) ||
+    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !cancellationPolicy?.toUpperCase().includes('NON') && !isNonRefundablePolicy) ||
     (cancellationPolicy?.toUpperCase().includes('FREE CANCELLATION') && !isNonRefundablePolicy);
 
   // Combine RateGain Meal Plans & Segments into dynamic UI Tags

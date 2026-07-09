@@ -478,9 +478,19 @@ const HotelReviewBooking = () => {
                 ? (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0)
                 : rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0;
 
+              // Discount from offers (handle both flat amounts and percentages)
               const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
                 const val = parseFloat(offer.value || offer.amount || '0');
-                if (!isNaN(val)) return sum + Math.abs(val);
+                if (!isNaN(val) && val > 0) {
+                  if (offer.type?.toLowerCase() === 'percentage' || offer.type?.toLowerCase() === 'percent') {
+                    // If val is 10%, totalPrice is 90% of original. Original = totalPrice / (1 - 0.1)
+                    // Discount = Original - totalPrice
+                    const originalPrice = totalPrice / (1 - (val / 100));
+                    return sum + (originalPrice - totalPrice);
+                  } else {
+                    return sum + Math.abs(val);
+                  }
+                }
                 return sum;
               }, 0);
 

@@ -24,10 +24,11 @@ import CookiePolicy from '@/pages/Terms/CookiePolicy';
 import ScrollToTop from './ScrollToTop';
 import HotelLayout from '../components/layout/HotelLayout';
 import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePage';
-// Add this import
 import ResponsiveRedirect from '../components/ResponsiveRedirect';
+import ErrorBoundary from '../components/ErrorBoundary';
 import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
 import MobileHotelSearch from '../components/MobileResponsive/HotelSearchSection/HotelSearchPage';
+import HotelSearchPage from '../pages/Hotels/HotelSearchPage';
 
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
@@ -86,8 +87,6 @@ const ReportSecurityIssue = lazy(() => import('../pages/Terms/Report&SecurityIss
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
 const VisaApplicationForm = lazy(() => import('../pages/Visa/VisaApplicationForm'));
 
-// Hotel Pages
-const HotelSearchPage = lazy(() => import('../pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('../pages/Hotels/HotelDetailPage'));
 const HotelReviewBooking = lazy(() => import('../pages/Hotels/HotelReviewBooking'));
 const HotelBookingConfirmed = lazy(() => import('../pages/Hotels/HotelBookingConfirmed'));
@@ -111,7 +110,8 @@ export const AppRouter = () => {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
-        <Suspense fallback={<PageLoader />}>
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
           <ResponsiveRedirect>
             <Routes>
               {/* Root redirect or Home */}
@@ -252,6 +252,7 @@ export const AppRouter = () => {
             </Routes>
           </ResponsiveRedirect>
         </Suspense>
+        </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   );

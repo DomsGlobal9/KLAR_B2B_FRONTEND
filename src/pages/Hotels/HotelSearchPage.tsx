@@ -933,16 +933,8 @@ const HotelSearchPage = () => {
     }
   }, [location.search, location.state]);
 
-  const isInitialFilterMount = useRef(true);
-
-  useEffect(() => {
-    if (!searchParams) return;
-    if (isInitialFilterMount.current) {
-      isInitialFilterMount.current = false;
-      return;
-    }
-    handleSearch(1);
-  }, [activeFilters, sortBy, selectedLocations, debouncedSearchText]);
+  // Removed the useEffect that triggered handleSearch on activeFilters change,
+  // since we now do frontend filtering and sorting exactly like B2C.
 
   const handleInitialSearch = async (params: any) => {
     try {
@@ -1271,8 +1263,109 @@ const HotelSearchPage = () => {
   }, [allHotels]);
 
   const filteredHotels = useMemo(() => {
-    return hotelsWithMarkup;
-  }, [hotelsWithMarkup]);
+    let result = [...hotelsWithMarkup];
+
+    // 1. Text Search (if user typed something in search bar)
+    if (activeFilters.searchText) {
+      const q = activeFilters.searchText.toLowerCase();
+      result = result.filter((h) => h.name.toLowerCase().includes(q));
+    }
+
+    // 2. Providers Filter
+    if (activeFilters.providers && activeFilters.providers.length > 0) {
+      result = result.filter((h) => activeFilters.providers.includes(h.source));
+    }
+
+    // 3. Price Range (skip if both are 0)
+    if (activeFilters.priceRange[0] > 0 || activeFilters.priceRange[1] > 0) {
+      const minP = activeFilters.priceRange[0];
+      const maxP = activeFilters.priceRange[1];
+      result = result.filter((h) => h.price >= minP && h.price <= maxP);
+    }
+
+    // 4. Star Ratings
+    if (activeFilters.starRatings.length > 0) {
+      result = result.filter((h) => {
+        const r = Math.round(Number(h.starRating || h.rating || 0));
+        return activeFilters.starRatings.includes(r);
+      });
+    }
+
+    // 5. Property Types
+    if (activeFilters.propertyTypes.length > 0) {
+      result = result.filter((h) => {
+        const hotelPropType = getPropertyTypeLabel(h);
+        if (!hotelPropType || !activeFilters.propertyTypes.includes(hotelPropType)) return false;
+        return true;
+      });
+    }
+
+    // 6. Amenities — hotel must have ALL selected amenities
+    if (activeFilters.amenities.length > 0) {
+      result = result.filter((h) => {
+        const hotelAmenities = (h.amenities || []).map((a) => a.toLowerCase());
+        const allPresent = activeFilters.amenities.every((a) =>
+          hotelAmenities.some((ha) => ha.includes(a.toLowerCase())),
+        );
+        if (!allPresent) return false;
+        return true;
+      });
+    }
+
+    // 7. Meal Types — hotel must have AT LEAST ONE of the selected meal types
+    if (activeFilters.mealTypes.length > 0) {
+      result = result.filter((h) => {
+        const hMeals = getHotelMealTypes(h).map((m) => m.toLowerCase());
+        return activeFilters.mealTypes.some((m) => hMeals.includes(m.toLowerCase()));
+      });
+    }
+
+    // 8. Top Locations Filter (from chips)
+    if (selectedLocations.length > 0) {
+      result = result.filter((h) => {
+        if (!h.address) return false;
+        return selectedLocations.some((loc) => h.address.toLowerCase().includes(loc.toLowerCase()));
+      });
+    }
+
+    // 9. User Ratings
+    if (activeFilters.userRatings && activeFilters.userRatings.length > 0) {
+      const minRequired = Math.min(...activeFilters.userRatings);
+      result = result.filter((h) => {
+        const score = Number(h.reviewScore || 0);
+        return score >= minRequired;
+      });
+    }
+
+    // === SORTING LOGIC ===
+    if (sortBy === 'price_asc') {
+      result.sort((a, b) => a.price - b.price);
+    } else if (sortBy === 'price_desc') {
+      result.sort((a, b) => b.price - a.price);
+    } else if (sortBy === 'rating_desc') {
+      result.sort((a, b) => {
+        const rA = Number(a.starRating || a.rating || 0);
+        const rB = Number(b.starRating || b.rating || 0);
+        return rB - rA;
+      });
+    } else if (sortBy === 'rating_asc') {
+      result.sort((a, b) => {
+        const rA = Number(a.starRating || a.rating || 0);
+        const rB = Number(b.starRating || b.rating || 0);
+        return rA - rB;
+      });
+    } else if (sortBy === 'price_rating') {
+      // Custom generic weighting: normalized price asc, rating desc
+      // A simple approach is sorting by price first, then boosting by rating
+      result.sort((a, b) => {
+        const scoreA = a.price - (Number(a.starRating || a.rating || 0) * 1000);
+        const scoreB = b.price - (Number(b.starRating || b.rating || 0) * 1000);
+        return scoreA - scoreB;
+      });
+    }
+
+    return result;
+  }, [hotelsWithMarkup, activeFilters, selectedLocations, sortBy]);
 
   return (
     <>
