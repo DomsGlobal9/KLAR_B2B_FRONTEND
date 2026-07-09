@@ -1,6 +1,5 @@
 import React from 'react';
-import PhoneInput from './PhoneInput';
-
+import { countries, Country, getCountryByCode } from '../../services/countries';
 
 interface EmergencyContact {
   name: string;
@@ -13,7 +12,6 @@ interface EmergencyContactFormProps {
   setEmergencyContact: (contact: EmergencyContact) => void;
   nameErrors: { [key: string]: string };
   setNameErrors: React.Dispatch<React.SetStateAction<{ [key: string]: string }>>;
-  disabled?: boolean;
 }
 
 export default function EmergencyContactForm({
@@ -21,7 +19,6 @@ export default function EmergencyContactForm({
   setEmergencyContact,
   nameErrors,
   setNameErrors,
-  disabled = false,
 }: EmergencyContactFormProps) {
   const updateEmergencyField = (field: keyof EmergencyContact, value: string) => {
     setEmergencyContact({ ...emergencyContact, [field]: value });
@@ -34,48 +31,10 @@ export default function EmergencyContactForm({
     }
   };
 
-  const handlePhoneChange = (value: string) => {
-    setEmergencyContact({ ...emergencyContact, phone: value });
-    if (nameErrors['emergency_phone']) {
-      setNameErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors['emergency_phone'];
-        return newErrors;
-      });
-    }
-  };
 
-  const handlePhoneBlur = () => {
-    if (emergencyContact.phone) {
-      // Remove the dial code to check only the phone number digits
-      const phoneWithoutDial = emergencyContact.phone.replace(/^\+\d{1,3}/, '');
-      const phoneDigits = phoneWithoutDial.replace(/\D/g, '');
+  const defaultCountry = countries.find(c => c.code === 'IN') || countries[0];
+  const [selectedCountry, setSelectedCountry] = React.useState<Country>(defaultCountry);
 
-      // Validate based on country-specific requirements
-      // For India (+91), minimum 10 digits
-      // For US/Canada (+1), minimum 10 digits
-      // For most countries, minimum 7-10 digits
-      if (phoneDigits.length < 7) {
-        setNameErrors((prev) => ({
-          ...prev,
-          emergency_phone: 'Please enter a valid phone number',
-        }));
-      } else {
-        setNameErrors((prev) => {
-          const newErrors = { ...prev };
-          delete newErrors['emergency_phone'];
-          return newErrors;
-        });
-      }
-    } else {
-      // Clear error if phone is empty (validation will happen on submit)
-      setNameErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors['emergency_phone'];
-        return newErrors;
-      });
-    }
-  };
 
   return (
     <div className="bg-white rounded-lg border border-gray-200">
@@ -85,16 +44,13 @@ export default function EmergencyContactForm({
       <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Contact Name <span className="text-red-500">*</span>
-            </label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Contact Name <span className="text-red-500">*</span></label>
             <input
               type="text"
               value={emergencyContact.name}
               onChange={(e) => updateEmergencyField('name', e.target.value.toUpperCase())}
-              disabled={disabled}
               className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_name'] ? 'border-red-500' : 'border-gray-300'
-                } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                }`}
               placeholder="Emergency contact name"
             />
             {nameErrors['emergency_name'] && (
@@ -103,14 +59,11 @@ export default function EmergencyContactForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Email <span className="text-red-500">*</span>
-            </label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Email <span className="text-red-500">*</span></label>
             <input
               type="email"
               value={emergencyContact.email}
               onChange={(e) => updateEmergencyField('email', e.target.value.toLowerCase())}
-              disabled={disabled}
               onBlur={(e) => {
                 const value = e.target.value;
                 if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
@@ -127,7 +80,7 @@ export default function EmergencyContactForm({
                 }
               }}
               className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_email'] ? 'border-red-500' : 'border-gray-300'
-                } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                }`}
               placeholder="Emergency contact email"
             />
             {nameErrors['emergency_email'] && (
@@ -136,18 +89,53 @@ export default function EmergencyContactForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Phone Number <span className="text-red-500">*</span>
-            </label>
-            <PhoneInput
-              value={emergencyContact.phone}
-              onChange={handlePhoneChange}
-              onBlur={handlePhoneBlur}
-              disabled={disabled}
-              error={!!nameErrors['emergency_phone']}
-              defaultCountry="IN"
-              placeholder="Enter phone number"
-            />
+            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number <span className="text-red-500">*</span></label>
+            <div className="flex gap-2">
+              {/* Country Code Dropdown */}
+              <select
+                value={selectedCountry.code}
+                onChange={(e) => {
+                  const country = getCountryByCode(e.target.value);
+                  if (country) setSelectedCountry(country);
+                }}
+                className="w-20 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 border-gray-300"
+              >
+                {countries.map((country) => (
+                  <option key={country.code} value={country.code}>
+                    {country.flag} {country.dialCode}
+                  </option>
+                ))}
+              </select>
+
+              {/* Phone Number Input */}
+              <input
+                type="tel"
+                value={emergencyContact.phone}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                  updateEmergencyField('phone', value);
+                }}
+                onBlur={(e) => {
+                  const value = e.target.value;
+                  if (value && value.length !== 10) {
+                    setNameErrors((prev) => ({
+                      ...prev,
+                      emergency_phone: `Please enter a valid 10-digit phone number`,
+                    }));
+                  } else {
+                    setNameErrors((prev) => {
+                      const newErrors = { ...prev };
+                      delete newErrors['emergency_phone'];
+                      return newErrors;
+                    });
+                  }
+                }}
+                className={`flex-1 w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['emergency_phone'] ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                placeholder="Enter 10-digit phone number"
+                maxLength={10}
+              />
+            </div>
             {nameErrors['emergency_phone'] && (
               <p className="text-xs text-red-500 mt-1">{nameErrors['emergency_phone']}</p>
             )}
