@@ -1073,16 +1073,28 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
                 // Extract pricing elements
                 const totalMarkup = Number(pricingBreakdown?.markupAmount || 0);
-                const rawBasePrice = Number(pricingBreakdown?.basePrice || (price - totalMarkup));
-                
-                // headline perNightPrice includes markup but excludes taxes and fees (mf + mft + taxes)
+                // For RateGain: pricingBreakdown.basePrice is null, so derive base by subtracting
+                // excluded taxes (taxesAmountInINR) from price. Do NOT use price directly —
+                // it's the gross total and includes excluded taxes.
+                const rawBasePrice = pricingBreakdown?.basePrice != null
+                  ? Number(pricingBreakdown.basePrice)
+                  : Math.max(0, Number(price) - taxesAmountInINR - totalMarkup);
+
+                // headline perNightPrice: base + markup (taxes excluded)
                 const displayPerNight = (rawBasePrice + totalMarkup) / totalNights;
 
-                // Taxes & fees = mf + mft (management fee + management fee tax) + other backend taxes
+                // Taxes & fees per night
+                // When pricingBreakdown has explicit mf/mft/taxes fields, use them.
+                // For RateGain, those are null/0 — taxesAmountInINR is already the excluded tax total.
                 const mfAmount = Number(pricingBreakdown?.mf || 0);
                 const mftAmount = Number(pricingBreakdown?.mft || 0);
-                const backendTaxes = Number(pricingBreakdown?.taxes || taxesAmountInINR || 0);
-                const taxFeeTotal = mfAmount + mftAmount + backendTaxes;
+                const pricingTaxes = Number(pricingBreakdown?.taxes || 0);
+                // Avoid double-counting: if pricing.taxes is 0 and we derived base via taxesAmountInINR,
+                // use taxesAmountInINR directly; otherwise use the pricing breakdown taxes + mf + mft
+                const backendTaxes = (mfAmount + mftAmount + pricingTaxes) > 0
+                  ? mfAmount + mftAmount + pricingTaxes
+                  : taxesAmountInINR;
+                const taxFeeTotal = backendTaxes;
                 const taxFeePerNight = taxFeeTotal / totalNights;
 
                 // Final total price
@@ -2350,20 +2362,32 @@ const HotelDetailPage: React.FC = () => {
               : rate.netPrice || rate.net || rate.rate || 0; // RG: net field
 
             // Taxes on top of base (excluded from baseNetPrice)
-            const taxOnTop =
-              pricingObj && pricingObj.taxes != null
-                ? (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0)
-                : rate.taxAmount ||
-                rate.tax ||
-                rate.totalTax ||
-                (Array.isArray(rate.taxes?.taxes)
-                  ? rate.taxes.taxes.reduce(
-                    (sum: number, t: any) => sum + Number(t.clientAmount || t.amount || 0),
-                    0,
-                  )
-                  : typeof rate.taxes === 'number'
-                    ? rate.taxes
-                    : 0);
+            // For RateGain: rate.taxes is an object { taxes: [...], allIncluded: bool }
+            // We only count taxes where included===false as "on top" (excluded taxes).
+            // Taxes where included===true are already baked into totalPrice and should NOT
+            // be subtracted again when deriving the base/per-night price.
+            const taxOnTop = (() => {
+              if (pricingObj && pricingObj.taxes != null) {
+                // TripJack path: pricing object has explicit taxes field
+                return (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0);
+              }
+              if (rate.taxAmount || rate.tax || rate.totalTax) {
+                return Number(rate.taxAmount || rate.tax || rate.totalTax || 0);
+              }
+              if (Array.isArray(rate.taxes?.taxes)) {
+                // RateGain path: only sum EXCLUDED taxes (included === false)
+                return rate.taxes.taxes.reduce((sum: number, t: any) => {
+                  const isIncluded =
+                    t.included === true || t.included === 'true' || t.included === 1;
+                  if (isIncluded) return sum; // skip taxes already in price
+                  return sum + Number(t.clientAmount || t.amount || 0);
+                }, 0);
+              }
+              if (typeof rate.taxes === 'number') {
+                return rate.taxes;
+              }
+              return 0;
+            })();
 
             // Discount from offers (handle both flat amounts and percentages)
             const discount = (rate.offers || []).reduce((sum: number, offer: any) => {

@@ -157,10 +157,15 @@ const HotelReviewBooking = () => {
 
   let rawTaxes = backendPricing.taxes ?? r.taxes ?? r.taxAmount ?? 0;
   if (typeof rawTaxes === 'object' && rawTaxes !== null && !Array.isArray(rawTaxes)) {
-    // If it's an object with a taxes array, sum the clientAmount or amount
+    // If it's an object with a taxes array, only sum EXCLUDED taxes (included === false)
+    // Included taxes are already baked into the total price — do NOT subtract them from base
     if (Array.isArray(rawTaxes.taxes)) {
       rawTaxes = rawTaxes.taxes.reduce(
-        (sum: number, t: any) => sum + (Number(t.clientAmount || t.amount) || 0),
+        (sum: number, t: any) => {
+          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
+          if (isIncluded) return sum; // skip taxes already in price
+          return sum + (Number(t.clientAmount || t.amount) || 0);
+        },
         0,
       );
     } else {
@@ -476,9 +481,26 @@ const HotelReviewBooking = () => {
                 ? (pricingObj.basePrice ?? pricingObj.totalPrice ?? 0)
                 : rate.netPrice || rate.net || rate.rate || 0;
 
-              const taxOnTop = pricingObj
-                ? (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0)
-                : rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0;
+              const taxOnTop = (() => {
+                if (pricingObj && pricingObj.taxes != null) {
+                  // TripJack path: pricing object has explicit taxes field
+                  return (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0);
+                }
+                if (rate.taxAmount || rate.tax || rate.totalTax) {
+                  return Number(rate.taxAmount || rate.tax || rate.totalTax || 0);
+                }
+                if (Array.isArray(rate.taxes?.taxes)) {
+                  // RateGain path: only sum EXCLUDED taxes (included === false)
+                  return rate.taxes.taxes.reduce((sum: number, t: any) => {
+                    const isIncluded =
+                      t.included === true || t.included === 'true' || t.included === 1;
+                    if (isIncluded) return sum; // skip taxes already in price
+                    return sum + Number(t.clientAmount || t.amount || 0);
+                  }, 0);
+                }
+                if (typeof rate.taxes === 'number') return rate.taxes;
+                return 0;
+              })();
 
               // Discount from offers (handle both flat amounts and percentages)
               const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
