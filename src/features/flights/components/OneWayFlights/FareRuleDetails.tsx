@@ -577,26 +577,6 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
                               </p>
                             </div>
                           )}
-                          {rule.FareComponentsSummary && (
-                            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <div className="bg-white p-3">
-                                <p className="text-xs text-gray-500">Airline Cancellation Fee</p>
-                                <p className="text-base font-semibold text-gray-900">
-                                  {formatCurrency(
-                                    rule.FareComponentsSummary.AirlineCancellationFee,
-                                  )}
-                                </p>
-                              </div>
-                              <div className="bg-white p-3">
-                                <p className="text-xs text-gray-500">Tripjack Cancellation Fee</p>
-                                <p className="text-base font-semibold text-gray-900">
-                                  {formatCurrency(
-                                    rule.FareComponentsSummary.TripjackCancellationFee,
-                                  )}
-                                </p>
-                              </div>
-                            </div>
-                          )}
                         </div>
                       ))}
                     </div>
@@ -652,22 +632,6 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
                             {rule.policyInfo}
                           </p>
                         </div>
-                        {rule.FareComponentsSummary && (
-                          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="bg-white p-3">
-                              <p className="text-xs text-gray-500">Airline Reschedule Fee</p>
-                              <p className="text-base font-semibold text-gray-900">
-                                {formatCurrency(rule.FareComponentsSummary.AirlineRescheduleFee)}
-                              </p>
-                            </div>
-                            <div className="bg-white p-3">
-                              <p className="text-xs text-gray-500">Tripjack Reschedule Fee</p>
-                              <p className="text-base font-semibold text-gray-900">
-                                {formatCurrency(rule.FareComponentsSummary.TripjackRescheduleFee)}
-                              </p>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>

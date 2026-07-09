@@ -81,25 +81,25 @@ export default function TravellerInfoCard({
     }
   };
 
-  const getBadgeConfig = (refundableType: number = 0) => {
-    switch (refundableType) {
-      case 1:
-        return {
-          text: 'REFUNDABLE',
-          className: 'bg-green-500 text-white',
-        };
-      case 2:
-        return {
-          text: 'PARTIAL REFUND',
-          className: 'bg-yellow-500 text-white',
-        };
-      default:
-        return {
-          text: 'NON-REFUNDABLE',
-          className: 'bg-red-500 text-white',
-        };
-    }
-  };
+  // const getBadgeConfig = (refundableType: number = 0) => {
+  //   switch (refundableType) {
+  //     case 1:
+  //       return {
+  //         text: 'REFUNDABLE',
+  //         className: 'bg-green-500 text-white',
+  //       };
+  //     case 2:
+  //       return {
+  //         text: 'PARTIAL REFUND',
+  //         className: 'bg-yellow-500 text-white',
+  //       };
+  //     default:
+  //       return {
+  //         text: 'NON-REFUNDABLE',
+  //         className: 'bg-red-500 text-white',
+  //       };
+  //   }
+  // };
 
   const getSegmentLabel = (segment: any, index: number, total: number) => {
     if (total > 1) {
@@ -130,7 +130,7 @@ export default function TravellerInfoCard({
 
             {/* Each segment as an INDEPENDENT CARD */}
             {segments.map((flight, index) => {
-              const badge = getBadgeConfig(flight.refundableType);
+              // const badge = getBadgeConfig(flight.refundableType);
               const segmentLabel = getSegmentLabel(flight, index, segments.length);
 
               return (
@@ -183,13 +183,13 @@ export default function TravellerInfoCard({
                         </div>
                         <p className="text-xs text-gray-500 mt-1">{flight.departureDate}</p>
                       </div>
-                      {badge && (
+                      {/* {badge && (
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${badge.className}`}
                         >
                           {badge.text}
                         </span>
-                      )}
+                      )} */}
                     </div>
 
                     {/* Flight Details Grid */}

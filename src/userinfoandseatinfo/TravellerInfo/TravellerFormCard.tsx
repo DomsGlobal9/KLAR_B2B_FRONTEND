@@ -1,5 +1,4 @@
 import React from 'react';
-import { CalendarIcon } from 'lucide-react';
 
 interface TravelerFormData {
   type: 'ADULT' | 'CHILD' | 'INFANT';
@@ -41,11 +40,6 @@ export default function TravellerFormCard({
   nameErrors,
   setNameErrors,
 }: TravellerFormCardProps) {
-  const titleOptions = {
-    ADULT: ['Mr', 'Mrs', 'Ms'],
-    CHILD: ['Master', 'Miss'],
-    INFANT: ['Master', 'Miss'],
-  };
 
   const getTravelerTypeLabel = (type: string, idx: number) => {
     if (type === 'ADULT') return `Adult ${idx + 1} (12yrs+)`;
@@ -109,15 +103,12 @@ export default function TravellerFormCard({
     validatePassportFields();
   };
 
-  // FIX: Safely get title options with a fallback
   const getTitleOptions = (type: string): string[] => {
     if (type === 'ADULT') return ['Mr', 'Mrs', 'Ms'];
     if (type === 'CHILD' || type === 'INFANT') return ['Master', 'Miss'];
-    // Fallback for any unexpected type
     return ['Mr', 'Mrs', 'Ms', 'Master', 'Miss'];
   };
 
-  // Get the title options for this traveler
   const availableTitles = getTitleOptions(traveler.type);
 
   return (
@@ -127,7 +118,6 @@ export default function TravellerFormCard({
       </div>
 
       <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
-        {/* Row 1: Title, First Name, Last Name */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -154,7 +144,7 @@ export default function TravellerFormCard({
               type="text"
               value={traveler.firstName || ''}
               onChange={(e) => {
-                const cleaned = validateNameInput(e.target.value, 'firstName');
+                const cleaned = validateNameInput(e.target.value.toUpperCase(), 'firstName');
                 updateTraveler(index, 'firstName', cleaned);
                 if (cleaned.length > 0 && nameErrors[`firstName_${index}`]) {
                   setNameErrors((prev) => {
@@ -183,9 +173,8 @@ export default function TravellerFormCard({
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`firstName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
               placeholder="Enter first name"
               maxLength={50}
             />
@@ -202,7 +191,7 @@ export default function TravellerFormCard({
               type="text"
               value={traveler.lastName || ''}
               onChange={(e) => {
-                const cleaned = validateNameInput(e.target.value, 'lastName');
+                const cleaned = validateNameInput(e.target.value.toUpperCase(), 'lastName');
                 updateTraveler(index, 'lastName', cleaned);
                 if (cleaned.length > 0 && nameErrors[`lastName_${index}`]) {
                   setNameErrors((prev) => {
@@ -236,9 +225,8 @@ export default function TravellerFormCard({
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`lastName_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
               placeholder="Enter last name"
               maxLength={30}
             />
@@ -248,7 +236,6 @@ export default function TravellerFormCard({
           </div>
         </div>
 
-        {/* Row 2: Date of Birth */}
         <div>
           <label className="block text-xs font-medium text-gray-700 mb-1">
             Date of Birth <span className="text-red-500">*</span>
@@ -288,9 +275,8 @@ export default function TravellerFormCard({
                   });
                 }
               }}
-              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`dob_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
             />
           </div>
           {nameErrors[`dob_${index}`] && (
@@ -298,7 +284,6 @@ export default function TravellerFormCard({
           )}
         </div>
 
-        {/* Passport Section */}
         <div className="border-t border-gray-200 pt-4 mt-2">
           <h4 className="text-sm font-medium text-gray-900 mb-3">Passport Details (Optional)</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -324,9 +309,8 @@ export default function TravellerFormCard({
                   }
                 }}
                 onBlur={handlePassportBlur}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                  nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`passport_${index}`] ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="Enter passport number"
                 maxLength={9}
               />
@@ -369,9 +353,8 @@ export default function TravellerFormCard({
                   }
                 }}
                 onBlur={handlePassportBlur}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                  nameErrors[`passport_issue_${index}`] ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`passport_issue_${index}`] ? 'border-red-500' : 'border-gray-300'
+                  }`}
               />
               {nameErrors[`passport_issue_${index}`] && (
                 <p className="text-xs text-red-500 mt-1">{nameErrors[`passport_issue_${index}`]}</p>
@@ -398,9 +381,8 @@ export default function TravellerFormCard({
                   }
                 }}
                 onBlur={handlePassportBlur}
-                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                  nameErrors[`passport_expiry_${index}`] ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`passport_expiry_${index}`] ? 'border-red-500' : 'border-gray-300'
+                  }`}
               />
               {nameErrors[`passport_expiry_${index}`] && (
                 <p className="text-xs text-red-500 mt-1">

@@ -21,13 +21,12 @@ const getCabinDisplayName = (cabinClass: string): string => {
   return cabinClass;
 };
 
-// Helper to get cabin class order for sorting
 const getCabinOrder = (cabinClass: string): number => {
   const lower = cabinClass?.toLowerCase() || '';
-  if (lower.includes('first')) return 0;
-  if (lower.includes('business')) return 1;
-  if (lower.includes('premium')) return 2;
-  if (lower.includes('economy')) return 3;
+  if (lower.includes('economy')) return 0;
+  if (lower.includes('premium')) return 1;
+  if (lower.includes('business')) return 2;
+  if (lower.includes('first')) return 3;
   return 4;
 };
 
@@ -264,11 +263,10 @@ export default function ReturnFareDetailsCard({
 
     return (
       <div
-        className={`border border-[#272E7CD9] rounded-lg p-8 mb-4 transition-all duration-200 min-h-[400px] flex flex-col ${
-          isSelected
+        className={`border border-[#272E7CD9] rounded-lg p-8 mb-4 transition-all duration-200 min-h-[400px] flex flex-col ${isSelected
             ? 'border-2 border-blue-500 shadow-lg shadow-blue-100'
             : 'hover:border-gray-300'
-        } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
+          } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
         onClick={() => !isLoading && handleFareSelect(fareOption)}
       >
         {/* Price and Fare Name */}
@@ -386,11 +384,11 @@ export default function ReturnFareDetailsCard({
                   {data.airlines?.[0]?.name || 'Air India'} •{' '}
                   {firstSegment?.DepartureTime
                     ? new Date(firstSegment.DepartureTime).toLocaleDateString('en-IN', {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        year: '2-digit',
-                      })
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: 'short',
+                      year: '2-digit',
+                    })
                     : ''}
                 </span>
               </p>
@@ -411,18 +409,18 @@ export default function ReturnFareDetailsCard({
                 const minFare =
                   fares.length > 0
                     ? Math.min(
-                        ...fares.map((f: any) => {
-                          const adultFare =
-                            f.FareDetails?.AdultFare || f.passengerBreakup?.AdultFare || {};
-                          const fareComponents = adultFare.FareComponents || {};
-                          return (
-                            fareComponents.TotalFare ||
-                            fareComponents.NetFare ||
-                            f.priceSummary?.AdultFare?.total ||
-                            0
-                          );
-                        }),
-                      )
+                      ...fares.map((f: any) => {
+                        const adultFare =
+                          f.FareDetails?.AdultFare || f.passengerBreakup?.AdultFare || {};
+                        const fareComponents = adultFare.FareComponents || {};
+                        return (
+                          fareComponents.TotalFare ||
+                          fareComponents.NetFare ||
+                          f.priceSummary?.AdultFare?.total ||
+                          0
+                        );
+                      }),
+                    )
                     : 0;
                 const isActive = activeTab === cabinName;
 
@@ -430,11 +428,10 @@ export default function ReturnFareDetailsCard({
                   <button
                     key={cabinName}
                     onClick={() => setActiveTab(cabinName)}
-                    className={`px-4 py-3 text-left transition-all ${
-                      isActive
+                    className={`px-4 py-3 text-left transition-all ${isActive
                         ? 'border-[#27407C] bg-white text-gray-900'
                         : 'border-transparent bg-white text-gray-500 hover:text-gray-700'
-                    }`}
+                      }`}
                     style={{
                       borderWidth: isActive ? '3px 2px 0px 2px' : '0px',
                       borderStyle: 'solid',
