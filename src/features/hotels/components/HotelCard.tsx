@@ -269,14 +269,16 @@ const HotelCard: React.FC<HotelCardProps> = ({
   };
 
   // Determine if cancellation is free or non-refundable
+  // RateGain hotels don't provide cancellation policies at search time, so don't show static Non-Refundable
   const isNonRefundablePolicy =
-    isRefundable === false ||
+    (source !== 'RateGain' && source !== 'RG' && isRefundable === false) ||
     cancellationPolicy?.toUpperCase().includes('NFR') ||
-    cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
+    (cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE') && source !== 'RateGain' && source !== 'RG');
     
   const isRefundablePolicy = 
     isRefundable === true || 
-    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !isNonRefundablePolicy);
+    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !isNonRefundablePolicy) ||
+    (cancellationPolicy?.toUpperCase().includes('FREE CANCELLATION') && !isNonRefundablePolicy);
 
   // Combine RateGain Meal Plans & Segments into dynamic UI Tags
   const offerTags: string[] = [...hotelBoards].filter((b) => typeof b === 'string');
@@ -466,7 +468,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   : 'bg-red-50 text-red-700 border border-red-200'
               }`}
             >
-              {isRefundablePolicy ? '✓ Refundable' : 'X Non-Refundable'}
+              {isRefundablePolicy ? '✓ Free Cancellation' : 'X Non-Refundable'}
             </span>
           </div>
         )}

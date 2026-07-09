@@ -2395,9 +2395,12 @@ const HotelReviewBooking = () => {
 
                       {/* Refundability */}
                       <div>
-                        {selectedRoom?.cancellationPolicies &&
+                        {((selectedRoom?.cancellationPolicies &&
                           selectedRoom.cancellationPolicies.length > 0 &&
-                          parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0 ? (
+                          parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0) ||
+                          selectedRoom?.isRefundable === true ||
+                          selectedRoom?.refundable === true ||
+                          (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'))) ? (
                           <div
                             style={{
                               display: 'flex',

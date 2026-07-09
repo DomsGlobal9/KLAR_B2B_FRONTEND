@@ -790,6 +790,20 @@ const HotelBookingConfirmed = () => {
                         </div>
                       </div>
                     ))
+                  ) : roomsToBook[0]?.isRefundable || roomsToBook[0]?.cancellationPolicy?.toUpperCase().includes('FREE') || roomsToBook[0]?.refundable ? (
+                    <div className="flex items-center justify-between bg-[#F0FDF4] border border-green-100 rounded-xl p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-green-600 shadow-sm">
+                          <FaCheck />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">Free Cancellation</p>
+                          <p className="text-xs text-gray-500">
+                            This booking is refundable as per hotel policies.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   ) : (
                     <div className="flex items-center justify-between bg-[#FFF4F6] border border-[#FFE4EB] rounded-xl p-4">
                       <div className="flex items-center gap-3">

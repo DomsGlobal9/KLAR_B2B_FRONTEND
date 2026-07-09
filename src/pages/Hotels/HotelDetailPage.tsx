@@ -578,18 +578,19 @@ const RoomCard: React.FC<RoomCardProps> = ({
       refundableLabel ||
       features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
       (cancellationPolicies && cancellationPolicies.length > 0
-        ? cancellationPolicies.some((p) => p.isRefundable)
-          ? 'Refundable'
+        ? cancellationPolicies.some((p) => p.isRefundable || parseFloat(p.amount) === 0)
+          ? 'Free Cancellation'
           : 'Non Refundable'
         : 'Non Refundable');
 
     const isRefPolicy = refundableLabel
       ? !/non[-\s]?refundable/i.test(refundableLabel)
-      : (cancellationPolicies?.some((p) => p.isRefundable) ||
-        (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON')));
+      : (cancellationPolicies?.some((p) => p.isRefundable || parseFloat(p.amount) === 0) ||
+        (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON')) ||
+        cancelStr.toUpperCase().includes('FREE CANCELLATION'));
 
     const isNonRefPolicy =
-      cancellationPolicies?.some((p) => !p.isRefundable) ||
+      cancellationPolicies?.some((p) => !p.isRefundable && parseFloat(p.amount) !== 0) ||
       cancelStr.toUpperCase().includes('NFR') ||
       cancelStr.toUpperCase().includes('NON');
 
@@ -603,9 +604,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
     }
 
     const isRefundable =
-      cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non');
+      (cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non')) ||
+      cancelStr.toLowerCase().includes('free cancellation');
     const formattedCancelStr = isRefundable
-      ? `✓ ${cancelStr}`
+      ? `✓ ${cancelStr.includes('Refundable') ? 'Free Cancellation' : cancelStr}`
       : `X ${cancelStr.includes('Non') ? cancelStr : 'Non Refundable'}`;
 
     // Amenities — board comes from the supplier (via backend). Do NOT fabricate
@@ -718,7 +720,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   }`}
                 style={{ fontFamily: 'Inter, sans-serif' }}
               >
-                {isRefPolicy ? `✓ ${refundableLabel || 'Refundable'}` : `X ${refundableLabel || 'Non-Refundable'}`}
+                {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `X ${refundableLabel || 'Non-Refundable'}`}
               </span>
             </div>
           </div>
@@ -797,12 +799,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const isRefPolicy =
       typeof isRefundable === 'boolean'
         ? isRefundable
-        : (cancellationPolicies?.some((p) => p.isRefundable) || false);
+        : (cancellationPolicies?.some((p) => p.isRefundable || parseFloat(p.amount) === 0) || false);
 
     let cancelStr =
       refundableLabel ||
       features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
-      (isRefPolicy ? '✓ Refundable' : 'Non Refundable');
+      (isRefPolicy ? '✓ Free Cancellation' : 'Non Refundable');
 
     if (cancelStr.trim().toLowerCase().endsWith('from')) {
       const fromDate = cancellationPolicies?.[0]?.fromDate;
@@ -1020,7 +1022,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
                 style={{ fontFamily: 'Inter, sans-serif' }}
               >
-                {isRefPolicy ? `✓ ${refundableLabel || 'Refundable'}` : `✗ ${refundableLabel || 'Non-Refundable'}`}
+                {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `✗ ${refundableLabel || 'Non-Refundable'}`}
               </span>
               {compliance && (compliance.panRequired || compliance.passportRequired) && (
                 <div className="flex gap-2">
