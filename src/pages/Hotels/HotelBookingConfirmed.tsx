@@ -81,7 +81,11 @@ const HotelBookingConfirmed = () => {
   const bookingIdFromUrl = searchParamsUrl.get('bookingId');
   useEffect(() => {
     const refreshData = async () => {
-      const needsData = !bookingData?.bookingDetails || bookingStatus === 'PENDING';
+      const needsData =
+        !bookingData?.bookingDetails ||
+        bookingStatus === 'PENDING' ||
+        bookingStatus === 'MANUAL_REVIEW';
+
 
       if (needsData && bookingIdFromUrl && bookingIdFromUrl !== 'undefined') {
         if (!bookingData?.bookingDetails) setIsLoading(true);
@@ -412,7 +416,7 @@ const HotelBookingConfirmed = () => {
         <div
           className={`rounded-2xl p-10 mb-6 text-center border shadow-sm ${isSuccess
               ? 'bg-[#F0FDF4] border-green-100'
-              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD'
+              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD' || bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING'
                 ? 'bg-yellow-50 border-yellow-100'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'bg-red-50 border-red-100'
@@ -426,7 +430,9 @@ const HotelBookingConfirmed = () => {
           ) : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED' ? (
             <FaInfoCircle className="text-red-500 text-5xl mx-auto mb-4" />
           ) : (
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <div className="flex flex-col items-center justify-center mb-4">
+              <div className={`w-12 h-12 border-4 ${bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING' ? 'border-yellow-500' : 'border-blue-600'} border-t-transparent rounded-full animate-spin shadow-sm`}></div>
+            </div>
           )}
 
           <h1 className="text-3xl font-medium text-gray-900 mb-2">
@@ -436,7 +442,11 @@ const HotelBookingConfirmed = () => {
                 ? 'Booking Held (Awaiting Payment)'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'Booking Failed'
-                  : 'Booking in Progress...'}
+                  : bookingStatus === 'MANUAL_REVIEW'
+                    ? 'Booking Under Manual Review'
+                    : bookingStatus === 'PENDING'
+                      ? 'Booking Pending Confirmation'
+                      : 'Booking in Progress...'}
           </h1>
           <p className="text-gray-600 mb-6">
             {isSuccess
@@ -445,7 +455,11 @@ const HotelBookingConfirmed = () => {
                 ? 'Your room is reserved. Please complete payment.'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'We were unable to complete your booking. Please contact support.'
-                  : 'We are finalising your booking with the hotel. This may take a few moments.'}
+                  : bookingStatus === 'MANUAL_REVIEW'
+                    ? 'The supplier has flagged this booking for manual review. We are continually checking for updates.'
+                    : bookingStatus === 'PENDING'
+                      ? 'We are waiting for final confirmation from the hotel. This may take a little longer.'
+                      : 'We are finalising your booking with the hotel. This may take a few moments.'}
           </p>
 
           <div className="flex justify-center items-center gap-4 text-sm text-gray-500 font-medium">

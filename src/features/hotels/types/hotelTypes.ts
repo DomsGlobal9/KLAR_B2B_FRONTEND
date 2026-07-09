@@ -59,11 +59,21 @@ export interface Destination {
 export interface HotelSuggestion {
   id: string;
   name: string;
-  type: 'city' | 'hotel' | 'recent' | 'popular';
+  type: 'city' | 'hotel' | 'recent' | 'popular' | 'state';
   city?: string;
   country?: string;
   hotelId?: string;
   destCode?: string;
+  /** Short subtitle shown below the name, e.g. "City in India" */
+  subtitle?: string;
+  /** Sub-city suggestions nested under a primary region result (MMT-style) */
+  subSuggestions?: Array<{
+    id: string;
+    name: string;
+    destCode: string;
+    subtitle?: string;
+    tag?: 'POPULAR' | 'TRENDING';
+  }>;
   // For recent searches
   checkIn?: string;
   checkOut?: string;

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { MapPin, Building2, Loader2, Search, TrendingUp } from 'lucide-react';
-import { getHotelSuggestions, getPopularDestinations, getPopularAreas } from '../services/hotelSearchService';
+import { MapPin, Building2, Loader2, Search, TrendingUp, ChevronRight } from 'lucide-react';
+import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
 interface DestinationAutocompleteProps {
@@ -11,10 +11,22 @@ interface DestinationAutocompleteProps {
   style?: React.CSSProperties;
 }
 
-// Popular areas will be loaded dynamically from the backend database.
-
-const DEBOUNCE_MS = 500;
+const DEBOUNCE_MS = 250; // Fast — 250ms like MMT
 const MIN_CHARS = 2;
+
+/** Highlight the matching query portion in bold inside a name string */
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  if (!query || query.length < 2) return <>{text}</>;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <strong className="font-bold text-gray-900">{text.slice(idx, idx + query.length)}</strong>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
 
 export default function DestinationAutocomplete({
   value,
@@ -26,23 +38,16 @@ export default function DestinationAutocomplete({
   const [isOpen, setIsOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<HotelSuggestion[]>([]);
   const [popularDestinations, setPopularDestinations] = useState<HotelSuggestion[]>([]);
-  const [popularAreasRecord, setPopularAreasRecord] = useState<Record<string, Array<{ name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }>>>({});
   const [isLoading, setIsLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load popular destinations once for showing when input is empty
+  // Load popular destinations once for when input is empty
   useEffect(() => {
     getPopularDestinations()
       .then((data) => setPopularDestinations(data.slice(0, 6)))
-      .catch(() => {});
-  }, []);
-
-  // Load popular sub-areas dynamically from database
-  useEffect(() => {
-    getPopularAreas()
-      .then((data) => setPopularAreasRecord(data))
       .catch(() => {});
   }, []);
 
@@ -70,10 +75,10 @@ export default function DestinationAutocomplete({
     try {
       const results = await getHotelSuggestions(query, abortRef.current.signal);
       if (!abortRef.current.signal.aborted) {
-        // Client-side dedup by name+type
+        // Client-side dedup by id
         const seen = new Map<string, HotelSuggestion>();
         for (const item of results) {
-          const key = `${item.type}::${(item.name || item.id || '').toLowerCase()}`;
+          const key = item.id || item.name?.toLowerCase() || '';
           if (!seen.has(key)) seen.set(key, item);
         }
         setSuggestions(Array.from(seen.values()));
@@ -104,37 +109,28 @@ export default function DestinationAutocomplete({
     if (s.type === 'hotel') {
       onChange(displayName, '', s.hotelId);
     } else {
-      onChange(displayName, s.destCode || s.id || '', undefined);
+      // Only pass destCode if it's a valid GEO: token — otherwise let backend text-resolve
+      const destCode = s.destCode?.startsWith('GEO:') ? s.destCode : '';
+      onChange(displayName, destCode, undefined);
     }
     setIsOpen(false);
     setSuggestions([]);
   };
 
-  const handleAreaSelect = (cityName: string, areaName: string, cityCode: string) => {
-    // Search as "<Area>, <City>" — e.g. "Gachibowli, Hyderabad"
-    onChange(`${areaName}, ${cityName}`, cityCode, undefined);
+  const handleSubSelect = (
+    sub: NonNullable<HotelSuggestion['subSuggestions']>[number],
+  ) => {
+    // Sub-city: search by city name — backend geocodes it correctly
+    // Do NOT pass raw GEO coordinates to avoid country confusion
+    const destCode = sub.destCode?.startsWith('GEO:') ? sub.destCode : '';
+    onChange(sub.name, destCode, undefined);
     setIsOpen(false);
     setSuggestions([]);
   };
 
-  // Separate city and hotel suggestions for grouped rendering
-  const citySuggestions = suggestions.filter((s) => s.type === 'city');
+  // Separate city and hotel suggestions
+  const citySuggestions = suggestions.filter((s) => s.type === 'city' || s.type === 'state');
   const hotelSuggestions = suggestions.filter((s) => s.type === 'hotel');
-
-  // Find the first city in results that has known sub-areas.
-  // Scan all city suggestions — so "hyd" → skips "hyde park" (no areas),
-  // finds "hyderabad india" and correctly shows Hyderabad sub-areas.
-  let topCity: HotelSuggestion | undefined;
-  let popularAreas: { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[] = [];
-  for (const city of citySuggestions) {
-    const firstWord = city.name.toLowerCase().split(/[\s,]/)[0].trim();
-    const areas = popularAreasRecord[firstWord];
-    if (areas && areas.length > 0) {
-      topCity = city;
-      popularAreas = areas;
-      break;
-    }
-  }
 
   const showEmpty = value.length >= MIN_CHARS && !isLoading && suggestions.length === 0;
 
@@ -143,6 +139,7 @@ export default function DestinationAutocomplete({
       {/* Input */}
       <div className="relative w-full h-full">
         <input
+          ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => handleInputChange(e.target.value)}
@@ -166,29 +163,52 @@ export default function DestinationAutocomplete({
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute z-50 w-full md:min-w-[480px] mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto thin-scrollbar">
-          {/* ── Empty state: show popular destinations ── */}
+        <div
+          className="absolute z-50 w-full md:min-w-[480px] mt-2 bg-white rounded-2xl shadow-2xl overflow-hidden"
+          style={{
+            border: '1px solid #e5e7eb',
+            maxHeight: '480px',
+            overflowY: 'auto',
+          }}
+        >
+          {/* ── Search echo row (MMT style) ── */}
+          {value.length >= MIN_CHARS && (
+            <div
+              className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 cursor-pointer hover:bg-blue-50 transition-colors group"
+              onClick={() => {
+                onChange(value, '', undefined);
+                setIsOpen(false);
+                setSuggestions([]);
+              }}
+            >
+              <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100">
+                <Search className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
+              </div>
+              <span className="text-sm font-medium text-gray-700">{value}</span>
+              <ChevronRight className="w-4 h-4 text-gray-300 ml-auto" />
+            </div>
+          )}
+
+          {/* ── Empty state: Popular Destinations ── */}
           {value.length < MIN_CHARS && popularDestinations.length > 0 && (
             <div className="py-2">
-              <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <div className="px-4 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                 Popular Destinations
               </div>
               {popularDestinations.map((dest, i) => (
                 <button
                   key={`pop-${i}`}
                   onClick={() => handleSelect(dest)}
-                  className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                  className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center flex-shrink-0 group-hover:bg-orange-100 transition-colors">
                       <TrendingUp className="w-4 h-4 text-orange-500" />
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-900 text-xs">{dest.name || dest.id}</p>
+                      <p className="font-semibold text-gray-900 text-sm">{dest.name || dest.id}</p>
                       {dest.country && (
-                        <p className="text-[10px] text-gray-400 uppercase tracking-tight">
-                          {dest.country}
-                        </p>
+                        <p className="text-xs text-gray-400 mt-0.5">{dest.country}</p>
                       )}
                     </div>
                   </div>
@@ -199,105 +219,103 @@ export default function DestinationAutocomplete({
 
           {/* ── Typed suggestions ── */}
           {value.length >= MIN_CHARS && !isLoading && suggestions.length > 0 && (
-            <div className="py-1">
-              {/* City results */}
-              {citySuggestions.length > 0 && (
-                <div>
-                  {citySuggestions.slice(0, 4).map((s) => (
-                    <button
-                       key={`city-${s.id}`}
-                      onClick={() => handleSelect(s)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
-                          <MapPin className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-xs leading-tight truncate">
-                            {s.name}
-                          </p>
-                          <p className="text-[10px] text-gray-400 uppercase tracking-tight mt-0.5">
-                            {s.country ? `City · ${s.country}` : 'City'}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div>
+              {/* City / Region results — MMT primary style */}
+              {citySuggestions.slice(0, 4).map((s) => (
+                <div key={`city-${s.id}`}>
+                  {/* Primary city row */}
+                  <button
+                    onClick={() => handleSelect(s)}
+                    className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors group flex items-center gap-3"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 transition-colors">
+                      <MapPin className="w-4 h-4 text-blue-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-gray-900 text-sm leading-tight">
+                        <HighlightMatch text={s.name} query={value} />
+                      </p>
+                      {s.subtitle && (
+                        <p className="text-xs text-gray-400 mt-0.5">{s.subtitle}</p>
+                      )}
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-gray-300 flex-shrink-0" />
+                  </button>
 
-              {/* Popular sub-areas for top matched city — MMT style */}
-              {topCity && popularAreas.length > 0 && (
-                <div className="border-b border-gray-100">
-                  <div className="px-4 pt-3 pb-1 flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400" />
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                      Popular areas in{' '}
-                      <span className="text-blue-600">{topCity.name.split(',')[0]}</span>
-                    </span>
-                  </div>
-                  <div className="pl-6 border-l-2 border-gray-100 ml-6 mb-2">
-                    {popularAreas.map((area, i) => (
-                      <button
-                        key={`area-${i}`}
-                        onClick={() =>
-                          handleAreaSelect(
-                            topCity.name.split(',')[0],
-                            area.name,
-                            topCity.destCode || topCity.id || '',
-                          )
-                        }
-                        className="w-full px-3 py-2 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
-                      >
-                        <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-gray-800 text-xs">{area.name}</span>
-                            {area.tag && (
-                              <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
-                                  area.tag === 'POPULAR'
-                                    ? 'text-purple-600 border-purple-300 bg-purple-50'
-                                    : 'text-orange-600 border-orange-300 bg-orange-50'
-                                }`}
-                              >
-                                {area.tag}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-gray-400 mt-0.5">{area.description}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                  {/* Sub-city suggestions (MMT "Popular locations in Goa" pattern) */}
+                  {s.subSuggestions && s.subSuggestions.length > 0 && (
+                    <div className="border-b border-gray-100 pb-2">
+                      {/* Section header */}
+                      <div className="flex items-center gap-2 px-4 pt-1 pb-2">
+                        <MapPin className="w-3 h-3 text-gray-300 flex-shrink-0" />
+                        <span className="text-[11px] font-semibold text-gray-400">
+                          Popular locations in{' '}
+                          <strong className="text-gray-600 font-bold">
+                            {s.name.split(',')[0]}
+                          </strong>
+                        </span>
+                      </div>
+
+                      {/* Tree-line sub items */}
+                      <div className="ml-6 pl-3 border-l-2 border-gray-100">
+                        {s.subSuggestions.map((sub, idx) => (
+                          <button
+                            key={`sub-${sub.id}-${idx}`}
+                            onClick={() => handleSubSelect(sub)}
+                            className="w-full px-3 py-2 text-left hover:bg-blue-50 transition-colors rounded-lg flex items-start gap-3 group"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium text-gray-800">
+                                  <HighlightMatch text={sub.name} query={value} />
+                                </span>
+                                {sub.tag && (
+                                  <span
+                                    className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                                      sub.tag === 'POPULAR'
+                                        ? 'text-purple-600 border-purple-300 bg-purple-50'
+                                        : 'text-orange-600 border-orange-300 bg-orange-50'
+                                    }`}
+                                  >
+                                    {sub.tag}
+                                  </span>
+                                )}
+                              </div>
+                              {sub.subtitle && (
+                                <p className="text-[11px] text-gray-400 mt-0.5">{sub.subtitle}</p>
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
 
               {/* Hotel results */}
               {hotelSuggestions.length > 0 && (
                 <div>
-                  <div className="px-4 pt-3 pb-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <div className="px-4 pt-3 pb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     Hotels
                   </div>
                   {hotelSuggestions.slice(0, 5).map((s) => (
                     <button
                       key={`hotel-${s.id}`}
                       onClick={() => handleSelect(s)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                      className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors group flex items-center gap-3"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
-                          <Building2 className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-xs leading-tight truncate">
-                            {s.name}
-                          </p>
-                          <p className="text-[10px] text-gray-400 uppercase tracking-tight mt-0.5">
-                            {s.city ? `Hotel · ${s.city}` : 'Hotel'}
-                          </p>
-                        </div>
+                      <div className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-50 transition-colors">
+                        <Building2 className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-900 text-sm leading-tight truncate">
+                          <HighlightMatch text={s.name} query={value} />
+                        </p>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {s.subtitle || (s.city ? `Hotel · ${s.city}` : 'Hotel')}
+                        </p>
                       </div>
                     </button>
                   ))}
@@ -310,17 +328,18 @@ export default function DestinationAutocomplete({
           {showEmpty && (
             <div className="py-1">
               <button
-                onClick={() => onChange(value, '', undefined)}
+                onClick={() => {
+                  onChange(value, '', undefined);
+                  setIsOpen(false);
+                }}
                 className="w-full px-4 py-4 text-left hover:bg-blue-50 transition-colors group flex items-center gap-3"
               >
-                <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
                   <Search className="w-4 h-4 text-blue-600" />
                 </div>
                 <div>
-                  <p className="font-bold text-gray-900 text-sm">Search for "{value}"</p>
-                  <p className="text-[11px] text-gray-400 uppercase tracking-tight">
-                    Global Search
-                  </p>
+                  <p className="font-semibold text-gray-900 text-sm">Search for "{value}"</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Global Search</p>
                 </div>
               </button>
             </div>
@@ -331,10 +350,10 @@ export default function DestinationAutocomplete({
             <div className="py-3 px-4 space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center gap-3 animate-pulse">
-                  <div className="w-9 h-9 bg-gray-100 rounded-lg flex-shrink-0" />
-                  <div className="flex-1 space-y-1.5">
-                    <div className="h-3 bg-gray-100 rounded w-3/4" />
-                    <div className="h-2.5 bg-gray-100 rounded w-1/2" />
+                  <div className="w-9 h-9 bg-gray-100 rounded-xl flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 bg-gray-100 rounded w-2/3" />
+                    <div className="h-2.5 bg-gray-100 rounded w-1/3" />
                   </div>
                 </div>
               ))}
