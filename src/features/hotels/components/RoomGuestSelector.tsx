@@ -5,6 +5,7 @@ import type { RoomOccupancy } from '../types/hotelTypes';
 interface RoomGuestSelectorProps {
   rooms: RoomOccupancy[];
   onChange: (rooms: RoomOccupancy[]) => void;
+  onApply?: (rooms: RoomOccupancy[]) => void;
   className?: string;
   style?: React.CSSProperties;
   maxRooms?: number;
@@ -13,14 +14,22 @@ interface RoomGuestSelectorProps {
 const RoomGuestSelector = ({
   rooms,
   onChange,
+  onApply,
   className = '',
   style,
   maxRooms = 9,
 }: RoomGuestSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [localRooms, setLocalRooms] = useState<RoomOccupancy[]>(rooms);
   const dropdownRef = useRef<HTMLDivElement>(null);
   // Track when a native <select> is open so we suppress outside-click
   const selectOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setLocalRooms(rooms);
+    }
+  }, [isOpen, rooms]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,10 +57,10 @@ const RoomGuestSelector = ({
     };
   }, [isOpen]);
 
-  const getSummaryText = () => {
-    const totalRooms = rooms.length;
-    const totalAdults = rooms.reduce((sum, room) => sum + room.Adults, 0);
-    const totalChildren = rooms.reduce((sum, room) => sum + room.Children, 0);
+  const getSummaryText = (r: RoomOccupancy[]) => {
+    const totalRooms = r.length;
+    const totalAdults = r.reduce((sum, room) => sum + room.Adults, 0);
+    const totalChildren = r.reduce((sum, room) => sum + room.Children, 0);
 
     const parts = [`${totalRooms} Room${totalRooms > 1 ? 's' : ''}`];
     if (totalAdults > 0) parts.push(`${totalAdults} Adult${totalAdults > 1 ? 's' : ''}`);
@@ -61,68 +70,78 @@ const RoomGuestSelector = ({
 
   const updateRoom = useCallback(
     (index: number, field: 'Adults' | 'Children', value: number) => {
-      const newRooms = [...rooms];
-      const room = newRooms[index];
-      if (!room) return;
+      setLocalRooms((prevRooms) => {
+        const newRooms = [...prevRooms];
+        const room = newRooms[index];
+        if (!room) return prevRooms;
 
-      const updatedRoom: RoomOccupancy = {
-        ...room,
-        Adults: room.Adults,
-        Children: room.Children,
-        childrenAges: room.childrenAges || [],
-        paxes: room.paxes || [],
-      };
+        const updatedRoom: RoomOccupancy = {
+          ...room,
+          Adults: room.Adults,
+          Children: room.Children,
+          childrenAges: room.childrenAges || [],
+          paxes: room.paxes || [],
+        };
 
-      if (field === 'Adults') updatedRoom.Adults = Math.max(1, value);
-      if (field === 'Children') {
-        const childCount = Math.max(0, value);
-        updatedRoom.Children = childCount;
-        const currentAges = room.childrenAges || [];
-        updatedRoom.childrenAges =
-          childCount > currentAges.length
-            ? [...currentAges, ...Array(childCount - currentAges.length).fill(5)]
-            : currentAges.slice(0, childCount);
-      }
+        if (field === 'Adults') updatedRoom.Adults = Math.max(1, value);
+        if (field === 'Children') {
+          const childCount = Math.max(0, value);
+          updatedRoom.Children = childCount;
+          const currentAges = room.childrenAges || [];
+          updatedRoom.childrenAges =
+            childCount > currentAges.length
+              ? [...currentAges, ...Array(childCount - currentAges.length).fill(5)]
+              : currentAges.slice(0, childCount);
+        }
 
-      newRooms[index] = updatedRoom;
-      onChange(newRooms);
+        newRooms[index] = updatedRoom;
+        return newRooms;
+      });
     },
-    [rooms, onChange],
+    [],
   );
 
   const updateChildAge = useCallback(
     (roomIndex: number, childIndex: number, age: number) => {
-      const newRooms = [...rooms];
-      const room = newRooms[roomIndex];
-      if (room && room.childrenAges) {
-        const childrenAges = [...room.childrenAges];
-        childrenAges[childIndex] = Math.max(0, Math.min(11, age));
-        newRooms[roomIndex] = {
-          ...room,
-          childrenAges,
-          Adults: room.Adults,
-          Children: room.Children,
-          paxes: room.paxes || [],
-        };
-        onChange(newRooms);
-      }
+      setLocalRooms((prevRooms) => {
+        const newRooms = [...prevRooms];
+        const room = newRooms[roomIndex];
+        if (room && room.childrenAges) {
+          const childrenAges = [...room.childrenAges];
+          childrenAges[childIndex] = Math.max(0, Math.min(11, age));
+          newRooms[roomIndex] = {
+            ...room,
+            childrenAges,
+            Adults: room.Adults,
+            Children: room.Children,
+            paxes: room.paxes || [],
+          };
+        }
+        return newRooms;
+      });
     },
-    [rooms, onChange],
+    [],
   );
 
   const addRoom = useCallback(() => {
-    if (rooms.length < maxRooms) {
-      onChange([...rooms, { Adults: 1, Children: 0, childrenAges: [], paxes: [] }]);
-    }
-  }, [rooms, maxRooms, onChange]);
+    setLocalRooms((prevRooms) => {
+      if (prevRooms.length < maxRooms) {
+        return [...prevRooms, { Adults: 1, Children: 0, childrenAges: [], paxes: [] }];
+      }
+      return prevRooms;
+    });
+  }, [maxRooms]);
 
   const removeRoom = useCallback(
     (index: number) => {
-      if (rooms.length > 1) {
-        onChange(rooms.filter((_, i) => i !== index));
-      }
+      setLocalRooms((prevRooms) => {
+        if (prevRooms.length > 1) {
+          return prevRooms.filter((_, i) => i !== index);
+        }
+        return prevRooms;
+      });
     },
-    [rooms, onChange],
+    [],
   );
 
   /** Stop ALL events bubbling out of the dropdown panel */
@@ -144,7 +163,7 @@ const RoomGuestSelector = ({
         className={`w-full flex items-center text-left transition-all ${className}`}
         style={style}
       >
-        <span className="truncate">{getSummaryText()}</span>
+        <span className="truncate">{getSummaryText(rooms)}</span>
       </button>
 
       {/* Dropdown panel */}
@@ -163,7 +182,7 @@ const RoomGuestSelector = ({
             w-[calc(100vw-24px)]
             xs:w-[320px]
             sm:w-[360px]
-            ${rooms.length > 1 ? 'md:w-[580px]' : 'md:w-[340px]'}
+            ${localRooms.length > 1 ? 'md:w-[580px]' : 'md:w-[340px]'}
           `}
           style={{
             maxWidth: 'calc(100vw - 24px)',
@@ -174,10 +193,10 @@ const RoomGuestSelector = ({
             <div className="flex-1 overflow-y-auto pr-1">
               <div
                 className={`grid gap-x-6 gap-y-5 ${
-                  rooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+                  localRooms.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
                 }`}
               >
-                {rooms.map((room, index) => (
+                {localRooms.map((room, index) => (
                   <div key={index} className="relative">
                     {/* Room header */}
                     <div className="flex items-center justify-between mb-3">
@@ -307,7 +326,7 @@ const RoomGuestSelector = ({
 
             {/* Footer actions */}
             <div className="pt-4 mt-4 border-t border-gray-100 flex flex-col gap-2.5 shrink-0">
-              {rooms.length < maxRooms && (
+              {localRooms.length < maxRooms && (
                 <button
                   type="button"
                   onMouseDown={stopAll}
@@ -321,7 +340,12 @@ const RoomGuestSelector = ({
               <button
                 type="button"
                 onMouseDown={stopAll}
-                onClick={(e) => { stopAll(e); setIsOpen(false); }}
+                onClick={(e) => { 
+                  stopAll(e); 
+                  onChange(localRooms);
+                  setIsOpen(false); 
+                  if (onApply) onApply(localRooms);
+                }}
                 className="w-full bg-gradient-to-r from-blue-600 to-blue-500
                            hover:from-blue-700 hover:to-blue-600 text-white py-2.5 rounded-lg
                            font-bold shadow-md hover:shadow-lg transition-all text-sm"
