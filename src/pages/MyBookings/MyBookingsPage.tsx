@@ -36,7 +36,14 @@ interface HotelBooking {
   reservationId: string;
   propertyId: string;
   propertyCode: string;
-  status: 'CONFIRMED' | 'CANCELLED' | 'PENDING' | 'FAILED';
+  status:
+    | 'CONFIRMED'
+    | 'CANCELLED'
+    | 'PENDING'
+    | 'FAILED'
+    | 'HELD'
+    | 'CANCELLATION_PENDING'
+    | 'MANUAL_REVIEW';
   checkIn: string;
   checkOut: string;
   totalAmount: number;
@@ -3492,11 +3499,17 @@ const MyBookingsPage = () => {
       const res: any = await cancelHotelBookingApi(cancelData);
 
       if (res && res.isFullyCancelled === false) {
-        alert(
-          `Cancellation initiated successfully. Current status at supplier: ${res.tjStatus || 'Pending'}. Final status will update once confirmed by TripJack.`,
-        );
+        const refundLine =
+          res.refundAmount !== undefined && res.refundAmount !== null
+            ? ` A refund of ₹${res.refundAmount} will be issued to your original payment method once the hotel confirms.`
+            : '';
+        alert(`Cancellation requested. We are waiting for the hotel to confirm it.${refundLine}`);
+        // CANCELLATION_PENDING, not PENDING — a PENDING booking is one we are
+        // still trying to create, and the two must not look alike.
         setHotelBookings((prev) =>
-          prev.map((b) => (b._id === selectedBooking._id ? { ...b, status: 'PENDING' } : b)),
+          prev.map((b) =>
+            b._id === selectedBooking._id ? { ...b, status: 'CANCELLATION_PENDING' } : b,
+          ),
         );
       } else {
         setHotelBookings((prev) =>

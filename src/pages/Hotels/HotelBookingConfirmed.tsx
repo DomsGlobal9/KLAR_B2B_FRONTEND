@@ -27,6 +27,27 @@ import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import { formatHotelImageUrl } from '@/utils/hotelUtils';
 import { getHotelBookingDetails, downloadBookingPdf } from '@/features/hotels/services/hotelBookingService';
 
+/**
+ * Statuses the backend will not move a booking out of. Anything else — PENDING,
+ * SUPPLIER_PENDING, MANUAL_REVIEW, PRECHECK_VALIDATED, PAYMENT_RESERVED — means
+ * TripJack/RateGain is still deciding, so we keep polling booking details.
+ */
+const TERMINAL_STATUSES = [
+  'CONFIRMED',
+  'SUCCESS',
+  'HELD',
+  'ON_HOLD',
+  'FAILED',
+  'ABORTED',
+  'CANCELLED',
+];
+
+const isTerminalStatus = (status?: string) => !!status && TERMINAL_STATUSES.includes(status);
+
+/** Matches the backend poll window: 36 attempts × 5s = 180s. */
+const MAX_POLL_ATTEMPTS = 36;
+const POLL_INTERVAL_MS = 5000;
+
 const calculateNights = (checkIn?: string, checkOut?: string) => {
   if (!checkIn || !checkOut) return 1;
   const inDate = new Date(checkIn);
@@ -81,10 +102,7 @@ const HotelBookingConfirmed = () => {
   const bookingIdFromUrl = searchParamsUrl.get('bookingId');
   useEffect(() => {
     const refreshData = async () => {
-      const needsData =
-        !bookingData?.bookingDetails ||
-        bookingStatus === 'PENDING' ||
-        bookingStatus === 'MANUAL_REVIEW';
+      const needsData = !bookingData?.bookingDetails || !isTerminalStatus(bookingStatus);
 
 
       if (needsData && bookingIdFromUrl && bookingIdFromUrl !== 'undefined') {
@@ -194,7 +212,9 @@ const HotelBookingConfirmed = () => {
                 markupAmount: data.markupAmount || 0,
               },
             });
-            if (data.status !== bookingStatus) setBookingStatus(data.status);
+            // Guard against an undefined status clobbering a terminal one and
+            // restarting the poll loop.
+            if (data.status && data.status !== bookingStatus) setBookingStatus(data.status);
           }
         } catch (err: any) {
           if (!bookingData?.bookingDetails) setError('Failed to load booking details');
@@ -208,16 +228,17 @@ const HotelBookingConfirmed = () => {
 
   useEffect(() => {
     let pollInterval: NodeJS.Timeout | undefined;
-    const isTerminal = ['CONFIRMED', 'HELD', 'FAILED', 'SUCCESS', 'ON_HOLD', 'ABORTED'].includes(
-      bookingStatus,
-    );
-    if (!isTerminal && !error && retryCount < 36) {
-      pollInterval = setInterval(() => setRetryCount((prev) => prev + 1), 5000);
+    if (!isTerminalStatus(bookingStatus) && !error && retryCount < MAX_POLL_ATTEMPTS) {
+      pollInterval = setInterval(() => setRetryCount((prev) => prev + 1), POLL_INTERVAL_MS);
     }
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [bookingStatus, error, bookingIdFromUrl]);
+  }, [bookingStatus, error, bookingIdFromUrl, retryCount]);
+
+  // The poll gave up but the backend cron keeps working the booking. Tell the
+  // guest that rather than spinning at them forever.
+  const pollExhausted = !isTerminalStatus(bookingStatus) && retryCount >= MAX_POLL_ATTEMPTS;
 
   useEffect(() => {
     const handlePopState = () => navigate('/dashboard', { replace: true });
@@ -429,6 +450,8 @@ const HotelBookingConfirmed = () => {
             </div>
           ) : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED' ? (
             <FaInfoCircle className="text-red-500 text-5xl mx-auto mb-4" />
+          ) : pollExhausted ? (
+            <FaInfoCircle className="text-yellow-500 text-5xl mx-auto mb-4" />
           ) : (
             <div className="flex flex-col items-center justify-center mb-4">
               <div className={`w-12 h-12 border-4 ${bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING' ? 'border-yellow-500' : 'border-blue-600'} border-t-transparent rounded-full animate-spin shadow-sm`}></div>
@@ -442,11 +465,13 @@ const HotelBookingConfirmed = () => {
                 ? 'Booking Held (Awaiting Payment)'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'Booking Failed'
-                  : bookingStatus === 'MANUAL_REVIEW'
-                    ? 'Booking Under Manual Review'
-                    : bookingStatus === 'PENDING'
-                      ? 'Booking Pending Confirmation'
-                      : 'Booking in Progress...'}
+                  : pollExhausted
+                    ? 'Confirmation is Taking Longer Than Usual'
+                    : bookingStatus === 'MANUAL_REVIEW'
+                      ? 'Booking Under Manual Review'
+                      : bookingStatus === 'PENDING'
+                        ? 'Booking Pending Confirmation'
+                        : 'Booking in Progress...'}
           </h1>
           <p className="text-gray-600 mb-6">
             {isSuccess
@@ -455,11 +480,13 @@ const HotelBookingConfirmed = () => {
                 ? 'Your room is reserved. Please complete payment.'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'We were unable to complete your booking. Please contact support.'
-                  : bookingStatus === 'MANUAL_REVIEW'
-                    ? 'The supplier has flagged this booking for manual review. We are continually checking for updates.'
-                    : bookingStatus === 'PENDING'
-                      ? 'We are waiting for final confirmation from the hotel. This may take a little longer.'
-                      : 'We are finalising your booking with the hotel. This may take a few moments.'}
+                  : pollExhausted
+                    ? 'Your payment is safe and we are still confirming with the hotel. You will receive an email as soon as it is confirmed — you can also check My Bookings later.'
+                    : bookingStatus === 'MANUAL_REVIEW'
+                      ? 'The supplier has flagged this booking for manual review. We are continually checking for updates.'
+                      : bookingStatus === 'PENDING'
+                        ? 'We are waiting for final confirmation from the hotel. This may take a little longer.'
+                        : 'We are finalising your booking with the hotel. This may take a few moments.'}
           </p>
 
           <div className="flex justify-center items-center gap-4 text-sm text-gray-500 font-medium">
