@@ -82,6 +82,10 @@ export default function BeforeBookingConfirmation({
   const [flightSegments, setFlightSegments] = useState<FlightSegment[]>([]);
   const [tripType, setTripType] = useState<string>('oneway');
   const [passengerCount, setPassengerCount] = useState({ ADULT: 0, CHILD: 0, INFANT: 0 });
+  const [gstInfo, setGstInfo] = useState<any>(null);
+  const [emergencyContact, setEmergencyContact] = useState<any>(null);
+  const [allTravellerDetails, setAllTravellerDetails] = useState<any>(null);
+
 
   // Steps for progress bar
   const steps = [
@@ -92,12 +96,47 @@ export default function BeforeBookingConfirmation({
     { id: 5, name: 'Booking Confirmed' },
   ];
 
-  const currentStep = 4; // Payment method step
+  const currentStep = 4;
+
+  useEffect(() => {
+    try {
+      const allDetailsStr = sessionStorage.getItem('allTravellerDetails');
+      if (allDetailsStr) {
+        const allDetails = JSON.parse(allDetailsStr);
+        setAllTravellerDetails(allDetails);
+
+        if (allDetails.gstInfo) {
+          setGstInfo(allDetails.gstInfo);
+        }
+
+        if (allDetails.emergencyContact) {
+          setEmergencyContact(allDetails.emergencyContact);
+        }
+      }
+
+      const gstStr = sessionStorage.getItem('gstInfo');
+      if (gstStr) {
+        setGstInfo(JSON.parse(gstStr));
+      }
+
+      const emergencyStr = sessionStorage.getItem('emergencyContact');
+      if (emergencyStr) {
+        setEmergencyContact(JSON.parse(emergencyStr));
+      }
+
+      const payloadStr = sessionStorage.getItem('bookingPayload');
+      if (payloadStr) {
+        console.log('Full booking payload:', JSON.parse(payloadStr));
+      }
+    } catch (error) {
+      console.error('Error fetching traveller details:', error);
+    }
+  }, []);
 
   useEffect(() => {
     const getDataFromStorage = () => {
       try {
-        
+
         if (location.state) {
           console.log('📍 Location state data:', location.state);
 
@@ -398,7 +437,7 @@ export default function BeforeBookingConfirmation({
     return () => clearInterval(timer);
   }, [timeLeft]);
 
-  
+
   useEffect(() => {
     try {
       const travelerInfoStr = sessionStorage.getItem('travelerInfo');
@@ -615,15 +654,6 @@ export default function BeforeBookingConfirmation({
         totalPrice: totalAmount.total || 0,
         ...(holdBooking && { isHold: true }),
       };
-
-      console.log('📤 Sending booking payload:', JSON.stringify(updatePayload, null, 2));
-      console.log('📊 Breakdown:', {
-        baseFare: totalAmount.baseFare,
-        seatTotal: totalAmount.seatTotal,
-        tripjackPrice: tripjackPrice,
-        markup: totalAmount.markup,
-        total: totalAmount.total,
-      });
 
       const response = await updateAndBook(updatePayload);
 
@@ -913,6 +943,9 @@ export default function BeforeBookingConfirmation({
               travelerDetails={travelerDetails}
               travelerCount={travelerCount}
               contactDetails={contactDetails}
+              gstInfo={gstInfo}
+              emergencyContact={emergencyContact}
+              allTravellerDetails={allTravellerDetails}
             />
 
             <SelectedAddonsSection
