@@ -44,7 +44,6 @@ interface FlightSegment {
 }
 
 export default function BeforeBookingConfirmation({
-  onBack,
   onContinue,
 }: BeforeBookingConfirmationProps) {
   const navigate = useNavigate();
@@ -98,7 +97,7 @@ export default function BeforeBookingConfirmation({
   useEffect(() => {
     const getDataFromStorage = () => {
       try {
-        // 1. First check location.state (passed from SeatSelection navigation)
+        
         if (location.state) {
           console.log('📍 Location state data:', location.state);
 
@@ -166,21 +165,28 @@ export default function BeforeBookingConfirmation({
           const travelerInfo = JSON.parse(travelerInfoStr);
           setTravelerDetails(travelerInfo);
 
-          // Calculate passenger counts
-          // const travelers = travelerInfo.travelers || travelerInfo || [];
-          // const adultCount = travelers.filter((t: any) => t.paxType === 'ADULT' || t.type === 'ADULT').length;
-          // const childCount = travelers.filter((t: any) => t.paxType === 'CHILD' || t.type === 'CHILD').length;
-          // const infantCount = travelers.filter((t: any) => t.paxType === 'INFANT' || t.type === 'INFANT').length;
-
-          // setPassengerCount({
-          //   ADULT: adultCount || 1,
-          //   CHILD: childCount || 0,
-          //   INFANT: infantCount || 0
-          // });
+          const travelersList = travelerInfo.travelers || travelerInfo || [];
 
           if (!travelerCount) {
-            const count = travelers.length || 1;
+            const count = travelersList.length || 1;
             setTravelerCount(count);
+          }
+          const adultCount = travelersList.filter((t: any) =>
+            t.paxType === 'ADULT' || t.type === 'ADULT' || t.ageType === 'ADULT'
+          ).length;
+          const childCount = travelersList.filter((t: any) =>
+            t.paxType === 'CHILD' || t.type === 'CHILD' || t.ageType === 'CHILD'
+          ).length;
+          const infantCount = travelersList.filter((t: any) =>
+            t.paxType === 'INFANT' || t.type === 'INFANT' || t.ageType === 'INFANT'
+          ).length;
+
+          if (adultCount > 0 || childCount > 0 || infantCount > 0) {
+            setPassengerCount({
+              ADULT: adultCount || 1,
+              CHILD: childCount || 0,
+              INFANT: infantCount || 0,
+            });
           }
         }
 
@@ -212,9 +218,7 @@ export default function BeforeBookingConfirmation({
 
           let allSegments: FlightSegment[] = [];
 
-          // Check if we have segments directly from the response
           if (tripInfoArray.length === 0) {
-            // Try to get from segments directly
             const segments = reviewData?.data?.segments || reviewData?.segments || [];
             if (segments.length > 0) {
               segments.forEach((segment: any, idx: number) => {
@@ -394,27 +398,59 @@ export default function BeforeBookingConfirmation({
     return () => clearInterval(timer);
   }, [timeLeft]);
 
-  // Set passengerCount from onewayReviewData
+  
   useEffect(() => {
     try {
+      const travelerInfoStr = sessionStorage.getItem('travelerInfo');
+      if (travelerInfoStr) {
+        const travelerInfo = JSON.parse(travelerInfoStr);
+        const travelersList = travelerInfo.travelers || travelerInfo || [];
+
+        if (travelersList.length > 0) {
+          const adultCount = travelersList.filter((t: any) =>
+            t.paxType === 'ADULT' || t.type === 'ADULT' || t.ageType === 'ADULT'
+          ).length;
+          const childCount = travelersList.filter((t: any) =>
+            t.paxType === 'CHILD' || t.type === 'CHILD' || t.ageType === 'CHILD'
+          ).length;
+          const infantCount = travelersList.filter((t: any) =>
+            t.paxType === 'INFANT' || t.type === 'INFANT' || t.ageType === 'INFANT'
+          ).length;
+
+          if (adultCount > 0 || childCount > 0 || infantCount > 0) {
+            console.log('📊 Setting passenger count from travelerInfo:', { adultCount, childCount, infantCount });
+            setPassengerCount({
+              ADULT: adultCount || 1,
+              CHILD: childCount || 0,
+              INFANT: infantCount || 0,
+            });
+            return;
+          }
+        }
+      }
+
+      // Fallback: Try from reviewData
       const reviewDataStr = sessionStorage.getItem('onewayReviewData');
       if (reviewDataStr) {
         const reviewData = JSON.parse(reviewDataStr);
         const paxInfo =
-          reviewData?.searchQuery?.paxInfo || reviewData?.mappedData?.searchQuery?.paxInfo || {};
+          reviewData?.searchQuery?.paxInfo ||
+          reviewData?.mappedData?.searchQuery?.paxInfo ||
+          reviewData?.paxInfo ||
+          {};
 
         console.log('📊 Setting passenger count from paxInfo:', paxInfo);
 
         setPassengerCount({
-          ADULT: paxInfo?.AdultFare || paxInfo?.ADULT || 1,
-          CHILD: paxInfo?.ChildFare || paxInfo?.CHILD || 0,
+          ADULT: paxInfo?.AdultFare || paxInfo?.ADULT || paxInfo?.adult || 1,
+          CHILD: paxInfo?.ChildFare || paxInfo?.CHILD || paxInfo?.child || 0,
           INFANT: paxInfo?.INFANT || paxInfo?.infant || 0,
         });
       }
     } catch (error) {
       console.error('Error getting passenger count:', error);
     }
-  }, [reviewData]); // Add reviewData as dependency
+  }, [reviewData]);
 
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -473,28 +509,24 @@ export default function BeforeBookingConfirmation({
         return mealOption.code || mealOption.AirlineCode;
       }
 
-      return mealId; // Fallback to original ID
+      return mealId;
     } catch (error) {
       console.error('Error getting meal code:', error);
       return mealId;
     }
   };
 
-  // 🔥 FIXED: Helper function to get actual baggage code from baggageId
   const getActualBaggageCode = (baggageId: string, segmentId: string): string => {
     try {
-      // First try to get from sessionStorage mapping
       const baggageCodeMapping = JSON.parse(sessionStorage.getItem('baggageCodeMapping') || '{}');
       if (baggageCodeMapping[baggageId]) {
         return baggageCodeMapping[baggageId];
       }
 
-      // If not found in mapping, try to get from baggageBySegment
       const baggageBySegment = JSON.parse(sessionStorage.getItem('baggageBySegment') || '{}');
       const segmentBaggage = baggageBySegment[segmentId];
 
       if (segmentBaggage && Array.isArray(segmentBaggage)) {
-        // Extract index from baggageId (e.g., "baggage_589_0" -> 0)
         const match = baggageId.match(/baggage_.*_(\d+)$/);
         if (match && match[1]) {
           const idx = parseInt(match[1]);
@@ -507,7 +539,6 @@ export default function BeforeBookingConfirmation({
         }
       }
 
-      // Fallback: Try to get from price data
       const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
       const flights = priceData?.data?.flights || [];
       for (const flight of flights) {
@@ -532,7 +563,7 @@ export default function BeforeBookingConfirmation({
         return baggageOption.code || baggageOption.AirlineCode;
       }
 
-      return baggageId; // Fallback to original ID
+      return baggageId;
     } catch (error) {
       console.error('Error getting baggage code:', error);
       return baggageId;
@@ -564,7 +595,6 @@ export default function BeforeBookingConfirmation({
           .selectedBaggagePerTravelerPerSegment ||
         {};
 
-      // 🔥 FIXED: Build travelers with actual meal and baggage codes
       const travellers = buildTravelersForUpdateWithCodes(
         travelerInfo,
         travellerIds,
@@ -575,7 +605,6 @@ export default function BeforeBookingConfirmation({
 
       const totalAmount = calculateTotalAmount();
 
-      // tripjackPrice should be base fare + addons (excluding markup)
       const tripjackPrice = totalAmount.baseFare + totalAmount.seatTotal;
 
       const updatePayload = {
@@ -631,7 +660,6 @@ export default function BeforeBookingConfirmation({
     }
   };
 
-  // 🔥 NEW: Fixed function that gets actual meal and baggage codes
   const buildTravelersForUpdateWithCodes = (
     travelerInfo: any,
     travellerIds: string[],
@@ -711,13 +739,11 @@ export default function BeforeBookingConfirmation({
 
   const calculateTotalAmount = () => {
     try {
-      // Try to get pre-calculated values from state first
       let baseFareVal = baseFare || 0;
       let addonsTotalVal = addonsTotal || 0;
       let markupVal = markupPrice || 0;
       let totalVal = totalPrice || 0;
 
-      // If values are not in state, try to get from sessionStorage
       if (!baseFareVal) {
         const priceData = JSON.parse(sessionStorage.getItem('priceAvailabilityResponse') || '{}');
         if (priceData?.data?.totalPrice?.totalFare) {
@@ -729,7 +755,6 @@ export default function BeforeBookingConfirmation({
 
       // Calculate addons total properly (seats + meals + baggage)
       if (!addonsTotalVal) {
-        // Calculate from selected seat prices
         const seatTotal = selectedSeatPrices.reduce((sum, seat) => sum + (seat.price || 0), 0);
 
         // Calculate meal total
@@ -739,7 +764,6 @@ export default function BeforeBookingConfirmation({
             Object.entries(travelerSelections || {}).forEach(([segmentId, segmentMeals]) => {
               Object.entries(segmentMeals || {}).forEach(([mealId, quantity]) => {
                 if (quantity > 0) {
-                  // Get meal price from mealOptions
                   const mealOption = mealOptions.find((m) => m.id === mealId || m.code === mealId);
                   if (mealOption) {
                     mealTotal += (mealOption.price || mealOption.amount || 0) * quantity;
@@ -774,12 +798,10 @@ export default function BeforeBookingConfirmation({
       }
 
       if (!markupVal) {
-        // Try to get from sessionStorage
         const storedMarkup = sessionStorage.getItem('markupPrice');
         if (storedMarkup) {
           markupVal = JSON.parse(storedMarkup);
         } else {
-          // Calculate from makedPrice
           const makedPriceData = JSON.parse(sessionStorage.getItem('makedPrice') || '{}');
           if (makedPriceData?.services) {
             const flightService = makedPriceData.services.find(
@@ -882,7 +904,7 @@ export default function BeforeBookingConfirmation({
                   flightSegments={flightSegments}
                   tripType={tripType}
                   passengerCount={passengerCount}
-                  onContinue={() => {}}
+                  onContinue={() => { }}
                 />
               </div>
             )}
