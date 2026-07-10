@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
-import { confirmCancellation } from '@/api/flights.api';
 
 const getStatusColor = (status: any) => {
   const statusString = typeof status === 'string' ? status : '';
-  const colors = {
+  const colors: Record<string, string> = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     completed: 'bg-blue-100 text-blue-800',
@@ -50,14 +49,22 @@ const formatCurrency = (amount: number) => {
   return `₹ ${amount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
+const TripjackBookingDetailsModal = ({
+  booking,
+  onClose,
+  onCancelSuccess
+}: {
+  booking: any;
+  onClose: () => void;
+  onCancelSuccess: (bookingId: string) => void;
+}) => {
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showCancellationCharges, setShowCancellationCharges] = useState(false);
   const [cancellationData, setCancellationData] = useState(null);
   const [cancellationRemarks, setCancellationRemarks] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationError, setCancellationError] = useState(null);
-  const [expandedSegment, setExpandedSegment] = useState(null);
+  const [expandedSegment, setExpandedSegment] = useState<string | null>(null);
 
   if (!booking) {
     return (
@@ -77,10 +84,8 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
   const tripInfos = airInfo?.TripInformation || airInfo?.tripInfos || [];
   const travellerInfos = airInfo?.TravellerInformation || airInfo?.travellerInfos || [];
   const totalPriceInfo = airInfo?.totalPriceInfo;
-  const gstInfo = booking?.data?.gstInfo || booking?.gstInfo;
+  const gstInfo = booking?.data?.GSTInformation || booking?.GSTInformation || booking?.gstInfo;
   const isSotoBooking = booking?.data?.isSotoBooking || booking?.isSotoBooking || false;
-
-  const handleOpenRemarkModal = () => setShowRemarkModal(true);
 
   const handleProceedToCharges = (data: { charges: any; remarks: string }) => {
     setCancellationData(data.charges);
@@ -96,10 +101,7 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
     try {
       const bookingId = order?.BookingId || order?.bookingId;
-      const response = await confirmCancellation(bookingId, {
-        bookingId: bookingId,
-        remarks: cancellationRemarks || 'Customer requested cancellation',
-      });
+
 
       setShowCancellationCharges(false);
       onCancelSuccess(bookingId);
@@ -126,21 +128,6 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
       .join(', ');
   };
 
-  // Get contact info
-  const getContactInfo = () => {
-    const deliveryInfo = order?.DeliveryInformation || order?.deliveryInfo;
-    const contactInfo = order?.EmergencyContactInformation || order?.contactInfo;
-    return {
-      email:
-        deliveryInfo?.Emails?.[0] || deliveryInfo?.emails?.[0] || contactInfo?.Emails?.[0] || 'N/A',
-      phone:
-        deliveryInfo?.Contacts?.[0] ||
-        deliveryInfo?.contacts?.[0] ||
-        contactInfo?.Contacts?.[0] ||
-        'N/A',
-      emergencyName: contactInfo?.EmergencyContactName || contactInfo?.ecn || 'N/A',
-    };
-  };
 
   // Calculate total amount
   const getTotalAmount = () => {
@@ -160,7 +147,6 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     return totalPriceInfo?.totalFareDetail?.FareComponents?.TotalAdditionalFare || 0;
   };
 
-  const contactInfo = getContactInfo();
   const passengerNames = getPassengerNames();
   const totalAmount = getTotalAmount();
   const baseFare = getBaseFare();
@@ -308,6 +294,76 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* Passport Details */}
+          {travellerInfos.length > 0 && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-900 mb-3">Passport Details</h4>
+              <div className="space-y-3">
+                {travellerInfos.map((passenger: any, index: number) => {
+                  const hasPassport = passenger.PassportNumber || passenger.passportNumber;
+                  if (!hasPassport) return null;
+
+                  return (
+                    <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                      <p className="font-semibold">
+                        {passenger.Title} {passenger.FirstName} {passenger.LastName}
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 text-sm">
+                        <p className="text-gray-600">
+                          Passport Number: <span className="text-gray-900 font-medium">
+                            {passenger.PassportNumber || passenger.passportNumber}
+                          </span>
+                        </p>
+                        <p className="text-gray-600">
+                          Nationality: <span className="text-gray-900 font-medium">
+                            {passenger.PassportNationality || passenger.passportNationality || 'N/A'}
+                          </span>
+                        </p>
+                        <p className="text-gray-600">
+                          Issue Date: <span className="text-gray-900 font-medium">
+                            {formatDate(passenger.PassportIssueDate || passenger.passportIssueDate)}
+                          </span>
+                        </p>
+                        <p className="text-gray-600">
+                          Expiry Date: <span className="text-gray-900 font-medium">
+                            {formatDate(passenger.PassportExpiryDate || passenger.passportExpiryDate)}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* GST Information */}
+          {gstInfo && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-900 mb-3">GST Information</h4>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-sm">
+                  <span className="font-semibold">GST Number:</span> {gstInfo.GSTNumber || gstInfo.gstNumber || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Registered Name:</span> {gstInfo.RegisteredName || gstInfo.registeredName || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Email:</span> {gstInfo.email || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Mobile:</span> {gstInfo.mobile || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Address:</span> {gstInfo.address || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">SEZ:</span> {gstInfo.isez ? 'Yes' : 'No'}
+                </p>
               </div>
             </div>
           )}
@@ -502,19 +558,6 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
               )}
             </div>
           </div>
-
-          {/* GST Information */}
-          {gstInfo && (
-            <div className="mb-6">
-              <h4 className="font-semibold text-gray-900 mb-3">GST Information</h4>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-sm">
-                  GST Applicable:{' '}
-                  <span className="font-semibold">{gstInfo.isez ? 'Yes (SEZ)' : 'No'}</span>
-                </p>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 

@@ -362,61 +362,173 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                 </div>
               )}
 
-               {travellers && travellers.length > 0 && (
+            {travellers && travellers.length > 0 && (
               <div className="mb-6">
                 <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
                 <div className="space-y-3">
-                  {travellers.map((passenger: any, index: React.Key | null | undefined) => (
-                    <div key={index} className="bg-gray-50 p-3 rounded-lg">
-                      <p className="font-semibold">
-                        {passenger.title} {passenger.firstName} {passenger.lastName}
-                      </p>
-                      <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                        <p className="text-gray-600">
-                          Type:{' '}
-                          <span className="text-gray-900">{passenger.paxType || 'ADULT'}</span>
+                  {travellers.map((passenger: any, index: React.Key | null | undefined) => {
+                    const getValue = (obj: any, path: string) => {
+                      return path.split('.').reduce((current, key) => current?.[key], obj);
+                    };
+
+                    const hasPassport =
+                      getValue(passenger, 'passport.passportNumber') ||
+                      getValue(passenger, 'passportNumber') ||
+                      getValue(passenger, 'passport.expiryDate') ||
+                      getValue(passenger, 'passportExpiryDate');
+
+                    return (
+                      <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                        <p className="font-semibold">
+                          {passenger.title} {passenger.firstName} {passenger.lastName}
                         </p>
-                        <p className="text-gray-600">
-                          DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span>
-                        </p>
-                        {passenger.travellerId && (
-                          <p className="text-gray-600 col-span-2">
-                            Traveller ID:{' '}
-                            <span className="text-gray-900">{passenger.travellerId}</span>
+                        <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                          <p className="text-gray-600">
+                            Type: <span className="text-gray-900">{passenger.paxType || 'ADULT'}</span>
                           </p>
-                        )}
-                        {passenger.ssrBaggageInfos && passenger.ssrBaggageInfos.length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Baggage:{' '}
-                            <span className="text-gray-900">
-                              {passenger.ssrBaggageInfos
-                                .map((b: any) => `${b.quantity} ${b.code}`)
-                                .join(', ')}
-                            </span>
+                          <p className="text-gray-600">
+                            DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span>
                           </p>
-                        )}
-                        {passenger.ssrMealInfos && passenger.ssrMealInfos.length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Meals:{' '}
-                            <span className="text-gray-900">
-                              {passenger.ssrMealInfos.map((m: any) => m.code).join(', ')}
-                            </span>
-                          </p>
-                        )}
-                        {passenger.ssrSeatInfos && passenger.ssrSeatInfos.length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Seats:{' '}
-                            <span className="text-gray-900">
-                              {passenger.ssrSeatInfos.map((s: any) => s.seatNumber).join(', ')}
-                            </span>
-                          </p>
-                        )}
+
+                          {passenger.travellerId && (
+                            <p className="text-gray-600 col-span-2">
+                              Traveller ID: <span className="text-gray-900">{passenger.travellerId}</span>
+                            </p>
+                          )}
+
+                          {/* PASSPORT DETAILS */}
+                          {hasPassport && (
+                            <div className="col-span-2 border-t border-gray-200 pt-2 mt-2">
+                              <p className="font-semibold text-gray-700 text-xs mb-1">Passport Details</p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {getValue(passenger, 'passport.passportNumber') && (
+                                  <p className="text-gray-600">
+                                    Passport Number: <span className="text-gray-900">{getValue(passenger, 'passport.passportNumber')}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passportNumber') && !getValue(passenger, 'passport.passportNumber') && (
+                                  <p className="text-gray-600">
+                                    Passport Number: <span className="text-gray-900">{getValue(passenger, 'passportNumber')}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passport.expiryDate') && (
+                                  <p className="text-gray-600">
+                                    Expiry Date: <span className="text-gray-900">{formatDate(getValue(passenger, 'passport.expiryDate'))}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passportExpiryDate') && !getValue(passenger, 'passport.expiryDate') && (
+                                  <p className="text-gray-600">
+                                    Expiry Date: <span className="text-gray-900">{formatDate(getValue(passenger, 'passportExpiryDate'))}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passport.issuingCountry') && (
+                                  <p className="text-gray-600">
+                                    Issuing Country: <span className="text-gray-900">{getValue(passenger, 'passport.issuingCountry')}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'nationality') && (
+                                  <p className="text-gray-600">
+                                    Nationality: <span className="text-gray-900">{getValue(passenger, 'nationality')}</span>
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* EXISTING FIELDS */}
+                          {passenger.ssrBaggageInfos && passenger.ssrBaggageInfos.length > 0 && (
+                            <p className="text-gray-600 col-span-2">
+                              Baggage: <span className="text-gray-900">
+                                {passenger.ssrBaggageInfos.map((b: any) => `${b.quantity} ${b.code}`).join(', ')}
+                              </span>
+                            </p>
+                          )}
+                          {passenger.ssrMealInfos && passenger.ssrMealInfos.length > 0 && (
+                            <p className="text-gray-600 col-span-2">
+                              Meals: <span className="text-gray-900">
+                                {passenger.ssrMealInfos.map((m: any) => m.code).join(', ')}
+                              </span>
+                            </p>
+                          )}
+                          {passenger.ssrSeatInfos && passenger.ssrSeatInfos.length > 0 && (
+                            <p className="text-gray-600 col-span-2">
+                              Seats: <span className="text-gray-900">
+                                {passenger.ssrSeatInfos.map((s: any) => s.seatNumber).join(', ')}
+                              </span>
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
+
+            {/* GST DETAILS - Moved to booking level */}
+            {(
+              booking?.gstInfo?.gstNumber ||
+              booking?.gstInfo?.registeredName ||
+              booking?.gstNumber ||
+              booking?.gst?.gstNumber
+            ) && (
+                <div className="mb-6">
+                  <h4 className="font-semibold text-gray-900 mb-3">GST Details</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-2 gap-4">
+                      {/* GST Number */}
+                      {(booking?.gstInfo?.gstNumber || booking?.gstNumber || booking?.gst?.gstNumber) && (
+                        <div>
+                          <p className="text-xs text-gray-500">GST Number</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.gstNumber || booking?.gstNumber || booking?.gst?.gstNumber}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Registered Name */}
+                      {(booking?.gstInfo?.registeredName || booking?.gst?.registeredName) && (
+                        <div>
+                          <p className="text-xs text-gray-500">Registered Name</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.registeredName || booking?.gst?.registeredName}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Email */}
+                      {(booking?.gstInfo?.email || booking?.gst?.email) && (
+                        <div>
+                          <p className="text-xs text-gray-500">Email</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.email || booking?.gst?.email}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Mobile */}
+                      {(booking?.gstInfo?.mobile || booking?.gst?.mobile) && (
+                        <div>
+                          <p className="text-xs text-gray-500">Mobile</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.mobile || booking?.gst?.mobile}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Address - Full width */}
+                      {(booking?.gstInfo?.address || booking?.gst?.address) && (
+                        <div className="col-span-2">
+                          <p className="text-xs text-gray-500">Address</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.address || booking?.gst?.address}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
 
             {booking?.emergencyContact && (
               <div className="mb-6">
@@ -434,17 +546,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                 </div>
               </div>
             )}
-
-            {(!booking?.itemInfos?.AIR?.tripInfos ||
-              booking.itemInfos.AIR.tripInfos.length === 0) &&
-              bookingStatus === 'initiated' && (
-                <div className="mb-6 bg-blue-50 p-4 rounded-lg">
-                  <p className="text-blue-800">
-                    ⏳ Your booking is being progressed. Full details will be available after
-                    booking completed.
-                  </p>
-                </div>
-              )}
 
             <div className="grid grid-cols-2 gap-4 mb-6">
               <div className="bg-gray-50 p-3 rounded-lg">
