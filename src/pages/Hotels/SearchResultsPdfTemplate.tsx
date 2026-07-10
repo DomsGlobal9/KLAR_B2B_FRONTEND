@@ -88,8 +88,8 @@ export const SearchResultsPdfTemplate = React.forwardRef<
         backgroundColor: '#f8fafc',
         color: '#0f172a',
         position: 'absolute',
-        left: 0,
-        top: 0,
+        left: '-9999px',
+        top: '-99999px',
         zIndex: -1000,
         paddingBottom: '30px',
       }}

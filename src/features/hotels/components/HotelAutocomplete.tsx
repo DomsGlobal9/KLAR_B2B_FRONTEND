@@ -2,9 +2,13 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
 import { getHotelSuggestions, getPopularDestinations, getPopularAreas } from '../services/hotelSearchService';
 import { getRecentSearches, clearRecentSearches } from '@/utils/hotelUtils';
+import { getCachedSuggestions, setCachedSuggestions } from '../utils/suggestionCache';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
 // Popular areas will be loaded dynamically from the backend database.
+
+const DEBOUNCE_MS = 200;
+const MIN_CHARS = 2;
 
 interface HotelAutocompleteProps {
   value: string;
@@ -59,43 +63,84 @@ export default function HotelAutocomplete({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  /** Cancel any in-flight request and stop the spinner. */
+  const cancelInFlight = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const dedupe = (data: HotelSuggestion[]) => {
+    const seen = new Map<string, HotelSuggestion>();
+    for (const item of data) {
+      const key = `${item.type}::${(item.name || '').toLowerCase()}::${(item.country || '').toLowerCase()}`;
+      if (!seen.has(key)) seen.set(key, item);
+    }
+    return Array.from(seen.values());
+  };
+
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < 2) {
+    if (query.trim().length < MIN_CHARS) {
+      cancelInFlight();
       setSuggestions([]);
       return;
     }
 
-    if (abortControllerRef.current) abortControllerRef.current.abort();
+    const cached = getCachedSuggestions(query);
+    if (cached) {
+      cancelInFlight();
+      setSuggestions(cached);
+      return;
+    }
+
+    abortControllerRef.current?.abort();
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
 
     setIsLoading(true);
     try {
       const data = await getHotelSuggestions(query, abortController.signal);
-      if (!abortController.signal.aborted) {
-        const seen = new Map<string, HotelSuggestion>();
-        for (const item of data) {
-          const key = `${item.type}::${(item.name || '').toLowerCase()}::${(item.country || '').toLowerCase()}`;
-          if (!seen.has(key)) seen.set(key, item);
-        }
-        setSuggestions(Array.from(seen.values()));
-      }
+      // A newer keystroke superseded us — its own handler owns the UI now.
+      if (abortController.signal.aborted) return;
+      const deduped = dedupe(data);
+      setCachedSuggestions(query, deduped);
+      setSuggestions(deduped);
     } catch (error: any) {
       if (!abortController.signal.aborted) console.error('Autocomplete error:', error);
     } finally {
       if (!abortController.signal.aborted) setIsLoading(false);
     }
-  }, []);
+  }, [cancelInFlight]);
 
   const handleInputChange = (inputValue: string) => {
     onChange(inputValue, '', undefined);
     setIsOpen(true);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    if (inputValue.length < 2) {
+
+    // Backspacing below the minimum must also abort the request already in
+    // flight; otherwise its late response leaves the spinner running.
+    if (inputValue.trim().length < MIN_CHARS) {
+      cancelInFlight();
       setSuggestions([]);
       return;
     }
-    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), 500);
+
+    // Already-seen prefix: repaint synchronously, no spinner, no request.
+    const cached = getCachedSuggestions(inputValue);
+    if (cached) {
+      cancelInFlight();
+      setSuggestions(cached);
+      return;
+    }
+
+    debounceTimer.current = setTimeout(() => fetchSuggestions(inputValue), DEBOUNCE_MS);
   };
 
   const handleSelect = (suggestion: HotelSuggestion) => {
@@ -103,7 +148,10 @@ export default function HotelAutocomplete({
     if (suggestion.type === 'hotel') {
       onChange(displayValue, '', suggestion.hotelId);
     } else {
-      onChange(displayValue, suggestion.destCode || suggestion.id, undefined);
+      // Only a real GEO token is a usable destination code. `id` is an internal
+      // key ("CITY:IN:KA:Mysuru") and would be sent to the suppliers verbatim.
+      const destCode = suggestion.destCode?.startsWith('GEO:') ? suggestion.destCode : '';
+      onChange(displayValue, destCode, undefined);
     }
     setIsOpen(false);
     setSuggestions([]);
@@ -278,8 +326,8 @@ export default function HotelAutocomplete({
                           <p className="font-bold text-gray-900 text-sm leading-tight truncate">
                             {s.name}
                           </p>
-                          <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
-                            {s.country ? `City · ${s.country}` : 'City'}
+                          <p className="text-xs text-gray-400 tracking-tight mt-0.5">
+                            {s.subtitle || (s.country ? `City · ${s.country}` : 'City')}
                           </p>
                         </div>
                       </div>
@@ -359,8 +407,8 @@ export default function HotelAutocomplete({
                           <p className="font-bold text-gray-900 text-sm leading-tight truncate">
                             {s.name}
                           </p>
-                          <p className="text-xs text-gray-400 uppercase tracking-tight mt-0.5">
-                            {s.city ? `Hotel · ${s.city}` : 'Hotel'}
+                          <p className="text-xs text-gray-400 tracking-tight mt-0.5">
+                            {s.subtitle || (s.city ? `Hotel · ${s.city}` : 'Hotel')}
                           </p>
                         </div>
                       </div>

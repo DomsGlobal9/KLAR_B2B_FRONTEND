@@ -757,7 +757,14 @@ const HotelSearchPage = () => {
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
-  const [totalHotels, setTotalHotels] = useState(0);
+  // Whether any supplier still has a page left. Replaces the old
+  // `loadedCount < totalRecords` test, which compared against a summed provider
+  // upper bound (6,179 TripJack candidate ids + 384 RateGain properties) and so
+  // kept requesting pages long after the hotels ran out.
+  const [hasMore, setHasMore] = useState(false);
+  // Properties we hold for this destination ("40 of 6,179"). Display only — it is
+  // deliberately NOT wired to pagination, which is what broke before.
+  const [inventoryCount, setInventoryCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   // Track only the LATEST batch of hotels fetched (page-specific, not cumulative)
@@ -910,7 +917,8 @@ const HotelSearchPage = () => {
       try {
         const results: HotelSearchResponse = JSON.parse(storedResults);
         setAllHotels(results.hotels || []);
-        setTotalHotels(results.total || 0);
+        setHasMore(results.hasMore ?? false);
+        setInventoryCount(results.inventoryCount ?? results.hotels?.length ?? 0);
       } catch (error) {
         console.error('Error parsing search results:', error);
       }
@@ -947,7 +955,8 @@ const HotelSearchPage = () => {
       setError(null);
       setAllHotels([]);
       setCurrentBatchHotels([]);
-      setTotalHotels(0);
+      setHasMore(false); // a fresh search must not inherit the previous one's paging state
+      setInventoryCount(0);
 
       const storedParamsStr = sessionStorage.getItem('hotelSearchParams');
       if (storedParamsStr) {
@@ -988,7 +997,8 @@ const HotelSearchPage = () => {
       }
       setAllHotels(response.hotels);
       setCurrentBatchHotels(response.hotels); // page 1 batch = all hotels from page 1
-      setTotalHotels(response.total || response.hotels.length);
+      setHasMore(response.hasMore ?? false);
+      setInventoryCount(response.inventoryCount ?? response.hotels.length);
       setFacets(response.facets);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
     } catch (error) {
@@ -1034,7 +1044,8 @@ const HotelSearchPage = () => {
       setError(null);
       setAllHotels([]);
       setCurrentBatchHotels([]);
-      setTotalHotels(0);
+      setHasMore(false); // a fresh search must not inherit the previous one's paging state
+      setInventoryCount(0);
 
       const storedParamsStr = sessionStorage.getItem('hotelSearchParams');
       if (storedParamsStr) {
@@ -1138,10 +1149,12 @@ const HotelSearchPage = () => {
         }
       }
 
+      // A page that brought nothing back means the suppliers are exhausted,
+      // regardless of what they claimed. Belt and braces against a bad hasMore.
       if (page > 1 && response.hotels.length === 0) {
-        setTotalHotels(allHotels.length);
+        setHasMore(false);
       } else {
-        setTotalHotels(response.total || response.hotels.length);
+        setHasMore(response.hasMore ?? false);
       }
     } catch (error) {
       console.error('Search failed', error);
@@ -1827,7 +1840,15 @@ const HotelSearchPage = () => {
                           <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
                         <span className="line-clamp-2 leading-tight flex-grow min-w-0 overflow-hidden text-ellipsis">
-                          Showing {totalHotels} {totalHotels === 1 ? 'Property' : 'Properties'} in{' '}
+                          {/* "Showing 40 of 6,179 Properties in Goa" — the second number
+                              is our inventory for the destination, the first is what is
+                              available for these dates. Both are true. */}
+                          Showing {allHotels.length.toLocaleString('en-IN')}
+                          {inventoryCount > allHotels.length
+                            ? ` of ${inventoryCount.toLocaleString('en-IN')}`
+                            : ''}{' '}
+                          {inventoryCount === 1 && allHotels.length === 1 ? 'Property' : 'Properties'}{' '}
+                          in{' '}
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
                           </span>
@@ -2065,8 +2086,7 @@ const HotelSearchPage = () => {
                   isLoading={isLoading}
                   isFetchingMore={isFetchingMore}
                   currentPage={currentPage}
-                  totalRecords={totalHotels}
-                  unfilteredCount={allHotels.length}
+                  hasMore={hasMore}
                   onPageChange={handleSearch}
                 />
               )}

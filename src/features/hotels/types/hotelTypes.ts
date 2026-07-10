@@ -135,7 +135,12 @@ export interface Hotel {
 export interface HotelSearchResponse {
   hotels: Hotel[];
   meta?: { rgCount: number; tjCount: number; errors: string[] };
+  /** Hotels on this page, not a grand total. Accumulate across pages. */
   total?: number;
+  /** Authoritative "another page exists" flag from the suppliers. */
+  hasMore?: boolean;
+  /** Properties held for this destination. Display only — never drives paging. */
+  inventoryCount?: number;
   facets?: any;
 }
 

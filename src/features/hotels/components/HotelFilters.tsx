@@ -270,44 +270,48 @@ const HotelFilters = ({
         return;
       }
 
-      const NUM_BUCKETS = 4;
-      const range = maxPrice - minPrice;
+      const sortedPrices = [...prices].sort((a, b) => a - b);
+      const p80 = sortedPrices[Math.floor(sortedPrices.length * 0.8)] || maxPrice;
+      const rangeForStep = Math.max(p80 - minPrice, 1000);
       
-      // Determine a clean rounding step based on the total price range
-      const step = range > 10000 ? 500 : range > 2000 ? 100 : range > 500 ? 50 : range > 100 ? 10 : 1;
-      // For the absolute min/max, we don't want to round too aggressively (e.g. down to 0)
-      const edgeStep = step >= 500 ? 100 : step;
+      const rawStep = rangeForStep / 3;
+      const niceSteps = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 50000, 100000];
+      let step = niceSteps.find((s) => s >= rawStep) || niceSteps[niceSteps.length - 1];
+
+      let currentMin = Math.floor(minPrice / step) * step;
       
-      const bucketSize = range / NUM_BUCKETS;
-
-      const boundaries = Array.from({ length: NUM_BUCKETS }, (_, i) => {
-        // Base calculations before rounding
-        const rawPrevMax = minPrice + i * bucketSize;
-        const rawMax = minPrice + (i + 1) * bucketSize;
-
-        // Round to nearest clean step value
-        let bucketMin = i === 0 
-          ? Math.floor(minPrice / edgeStep) * edgeStep 
-          : Math.round(rawPrevMax / step) * step + 1;
-
-        let bucketMax = i === NUM_BUCKETS - 1 
-          ? Math.ceil(maxPrice / edgeStep) * edgeStep 
-          : Math.round(rawMax / step) * step;
-
-        // Safety check to ensure min <= max
-        if (bucketMin > bucketMax) {
-          bucketMax = bucketMin;
+      const boundaries = [];
+      let i = 0;
+      
+      while (currentMin < maxPrice && i < 4) {
+        let currentMax = currentMin + step;
+        
+        const isFirst = i === 0;
+        const isLast = i === 3 || currentMax >= maxPrice;
+        
+        let actualMin = isFirst ? currentMin : currentMin + 1;
+        
+        let label = '';
+        if (isFirst && actualMin <= 0) {
+           actualMin = 0;
+           label = `Up to ₹${currentMax.toLocaleString('en-IN')}`;
+        } else if (isLast && currentMax < maxPrice) {
+           label = `₹${actualMin.toLocaleString('en-IN')} & Above`;
+           currentMax = Number.MAX_SAFE_INTEGER;
+        } else {
+           label = `₹${actualMin.toLocaleString('en-IN')} – ₹${currentMax.toLocaleString('en-IN')}`;
         }
 
-        const fmtMin = `₹${bucketMin.toLocaleString('en-IN')}`;
-        const fmtMax = `₹${bucketMax.toLocaleString('en-IN')}`;
-        return {
+        boundaries.push({
           id: `bucket_${i}`,
-          label: `${fmtMin} – ${fmtMax}`,
-          min: bucketMin,
-          max: bucketMax,
-        };
-      });
+          label,
+          min: actualMin,
+          max: currentMax,
+        });
+
+        currentMin = currentMax;
+        i++;
+      }
       setBucketBoundaries(boundaries);
     }
   }, [hotels, nights, facets]); // only updates when hotels change AND no price filter is active
