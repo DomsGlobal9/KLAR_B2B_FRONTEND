@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
-import { confirmCancellation } from '@/api/flights.api';
 import { downloadFlightVoucher, getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 import TripjackBookingDetailsModal from './TripjackBookingDetailsModal';
 
 const getStatusColor = (status: any) => {
   const statusString = typeof status === 'string' ? status : '';
-
-  const colors = {
+  const colors: Record<string, string> = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     completed: 'bg-blue-100 text-blue-800',
@@ -43,12 +41,6 @@ const formatDateTime = (dateTimeString: string) => {
   });
 };
 
-const getPassengerNames = (travellers: any[]) => {
-  if (!travellers || travellers.length === 0) return 'N/A';
-  return travellers
-    .map((t: any) => `${t.title || ''} ${t.firstName || ''} ${t.lastName || ''}`.trim())
-    .join(', ');
-};
 
 const getContactInfo = (booking: any) => {
   return {
@@ -64,7 +56,15 @@ const formatDuration = (minutes: number) => {
   return `${hours}h ${mins}m`;
 };
 
-const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
+const BookingDetailsModal = ({
+  booking,
+  onClose,
+  onCancelSuccess
+}: {
+  booking: any;
+  onClose: () => void;
+  onCancelSuccess: (bookingId: string) => void;
+}) => {
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showCancellationCharges, setShowCancellationCharges] = useState(false);
   const [cancellationData, setCancellationData] = useState(null);
@@ -105,9 +105,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     );
   }
 
-  const handleOpenRemarkModal = () => {
-    setShowRemarkModal(true);
-  };
 
   const handleProceedToCharges = (data: { charges: any; remarks: string }) => {
     setCancellationData(data.charges);
@@ -135,7 +132,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
       console.log('3. Trip Infos:', tripInfos);
       console.log('4. Travellers:', travellers);
 
-      const trips = [];
+      const trips: { src: any; dest: any; departureDate: any; travellers: any; }[] = [];
       if (tripInfos.length > 0) {
         tripInfos.forEach((trip: any) => {
           if (trip.sI && trip.sI.length > 0) {
@@ -193,7 +190,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
   const travellers = booking?.travellers || [];
   const contactInfo = getContactInfo(booking);
-  const passengerNames = getPassengerNames(travellers);
+
 
   let totalAmount = 0;
   if (booking?.totalPrice) {

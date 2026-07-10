@@ -1,4 +1,3 @@
-import React from 'react';
 import { User, Mail, Phone, AlertCircle, Building } from 'lucide-react';
 import { TravelerType, ContactDetailsType } from '@/types/beforeBooking.type';
 
