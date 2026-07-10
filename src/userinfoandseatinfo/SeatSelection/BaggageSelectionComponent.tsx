@@ -26,6 +26,8 @@ interface BaggageSelectionComponentProps {
   isConnectingFlight?: boolean;
   isMultiCity?: boolean;
   segmentsList?: any[];
+  // NEW: Add journey segments prop for connecting flights
+  journeySegments?: { [journeyId: string]: string[] };
 }
 
 const getIncludedBaggageFromAPI = (segmentId: string): any[] => {
@@ -130,6 +132,7 @@ export default function BaggageSelectionComponent({
   isConnectingFlight: isConnectingFlightProp,
   isMultiCity: isMultiCityProp,
   segmentsList: segmentsListProp,
+  journeySegments = {}, // NEW: Add with default empty object
 }: BaggageSelectionComponentProps) {
   const allBaggageOptions =
     baggageBySegmentProp && Object.keys(baggageBySegmentProp).length > 0
@@ -138,6 +141,69 @@ export default function BaggageSelectionComponent({
 
   const baggageSegments = Object.keys(allBaggageOptions);
   const segmentsToDisplay = availableSegments.length > 0 ? availableSegments : baggageSegments;
+
+  // --- HELPER FUNCTIONS FOR CONNECTING FLIGHTS ---
+  const getJourneyForSegment = (segmentId: string): string | null => {
+    for (const [journeyId, segments] of Object.entries(journeySegments)) {
+      if (segments.includes(segmentId)) {
+        return journeyId;
+      }
+    }
+    return null;
+  };
+
+  const isFirstSegmentOfJourney = (segmentId: string): boolean => {
+    const journeyId = getJourneyForSegment(segmentId);
+    if (!journeyId) return true;
+    const segments = journeySegments[journeyId] || [];
+    return segments.length > 0 && segments[0] === segmentId;
+  };
+
+  const isConnectingSegment = (segmentId: string): boolean => {
+    const journeyId = getJourneyForSegment(segmentId);
+    if (!journeyId) return false;
+    const segments = journeySegments[journeyId] || [];
+    return segments.length > 1;
+  };
+
+  const getFirstSegmentOfJourney = (segmentId: string): string | null => {
+    const journeyId = getJourneyForSegment(segmentId);
+    if (!journeyId) return null;
+    const segments = journeySegments[journeyId] || [];
+    return segments.length > 0 ? segments[0] : null;
+  };
+
+  // FIX: Get only segments that should show baggage options
+  const getSelectableSegments = (): string[] => {
+    const selectable: string[] = [];
+    const processedJourneys = new Set<string>();
+    
+    for (const segId of segmentsToDisplay) {
+      const journeyId = getJourneyForSegment(segId);
+      
+      if (journeyId) {
+        // For connecting flights, only add the first segment
+        if (!processedJourneys.has(journeyId)) {
+          const segments = journeySegments[journeyId] || [];
+          const firstSeg = segments[0];
+          // Only add if first segment has baggage options
+          const firstSegOptions = allBaggageOptions[firstSeg] || [];
+          if (firstSegOptions.some(opt => opt.price > 0 || opt.amount > 0)) {
+            selectable.push(firstSeg);
+          }
+          processedJourneys.add(journeyId);
+        }
+      } else {
+        // For standalone segments, check if they have baggage
+        const segOptions = allBaggageOptions[segId] || [];
+        if (segOptions.some(opt => opt.price > 0 || opt.amount > 0)) {
+          selectable.push(segId);
+        }
+      }
+    }
+    return selectable;
+  };
+  // --- END HELPER FUNCTIONS ---
 
   useEffect(() => {
     if (travelerCount > 0 && segmentsToDisplay.length > 0) {
@@ -163,7 +229,13 @@ export default function BaggageSelectionComponent({
 
   useEffect(() => {
     if (segmentsToDisplay.length > 0 && !currentSegmentIdForBaggage) {
-      setCurrentSegmentIdForBaggage(segmentsToDisplay[0]);
+      // FIX: Set to first selectable segment instead of first segment
+      const selectableSegments = getSelectableSegments();
+      if (selectableSegments.length > 0) {
+        setCurrentSegmentIdForBaggage(selectableSegments[0]);
+      } else {
+        setCurrentSegmentIdForBaggage(segmentsToDisplay[0]);
+      }
     }
   }, [segmentsToDisplay, currentSegmentIdForBaggage, setCurrentSegmentIdForBaggage]);
 
@@ -247,9 +319,48 @@ export default function BaggageSelectionComponent({
   const currentSegmentBaggageOptions = allBaggageOptions[currentSegmentIdForBaggage] || [];
   const isBaggageAvailableFromAPI = currentSegmentBaggageOptions.length > 0;
 
-  if (!isBaggageAvailableFromAPI) {
+  // FIX: Check if current segment is a connecting segment (not first)
+  const isConnectingSegmentNotFirst = isConnectingSegment(currentSegmentIdForBaggage) && 
+    !isFirstSegmentOfJourney(currentSegmentIdForBaggage);
+
+  // FIX: Check if this segment should show baggage options
+  const shouldShowBaggage = isBaggageAvailableFromAPI && !isConnectingSegmentNotFirst;
+
+  if (!shouldShowBaggage) {
     const includedBaggage = getIncludedBaggageFromAPI(currentSegmentIdForBaggage);
 
+    // FIX: Show "carried over" message for connecting segments
+    if (isConnectingSegmentNotFirst) {
+      const firstSegment = getFirstSegmentOfJourney(currentSegmentIdForBaggage);
+      const firstSegmentIndex = segmentsToDisplay.indexOf(firstSegment || '') + 1;
+      
+      return (
+        <div className="p-6 bg-blue-50 border border-blue-200 rounded-xl">
+          <div className="flex items-center gap-3 mb-4">
+            <img src="/logo/suitcases.png" alt="Baggage" className="w-8 h-8 object-contain" />
+            <h3 className="text-lg font-semibold text-gray-900">Baggage Information</h3>
+          </div>
+          <div className="p-4 bg-white rounded-lg border border-blue-100">
+            <div className="flex items-center gap-3">
+              <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <p className="font-medium text-blue-800">Baggage carried over from Segment {firstSegmentIndex}</p>
+                <p className="text-sm text-blue-600 mt-1">
+                  Your baggage selection from the first segment applies to all segments in this journey
+                </p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-4 text-sm text-gray-500 text-center border-t pt-3">
+            ✈️ Please go to Segment {firstSegmentIndex} to select or modify baggage
+          </p>
+        </div>
+      );
+    }
+
+    // Show included baggage for segments with no paid options
     return (
       <div className="p-6 bg-green-50 border border-green-200 rounded-xl">
         <div className="flex items-center gap-3 mb-4">
@@ -291,6 +402,9 @@ export default function BaggageSelectionComponent({
     );
   }
 
+  // FIX: Get selectable segments for the UI
+  const selectableSegments = getSelectableSegments();
+
   return (
     <div className="space-y-4">
       {/* Tripjack Info Banner */}
@@ -321,7 +435,7 @@ export default function BaggageSelectionComponent({
         </p>
       </div>
 
-      {/* Segment Selector */}
+      {/* Segment Selector - FIX: Only show selectable segments */}
       {segmentsToDisplay.length > 1 && (
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -332,20 +446,34 @@ export default function BaggageSelectionComponent({
               const flightInfo = getFlightInfoBySegmentId(segmentId);
               const isOnward = index === 0;
               const isReturn = isRoundTrip && index === 1;
+              const isConnecting = isConnectingSegment(segmentId);
+              const isFirst = isFirstSegmentOfJourney(segmentId);
               const hasBaggage = allBaggageOptions[segmentId]?.length > 0;
+              
+              // FIX: Segment is selectable only if it's not a connecting segment (non-first)
+              const isSelectable = hasBaggage && !(isConnecting && !isFirst);
+              
+              // FIX: Show label for connecting segments
+              let label = flightInfo?.flightNumber || `Flight ${index + 1}`;
+              if (isConnecting && !isFirst) {
+                const firstSegIndex = segmentsToDisplay.indexOf(getFirstSegmentOfJourney(segmentId) || '') + 1;
+                label = `${label} (via ${firstSegIndex})`;
+              }
 
               return (
                 <button
                   key={segmentId}
-                  onClick={() => hasBaggage && setCurrentSegmentIdForBaggage(segmentId)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all text-sm ${!hasBaggage ? 'opacity-50 cursor-not-allowed' : ''} ${
+                  onClick={() => isSelectable && setCurrentSegmentIdForBaggage(segmentId)}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all text-sm ${
+                    !isSelectable ? 'opacity-50 cursor-not-allowed bg-gray-100' : ''
+                  } ${
                     currentSegmentIdForBaggage === segmentId
                       ? 'bg-blue-600 text-white shadow-md'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
-                  disabled={!hasBaggage}
+                  disabled={!isSelectable}
                 >
-                  {flightInfo?.flightNumber || `Flight ${index + 1}`}
+                  {label}
                   <span className="text-xs ml-2 opacity-75">
                     {flightInfo?.departure} → {flightInfo?.arrival}
                   </span>
@@ -357,6 +485,11 @@ export default function BaggageSelectionComponent({
                   {isReturn && isRoundTrip && (
                     <span className="ml-2 text-xs bg-orange-200 text-orange-800 px-1 rounded">
                       Return
+                    </span>
+                  )}
+                  {isConnecting && !isFirst && (
+                    <span className="ml-2 text-xs bg-blue-200 text-blue-800 px-1 rounded">
+                      Auto
                     </span>
                   )}
                 </button>
@@ -427,12 +560,20 @@ export default function BaggageSelectionComponent({
             <p className="text-xs text-gray-500">/ 1 item max</p>
           </div>
         </div>
+        {/* FIX: Show note for connecting flights */}
+        {isConnectingSegment(currentSegmentIdForBaggage) && isFirstSegmentOfJourney(currentSegmentIdForBaggage) && (
+          <div className="mt-2 text-xs text-blue-600 bg-blue-50 p-2 rounded">
+            ℹ️ Baggage selected here will apply to all connecting segments in this journey
+          </div>
+        )}
       </div>
 
       {/* SINGLE CONTAINER FOR ALL BAGGAGE OPTIONS */}
       <div className="bg-blue-50 border border-gray-200 rounded-xl overflow-hidden">
         <div className="divide-y divide-gray-200">
-          {currentSegmentBaggageOptions.map((baggage: any, index: number) => {
+          {currentSegmentBaggageOptions
+            .filter((baggage: any) => (baggage.price || baggage.amount || 0) > 0) // FIX: Only show paid baggage
+            .map((baggage: any, index: number) => {
             const baggageId = `baggage_${currentSegmentIdForBaggage}_${index}`;
             const airlineCode = baggage.code || baggage.AirlineCode;
             const quantity =
