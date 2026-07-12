@@ -1223,8 +1223,6 @@ const VisaApplicationForm = () => {
   const handleSubmit = async () => {
 
 
-
-
     if (!isAuthenticated) {
       console.log('🔴 User not authenticated - Redirecting to login');
       
@@ -1254,8 +1252,9 @@ const VisaApplicationForm = () => {
 
       const result = await submitVisaApplicationForm({
         ...restFormData,
-        contactNumber: mobileNumber, // Mapped to match your backend schema
+        contactNumber: mobileNumber, 
         visaType: visaType.toUpperCase(),
+        source: 'B2B_PORTAL',
       });
 
       if (result && result.success) {
@@ -1268,104 +1267,6 @@ const VisaApplicationForm = () => {
       console.error('Submission processing error:', error);
       alert(error?.response?.data?.message || 'Server error encountered during submission');
     }
-
-
-
-    // if (!isAuthenticated) {
-    //   console.log('🔴 User not authenticated - Redirecting to login');
-      
-    //   saveDraft({
-    //     ...formData,
-    //     visaType,
-    //     currentStep,
-    //   });
-      
-    //   const currentPath = window.location.pathname;
-    //   sessionStorage.setItem('redirectAfterLogin', currentPath);
-      
-    //   console.log('🔑 Redirect URL saved to sessionStorage:', currentPath);
-      
-    //   navigate('/b2b', {
-    //     state: {
-    //       from: currentPath,
-    //       message: 'Please login to continue with your visa application',
-    //     },
-    //   });
-    //   return;
-    // }
-
-    // try {
-    //   // ✅ Call your central API client wrapper function instead of a raw fetch
-    //   const result = await submitVisaApplicationForm({
-    //     ...formData,
-    //     visaType: visaType.toUpperCase(),
-    //   });
-
-    //   if (result && result.success) {
-    //     setSubmitted(true);
-    //     clearDraft();
-    //   } else {
-    //     alert(result?.message || 'Failed to submit application');
-    //   }
-    // } catch (error: any) {
-    //   console.error('Submission processing error:', error);
-    //   alert(error?.response?.data?.message || 'Server error encountered during submission');
-    // }
-
-
-
-
-
-    // if (!isAuthenticated) {
-    //   console.log('🔴 User not authenticated - Redirecting to login');
-      
-    //   saveDraft({
-    //     ...formData,
-    //     visaType,
-    //     currentStep,
-    //   });
-      
-    //   const currentPath = window.location.pathname;
-      
-    //   // Save redirect URL
-    //   sessionStorage.setItem('redirectAfterLogin', currentPath);
-      
-    //   console.log('🔑 Redirect URL saved to sessionStorage:', currentPath);
-      
-    //   navigate('/b2b', {
-    //     state: {
-    //       from: currentPath,
-    //       message: 'Please login to continue with your visa application',
-    //     },
-    //   });
-    //   return;
-    // }
-
-    // try {
-    //   const response = await fetch('http://localhost:5014/api/visa/apply', {
-    //     method: 'POST',
-    //     headers: {
-    //       'Content-Type': 'application/json',
-    //     },
-    //     body: JSON.stringify({
-    //       ...formData,
-    //       visaType: visaType.toUpperCase(),
-    //     }),
-    //   });
-
-    //   const data = await response.json();
-
-    //   if (response.ok) {
-    //     setSubmitted(true);
-    //     clearDraft();
-    //   } else {
-    //     alert('Failed to submit');
-    //     console.error(data);
-    //   }
-    // } catch (error) {
-    //   console.error(error);
-    //   alert('Server error');
-    // }
   };
 
   if (submitted) {
