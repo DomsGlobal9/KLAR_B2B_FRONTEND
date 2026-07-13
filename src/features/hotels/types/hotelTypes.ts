@@ -64,6 +64,8 @@ export interface HotelSuggestion {
   country?: string;
   hotelId?: string;
   destCode?: string;
+  /** Display form disambiguated by city, e.g. "Taj Mahal Palace, Mumbai" */
+  label?: string;
   /** Short subtitle shown below the name, e.g. "City in India" */
   subtitle?: string;
   /** Sub-city suggestions nested under a primary region result (MMT-style) */

@@ -145,7 +145,9 @@ export default function DestinationAutocomplete({
   const handleSelect = (s: HotelSuggestion) => {
     const displayName = s.name;
     if (s.type === 'hotel') {
-      onChange(displayName, '', s.hotelId);
+      // Show "Taj Mahal Palace, Mumbai" in the box — the bare hotel name is
+      // ambiguous across cities. The search itself keys off hotelId, not text.
+      onChange(s.label || displayName, '', s.hotelId);
     } else {
       // Only pass destCode if it's a valid GEO: token — otherwise let backend text-resolve
       const destCode = s.destCode?.startsWith('GEO:') ? s.destCode : '';
@@ -338,7 +340,7 @@ export default function DestinationAutocomplete({
                   <div className="px-4 pt-3 pb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     Hotels
                   </div>
-                  {hotelSuggestions.slice(0, 5).map((s) => (
+                  {hotelSuggestions.map((s) => (
                     <button
                       key={`hotel-${s.id}`}
                       onClick={() => handleSelect(s)}
