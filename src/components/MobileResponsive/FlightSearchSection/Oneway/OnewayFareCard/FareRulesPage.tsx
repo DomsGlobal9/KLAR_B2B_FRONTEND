@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getReviewDetails } from '@/api/flightService.api';
+import BottomNav from '@/components/MobileResponsive/DashboardPage/BottomNav';
+
 
 interface FareRulesPageProps {
   totalAmount?: string;
@@ -114,7 +116,6 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
   dateChangePolicy = 'Date change allowed with applicable fees',
   noShowPolicy = 'No-show penalty applies',
   seatPolicy = 'Seat selection available at additional cost',
-  onContinue,
   onBack,
 }) => {
   const navigate = useNavigate();
@@ -479,8 +480,8 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
             onClick={handleContinue}
             disabled={!isChecked || isSubmitting}
             className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${isChecked && !isSubmitting
-                ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
+              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
               }`}
           >
             {isSubmitting ? (
@@ -513,6 +514,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
           </button>
         </div>
       </div>
+      <BottomNav />
     </div>
   );
 };

@@ -157,10 +157,15 @@ const HotelReviewBooking = () => {
 
   let rawTaxes = backendPricing.taxes ?? r.taxes ?? r.taxAmount ?? 0;
   if (typeof rawTaxes === 'object' && rawTaxes !== null && !Array.isArray(rawTaxes)) {
-    // If it's an object with a taxes array, sum the clientAmount or amount
+    // If it's an object with a taxes array, only sum EXCLUDED taxes (included === false)
+    // Included taxes are already baked into the total price — do NOT subtract them from base
     if (Array.isArray(rawTaxes.taxes)) {
       rawTaxes = rawTaxes.taxes.reduce(
-        (sum: number, t: any) => sum + (Number(t.clientAmount || t.amount) || 0),
+        (sum: number, t: any) => {
+          const isIncluded = t.included === true || t.included === 'true' || t.included === 1;
+          if (isIncluded) return sum; // skip taxes already in price
+          return sum + (Number(t.clientAmount || t.amount) || 0);
+        },
         0,
       );
     } else {
@@ -228,6 +233,7 @@ const HotelReviewBooking = () => {
   }>({});
   const [dynamicPanRequired, setDynamicPanRequired] = useState(false);
   const [dynamicPassportRequired, setDynamicPassportRequired] = useState(false);
+  const [dynamicGstType, setDynamicGstType] = useState<string>('NA');
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [expandedRoomIdx, setExpandedRoomIdx] = useState<number>(0);
@@ -258,8 +264,10 @@ const HotelReviewBooking = () => {
           tjOption.compliance?.passportRequired === true ||
           tjOption.ipm === true ||
           tjOption.compliance?.ipm === true;
+        const gstType = tjOption.compliance?.gstType || 'NA';
         setDynamicPanRequired(needsPan);
         setDynamicPassportRequired(needsPassport);
+        setDynamicGstType(gstType);
       }
     }
   }, [precheckResponseData, hotelData]);
@@ -453,7 +461,9 @@ const HotelReviewBooking = () => {
           Rooms: [{ numberOfRoom: 1, adults, children, childrenAges: [] }],
         } as any);
 
-        const products = productsResponse?.body?.products || productsResponse?.results || [];
+        // Normalize response: handle both { body: { products } } and { body: { body: { products } } }
+        const productsBody = productsResponse?.body?.body ?? productsResponse?.body;
+        const products = productsBody?.products || productsResponse?.results || [];
         const flattenedRooms: any[] = [];
         products.forEach((room: any) => {
           const rates = Array.isArray(room.rate)
@@ -474,13 +484,40 @@ const HotelReviewBooking = () => {
                 ? (pricingObj.basePrice ?? pricingObj.totalPrice ?? 0)
                 : rate.netPrice || rate.net || rate.rate || 0;
 
-              const taxOnTop = pricingObj
-                ? (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0)
-                : rate.taxes || rate.taxAmount || rate.tax || rate.totalTax || 0;
+              const taxOnTop = (() => {
+                if (pricingObj && pricingObj.taxes != null) {
+                  // TripJack path: pricing object has explicit taxes field
+                  return (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0);
+                }
+                if (rate.taxAmount || rate.tax || rate.totalTax) {
+                  return Number(rate.taxAmount || rate.tax || rate.totalTax || 0);
+                }
+                if (Array.isArray(rate.taxes?.taxes)) {
+                  // RateGain path: only sum EXCLUDED taxes (included === false)
+                  return rate.taxes.taxes.reduce((sum: number, t: any) => {
+                    const isIncluded =
+                      t.included === true || t.included === 'true' || t.included === 1;
+                    if (isIncluded) return sum; // skip taxes already in price
+                    return sum + Number(t.clientAmount || t.amount || 0);
+                  }, 0);
+                }
+                if (typeof rate.taxes === 'number') return rate.taxes;
+                return 0;
+              })();
 
+              // Discount from offers (handle both flat amounts and percentages)
               const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
                 const val = parseFloat(offer.value || offer.amount || '0');
-                if (!isNaN(val)) return sum + Math.abs(val);
+                if (!isNaN(val) && val > 0) {
+                  if (offer.type?.toLowerCase() === 'percentage' || offer.type?.toLowerCase() === 'percent') {
+                    // If val is 10%, totalPrice is 90% of original. Original = totalPrice / (1 - 0.1)
+                    // Discount = Original - totalPrice
+                    const originalPrice = totalPrice / (1 - (val / 100));
+                    return sum + (originalPrice - totalPrice);
+                  } else {
+                    return sum + Math.abs(val);
+                  }
+                }
                 return sum;
               }, 0);
 
@@ -494,15 +531,15 @@ const HotelReviewBooking = () => {
                   rate.reviewHash ||
                   rate.ReviewHash ||
                   rate.review_hash ||
-                  productsResponse.body?.reviewHash ||
+                  productsBody?.reviewHash ||
                   '',
                 correlationId:
                   rate.correlationId ||
                   rate.CorrelationId ||
                   rate._correlationId ||
-                  productsResponse.body?.correlationId ||
+                  productsBody?.correlationId ||
                   '',
-                hid: rate.hid || rate.tjHotelId || productsResponse.body?.hid || '',
+                hid: rate.hid || rate.tjHotelId || productsBody?.hid || '',
                 price: totalPrice + discount,
                 netPrice: baseNetPrice,
                 netPriceInINR: Number(baseNetPrice),
@@ -542,15 +579,15 @@ const HotelReviewBooking = () => {
                 room.reviewHash ||
                 room.ReviewHash ||
                 room.review_hash ||
-                productsResponse.body?.reviewHash ||
+                productsBody?.reviewHash ||
                 '',
               correlationId:
                 room.correlationId ||
                 room.CorrelationId ||
                 room._correlationId ||
-                productsResponse.body?.correlationId ||
+                productsBody?.correlationId ||
                 '',
-              hid: room.hid || room.tjHotelId || productsResponse.body?.hid || '',
+              hid: room.hid || room.tjHotelId || productsBody?.hid || '',
               bed_config: formatBedConfig(room.bed_config || null),
             });
           }
@@ -2395,37 +2432,52 @@ const HotelReviewBooking = () => {
 
                       {/* Refundability */}
                       <div>
-                        {selectedRoom?.cancellationPolicies &&
-                          selectedRoom.cancellationPolicies.length > 0 &&
-                          parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0 ? (
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: 'clamp(11px, 3vw, 13px)',
-                              fontWeight: 600,
-                              color: '#10B981',
-                            }}
-                          >
-                            <Check size={12} />
-                            <span>Free Cancellation</span>
-                          </div>
-                        ) : (
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: 'clamp(11px, 3vw, 13px)',
-                              fontWeight: 600,
-                              color: '#EF4444',
-                            }}
-                          >
-                            <span style={{ fontSize: 'clamp(12px, 3.5vw, 14px)' }}>×</span>
-                            <span>Non Refundable</span>
-                          </div>
-                        )}
+                        {(() => {
+                          const isFreeCancel = (selectedRoom?.cancellationPolicies &&
+                            selectedRoom.cancellationPolicies.length > 0 &&
+                            parseFloat(selectedRoom.cancellationPolicies[0].amount) === 0) ||
+                            selectedRoom?.isRefundable === true ||
+                            selectedRoom?.refundable === true ||
+                            (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'));
+                          
+                          const source = hotelData?.source || selectedRoom?.source;
+                          const isNonRef = !isFreeCancel && source !== 'RateGain' && source !== 'RG';
+
+                          if (isFreeCancel) {
+                            return (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontSize: 'clamp(11px, 3vw, 13px)',
+                                  fontWeight: 600,
+                                  color: '#10B981',
+                                }}
+                              >
+                                <Check size={12} />
+                                <span>Free Cancellation</span>
+                              </div>
+                            );
+                          } else if (isNonRef) {
+                            return (
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontSize: 'clamp(11px, 3vw, 13px)',
+                                  fontWeight: 600,
+                                  color: '#EF4444',
+                                }}
+                              >
+                                <span style={{ fontSize: 'clamp(12px, 3.5vw, 14px)' }}>×</span>
+                                <span>Non Refundable</span>
+                              </div>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -2776,9 +2828,44 @@ const HotelReviewBooking = () => {
                       Modify guest count
                     </button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-1 mb-6">
+                  <p className="text-xs text-gray-400 mt-1 mb-3">
                     Please make sure you add the details as per your ID Proof
                   </p>
+
+                  {/* Compliance Requirements Banner */}
+                  {(dynamicPanRequired || dynamicPassportRequired || (dynamicGstType && dynamicGstType !== 'NA')) && (
+                    <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                      <p className="text-xs font-bold text-amber-800 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                        <span>⚠️</span> Mandatory Requirements for This Booking
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {dynamicPanRequired && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 border border-orange-200">
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            PAN Card Required
+                          </span>
+                        )}
+                        {dynamicPassportRequired && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                            Passport Required
+                          </span>
+                        )}
+                        {dynamicGstType && dynamicGstType !== 'NA' && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a1 1 0 001-1V6a1 1 0 00-1-1H4a1 1 0 00-1 1v12a1 1 0 001 1z" />
+                            </svg>
+                            GST Applicable ({dynamicGstType})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Guest List */}
                   <div className="space-y-4">

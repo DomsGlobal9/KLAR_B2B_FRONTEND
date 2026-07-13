@@ -12,6 +12,7 @@ import FlightFilterSidebar from './Common/filterSidebar';
 import { buildFlightSearchPayload } from '../utils/flightPayloadBuilder';
 import { searchOneWayFlights } from '@/api/flightService.api';
 import SessionStorageService from '../utils/sessionStorage.service';
+import FlightFlyingLoader from '@/components/FlightCommon/FlightLoader';
 
 import {
   Breadcrumb,
@@ -89,9 +90,8 @@ const SortOptions = ({
               <div key={option.key}>
                 <button
                   onClick={() => handleSortSelect(option.key)}
-                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${
-                    sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
-                  }`}
+                  className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between transition-colors ${sortBy === option.key ? 'bg-blue-50 text-blue-600' : 'text-gray-700'
+                    }`}
                 >
                   <span>{option.label}</span>
                   {sortBy === option.key && <Check className="h-4 w-4" />}
@@ -104,11 +104,10 @@ const SortOptions = ({
                         onSortOrderChange('asc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                        sortOrder === 'asc'
-                          ? 'bg-[#1A1F4D] text-white'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
                     >
                       Low→High
                     </button>
@@ -117,11 +116,10 @@ const SortOptions = ({
                         onSortOrderChange('desc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                        sortOrder === 'desc'
-                          ? 'bg-[#1A1F4D] text-white'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
                     >
                       High→Low
                     </button>
@@ -135,11 +133,10 @@ const SortOptions = ({
                         onSortOrderChange('asc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                        sortOrder === 'asc'
-                          ? 'bg-[#1A1F4D] text-white'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'asc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
                     >
                       A→Z
                     </button>
@@ -148,11 +145,10 @@ const SortOptions = ({
                         onSortOrderChange('desc');
                         setIsOpen(false);
                       }}
-                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                        sortOrder === 'desc'
-                          ? 'bg-[#1A1F4D] text-white'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
+                      className={`flex-1 px-3 py-1 text-xs font-medium rounded-md transition-colors ${sortOrder === 'desc'
+                        ? 'bg-[#1A1F4D] text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
                     >
                       Z→A
                     </button>
@@ -168,22 +164,20 @@ const SortOptions = ({
         <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-md overflow-hidden">
           <button
             onClick={() => onSortOrderChange('asc')}
-            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${
-              sortOrder === 'asc'
-                ? 'bg-[#1A1F4D] text-white'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'asc'
+              ? 'bg-[#1A1F4D] text-white'
+              : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
             title="Ascending"
           >
             ↑
           </button>
           <button
             onClick={() => onSortOrderChange('desc')}
-            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${
-              sortOrder === 'desc'
-                ? 'bg-[#1A1F4D] text-white'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
+            className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${sortOrder === 'desc'
+              ? 'bg-[#1A1F4D] text-white'
+              : 'bg-white text-gray-600 hover:bg-gray-50'
+              }`}
             title="Descending"
           >
             ↓
@@ -552,33 +546,33 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     const fareData = {
       fareRuleData: fare?.fareRuleData ||
         flightWithFareRule?.fareRuleData || {
-          fareRule: {
-            ROUTE1: {
-              tfr: {
-                CANCELLATION: [
-                  {
-                    st: '0',
-                    et: '24',
-                    amount: 500,
-                    additionalFee: 0,
-                    policyInfo: 'Cancel up to 24 hours before departure',
-                  },
-                ],
-                DATECHANGE: [
-                  {
-                    st: '0',
-                    et: '48',
-                    amount: 300,
-                    additionalFee: 0,
-                    policyInfo: 'Change date up to 48 hours before departure',
-                  },
-                ],
-                NO_SHOW: [{ policyInfo: 'No show penalty applies - 100% of fare' }],
-                SEAT_CHARGEABLE: [{ policyInfo: 'Seat selection available for a fee' }],
-              },
+        fareRule: {
+          ROUTE1: {
+            tfr: {
+              CANCELLATION: [
+                {
+                  st: '0',
+                  et: '24',
+                  amount: 500,
+                  additionalFee: 0,
+                  policyInfo: 'Cancel up to 24 hours before departure',
+                },
+              ],
+              DATECHANGE: [
+                {
+                  st: '0',
+                  et: '48',
+                  amount: 300,
+                  additionalFee: 0,
+                  policyInfo: 'Change date up to 48 hours before departure',
+                },
+              ],
+              NO_SHOW: [{ policyInfo: 'No show penalty applies - 100% of fare' }],
+              SEAT_CHARGEABLE: [{ policyInfo: 'Seat selection available for a fee' }],
             },
           },
         },
+      },
       flightDetails: {
         flightNumber: flight?.flightNumber || 'N/A',
         airline: flight?.airline || 'N/A',
@@ -658,36 +652,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   };
 
-  const getDatesWithPrices = () => {
-    if (!selectedDate) return [];
-    const dates = [];
-    const baseDate = new Date(selectedDate);
-
-    for (let i = -3; i <= 3; i++) {
-      const date = new Date(baseDate);
-      date.setDate(date.getDate() + i);
-      const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
-      const monthName = date.toLocaleDateString('en-US', { month: 'short' });
-      const day = date.getDate();
-      const price = 6299 + Math.floor(Math.random() * 3000);
-      const dateStr = date.toISOString().split('T')[0];
-
-      dates.push({
-        dayName,
-        monthName,
-        day,
-        price,
-        dateStr,
-        isSelected: dateStr === selectedDate,
-      });
-    }
-
-    return dates;
-  };
+  const showLoader = isFetching && flights.length === 0 && !isFilterApplied;
 
   if (!searchParams) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <FlightFlyingLoader size="large" />
+      </div>
     );
   }
 
@@ -756,61 +727,67 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         </div>
       </div>
 
-      <div ref={mainContentRef} className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6">
-        <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
-          <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
-            {lastSearchPayload && (
-              <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
-                <FlightFilterSidebar
-                  searchQuery={lastSearchPayload}
-                  onFilterChange={handleFilteredFlights}
-                  onLoadingChange={setIsFilterLoading}
-                  onError={(errorMsg) => error(errorMsg, 'Filter Error')}
-                  flightType="oneway"
-                  availableAirlines={searchMetadata.airlineStats || []}
-                />
-              </div>
-            )}
-          </div>
+      {showLoader ? (
+        <div className="flex justify-center items-center py-20">
+          <FlightFlyingLoader size="large" />
+        </div>
+      ) : (
+        <div ref={mainContentRef} className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6">
+          <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
+            <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
+              {lastSearchPayload && (
+                <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
+                  <FlightFilterSidebar
+                    searchQuery={lastSearchPayload}
+                    onFilterChange={handleFilteredFlights}
+                    onLoadingChange={setIsFilterLoading}
+                    onError={(errorMsg) => error(errorMsg, 'Filter Error')}
+                    flightType="oneway"
+                    availableAirlines={searchMetadata.airlineStats || []}
+                  />
+                </div>
+              )}
+            </div>
 
-          <div className="flex-1 min-w-0">
-            {isFetching || isFilterLoading ? (
-              <div className="flex justify-center items-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-              </div>
-            ) : (
-              <div className="w-full flex flex-col">
-                <OneWayFlightList flights={filteredFlights} onViewFareRules={handleViewFareRules} />
+            <div className="flex-1 min-w-0">
+              {isFilterLoading ? (
+                <div className="flex justify-center items-center py-20">
+                  <FlightFlyingLoader size="medium" />
+                </div>
+              ) : (
+                <div className="w-full flex flex-col">
+                  <OneWayFlightList flights={filteredFlights} onViewFareRules={handleViewFareRules} />
 
-                {!isFetching && !isFilterApplied && filteredFlights.length > 0 && (
-                  <div className="flex flex-col items-center gap-4 mt-8">
-                    {hasMore && (
-                      <button
-                        onClick={loadMoreFlights}
-                        disabled={isLoadingMore}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {isLoadingMore ? (
-                          <div className="flex items-center gap-2">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                            <span>Loading more...</span>
-                          </div>
-                        ) : (
-                          'Load More'
-                        )}
-                      </button>
-                    )}
+                  {!isFilterApplied && filteredFlights.length > 0 && (
+                    <div className="flex flex-col items-center gap-4 mt-8">
+                      {hasMore && (
+                        <button
+                          onClick={loadMoreFlights}
+                          disabled={isLoadingMore}
+                          className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
+                          {isLoadingMore ? (
+                            <>
+                              <FlightFlyingLoader size="small" />
+                              <span>Loading more...</span>
+                            </>
+                          ) : (
+                            'Load More'
+                          )}
+                        </button>
+                      )}
 
-                    {!hasMore && filteredFlights.length > 0 && (
-                      <p className="text-gray-500 text-sm">No more flights to load</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                      {!hasMore && filteredFlights.length > 0 && (
+                        <p className="text-gray-500 text-sm">No more flights to load</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <OneWayFlightDetailsModal
         show={showFlightDetailsModal}
@@ -830,7 +807,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             setSelectedFlight(updatedFlight as any);
           }}
           setShowFareOptionsModal={setShowFareOptionsModal}
-          onBookNow={onBookNow ?? (() => {})}
+          onBookNow={onBookNow ?? (() => { })}
         />
       )}
 

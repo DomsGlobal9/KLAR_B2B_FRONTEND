@@ -19,16 +19,23 @@ export const FilterActions = ({
 }: FilterActionsProps) => {
   return (
     <div className="mb-3 sm:mb-4 border-b border-gray-200 pb-3 sm:pb-4">
-      {/* Title and top row */}
+      
+      {/* Title row */}
       <div className="flex items-center justify-between mb-2 sm:mb-3">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Sliders className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-gray-600 flex-shrink-0" />
           <h2 className="text-sm sm:text-lg font-semibold text-gray-900">Filters</h2>
         </div>
+      </div>
+
+      {/* All three buttons in one row */}
+      <div className="flex gap-1.5 sm:gap-2">
+        {/* Print Button */}
         <button
           onClick={onPrint}
           disabled={isPrinting}
-          className="flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] xs:text-xs sm:text-sm bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+          className="px-2 py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm font-medium bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 flex items-center justify-center gap-1"
+          style={{ minWidth: '40px' }}
         >
           {isPrinting ? (
             <>
@@ -42,10 +49,8 @@ export const FilterActions = ({
             </>
           )}
         </button>
-      </div>
 
-      {/* All buttons in one row */}
-      <div className="flex gap-1.5 sm:gap-2">
+        {/* Reset All Button */}
         <button
           onClick={onReset}
           disabled={isApplying}
@@ -54,6 +59,7 @@ export const FilterActions = ({
           {isApplying ? 'Resetting...' : 'Reset All'}
         </button>
 
+        {/* Apply Filters Button */}
         <button
           onClick={onApply}
           disabled={isApplying || !hasChanges}

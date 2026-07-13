@@ -1,4 +1,23 @@
 /**
+ * Neutral "No photo" placeholder shown when a supplier returns no image.
+ * We deliberately do NOT substitute a generic stock (Unsplash) hotel photo,
+ * which would misrepresent the property. Inline SVG => no network request.
+ */
+export const NO_HOTEL_IMAGE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+      <rect width="400" height="300" fill="#eef0f4"/>
+      <g fill="#b6bdca" transform="translate(200 130)">
+        <rect x="-34" y="-24" width="68" height="52" rx="6" fill="none" stroke="#b6bdca" stroke-width="4"/>
+        <circle cx="-12" cy="-6" r="7"/>
+        <path d="M-30 22 L-6 -2 L10 14 L20 4 L30 22 Z"/>
+      </g>
+      <text x="200" y="196" font-family="Inter,Arial,sans-serif" font-size="16" fill="#9aa3b2" text-anchor="middle">No photo available</text>
+    </svg>`,
+  );
+
+/**
  * Formats a string of rate comments into an array of strings.
  * Splits by semicolons, newlines, and other common delimiters.
  */

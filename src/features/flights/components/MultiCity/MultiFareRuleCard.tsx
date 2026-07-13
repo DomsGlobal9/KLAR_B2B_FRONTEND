@@ -516,7 +516,7 @@ function FeeWindow({
         </div>
       </div>
 
-      {hasBreakdown && (
+      {/* {hasBreakdown && (
         <div className="mt-3 pt-2.5 border-t border-gray-100">
           <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-2">
             Fee Breakdown
@@ -534,7 +534,7 @@ function FeeWindow({
         </div>
       )}
 
-      {w.policyInfo && <p className="text-xs text-gray-400 mt-2 italic">{w.policyInfo}</p>}
+      {w.policyInfo && <p className="text-xs text-gray-400 mt-2 italic">{w.policyInfo}</p>} */}
     </div>
   );
 }

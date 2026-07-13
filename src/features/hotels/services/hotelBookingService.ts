@@ -24,6 +24,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config.headers['x-client-type'] = 'B2B';
     return config;
   },
   (error) => Promise.reject(error),
@@ -325,6 +326,7 @@ export const getBookings = async (status?: string) => {
   try {
     const params: any = {};
     if (status) params.status = status;
+    params.clientType = 'B2B';
 
     console.log(`[${requestId}] Fetching bookings...`, params);
 
@@ -408,8 +410,10 @@ export const getHotelBookings = async () => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching all bookings...`);
-    const response = await api.get(BOOKING_API_ENDPOINTS.LIST);
+    console.log(`[${requestId}] Fetching all bookings for B2B...`);
+    const response = await api.get(BOOKING_API_ENDPOINTS.LIST, {
+      params: { clientType: 'B2B' }
+    });
 
     console.log(`[${requestId}] Bookings fetched successfully:`, response.data);
     if (response.data.body === null || response.data.body === undefined) {
@@ -480,5 +484,43 @@ export const getModificationPolicy = async (confirmationNumber: string) => {
       );
     }
     throw new Error(error?.response?.data?.message || error?.message || 'An error occurred');
+  }
+};
+
+/**
+ * Download booking PDF (Voucher or Invoice) from the backend
+ */
+export const downloadBookingPdf = async (bookingId: string, type: 'Voucher' | 'GST_Invoice'): Promise<Blob> => {
+  const requestId = generateRequestId();
+
+  try {
+    console.log(`[${requestId}] Fetching PDF ${type} for booking:`, bookingId);
+    
+    const endpoint = type === 'Voucher' 
+      ? BOOKING_API_ENDPOINTS.DOWNLOAD_VOUCHER(bookingId) 
+      : BOOKING_API_ENDPOINTS.DOWNLOAD_INVOICE(bookingId);
+
+    const response = await api.get(endpoint, {
+      responseType: 'blob', // Important for downloading files
+      timeout: 60000,
+    });
+
+    console.log(`[${requestId}] PDF ${type} fetched successfully.`);
+    return response.data;
+  } catch (error: any) {
+    console.error('API Error:', error?.response?.data || error);
+    
+    // If the blob itself contains a JSON error message, we try to parse it
+    if (error.response && error.response.data && error.response.data.type === 'application/json') {
+      try {
+        const errorText = await error.response.data.text();
+        const errorJson = JSON.parse(errorText);
+        throw new Error(errorJson.description || errorJson.message || 'Failed to download PDF');
+      } catch (e) {
+        // Fall back to standard error handling
+      }
+    }
+    
+    throw new Error(error?.message || 'Failed to download PDF');
   }
 };

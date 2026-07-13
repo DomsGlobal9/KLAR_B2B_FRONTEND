@@ -83,9 +83,8 @@ export default function GSTInfoForm({
                       });
                     }
                   }}
-                  className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                    nameErrors['gst_number'] ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_number'] ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   placeholder="Enter GST number"
                 />
                 {nameErrors['gst_number'] && (
@@ -100,10 +99,9 @@ export default function GSTInfoForm({
                 <input
                   type="text"
                   value={gstInfo.registeredName}
-                  onChange={(e) => updateGSTField('registeredName', e.target.value)}
-                  className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
-                    nameErrors['gst_name'] ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  onChange={(e) => updateGSTField('registeredName', e.target.value.toUpperCase())}
+                  className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_name'] ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   placeholder="Enter registered business name"
                 />
                 {nameErrors['gst_name'] && (
@@ -115,45 +113,63 @@ export default function GSTInfoForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Email <span className="text-gray-400">(optional)</span>
+                  Email <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="email"
                   value={gstInfo.email}
-                  onChange={(e) => updateGSTField('email', e.target.value)}
-                  className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
+                  onChange={(e) => updateGSTField('email', e.target.value.toLowerCase())}
+                  className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_email'] ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   placeholder="GST email address"
                 />
+                {nameErrors['gst_email'] && (
+                  <p className="text-xs text-red-500 mt-1">{nameErrors['gst_email']}</p>
+                )}
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Mobile <span className="text-gray-400">(optional)</span>
+                  Mobile <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="tel"
-                  value={gstInfo.mobile}
-                  onChange={(e) =>
-                    updateGSTField('mobile', e.target.value.replace(/\D/g, '').slice(0, 10))
-                  }
-                  className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
-                  placeholder="GST mobile number"
-                  maxLength={10}
-                />
+                <div className="relative flex items-center">
+                  <span className="absolute left-3 text-gray-500 text-sm font-medium pointer-events-none z-10">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    value={gstInfo.mobile}
+                    onChange={(e) =>
+                      updateGSTField('mobile', e.target.value.replace(/\D/g, '').slice(0, 10))
+                    }
+                    className={`w-full pl-14 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_mobile'] ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                    placeholder="Enter 10-digit mobile number"
+                    maxLength={10}
+                    inputMode="numeric"
+                  />
+                </div>
+                {nameErrors['gst_mobile'] && (
+                  <p className="text-xs text-red-500 mt-1">{nameErrors['gst_mobile']}</p>
+                )}
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Address <span className="text-gray-400">(optional)</span>
+                Address <span className="text-red-500">*</span>
               </label>
               <textarea
                 value={gstInfo.address}
                 onChange={(e) => updateGSTField('address', e.target.value)}
                 rows={2}
-                className="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50"
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors['gst_address'] ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="Enter registered business address"
               />
+              {nameErrors['gst_address'] && (
+                <p className="text-xs text-red-500 mt-1">{nameErrors['gst_address']}</p>
+              )}
             </div>
           </div>
         )}

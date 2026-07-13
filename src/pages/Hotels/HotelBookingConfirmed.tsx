@@ -25,10 +25,28 @@ import {
 } from 'react-icons/fa';
 import MainNavbar from '../../components/layout/Navbar/MainNavbar';
 import { formatHotelImageUrl } from '@/utils/hotelUtils';
-import jsPDF from 'jspdf';
-import { toPng } from 'html-to-image';
-import { VoucherTemplate, InvoiceTemplate } from './HotelPdfTemplates';
-import { getHotelBookingDetails } from '@/features/hotels/services/hotelBookingService';
+import { getHotelBookingDetails, downloadBookingPdf } from '@/features/hotels/services/hotelBookingService';
+
+/**
+ * Statuses the backend will not move a booking out of. Anything else — PENDING,
+ * SUPPLIER_PENDING, MANUAL_REVIEW, PRECHECK_VALIDATED, PAYMENT_RESERVED — means
+ * TripJack/RateGain is still deciding, so we keep polling booking details.
+ */
+const TERMINAL_STATUSES = [
+  'CONFIRMED',
+  'SUCCESS',
+  'HELD',
+  'ON_HOLD',
+  'FAILED',
+  'ABORTED',
+  'CANCELLED',
+];
+
+const isTerminalStatus = (status?: string) => !!status && TERMINAL_STATUSES.includes(status);
+
+/** Matches the backend poll window: 36 attempts × 5s = 180s. */
+const MAX_POLL_ATTEMPTS = 36;
+const POLL_INTERVAL_MS = 5000;
 
 const calculateNights = (checkIn?: string, checkOut?: string) => {
   if (!checkIn || !checkOut) return 1;
@@ -70,8 +88,6 @@ const HotelBookingConfirmed = () => {
     rateComments: stateRateComments = '',
   } = bookingData || {};
 
-  const voucherRef = useRef<HTMLDivElement>(null);
-  const invoiceRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const roomsToBook: any[] =
@@ -86,7 +102,8 @@ const HotelBookingConfirmed = () => {
   const bookingIdFromUrl = searchParamsUrl.get('bookingId');
   useEffect(() => {
     const refreshData = async () => {
-      const needsData = !bookingData?.bookingDetails || bookingStatus === 'PENDING';
+      const needsData = !bookingData?.bookingDetails || !isTerminalStatus(bookingStatus);
+
 
       if (needsData && bookingIdFromUrl && bookingIdFromUrl !== 'undefined') {
         if (!bookingData?.bookingDetails) setIsLoading(true);
@@ -195,7 +212,9 @@ const HotelBookingConfirmed = () => {
                 markupAmount: data.markupAmount || 0,
               },
             });
-            if (data.status !== bookingStatus) setBookingStatus(data.status);
+            // Guard against an undefined status clobbering a terminal one and
+            // restarting the poll loop.
+            if (data.status && data.status !== bookingStatus) setBookingStatus(data.status);
           }
         } catch (err: any) {
           if (!bookingData?.bookingDetails) setError('Failed to load booking details');
@@ -209,16 +228,17 @@ const HotelBookingConfirmed = () => {
 
   useEffect(() => {
     let pollInterval: NodeJS.Timeout | undefined;
-    const isTerminal = ['CONFIRMED', 'HELD', 'FAILED', 'SUCCESS', 'ON_HOLD', 'ABORTED'].includes(
-      bookingStatus,
-    );
-    if (!isTerminal && !error && retryCount < 36) {
-      pollInterval = setInterval(() => setRetryCount((prev) => prev + 1), 5000);
+    if (!isTerminalStatus(bookingStatus) && !error && retryCount < MAX_POLL_ATTEMPTS) {
+      pollInterval = setInterval(() => setRetryCount((prev) => prev + 1), POLL_INTERVAL_MS);
     }
     return () => {
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [bookingStatus, error, bookingIdFromUrl]);
+  }, [bookingStatus, error, bookingIdFromUrl, retryCount]);
+
+  // The poll gave up but the backend cron keeps working the booking. Tell the
+  // guest that rather than spinning at them forever.
+  const pollExhausted = !isTerminalStatus(bookingStatus) && retryCount >= MAX_POLL_ATTEMPTS;
 
   useEffect(() => {
     const handlePopState = () => navigate('/dashboard', { replace: true });
@@ -319,20 +339,17 @@ const HotelBookingConfirmed = () => {
   };
 
   const handleDownload = async (type: 'Voucher' | 'GST_Invoice') => {
-    const targetRef = type === 'Voucher' ? voucherRef : invoiceRef;
-    if (!targetRef.current) return;
     try {
       setIsDownloading(true);
-      const dataUrl = await toPng(targetRef.current, {
-        backgroundColor: '#ffffff',
-        skipFonts: true,
-      });
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const imgProps = pdf.getImageProperties(dataUrl);
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`Klar_${type}_${bookingId}.pdf`);
+      const blob = await downloadBookingPdf(bookingIdFromUrl as string, type);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Klar_${type}_${bookingId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (error: any) {
       alert(`Failed to download ${type}. Please try again.`);
     } finally {
@@ -358,38 +375,21 @@ const HotelBookingConfirmed = () => {
   };
 
   const handleShareBooking = async () => {
-    if (!voucherRef.current) return;
     try {
-      setIsDownloading(true);
-      const dataUrl = await toPng(voucherRef.current, {
-        backgroundColor: '#ffffff',
-        skipFonts: true,
-      });
-      const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], `Klar_Booking_${bookingId}.png`, { type: 'image/png' });
-
       const text = `I've booked a stay at ${name} from ${formatDate(searchParams?.checkIn)} to ${formatDate(searchParams?.checkOut)}!`;
-
-      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      
+      if (navigator.share) {
         await navigator.share({
           title: `Hotel Booking - ${name}`,
           text: text,
-          files: [file],
         });
       } else {
-        const link = document.createElement('a');
-        link.download = file.name;
-        link.href = dataUrl;
-        link.click();
         alert(
-          'Booking image downloaded! Your device does not support direct image sharing, so we downloaded it for you to share manually.',
+          'Direct sharing is not supported on this device. Please use the download button to get the PDF.',
         );
       }
     } catch (err) {
-      console.error('Error sharing image:', err);
-      alert('Failed to generate image for sharing. Please try again.');
-    } finally {
-      setIsDownloading(false);
+      console.error('Error sharing:', err);
     }
   };
 
@@ -437,7 +437,7 @@ const HotelBookingConfirmed = () => {
         <div
           className={`rounded-2xl p-10 mb-6 text-center border shadow-sm ${isSuccess
               ? 'bg-[#F0FDF4] border-green-100'
-              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD'
+              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD' || bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING'
                 ? 'bg-yellow-50 border-yellow-100'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'bg-red-50 border-red-100'
@@ -450,8 +450,12 @@ const HotelBookingConfirmed = () => {
             </div>
           ) : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED' ? (
             <FaInfoCircle className="text-red-500 text-5xl mx-auto mb-4" />
+          ) : pollExhausted ? (
+            <FaInfoCircle className="text-yellow-500 text-5xl mx-auto mb-4" />
           ) : (
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <div className="flex flex-col items-center justify-center mb-4">
+              <div className={`w-12 h-12 border-4 ${bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING' ? 'border-yellow-500' : 'border-blue-600'} border-t-transparent rounded-full animate-spin shadow-sm`}></div>
+            </div>
           )}
 
           <h1 className="text-3xl font-medium text-gray-900 mb-2">
@@ -461,7 +465,13 @@ const HotelBookingConfirmed = () => {
                 ? 'Booking Held (Awaiting Payment)'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'Booking Failed'
-                  : 'Booking in Progress...'}
+                  : pollExhausted
+                    ? 'Confirmation is Taking Longer Than Usual'
+                    : bookingStatus === 'MANUAL_REVIEW'
+                      ? 'Booking Under Manual Review'
+                      : bookingStatus === 'PENDING'
+                        ? 'Booking Pending Confirmation'
+                        : 'Booking in Progress...'}
           </h1>
           <p className="text-gray-600 mb-6">
             {isSuccess
@@ -470,7 +480,13 @@ const HotelBookingConfirmed = () => {
                 ? 'Your room is reserved. Please complete payment.'
                 : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
                   ? 'We were unable to complete your booking. Please contact support.'
-                  : 'We are finalising your booking with the hotel. This may take a few moments.'}
+                  : pollExhausted
+                    ? 'Your payment is safe and we are still confirming with the hotel. You will receive an email as soon as it is confirmed — you can also check My Bookings later.'
+                    : bookingStatus === 'MANUAL_REVIEW'
+                      ? 'The supplier has flagged this booking for manual review. We are continually checking for updates.'
+                      : bookingStatus === 'PENDING'
+                        ? 'We are waiting for final confirmation from the hotel. This may take a little longer.'
+                        : 'We are finalising your booking with the hotel. This may take a few moments.'}
           </p>
 
           <div className="flex justify-center items-center gap-4 text-sm text-gray-500 font-medium">
@@ -801,21 +817,47 @@ const HotelBookingConfirmed = () => {
                         </div>
                       </div>
                     ))
-                  ) : (
-                    <div className="flex items-center justify-between bg-[#FFF4F6] border border-[#FFE4EB] rounded-xl p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-red-600 shadow-sm">
-                          <FaExclamationCircle />
+                  ) : (() => {
+                    const room = roomsToBook[0] || {};
+                    const isFreeCancel = room.isRefundable || room.cancellationPolicy?.toUpperCase().includes('FREE') || room.refundable;
+                    const source = bookingData?.source || room.source;
+                    const isNonRef = !isFreeCancel && source !== 'RateGain' && source !== 'RG';
+
+                    if (isFreeCancel) {
+                      return (
+                        <div className="flex items-center justify-between bg-[#F0FDF4] border border-green-100 rounded-xl p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-green-600 shadow-sm">
+                              <FaCheck />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-gray-900">Free Cancellation</p>
+                              <p className="text-xs text-gray-500">
+                                This booking is refundable as per hotel policies.
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-bold text-gray-900">Non-Refundable</p>
-                          <p className="text-xs text-gray-500">
-                            This booking is non-refundable as per hotel policies.
-                          </p>
+                      );
+                    } else if (isNonRef) {
+                      return (
+                        <div className="flex items-center justify-between bg-[#FFF4F6] border border-[#FFE4EB] rounded-xl p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-red-600 shadow-sm">
+                              <FaExclamationCircle />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-gray-900">Non-Refundable</p>
+                              <p className="text-xs text-gray-500">
+                                This booking is non-refundable as per hotel policies.
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  )}
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
               </div>
             </div>
@@ -937,31 +979,6 @@ const HotelBookingConfirmed = () => {
         </div>
       </div>
 
-      {/* Hidden PDFs */}
-      <div style={{ position: 'absolute', top: '-10000px', left: '-10000px' }}>
-        <div ref={voucherRef}>
-          <VoucherTemplate
-            hotel={{ name, address, city, images, starRating, rating }}
-            booking={{ id: bookingId, supplierRef }}
-            rooms={roomsToBook}
-            search={searchParams}
-            traveler={traveler}
-            prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
-            pricingBreakdown={pricingBreakdown}
-          />
-        </div>
-        <div ref={invoiceRef}>
-          <InvoiceTemplate
-            hotel={{ name, address, city, images, starRating, rating }}
-            booking={{ id: bookingId, supplierRef }}
-            rooms={roomsToBook}
-            search={searchParams}
-            traveler={traveler}
-            prices={{ base: baseFare, taxes: taxesFees, total: totalPaid }}
-            pricingBreakdown={pricingBreakdown}
-          />
-        </div>
-      </div>
     </div>
   );
 };
