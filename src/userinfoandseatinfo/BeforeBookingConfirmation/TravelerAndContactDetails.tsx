@@ -1,17 +1,22 @@
-import React from 'react';
-import { User, Mail, Phone } from 'lucide-react';
+import { User, Mail, Phone, AlertCircle, Building } from 'lucide-react';
 import { TravelerType, ContactDetailsType } from '@/types/beforeBooking.type';
 
 interface TravelerAndContactDetailsProps {
   travelerDetails: TravelerType[] | any;
   travelerCount: number;
   contactDetails: ContactDetailsType | null;
+  gstInfo?: any;
+  emergencyContact?: any;
+  allTravellerDetails?: any;
 }
 
 export default function TravelerAndContactDetails({
   travelerDetails,
   travelerCount,
   contactDetails,
+  gstInfo,
+  emergencyContact,
+  allTravellerDetails,
 }: TravelerAndContactDetailsProps) {
   const getTravelerTypeLabel = (type: string) => {
     if (!type) return 'Adult';
@@ -144,6 +149,18 @@ export default function TravelerAndContactDetails({
                           {traveler.passportNationality || traveler.PassportNationality || 'IN'}
                         </p>
                       </div>
+                      <div>
+                        <p className="text-xs text-gray-500">Issue Date</p>
+                        <p className="text-sm font-medium">
+                          {traveler.passportIssueDate || traveler.PassportIssueDate || 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500">Expiry Date</p>
+                        <p className="text-sm font-medium">
+                          {traveler.passportExpiryDate || traveler.PassportExpiryDate || 'N/A'}
+                        </p>
+                      </div>
                     </>
                   )}
                 </div>
@@ -176,6 +193,79 @@ export default function TravelerAndContactDetails({
               </div>
             </div>
           </>
+        )}
+
+        {/* GST Information */}
+        {(gstInfo || allTravellerDetails?.gstInfo) && (
+          <div className="border-t border-gray-200 mt-4 pt-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Building className="w-4 h-4 text-green-600" />
+              <h3 className="text-sm font-semibold text-gray-900">GST Information</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <p className="text-xs text-gray-500">GST Number</p>
+                <p className="text-sm font-medium">
+                  {gstInfo?.gstNumber || allTravellerDetails?.gstInfo?.gstNumber || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Registered Name</p>
+                <p className="text-sm font-medium">
+                  {gstInfo?.registeredName || allTravellerDetails?.gstInfo?.registeredName || 'N/A'}
+                </p>
+              </div>
+              {/* ✅ ADD THESE TWO FIELDS */}
+              <div>
+                <p className="text-xs text-gray-500">Email</p>
+                <p className="text-sm font-medium">
+                  {gstInfo?.email || allTravellerDetails?.gstInfo?.email || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Mobile</p>
+                <p className="text-sm font-medium">
+                  {gstInfo?.mobile || allTravellerDetails?.gstInfo?.mobile || 'N/A'}
+                </p>
+              </div>
+              {gstInfo?.address && (
+                <div className="col-span-2">
+                  <p className="text-xs text-gray-500">Address</p>
+                  <p className="text-sm font-medium">{gstInfo.address}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Emergency Contact - NEW */}
+        {(emergencyContact || allTravellerDetails?.emergencyContact) && (
+          <div className="border-t border-gray-200 mt-4 pt-4">
+            <div className="flex items-center gap-2 mb-3">
+              <AlertCircle className="w-4 h-4 text-red-600" />
+              <h3 className="text-sm font-semibold text-gray-900">Emergency Contact</h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <p className="text-xs text-gray-500">Name</p>
+                <p className="text-sm font-medium">
+                  {emergencyContact?.name || allTravellerDetails?.emergencyContact?.name || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Email</p>
+                <p className="text-sm font-medium">
+                  {emergencyContact?.email || allTravellerDetails?.emergencyContact?.email || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500">Phone</p>
+                <p className="text-sm font-medium">
+                  {emergencyContact?.phone || allTravellerDetails?.emergencyContact?.phone || 'N/A'}
+                </p>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

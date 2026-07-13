@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
-import { confirmCancellation } from '@/api/flights.api';
-import { getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
+import { downloadFlightVoucher, getFlightBookingsByBookingIdFromTripjack } from '@/api/flightService.api';
 import TripjackBookingDetailsModal from './TripjackBookingDetailsModal';
 
 const getStatusColor = (status: any) => {
   const statusString = typeof status === 'string' ? status : '';
-
-  const colors = {
+  const colors: Record<string, string> = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     completed: 'bg-blue-100 text-blue-800',
@@ -43,12 +41,6 @@ const formatDateTime = (dateTimeString: string) => {
   });
 };
 
-const getPassengerNames = (travellers: any[]) => {
-  if (!travellers || travellers.length === 0) return 'N/A';
-  return travellers
-    .map((t: any) => `${t.title || ''} ${t.firstName || ''} ${t.lastName || ''}`.trim())
-    .join(', ');
-};
 
 const getContactInfo = (booking: any) => {
   return {
@@ -64,7 +56,15 @@ const formatDuration = (minutes: number) => {
   return `${hours}h ${mins}m`;
 };
 
-const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
+const BookingDetailsModal = ({
+  booking,
+  onClose,
+  onCancelSuccess
+}: {
+  booking: any;
+  onClose: () => void;
+  onCancelSuccess: (bookingId: string) => void;
+}) => {
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showCancellationCharges, setShowCancellationCharges] = useState(false);
   const [cancellationData, setCancellationData] = useState(null);
@@ -105,9 +105,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     );
   }
 
-  const handleOpenRemarkModal = () => {
-    setShowRemarkModal(true);
-  };
 
   const handleProceedToCharges = (data: { charges: any; remarks: string }) => {
     setCancellationData(data.charges);
@@ -135,7 +132,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
       console.log('3. Trip Infos:', tripInfos);
       console.log('4. Travellers:', travellers);
 
-      const trips = [];
+      const trips: { src: any; dest: any; departureDate: any; travellers: any; }[] = [];
       if (tripInfos.length > 0) {
         tripInfos.forEach((trip: any) => {
           if (trip.sI && trip.sI.length > 0) {
@@ -193,7 +190,7 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
   const travellers = booking?.travellers || [];
   const contactInfo = getContactInfo(booking);
-  const passengerNames = getPassengerNames(travellers);
+
 
   let totalAmount = 0;
   if (booking?.totalPrice) {
@@ -313,29 +310,239 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                       <p className="text-blue-800">Fetching full booking details...</p>
                     </div>
                   ) : (
-                    <p className="text-yellow-800">
-                      <span
-                        onClick={handleFetchFullDetails}
-                        className="text-blue-600 underline cursor-pointer font-medium"
+                    <div className="flex items-center justify-between">
+                      <p className="text-yellow-800">
+                        <span
+                          onClick={handleFetchFullDetails}
+                          className="text-blue-600 underline cursor-pointer font-medium"
+                        >
+                          Click here
+                        </span>{' '}
+                        to see full details
+                      </p>
+                      <button
+                        onClick={async () => {
+                          try {
+                            const bookingId = booking?.bookingId;
+                            if (!bookingId) {
+                              alert('Booking ID not found');
+                              return;
+                            }
+
+                            const response = await downloadFlightVoucher(bookingId);
+
+                            const blob = new Blob([response.data], { type: 'application/pdf' });
+                            const url = window.URL.createObjectURL(blob);
+
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.download = `voucher-${bookingId}.pdf`;
+                            document.body.appendChild(link);
+                            link.click();
+
+                            document.body.removeChild(link);
+                            window.URL.revokeObjectURL(url);
+                          } catch (error) {
+                            console.error('Failed to download voucher:', error);
+                            alert('Failed to download voucher. Please try again.');
+                          }
+                        }}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors"
                       >
-                        Click here
-                      </span>{' '}
-                      to see full details
-                    </p>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Download Voucher
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
 
-            {(!booking?.itemInfos?.AIR?.tripInfos ||
-              booking.itemInfos.AIR.tripInfos.length === 0) &&
-              bookingStatus === 'initiated' && (
-                <div className="mb-6 bg-blue-50 p-4 rounded-lg">
-                  <p className="text-blue-800">
-                    ⏳ Your booking is being progressed. Full details will be available after
-                    booking completed.
-                  </p>
+            {travellers && travellers.length > 0 && (
+              <div className="mb-6">
+                <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
+                <div className="space-y-3">
+                  {travellers.map((passenger: any, index: React.Key | null | undefined) => {
+                    const getValue = (obj: any, path: string) => {
+                      return path.split('.').reduce((current, key) => current?.[key], obj);
+                    };
+
+                    const hasPassport =
+                      getValue(passenger, 'passport.passportNumber') ||
+                      getValue(passenger, 'passportNumber') ||
+                      getValue(passenger, 'passport.expiryDate') ||
+                      getValue(passenger, 'passportExpiryDate');
+
+                    return (
+                      <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                        <p className="font-semibold">
+                          {passenger.title} {passenger.firstName} {passenger.lastName}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                          <p className="text-gray-600">
+                            Type: <span className="text-gray-900">{passenger.paxType || 'ADULT'}</span>
+                          </p>
+                          <p className="text-gray-600">
+                            DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span>
+                          </p>
+
+                          {passenger.travellerId && (
+                            <p className="text-gray-600 col-span-2">
+                              Traveller ID: <span className="text-gray-900">{passenger.travellerId}</span>
+                            </p>
+                          )}
+
+                          {/* PASSPORT DETAILS */}
+                          {hasPassport && (
+                            <div className="col-span-2 border-t border-gray-200 pt-2 mt-2">
+                              <p className="font-semibold text-gray-700 text-xs mb-1">Passport Details</p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {getValue(passenger, 'passport.passportNumber') && (
+                                  <p className="text-gray-600">
+                                    Passport Number: <span className="text-gray-900">{getValue(passenger, 'passport.passportNumber')}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passportNumber') && !getValue(passenger, 'passport.passportNumber') && (
+                                  <p className="text-gray-600">
+                                    Passport Number: <span className="text-gray-900">{getValue(passenger, 'passportNumber')}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passport.expiryDate') && (
+                                  <p className="text-gray-600">
+                                    Expiry Date: <span className="text-gray-900">{formatDate(getValue(passenger, 'passport.expiryDate'))}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passportExpiryDate') && !getValue(passenger, 'passport.expiryDate') && (
+                                  <p className="text-gray-600">
+                                    Expiry Date: <span className="text-gray-900">{formatDate(getValue(passenger, 'passportExpiryDate'))}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'passport.issuingCountry') && (
+                                  <p className="text-gray-600">
+                                    Issuing Country: <span className="text-gray-900">{getValue(passenger, 'passport.issuingCountry')}</span>
+                                  </p>
+                                )}
+                                {getValue(passenger, 'nationality') && (
+                                  <p className="text-gray-600">
+                                    Nationality: <span className="text-gray-900">{getValue(passenger, 'nationality')}</span>
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* EXISTING FIELDS */}
+                          {passenger.ssrBaggageInfos && passenger.ssrBaggageInfos.length > 0 && (
+                            <p className="text-gray-600 col-span-2">
+                              Baggage: <span className="text-gray-900">
+                                {passenger.ssrBaggageInfos.map((b: any) => `${b.quantity} ${b.code}`).join(', ')}
+                              </span>
+                            </p>
+                          )}
+                          {passenger.ssrMealInfos && passenger.ssrMealInfos.length > 0 && (
+                            <p className="text-gray-600 col-span-2">
+                              Meals: <span className="text-gray-900">
+                                {passenger.ssrMealInfos.map((m: any) => m.code).join(', ')}
+                              </span>
+                            </p>
+                          )}
+                          {passenger.ssrSeatInfos && passenger.ssrSeatInfos.length > 0 && (
+                            <p className="text-gray-600 col-span-2">
+                              Seats: <span className="text-gray-900">
+                                {passenger.ssrSeatInfos.map((s: any) => s.seatNumber).join(', ')}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* GST DETAILS - Moved to booking level */}
+            {(
+              booking?.gstInfo?.gstNumber ||
+              booking?.gstInfo?.registeredName ||
+              booking?.gstNumber ||
+              booking?.gst?.gstNumber
+            ) && (
+                <div className="mb-6">
+                  <h4 className="font-semibold text-gray-900 mb-3">GST Details</h4>
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <div className="grid grid-cols-2 gap-4">
+                      {/* GST Number */}
+                      {(booking?.gstInfo?.gstNumber || booking?.gstNumber || booking?.gst?.gstNumber) && (
+                        <div>
+                          <p className="text-xs text-gray-500">GST Number</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.gstNumber || booking?.gstNumber || booking?.gst?.gstNumber}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Registered Name */}
+                      {(booking?.gstInfo?.registeredName || booking?.gst?.registeredName) && (
+                        <div>
+                          <p className="text-xs text-gray-500">Registered Name</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.registeredName || booking?.gst?.registeredName}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Email */}
+                      {(booking?.gstInfo?.email || booking?.gst?.email) && (
+                        <div>
+                          <p className="text-xs text-gray-500">Email</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.email || booking?.gst?.email}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Mobile */}
+                      {(booking?.gstInfo?.mobile || booking?.gst?.mobile) && (
+                        <div>
+                          <p className="text-xs text-gray-500">Mobile</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.mobile || booking?.gst?.mobile}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Address - Full width */}
+                      {(booking?.gstInfo?.address || booking?.gst?.address) && (
+                        <div className="col-span-2">
+                          <p className="text-xs text-gray-500">Address</p>
+                          <p className="font-semibold">
+                            {booking?.gstInfo?.address || booking?.gst?.address}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
+
+            {booking?.emergencyContact && (
+              <div className="mb-6">
+                <h4 className="font-semibold text-gray-900 mb-3">Emergency Contact</h4>
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <p className="text-sm">
+                    Name: <span className="font-semibold">{booking.emergencyContact.name}</span>
+                  </p>
+                  <p className="text-sm">
+                    Email: <span className="font-semibold">{booking.emergencyContact.email}</span>
+                  </p>
+                  <p className="text-sm">
+                    Phone: <span className="font-semibold">{booking.emergencyContact.phone}</span>
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4 mb-6">
               <div className="bg-gray-50 p-3 rounded-lg">
@@ -392,95 +599,6 @@ const BookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                   })}
                 </p>
               </div>
-            </div>
-
-            {travellers && travellers.length > 0 && (
-              <div className="mb-6">
-                <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
-                <div className="space-y-3">
-                  {travellers.map((passenger: any, index: React.Key | null | undefined) => (
-                    <div key={index} className="bg-gray-50 p-3 rounded-lg">
-                      <p className="font-semibold">
-                        {passenger.title} {passenger.firstName} {passenger.lastName}
-                      </p>
-                      <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                        <p className="text-gray-600">
-                          Type:{' '}
-                          <span className="text-gray-900">{passenger.paxType || 'ADULT'}</span>
-                        </p>
-                        <p className="text-gray-600">
-                          DOB: <span className="text-gray-900">{formatDate(passenger.dob)}</span>
-                        </p>
-                        {passenger.travellerId && (
-                          <p className="text-gray-600 col-span-2">
-                            Traveller ID:{' '}
-                            <span className="text-gray-900">{passenger.travellerId}</span>
-                          </p>
-                        )}
-                        {passenger.ssrBaggageInfos && passenger.ssrBaggageInfos.length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Baggage:{' '}
-                            <span className="text-gray-900">
-                              {passenger.ssrBaggageInfos
-                                .map((b: any) => `${b.quantity} ${b.code}`)
-                                .join(', ')}
-                            </span>
-                          </p>
-                        )}
-                        {passenger.ssrMealInfos && passenger.ssrMealInfos.length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Meals:{' '}
-                            <span className="text-gray-900">
-                              {passenger.ssrMealInfos.map((m: any) => m.code).join(', ')}
-                            </span>
-                          </p>
-                        )}
-                        {passenger.ssrSeatInfos && passenger.ssrSeatInfos.length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Seats:{' '}
-                            <span className="text-gray-900">
-                              {passenger.ssrSeatInfos.map((s: any) => s.seatNumber).join(', ')}
-                            </span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {booking?.emergencyContact && (
-              <div className="mb-6">
-                <h4 className="font-semibold text-gray-900 mb-3">Emergency Contact</h4>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-sm">
-                    Name: <span className="font-semibold">{booking.emergencyContact.name}</span>
-                  </p>
-                  <p className="text-sm">
-                    Email: <span className="font-semibold">{booking.emergencyContact.email}</span>
-                  </p>
-                  <p className="text-sm">
-                    Phone: <span className="font-semibold">{booking.emergencyContact.phone}</span>
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="flex gap-3 border-t border-gray-200 pt-6">
-              <button
-                onClick={onClose}
-                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-              >
-                Close
-              </button>
-
-              {/* <button
-                                onClick={onClose}
-                                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-                            >
-                                Modification
-                            </button> */}
             </div>
           </div>
         </div>
