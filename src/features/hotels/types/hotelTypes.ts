@@ -64,6 +64,8 @@ export interface HotelSuggestion {
   country?: string;
   hotelId?: string;
   destCode?: string;
+  /** Display form disambiguated by city, e.g. "Taj Mahal Palace, Mumbai" */
+  label?: string;
   /** Short subtitle shown below the name, e.g. "City in India" */
   subtitle?: string;
   /** Sub-city suggestions nested under a primary region result (MMT-style) */
@@ -135,7 +137,12 @@ export interface Hotel {
 export interface HotelSearchResponse {
   hotels: Hotel[];
   meta?: { rgCount: number; tjCount: number; errors: string[] };
+  /** Hotels on this page, not a grand total. Accumulate across pages. */
   total?: number;
+  /** Authoritative "another page exists" flag from the suppliers. */
+  hasMore?: boolean;
+  /** Properties held for this destination. Display only — never drives paging. */
+  inventoryCount?: number;
   facets?: any;
 }
 

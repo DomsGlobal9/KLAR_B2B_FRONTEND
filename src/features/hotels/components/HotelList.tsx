@@ -7,8 +7,8 @@ interface HotelListProps {
   isLoading?: boolean;
   isFetchingMore?: boolean;
   currentPage?: number;
-  totalRecords?: number;
-  unfilteredCount?: number; // Added to correctly handle infinite scroll comparison
+  /** Suppliers still have a page left. Authoritative; replaces the old count comparison. */
+  hasMore?: boolean;
   onPageChange?: (page: number) => void;
 }
 
@@ -109,8 +109,7 @@ const HotelList = ({
   isLoading = false,
   isFetchingMore = false,
   currentPage = 1,
-  totalRecords = 0,
-  unfilteredCount,
+  hasMore = false,
   onPageChange,
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
@@ -155,7 +154,6 @@ const HotelList = ({
   useEffect(() => {
     if (!isIntersecting || isFetchingMoreRef.current || !hotels) return;
 
-    const currentLoadedCount = unfilteredCount || hotels.length || 0;
     const now = Date.now();
 
     // 1. If we have more hotels in memory that aren't rendered yet, render them
@@ -164,14 +162,14 @@ const HotelList = ({
       setRenderedCount(nextCount);
       renderedCountRef.current = nextCount;
     }
-    // 2. Otherwise, if we haven't hit the API total, fetch the next page from API
-    else if (currentLoadedCount < totalRecords) {
+    // 2. Otherwise ask for another page — but only if a supplier actually has one.
+    else if (hasMore) {
       if (now - lastFetchTimeRef.current > 1000) { // 1 second debounce for API calls
         lastFetchTimeRef.current = now;
         onPageChange?.(currentPage + 1);
       }
     }
-  }, [isIntersecting, hotels?.length, totalRecords, currentPage, onPageChange, unfilteredCount]);
+  }, [isIntersecting, hotels?.length, hasMore, currentPage, onPageChange]);
 
   if (isLoading && currentPage === 1) {
     return (
@@ -197,7 +195,7 @@ const HotelList = ({
 
   const renderedHotels = hotels.slice(0, renderedCount);
   const hasMoreToRender = renderedCount < hotels.length;
-  const hasMoreToFetch = (unfilteredCount ?? hotels.length) < totalRecords;
+  const hasMoreToFetch = hasMore;
 
   return (
     <div className="w-full min-w-0">

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { MapPin, Building2, Loader2, Search, TrendingUp, ChevronRight } from 'lucide-react';
 import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
+import { getCachedSuggestions, setCachedSuggestions } from '../utils/suggestionCache';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
 interface DestinationAutocompleteProps {
@@ -11,7 +12,7 @@ interface DestinationAutocompleteProps {
   style?: React.CSSProperties;
 }
 
-const DEBOUNCE_MS = 250; // Fast — 250ms like MMT
+const DEBOUNCE_MS = 200;
 const MIN_CHARS = 2;
 
 /** Highlight the matching query portion in bold inside a name string */
@@ -62,33 +63,59 @@ export default function DestinationAutocomplete({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  /** Cancel any in-flight request and stop the spinner. */
+  const cancelInFlight = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      abortRef.current?.abort();
+    };
+  }, []);
+
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < MIN_CHARS) {
+    if (query.trim().length < MIN_CHARS) {
+      cancelInFlight();
       setSuggestions([]);
       return;
     }
 
+    const cached = getCachedSuggestions(query);
+    if (cached) {
+      cancelInFlight();
+      setSuggestions(cached);
+      return;
+    }
+
     abortRef.current?.abort();
-    abortRef.current = new AbortController();
+    // Hold our own controller: abortRef may be replaced by a newer keystroke
+    // before this request settles, and the old code then read the wrong signal.
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setIsLoading(true);
     try {
-      const results = await getHotelSuggestions(query, abortRef.current.signal);
-      if (!abortRef.current.signal.aborted) {
-        // Client-side dedup by id
-        const seen = new Map<string, HotelSuggestion>();
-        for (const item of results) {
-          const key = item.id || item.name?.toLowerCase() || '';
-          if (!seen.has(key)) seen.set(key, item);
-        }
-        setSuggestions(Array.from(seen.values()));
+      const results = await getHotelSuggestions(query, controller.signal);
+      if (controller.signal.aborted) return;
+
+      const seen = new Map<string, HotelSuggestion>();
+      for (const item of results) {
+        const key = item.id || item.name?.toLowerCase() || '';
+        if (!seen.has(key)) seen.set(key, item);
       }
+      const deduped = Array.from(seen.values());
+      setCachedSuggestions(query, deduped);
+      setSuggestions(deduped);
     } catch {
-      // ignore abort errors
+      // abort or network error — the next keystroke owns the UI
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
-  }, []);
+  }, [cancelInFlight]);
 
   const handleInputChange = (inputValue: string) => {
     onChange(inputValue, '', undefined);
@@ -96,8 +123,19 @@ export default function DestinationAutocomplete({
 
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
-    if (inputValue.length < MIN_CHARS) {
+    // Backspacing below the minimum must also abort the request already in
+    // flight; otherwise its late response leaves the spinner running.
+    if (inputValue.trim().length < MIN_CHARS) {
+      cancelInFlight();
       setSuggestions([]);
+      return;
+    }
+
+    // Already-seen prefix: repaint synchronously, no spinner, no request.
+    const cached = getCachedSuggestions(inputValue);
+    if (cached) {
+      cancelInFlight();
+      setSuggestions(cached);
       return;
     }
 
@@ -107,7 +145,9 @@ export default function DestinationAutocomplete({
   const handleSelect = (s: HotelSuggestion) => {
     const displayName = s.name;
     if (s.type === 'hotel') {
-      onChange(displayName, '', s.hotelId);
+      // Show "Taj Mahal Palace, Mumbai" in the box — the bare hotel name is
+      // ambiguous across cities. The search itself keys off hotelId, not text.
+      onChange(s.label || displayName, '', s.hotelId);
     } else {
       // Only pass destCode if it's a valid GEO: token — otherwise let backend text-resolve
       const destCode = s.destCode?.startsWith('GEO:') ? s.destCode : '';
@@ -300,7 +340,7 @@ export default function DestinationAutocomplete({
                   <div className="px-4 pt-3 pb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     Hotels
                   </div>
-                  {hotelSuggestions.slice(0, 5).map((s) => (
+                  {hotelSuggestions.map((s) => (
                     <button
                       key={`hotel-${s.id}`}
                       onClick={() => handleSelect(s)}

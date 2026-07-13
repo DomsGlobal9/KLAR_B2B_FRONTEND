@@ -286,7 +286,9 @@ export const searchHotels = async (
         const result = {
           hotels,
           meta: response.data.meta,
-          total: response.data.total || hotels.length,
+          total: response.data.total ?? hotels.length,
+          hasMore: response.data.hasMore ?? false,
+          inventoryCount: response.data.inventoryCount ?? hotels.length,
           facets: response.data.facets,
         };
 
