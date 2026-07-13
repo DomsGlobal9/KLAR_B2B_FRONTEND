@@ -172,7 +172,10 @@ export default function FlightsContent() {
       <div className="max-w-7xl mx-auto px-4 pb-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl mx-auto">
           {/* Domestic Flights */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+          <div
+            onClick={() => window.location.href = '/'}
+            className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer"
+          >
             <img
               src={Flight1}
               alt="Domestic Flights"
@@ -193,7 +196,10 @@ export default function FlightsContent() {
                 Explore top destinations across the country.
               </span>
               <button
-                onClick={() => (window.location.href = '/')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.location.href = '/';
+                }}
                 className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
               >
                 View Flights →
@@ -202,7 +208,10 @@ export default function FlightsContent() {
           </div>
 
           {/* International Flights */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+          <div
+            onClick={() => window.location.href = '/'}
+            className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer"
+          >
             <img
               src={Flight2}
               alt="International Flights"
@@ -223,7 +232,10 @@ export default function FlightsContent() {
                 Fly to your favorite international destinations with ease.
               </span>
               <button
-                onClick={() => (window.location.href = '/')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.location.href = '/';
+                }}
                 className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
               >
                 View Flights →
@@ -232,7 +244,10 @@ export default function FlightsContent() {
           </div>
 
           {/* Business Class */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+          <div
+            onClick={() => window.location.href = '/'}
+            className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer"
+          >
             <img
               src={Flight3}
               alt="Business Class"
@@ -253,7 +268,10 @@ export default function FlightsContent() {
                 Experience luxury and comfort in every journey with us.
               </span>
               <button
-                onClick={() => (window.location.href = '/')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.location.href = '/';
+                }}
                 className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
               >
                 View Flights →
@@ -262,7 +280,10 @@ export default function FlightsContent() {
           </div>
 
           {/* Last Minute Deals */}
-          <div className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer">
+          <div
+            onClick={() => window.location.href = '/'}
+            className="relative rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300 group cursor-pointer"
+          >
             <img
               src={Flight4}
               alt="Last Minute Deals"
@@ -283,7 +304,10 @@ export default function FlightsContent() {
                 Grab exclusive last-minute deals on popular routes.
               </span>
               <button
-                onClick={() => (window.location.href = '/')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.location.href = '/';
+                }}
                 className="text-[#D4AF37] font-medium text-sm hover:text-blue-300 transition-colors flex items-center gap-1"
               >
                 View Flights →

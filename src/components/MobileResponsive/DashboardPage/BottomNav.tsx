@@ -136,6 +136,11 @@ const BottomNav: React.FC<BottomNavProps> = ({
   const handleClick = (id: string) => {
     setActiveId(id);
 
+    if (id === 'trips') {
+      alert('Coming Soon!');
+      return;
+    }
+
     // Find the clicked item and navigate to its path
     const clickedItem = navItems.find(item => item.id === id);
     if (clickedItem?.path) {

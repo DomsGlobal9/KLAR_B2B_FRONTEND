@@ -70,6 +70,7 @@ const MultiCityFareSelectionPage: React.FC = () => {
   const [routeIndex, setRouteIndex] = useState<number>(0);
   const [selectedFlight, setSelectedFlight] = useState<any>(null);
   const [isFareLoading, setIsFareLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string>('');
 
   useEffect(() => {
     const loadFareData = () => {
@@ -109,15 +110,15 @@ const MultiCityFareSelectionPage: React.FC = () => {
                 toCode: lastSegment.ArrivalAirport?.AirlineCode || '',
                 departureTime: firstSegment.DepartureTime
                   ? new Date(firstSegment.DepartureTime).toLocaleTimeString('en-US', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
                   : '',
                 arrivalTime: lastSegment.ArrivalTime
                   ? new Date(lastSegment.ArrivalTime).toLocaleTimeString('en-US', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
                   : '',
                 departureDate: firstSegment.DepartureTime || '',
                 arrivalDate: lastSegment.ArrivalTime || '',
@@ -157,6 +158,8 @@ const MultiCityFareSelectionPage: React.FC = () => {
 
   const handleFareSelect = async (fareId: string, fareData: FareData) => {
     setIsFareLoading(true);
+    setErrorMessage('');
+
     try {
       const response = await getFareRule({
         flowType: 'SEARCH',
@@ -167,12 +170,21 @@ const MultiCityFareSelectionPage: React.FC = () => {
         sessionStorage.setItem('multiCityFareRules', JSON.stringify(response));
         sessionStorage.setItem('fareRuleData', JSON.stringify(response));
         sessionStorage.setItem('multiCityFareId', fareData.fareId);
-      }
 
-      setSelectedFareId(fareId);
-      setSelectedFareData(fareData);
+        // ONLY set selection on success
+        setSelectedFareId(fareId);
+        setSelectedFareData(fareData);
+      } else {
+        // API returned success: false
+        setErrorMessage('Failed to fetch fare rules. Please try again.');
+        setSelectedFareId(null);
+        setSelectedFareData(null);
+      }
     } catch (error) {
       console.error('Error fetching fare rules:', error);
+      setErrorMessage('Failed to fetch fare rules. Please try again.');
+      setSelectedFareId(null);
+      setSelectedFareData(null);
     } finally {
       setIsFareLoading(false);
     }
@@ -298,6 +310,12 @@ const MultiCityFareSelectionPage: React.FC = () => {
           </span>
         </button>
 
+        {errorMessage && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+            {errorMessage}
+          </div>
+        )}
+
         {routeInfo && (
           <div className="bg-white rounded-xl shadow-sm p-4 mb-4 border border-gray-100">
             <div className="flex items-center justify-between mb-2">
@@ -366,11 +384,10 @@ const MultiCityFareSelectionPage: React.FC = () => {
                   setSelectedFareId(null);
                   setSelectedFareData(null);
                 }}
-                className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                  activeTab === cabin
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+                className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${activeTab === cabin
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
               >
                 {getCabinDisplayName(cabin)}
                 <span className="ml-1 text-xs opacity-75">({getFaresByCabin(cabin).length})</span>
@@ -392,11 +409,10 @@ const MultiCityFareSelectionPage: React.FC = () => {
                 return (
                   <div
                     key={index}
-                    className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${
-                      isSelected
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-blue-300'
-                    } ${popular ? 'relative' : ''} ${isFareLoading ? 'opacity-50 pointer-events-none' : ''}`}
+                    className={`rounded-xl border-2 p-4 cursor-pointer transition-all ${isSelected
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-blue-300'
+                      } ${popular ? 'relative' : ''} ${isFareLoading ? 'opacity-50 pointer-events-none' : ''}`}
                     onClick={() => handleFareSelect(uniqueId, fare)}
                   >
                     {popular && (
@@ -467,11 +483,10 @@ const MultiCityFareSelectionPage: React.FC = () => {
           <button
             onClick={handleContinue}
             disabled={!selectedFareData}
-            className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base ${
-              selectedFareData
-                ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
+            className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base ${selectedFareData
+              ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
+              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              }`}
           >
             {selectedFareData ? 'Continue to Fare Rules →' : 'Select a fare to continue'}
           </button>

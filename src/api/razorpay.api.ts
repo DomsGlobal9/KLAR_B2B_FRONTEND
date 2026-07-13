@@ -19,11 +19,13 @@ export interface RazorpayOrderResponse {
       currency: string;
       status: string;
       paymentGateway: string;
+      platform: string;
     };
     razorpayOrderId: string;
     razorpayKeyId: string;
     amount: number;
     currency: string;
+    platform: string;
   };
 }
 
@@ -34,6 +36,7 @@ export interface RazorpayVerifyResponse {
     orderId: string;
     status: string;
     razorpayPaymentId?: string;
+    platform?: string;
   };
 }
 
@@ -44,11 +47,17 @@ export const createRazorpayOrder = async (orderData: {
   mobile: string;
   clientType: string;
   currency?: string;
+  platform?: string;
 }) => {
   try {
     console.log('Creating Razorpay order with payload:', orderData);
 
-    const response = await razorpayAPI.post('/api/pay/razorpay/create-order', orderData);
+    const payload = {
+      ...orderData,
+      platform: orderData.platform || 'B2B',
+    };
+
+    const response = await razorpayAPI.post('/api/pay/razorpay/create-order', payload);
 
     console.log('Create Razorpay order response:', response.data);
 
@@ -59,6 +68,7 @@ export const createRazorpayOrder = async (orderData: {
         razorpayKeyId: response.data.data.razorpayKeyId,
         amount: response.data.data.amount,
         currency: response.data.data.currency,
+        platform: response.data.data.platform,
       });
     }
 
@@ -85,6 +95,7 @@ export const verifyRazorpayPayment = async (verifyData: {
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature: string;
+  platform?: string;
 }) => {
   try {
     console.log('Verifying Razorpay payment:', verifyData);
@@ -155,11 +166,12 @@ export const syncRazorpayOrderStatus = async (orderId: string) => {
   }
 };
 
-export const getRazorpayPaymentStatus = async (paymentId: string) => {
+export const getRazorpayPaymentStatus = async (paymentId: string, platform?: string) => {
   try {
     console.log('Fetching Razorpay payment status:', paymentId);
 
-    const response = await razorpayAPI.get(`/api/pay/razorpay/payment-status/${paymentId}`);
+    const params = platform ? `?platform=${platform}` : '';
+    const response = await razorpayAPI.get(`/api/pay/razorpay/payment-status/${paymentId}${params}`);
 
     console.log('Payment status response:', response.data);
 
@@ -177,6 +189,29 @@ export const getRazorpayPaymentStatus = async (paymentId: string) => {
   }
 };
 
+export const getRazorpayOrderDetails = async (razorpayOrderId: string, platform?: string) => {
+  try {
+    console.log('Fetching Razorpay order details:', razorpayOrderId);
+
+    const params = platform ? `?platform=${platform}` : '';
+    const response = await razorpayAPI.get(`/api/pay/razorpay/razorpay-order/${razorpayOrderId}${params}`);
+
+    console.log('Razorpay order details response:', response.data);
+
+    return response.data;
+  } catch (error: any) {
+    console.error('Failed to fetch Razorpay order details:', error);
+
+    if (error.response) {
+      throw new Error(error.response.data?.message || 'Failed to fetch order details');
+    } else if (error.request) {
+      throw new Error('Network error: Unable to connect to server');
+    } else {
+      throw error;
+    }
+  }
+};
+
 export const initiateRazorpayPayment = async (paymentData: {
   amount: number;
   userId: string;
@@ -184,15 +219,21 @@ export const initiateRazorpayPayment = async (paymentData: {
   mobile: string;
   clientType: string;
   currency?: string;
+  platform?: string;
 }): Promise<{ success: boolean; orderId?: string; paymentId?: string; error?: string }> => {
   try {
-    const orderResponse = await createRazorpayOrder(paymentData);
+    const payload = {
+      ...paymentData,
+      platform: paymentData.platform || 'B2B',
+    };
+
+    const orderResponse = await createRazorpayOrder(payload);
 
     if (!orderResponse.success) {
       throw new Error(orderResponse.message || 'Failed to create Razorpay order');
     }
 
-    const { razorpayOrderId, razorpayKeyId, amount, currency, order } = orderResponse.data;
+    const { razorpayOrderId, razorpayKeyId, amount, currency, order, platform } = orderResponse.data;
 
     return new Promise((resolve, reject) => {
       if (!(window as any).Razorpay) {
@@ -224,6 +265,7 @@ export const initiateRazorpayPayment = async (paymentData: {
                 razorpayOrderId: response.razorpay_order_id,
                 razorpayPaymentId: response.razorpay_payment_id,
                 razorpaySignature: response.razorpay_signature,
+                platform: platform || 'B2B',
               });
 
               if (verifyResponse.success) {
@@ -253,6 +295,7 @@ export const initiateRazorpayPayment = async (paymentData: {
           notes: {
             userId: paymentData.userId,
             clientType: paymentData.clientType,
+            platform: platform || 'B2B',
           },
           theme: {
             color: '#F37254',
@@ -286,5 +329,6 @@ export default {
   getRazorpayOrder,
   syncRazorpayOrderStatus,
   getRazorpayPaymentStatus,
+  getRazorpayOrderDetails,
   initiateRazorpayPayment,
 };

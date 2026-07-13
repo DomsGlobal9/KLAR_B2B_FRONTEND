@@ -223,15 +223,15 @@ const MobileTicketConfirmationPage: React.FC<MobileTicketConfirmationPageProps> 
         <TicketHeader bookingId={bookingId} />
         
         {/* FlightDetails now accepts flights array */}
-        <FlightDetails 
+        {/* <FlightDetails 
           bookingId={bookingId}
           flights={allFlightData}
-        />
+        /> */}
         
-        <PassengerDetails
+        {/* <PassengerDetails
           passengerName={allPassengerData[0]?.name || 'Guest'}
           agent={allPassengerData[0]?.employeeId || 'Agent'}
-        />
+        /> */}
         
         <CheckinInstructions />
         
