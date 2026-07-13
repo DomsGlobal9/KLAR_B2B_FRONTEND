@@ -177,7 +177,7 @@ export default function ReturnFareRuleCard({
               </div>
             </div>
 
-            {window.FareComponentsSummary &&
+            {/* {window.FareComponentsSummary &&
               Object.entries(window.FareComponentsSummary).filter(
                 ([_, value]) => value && Number(value) > 0,
               ).length > 0 && (
@@ -200,7 +200,7 @@ export default function ReturnFareRuleCard({
 
             {window.policyInfo && (
               <p className="text-xs text-gray-500 mt-2 italic">{window.policyInfo}</p>
-            )}
+            )} */}
           </div>
         ))}
       </div>
@@ -255,7 +255,7 @@ export default function ReturnFareRuleCard({
               </div>
             </div>
 
-            {window.FareComponentsSummary &&
+            {/* {window.FareComponentsSummary &&
               Object.entries(window.FareComponentsSummary).filter(
                 ([_, value]) => value && Number(value) > 0,
               ).length > 0 && (
@@ -278,7 +278,7 @@ export default function ReturnFareRuleCard({
 
             {window.policyInfo && (
               <p className="text-xs text-gray-500 mt-2 italic">{window.policyInfo}</p>
-            )}
+            )} */}
           </div>
         ))}
       </div>
