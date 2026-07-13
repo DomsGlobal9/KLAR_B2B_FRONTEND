@@ -551,6 +551,8 @@ const HotelReviewBooking = () => {
                 pricingBreakdown: rate.pricing || room.pricing || null,
                 adults: rate.adults || adults,
                 children: rate.children || children,
+                offers: rate.offers || [],
+                totalDiscount: discount,
                 pricing: pricingObj,
                 taxesInfo: pricingObj
                   ? {
@@ -3232,7 +3234,7 @@ const HotelReviewBooking = () => {
                         color: '#64748B',
                       }}
                     >
-                      INR {formatPrice(basePrice)}
+                      INR {formatPrice(basePrice + (selectedRoom?.totalDiscount || 0))}
                     </span>
                   </div>
 
@@ -3417,6 +3419,45 @@ const HotelReviewBooking = () => {
                       </span>
                     </div>
                   </>
+
+                  {/* Offers / Discounts */}
+                  {selectedRoom?.offers?.length > 0 &&
+                    selectedRoom.offers.map((offer: any, idx: number) => (
+                      <div
+                        key={`offer-${idx}`}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          width: '100%',
+                          height: '22px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontFamily: 'Poppins',
+                            fontWeight: 400,
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
+                            lineHeight: '100%',
+                            color: '#16a34a', // green-600
+                          }}
+                        >
+                          {offer.name || 'Discount'}
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: 'Poppins',
+                            fontWeight: 400,
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
+                            lineHeight: '100%',
+                            color: '#16a34a', // green-600
+                          }}
+                        >
+                          {Number(offer.value || offer.amount) < 0 ? '-' : ''}INR {formatPrice(Math.abs(Number(offer.value || offer.amount || 0)))}
+                        </span>
+                      </div>
+                    ))}
+
                   {/* Total Amount Box */}
                   <div
                     style={{
