@@ -67,7 +67,6 @@ import { ChildInfo } from '../../features/bookings/types/booking.types';
 import InteractiveHotelMap, {
   NearbyPlace,
 } from '../../features/hotels/components/InteractiveHotelMap';
-import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 
 // Format a number for display to 2 decimal places
 const formatPrice = (num: number | undefined | null): string => {
@@ -145,6 +144,8 @@ interface RoomCardProps {
   bed_config?: string;
   amenities?: string[];
   inclusions?: string[];
+  isRefundable?: boolean;
+  refundableLabel?: string | null;
 }
 
 interface ValidationPanelProps {
@@ -228,6 +229,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
   bed_config,
   amenities,
   inclusions = [],
+  isRefundable,
+  refundableLabel,
 }) => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -299,10 +302,15 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   const isCapacityExceeded = !!capacityErrors;
 
+  // True only when the API actually provided image data — used to gate the
+  // "No Photo" fallback so it is reachable (Crash-Bug fix: always-truthy check).
+  const hasRealImages = (images && images.length > 0) || !!image;
+
   const allImages = React.useMemo(() => {
     if (images && images.length > 0) return images;
     if (image) return [image];
-    return ['https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg'];
+    // No real images — return empty array so the fallback UI renders
+    return [];
   }, [image, images]);
 
   useEffect(() => {
@@ -428,6 +436,10 @@ const RoomCard: React.FC<RoomCardProps> = ({
   const basePriceForNight =
     pricingBreakdown?.basePrice ?? Math.max(0, Number(price) - taxesAmountInINR);
   const perNightPrice = basePriceForNight / Math.max(nights, 1);
+
+  const displayTotal = pricingBreakdown?.finalTotalPrice
+    ? Number(pricingBreakdown.finalTotalPrice)
+    : Number(price);
 
   const buildRoomData = () => ({
     title,
@@ -561,21 +573,24 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const isCombo = optionType === 'CRCM' || optionType === 'CRSM';
     const roomTitle = isCombo ? 'Mixed Rooms / Mixed Meals' : title;
 
-    // Cancellation policy
+    // Cancellation policy — backend-derived label is the source of truth (both TJ & RG)
     let cancelStr =
+      refundableLabel ||
       features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
       (cancellationPolicies && cancellationPolicies.length > 0
-        ? cancellationPolicies.some((p) => p.isRefundable)
-          ? 'Refundable'
+        ? cancellationPolicies.some((p) => p.isRefundable || parseFloat(p.amount) === 0)
+          ? 'Free Cancellation'
           : 'Non Refundable'
         : 'Non Refundable');
 
-    const isRefPolicy =
-      cancellationPolicies?.some((p) => p.isRefundable) ||
-      (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
+    const isRefPolicy = refundableLabel
+      ? !/non[-\s]?refundable/i.test(refundableLabel)
+      : (cancellationPolicies?.some((p) => p.isRefundable || parseFloat(p.amount) === 0) ||
+        (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON')) ||
+        cancelStr.toUpperCase().includes('FREE CANCELLATION'));
 
     const isNonRefPolicy =
-      cancellationPolicies?.some((p) => !p.isRefundable) ||
+      cancellationPolicies?.some((p) => !p.isRefundable && parseFloat(p.amount) !== 0) ||
       cancelStr.toUpperCase().includes('NFR') ||
       cancelStr.toUpperCase().includes('NON');
 
@@ -589,13 +604,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
     }
 
     const isRefundable =
-      cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non');
+      (cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non')) ||
+      cancelStr.toLowerCase().includes('free cancellation');
     const formattedCancelStr = isRefundable
-      ? `✓ ${cancelStr}`
+      ? `✓ ${cancelStr.includes('Refundable') ? 'Free Cancellation' : cancelStr}`
       : `X ${cancelStr.includes('Non') ? cancelStr : 'Non Refundable'}`;
 
-    // Amenities
+    // Amenities — board comes from the supplier (via backend). Do NOT fabricate
+    // "Room Only" when it's absent; show an honest neutral label instead.
     const mealStr =
+      boardName ||
+      mealBasis ||
       features.find(
         (f) =>
           f.includes('Room Only') ||
@@ -604,8 +623,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
           f.includes('Inclusive') ||
           f.includes('Meal'),
       ) ||
-      mealBasis ||
-      'Room Only';
+      'Board not specified';
     const otherFeatures = features.filter(
       (f) =>
         f !== mealStr &&
@@ -693,20 +711,26 @@ const RoomCard: React.FC<RoomCardProps> = ({
               </div>
             )}
 
-            {/* Cancellation Policy Badge */}
-            {(isRefPolicy || isNonRefPolicy) && (
-              <div className="flex mt-1">
-                <span
-                  className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
-                      ? 'text-green-700'
-                      : 'text-red-700'
-                    }`}
-                  style={{ fontFamily: 'Inter, sans-serif' }}
-                >
-                  {isRefPolicy ? '✓ Refundable' : 'X Non-Refundable'}
-                </span>
-              </div>
-            )}
+            {/* Cancellation Policy Badge — always shown, backend-derived (both TJ & RG) */}
+            {(() => {
+              const isNonRef = !isRefPolicy && hotelData?.source !== 'RateGain' && hotelData?.source !== 'RG';
+              if (isRefPolicy || isNonRef) {
+                return (
+                  <div className="flex mt-1">
+                    <span
+                      className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
+                          ? 'text-green-700'
+                          : 'text-red-700'
+                        }`}
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `X ${refundableLabel || 'Non-Refundable'}`}
+                    </span>
+                  </div>
+                );
+              }
+              return null;
+            })()}
           </div>
 
           {/* Downpart */}
@@ -730,6 +754,9 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 ) : (
                   <span className="text-[12px] font-medium text-gray-500">(Incl. taxes)</span>
                 )}
+                <span className="text-[14px] font-bold text-gray-900 mt-1">
+                  Total: INR {formatPrice(displayTotal)}
+                </span>
               </p>
             </div>
 
@@ -775,17 +802,17 @@ const RoomCard: React.FC<RoomCardProps> = ({
       ) ||
       '';
 
-    let cancelStr =
-      features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
-      (cancellationPolicies && cancellationPolicies.length > 0
-        ? cancellationPolicies.some((p) => p.isRefundable)
-          ? '✓ Refundable'
-          : 'Non Refundable'
-        : 'Non Refundable');
-
+    // Backend is the source of truth for refundable (derived once for both TJ & RG).
+    // Fall back to the legacy heuristic only if the backend field is absent.
     const isRefPolicy =
-      cancellationPolicies?.some((p) => p.isRefundable) ||
-      (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON'));
+      typeof isRefundable === 'boolean'
+        ? isRefundable
+        : (cancellationPolicies?.some((p) => p.isRefundable || parseFloat(p.amount) === 0) || false);
+
+    let cancelStr =
+      refundableLabel ||
+      features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
+      (isRefPolicy ? '✓ Free Cancellation' : 'Non Refundable');
 
     if (cancelStr.trim().toLowerCase().endsWith('from')) {
       const fromDate = cancellationPolicies?.[0]?.fromDate;
@@ -999,12 +1026,20 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
             {/* Bottom: cancellation, compliance, capacity, offers */}
             <div className="flex flex-col gap-1 mt-auto">
-              <span
-                className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
-                style={{ fontFamily: 'Inter, sans-serif' }}
-              >
-                {isRefPolicy ? '✓ Refundable' : '✗ Non-Refundable'}
-              </span>
+              {(() => {
+                const isNonRef = !isRefPolicy && hotelData?.source !== 'RateGain' && hotelData?.source !== 'RG';
+                if (isRefPolicy || isNonRef) {
+                  return (
+                    <span
+                      className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
+                      style={{ fontFamily: 'Inter, sans-serif' }}
+                    >
+                      {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `✗ ${refundableLabel || 'Non-Refundable'}`}
+                    </span>
+                  );
+                }
+                return null;
+              })()}
               {compliance && (compliance.panRequired || compliance.passportRequired) && (
                 <div className="flex gap-2">
                   {compliance.panRequired && <span className="text-[11px] font-medium text-gray-600" style={{ fontFamily: 'Inter, sans-serif' }}>PAN Required</span>}
@@ -1038,16 +1073,28 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
                 // Extract pricing elements
                 const totalMarkup = Number(pricingBreakdown?.markupAmount || 0);
-                const rawBasePrice = Number(pricingBreakdown?.basePrice || (price - totalMarkup));
-                
-                // headline perNightPrice includes markup but excludes taxes and fees (mf + mft + taxes)
+                // For RateGain: pricingBreakdown.basePrice is null, so derive base by subtracting
+                // excluded taxes (taxesAmountInINR) from price. Do NOT use price directly —
+                // it's the gross total and includes excluded taxes.
+                const rawBasePrice = pricingBreakdown?.basePrice != null
+                  ? Number(pricingBreakdown.basePrice)
+                  : Math.max(0, Number(price) - taxesAmountInINR - totalMarkup);
+
+                // headline perNightPrice: base + markup (taxes excluded)
                 const displayPerNight = (rawBasePrice + totalMarkup) / totalNights;
 
-                // Taxes & fees = mf + mft (management fee + management fee tax) + other backend taxes
+                // Taxes & fees per night
+                // When pricingBreakdown has explicit mf/mft/taxes fields, use them.
+                // For RateGain, those are null/0 — taxesAmountInINR is already the excluded tax total.
                 const mfAmount = Number(pricingBreakdown?.mf || 0);
                 const mftAmount = Number(pricingBreakdown?.mft || 0);
-                const backendTaxes = Number(pricingBreakdown?.taxes || taxesAmountInINR || 0);
-                const taxFeeTotal = mfAmount + mftAmount + backendTaxes;
+                const pricingTaxes = Number(pricingBreakdown?.taxes || 0);
+                // Avoid double-counting: if pricing.taxes is 0 and we derived base via taxesAmountInINR,
+                // use taxesAmountInINR directly; otherwise use the pricing breakdown taxes + mf + mft
+                const backendTaxes = (mfAmount + mftAmount + pricingTaxes) > 0
+                  ? mfAmount + mftAmount + pricingTaxes
+                  : taxesAmountInINR;
+                const taxFeeTotal = backendTaxes;
                 const taxFeePerNight = taxFeeTotal / totalNights;
 
                 // Final total price
@@ -1655,7 +1702,7 @@ const DescriptionRenderer = ({
 };
 
 const HotelDetailPage: React.FC = () => {
-  const { applyMarkup } = useMarkup('HOTELS');
+  // Markup is applied on the backend (single source of truth); no client-side markup.
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -2151,15 +2198,19 @@ const HotelDetailPage: React.FC = () => {
       });
 
       console.log('Room products response:', response);
-      if (response.body) {
+
+      // Normalize response: handle both { body: { products } } and { body: { body: { products } } }
+      const responseBody = response.body?.body ?? response.body;
+
+      if (responseBody) {
         console.log(
           '🔍 [HotelDetailPage] Detailed Info Body:',
-          JSON.stringify(response.body, null, 2),
+          JSON.stringify(responseBody, null, 2),
         );
       }
 
-      if (response.body) {
-        const detailedInfo = response.body;
+      if (responseBody) {
+        const detailedInfo = responseBody;
         const baseAmenities: string[] = detailedInfo.hotelFacility
           ? flattenFacilities(detailedInfo.hotelFacility) || []
           : [];
@@ -2250,8 +2301,8 @@ const HotelDetailPage: React.FC = () => {
 
       const apiHotelImages: string[] = (() => {
         const imgs =
-          Array.isArray(response.body?.images) && response.body.images.length > 0
-            ? response.body.images.map(safeGetImageUrl).filter(Boolean)
+          Array.isArray(responseBody?.images) && responseBody.images.length > 0
+            ? responseBody.images.map(safeGetImageUrl).filter(Boolean)
             : [];
         if (imgs.length > 0) return imgs;
         return Array.isArray(hotelData?.images)
@@ -2260,20 +2311,20 @@ const HotelDetailPage: React.FC = () => {
       })();
 
       if (
-        response.body?.options &&
-        Array.isArray(response.body.options) &&
-        response.body.options.length > 0
+        responseBody?.options &&
+        Array.isArray(responseBody.options) &&
+        responseBody.options.length > 0
       ) {
-        setAllTjOptions(response.body.options);
+        setAllTjOptions(responseBody.options);
         console.log(
           '[TJ Combos] Saved',
-          response.body.options.length,
+          responseBody.options.length,
           'raw options for combo matching',
         );
       }
 
       let rawRooms =
-        response.body?.products || response.products || response.body || response.rooms || [];
+        responseBody?.products || response.products || responseBody || response.rooms || [];
 
       if (rawRooms && !Array.isArray(rawRooms) && typeof rawRooms === 'object') {
         rawRooms = [rawRooms];
@@ -2311,25 +2362,46 @@ const HotelDetailPage: React.FC = () => {
               : rate.netPrice || rate.net || rate.rate || 0; // RG: net field
 
             // Taxes on top of base (excluded from baseNetPrice)
-            const taxOnTop =
-              pricingObj && pricingObj.taxes != null
-                ? (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0)
-                : rate.taxAmount ||
-                rate.tax ||
-                rate.totalTax ||
-                (Array.isArray(rate.taxes?.taxes)
-                  ? rate.taxes.taxes.reduce(
-                    (sum: number, t: any) => sum + Number(t.clientAmount || t.amount || 0),
-                    0,
-                  )
-                  : typeof rate.taxes === 'number'
-                    ? rate.taxes
-                    : 0);
+            // For RateGain: rate.taxes is an object { taxes: [...], allIncluded: bool }
+            // We only count taxes where included===false as "on top" (excluded taxes).
+            // Taxes where included===true are already baked into totalPrice and should NOT
+            // be subtracted again when deriving the base/per-night price.
+            const taxOnTop = (() => {
+              if (pricingObj && pricingObj.taxes != null) {
+                // TripJack path: pricing object has explicit taxes field
+                return (pricingObj.taxes ?? 0) + (pricingObj.mf ?? 0) + (pricingObj.mft ?? 0);
+              }
+              if (rate.taxAmount || rate.tax || rate.totalTax) {
+                return Number(rate.taxAmount || rate.tax || rate.totalTax || 0);
+              }
+              if (Array.isArray(rate.taxes?.taxes)) {
+                // RateGain path: only sum EXCLUDED taxes (included === false)
+                return rate.taxes.taxes.reduce((sum: number, t: any) => {
+                  const isIncluded =
+                    t.included === true || t.included === 'true' || t.included === 1;
+                  if (isIncluded) return sum; // skip taxes already in price
+                  return sum + Number(t.clientAmount || t.amount || 0);
+                }, 0);
+              }
+              if (typeof rate.taxes === 'number') {
+                return rate.taxes;
+              }
+              return 0;
+            })();
 
-            // Discount from offers
+            // Discount from offers (handle both flat amounts and percentages)
             const discount = (rate.offers || []).reduce((sum: number, offer: any) => {
               const val = parseFloat(offer.value || offer.amount || '0');
-              if (!isNaN(val)) return sum + Math.abs(val);
+              if (!isNaN(val) && val > 0) {
+                if (offer.type?.toLowerCase() === 'percentage' || offer.type?.toLowerCase() === 'percent') {
+                  // If val is 10%, totalPrice is 90% of original. Original = totalPrice / (1 - 0.1)
+                  // Discount = Original - totalPrice
+                  const originalPrice = totalPrice / (1 - (val / 100));
+                  return sum + (originalPrice - totalPrice);
+                } else {
+                  return sum + Math.abs(val);
+                }
+              }
               return sum;
             }, 0);
 
@@ -2380,15 +2452,15 @@ const HotelDetailPage: React.FC = () => {
                 rate.reviewHash ||
                 rate.ReviewHash ||
                 rate.review_hash ||
-                response.body?.reviewHash ||
+                responseBody?.reviewHash ||
                 '',
               correlationId:
                 rate.correlationId ||
                 rate.CorrelationId ||
                 rate._correlationId ||
-                response.body?.correlationId ||
+                responseBody?.correlationId ||
                 '',
-              hid: rate.hid || rate.tjHotelId || response.body?.hid || '',
+              hid: rate.hid || rate.tjHotelId || responseBody?.hid || '',
               allocationDetails: rate.allocationDetails || room.allocationDetails || '',
               mealBasis: rate.mealBasis || room.mealBasis || '',
               optionType: rate.optionType || null,
@@ -2397,10 +2469,13 @@ const HotelDetailPage: React.FC = () => {
               compliance: rate.compliance || room.compliance || null,
               pricingBreakdown: rate.pricing || room.pricing || null,
               isRefundable: rate.isRefundable ?? room.isRefundable ?? false,
+              // Backend-derived, dynamic refundable label (works for both TJ & RG)
+              refundableLabel: rate.refundableLabel ?? room.refundableLabel ?? null,
+              freeCancellationUntil: rate.freeCancellationUntil ?? room.freeCancellationUntil ?? null,
               onHoldAllowed:
-                rate.onHoldAllowed ?? room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
+                rate.onHoldAllowed ?? room.onHoldAllowed ?? responseBody?.onHoldAllowed ?? false,
               holdConfirm:
-                rate.holdConfirm ?? room.holdConfirm ?? response.body?.holdConfirm ?? false,
+                rate.holdConfirm ?? room.holdConfirm ?? responseBody?.holdConfirm ?? false,
               inclusions: rate.inclusions || room.inclusions || [],
               amenities: roomAmenities,
               images:
@@ -2430,20 +2505,20 @@ const HotelDetailPage: React.FC = () => {
               room.reviewHash ||
               room.ReviewHash ||
               room.review_hash ||
-              response.body?.reviewHash ||
+              responseBody?.reviewHash ||
               '',
             correlationId:
               room.correlationId ||
               room.CorrelationId ||
               room._correlationId ||
-              response.body?.correlationId ||
+              responseBody?.correlationId ||
               '',
-            hid: room.hid || room.tjHotelId || response.body?.hid || '',
+            hid: room.hid || room.tjHotelId || responseBody?.hid || '',
             allocationDetails: room.allocationDetails || '',
             bookingNotes: room.bookingNotes || null,
             isRefundable: room.isRefundable ?? false,
-            onHoldAllowed: room.onHoldAllowed ?? response.body?.onHoldAllowed ?? false,
-            holdConfirm: room.holdConfirm ?? response.body?.holdConfirm ?? false,
+            onHoldAllowed: room.onHoldAllowed ?? responseBody?.onHoldAllowed ?? false,
+            holdConfirm: room.holdConfirm ?? responseBody?.holdConfirm ?? false,
             amenities: roomAmenities,
             images:
               room.images && room.images.length > 0
@@ -2841,7 +2916,7 @@ const HotelDetailPage: React.FC = () => {
       </div>
 
       <main className="flex-grow">
-        <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 py-4 md:py-6">
+        <div className="w-full py-4 md:py-6 px-6 sm:px-8 lg:px-12">
           <div className="flex flex-wrap items-center gap-y-1 mb-4 md:mb-6 font-sans text-sm md:text-base">
             <span
               onClick={() => navigate('/')}
@@ -3058,8 +3133,12 @@ const HotelDetailPage: React.FC = () => {
                     calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
                   const rawFeatured = availableRooms[0];
                   const apiTotal = rawFeatured.totalPriceInclusive || rawFeatured.price || 0;
-                  // Exact pricing – no rounding
-                  const retailTotal = applyMarkup(apiTotal);
+                  // Backend already includes markup in pricing.finalTotalPrice (single source of truth).
+                  const retailTotal = Number(
+                    rawFeatured.pricing?.finalTotalPrice ??
+                    rawFeatured.pricingBreakdown?.finalTotalPrice ??
+                    apiTotal,
+                  );
 
                   const updatedPricing = rawFeatured.pricing || rawFeatured.pricingBreakdown || {};
                   const pricingBreakdown = {
@@ -3115,6 +3194,8 @@ const HotelDetailPage: React.FC = () => {
                       bed_config={featuredRoom.bed_config}
                       amenities={featuredRoom.amenities && featuredRoom.amenities.length > 0 ? featuredRoom.amenities : hotelData?.amenities}
                       inclusions={featuredRoom.inclusions || []}
+                      isRefundable={featuredRoom.isRefundable}
+                      refundableLabel={featuredRoom.refundableLabel}
                     />
                   );
                 }
@@ -3132,7 +3213,7 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="w-full max-w-[1210px] h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mx-auto mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300">
+          <div className="w-full h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300 -mx-6 sm:-mx-8 lg:-mx-12 px-6 sm:px-8 lg:px-12 w-[calc(100%+3rem)] sm:w-[calc(100%+4rem)] lg:w-[calc(100%+6rem)]">
             {['Description', 'Rooms', 'Location', 'Facilities', 'Policies'].map((tab) => (
               <button
                 key={tab}
@@ -3180,7 +3261,7 @@ const HotelDetailPage: React.FC = () => {
           <div className="mb-8 md:mb-12" id="section-rooms">
 
 
-            <div className="w-full max-w-[1214px] mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6 lg:h-[39px]">
+            <div className="w-full mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-6 lg:h-[39px]">
               {/* Left Side: Room Type Dropdown */}
               <div className="flex items-center flex-shrink-0 min-w-0 relative z-20">
                 <span className="text-[16px] text-gray-600 font-medium mr-3">Room Type :</span>
@@ -3263,8 +3344,12 @@ const HotelDetailPage: React.FC = () => {
               const markedUpRoomProducts = roomProducts.map((room: any) => {
                 const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut) || 1;
                 const apiTotal = room.price || room.totalPriceInclusive || 0;
-                // Use exact total – do NOT round per‑night and multiply back
-                const retailTotal = applyMarkup(apiTotal);
+                // Backend already includes markup in pricing.finalTotalPrice (single source of truth).
+                const retailTotal = Number(
+                  room.pricing?.finalTotalPrice ??
+                  room.pricingBreakdown?.finalTotalPrice ??
+                  apiTotal,
+                );
 
                 const updatedPricing = room.pricing || room.pricingBreakdown || {};
                 const pricingBreakdown = {
@@ -3368,7 +3453,7 @@ const HotelDetailPage: React.FC = () => {
                                             ⚠️ Must match board: "
                                             {otherSelected.boardName ||
                                               otherSelected.mealBasis ||
-                                              'Room Only'}
+                                              'the selected board'}
                                             "
                                           </span>
                                         );
@@ -3457,6 +3542,8 @@ const HotelDetailPage: React.FC = () => {
                                           bed_config={room.bed_config}
                                           amenities={room.amenities && room.amenities.length > 0 ? room.amenities : hotelData?.amenities}
                                           inclusions={room.inclusions || []}
+                                          isRefundable={room.isRefundable}
+                                          refundableLabel={room.refundableLabel}
                                         />
                                       </div>
                                     );
@@ -3602,6 +3689,8 @@ const HotelDetailPage: React.FC = () => {
                               bed_config={room.bed_config}
                               amenities={room.amenities && room.amenities.length > 0 ? room.amenities : hotelData?.amenities}
                               inclusions={room.inclusions || []}
+                              isRefundable={room.isRefundable}
+                              refundableLabel={room.refundableLabel}
                             />
                           ))}
                         </div>
@@ -3849,7 +3938,7 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Detailed Popular Facilities (Moved from top) */}
-          <div className="mb-20 w-full max-w-[1214px] mx-auto" id="section-facilities">
+          <div className="mb-20 w-full mx-auto" id="section-facilities">
             <div className="mb-4">
               <h2
                 className="font-bold text-[#3771D4]"
@@ -3939,7 +4028,7 @@ const HotelDetailPage: React.FC = () => {
 
             if (!hasAnyPolicy) return null;
             return (
-              <div className="w-full max-w-[1214px] mx-auto mb-20 flex flex-col" id="section-policies">
+              <div className="w-full mx-auto mb-20 flex flex-col" id="section-policies">
                 <div className="mb-4">
                   <h2
                     className="font-bold text-[#3771D4]"

@@ -24,10 +24,11 @@ import CookiePolicy from '@/pages/Terms/CookiePolicy';
 import ScrollToTop from './ScrollToTop';
 import HotelLayout from '../components/layout/HotelLayout';
 import MobileHomePage from '../components/MobileResponsive/DashboardPage/HomePage';
-// Add this import
 import ResponsiveRedirect from '../components/ResponsiveRedirect';
+import ErrorBoundary from '../components/ErrorBoundary';
 import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
 import MobileHotelSearch from '../components/MobileResponsive/HotelSearchSection/HotelSearchPage';
+import HotelSearchPage from '../pages/Hotels/HotelSearchPage';
 
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
@@ -47,6 +48,7 @@ import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
 import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
 import VisaPlans from '@/features/visa/components/VisaPlans';
 import VisaContent from '@/features/visa/components/VisaContent';
+import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
 
 // Loading component
 const PageLoader = () => (
@@ -89,8 +91,6 @@ const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
 const VisaApplicationForm = lazy(() => import('../pages/Visa/VisaApplicationForm'));
 //const VisaPlans = lazy(() => import('../pages/Visa/VisaPlans'));//
 
-// Hotel Pages
-const HotelSearchPage = lazy(() => import('../pages/Hotels/HotelSearchPage'));
 const HotelDetailPage = lazy(() => import('../pages/Hotels/HotelDetailPage'));
 const HotelReviewBooking = lazy(() => import('../pages/Hotels/HotelReviewBooking'));
 const HotelBookingConfirmed = lazy(() => import('../pages/Hotels/HotelBookingConfirmed'));
@@ -114,7 +114,8 @@ export const AppRouter = () => {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
-        <Suspense fallback={<PageLoader />}>
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
           <ResponsiveRedirect>
             <Routes>
               {/* Root redirect or Home */}
@@ -177,7 +178,7 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-
+                <Route path="/mobile/tours-search" element={<MobileToursSearchPage />}/>
                 <Route path="/package/payment" element={<PackagePaymentScreen />} />
                 <Route
                   path="/package/booking_confirmed"
@@ -229,6 +230,7 @@ export const AppRouter = () => {
               <Route path={ROUTES.COOKIE_POLICY} element={<CookiePolicy />} />
               <Route path={ROUTES.ESCALATION} element={<EscalationPage />} />
               <Route path={ROUTES.REPORT_SECURITY} element={<ReportSecurityIssue />} />
+              <Route path={ROUTES.OFFER_PAGE} element={<ExploreOffersPage />} />
 
               {/*Mobile Responsive routes*/}
               <Route path={ROUTES.MOBILE_HOME} element={<MobileHomePage />} />
@@ -247,6 +249,8 @@ export const AppRouter = () => {
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
               <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
               <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route path={ROUTES.MULTICITY_FARE_CARD} element={<MultiCityFareSelectionPage />} />
+              <Route path={ROUTES.MULTICITY_FARE_RULES} element={<MultiCityFareRulesPage />} />
               <Route path={ROUTES.MOBILE_CAB_REVIEW} element={<CabMobilePage />} />
 
               {/* Error Routes */}
@@ -255,6 +259,7 @@ export const AppRouter = () => {
             </Routes>
           </ResponsiveRedirect>
         </Suspense>
+        </ErrorBoundary>
       </AuthProvider>
     </BrowserRouter>
   );

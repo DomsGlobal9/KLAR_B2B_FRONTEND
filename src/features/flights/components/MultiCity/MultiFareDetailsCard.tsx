@@ -35,10 +35,10 @@ const getCabinDisplayName = (cabinClass: string): string => {
 
 const getCabinOrder = (cabinClass: string): number => {
   const lower = cabinClass?.toLowerCase() || '';
-  if (lower.includes('first')) return 0;
-  if (lower.includes('business')) return 1;
-  if (lower.includes('premium')) return 2;
-  if (lower.includes('economy')) return 3;
+  if (lower.includes('economy')) return 0;
+  if (lower.includes('premium')) return 1;
+  if (lower.includes('business')) return 2;
+  if (lower.includes('first')) return 3;
   return 4;
 };
 
@@ -437,11 +437,10 @@ export default function MultiFareDetailsCard({
     return (
       <div
         onClick={() => handleFareSelect(fare.fareId)}
-        className={`border border-[#272E7CD9] rounded-lg p-5 transition-all duration-200 min-h-[320px] flex flex-col ${
-          isSelected
+        className={`border border-[#272E7CD9] rounded-lg p-5 transition-all duration-200 min-h-[320px] flex flex-col ${isSelected
             ? 'border-2 border-blue-500 shadow-lg shadow-blue-100'
             : 'hover:border-gray-300'
-        } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
+          } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
       >
         {/* Price and Fare Name */}
         <div className="flex flex-col items-start gap-1.5 mb-3 pb-3 border-b border-gray-200">
@@ -624,8 +623,8 @@ export default function MultiFareDetailsCard({
                 {formatDuration(
                   segments[index + 1]?.DepartureTime && segment.ArrivalTime
                     ? (new Date(segments[index + 1].DepartureTime).getTime() -
-                        new Date(segment.ArrivalTime).getTime()) /
-                        (1000 * 60)
+                      new Date(segment.ArrivalTime).getTime()) /
+                    (1000 * 60)
                     : 0,
                 )}
               </span>
@@ -663,11 +662,11 @@ export default function MultiFareDetailsCard({
                 {flightData.airlines?.[0]?.name || 'Air India'} •{' '}
                 {firstSegment?.DepartureTime
                   ? new Date(firstSegment.DepartureTime).toLocaleDateString('en-IN', {
-                      weekday: 'short',
-                      day: '2-digit',
-                      month: 'short',
-                      year: '2-digit',
-                    })
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short',
+                    year: '2-digit',
+                  })
                   : ''}
               </span>
             </p>
@@ -689,11 +688,11 @@ export default function MultiFareDetailsCard({
               const minFare =
                 faresInGroup.length > 0
                   ? Math.min(
-                      ...faresInGroup.map((f: any) => {
-                        const details = extractFareDetails(f);
-                        return details.totalFare || 0;
-                      }),
-                    )
+                    ...faresInGroup.map((f: any) => {
+                      const details = extractFareDetails(f);
+                      return details.totalFare || 0;
+                    }),
+                  )
                   : 0;
               const isActive = activeTab === cabinName;
 
@@ -701,11 +700,10 @@ export default function MultiFareDetailsCard({
                 <button
                   key={cabinName}
                   onClick={() => setActiveTab(cabinName)}
-                  className={`px-4 py-3 text-left transition-all ${
-                    isActive
+                  className={`px-4 py-3 text-left transition-all ${isActive
                       ? 'border-[#27407C] bg-white text-gray-900'
                       : 'border-transparent bg-white text-gray-500 hover:text-gray-700'
-                  }`}
+                    }`}
                   style={{
                     borderWidth: isActive ? '3px 2px 0px 2px' : '0px',
                     borderStyle: 'solid',

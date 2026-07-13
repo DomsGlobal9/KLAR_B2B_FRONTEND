@@ -367,6 +367,7 @@ const InsuranceSearchSection: React.FC = () => {
     try {
       const payload = buildIsqPayload();
       const response = await searchInsurancePackages(payload);
+      console.log('InsuranceSearchSection Insurance Search Response:', response);
       if (response) {
         navigate('/insurance/search', { state: response });
       }

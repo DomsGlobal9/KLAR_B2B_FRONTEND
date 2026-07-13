@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { MapPin, Building2, Loader2, Search, TrendingUp } from 'lucide-react';
+import { MapPin, Building2, Loader2, Search, TrendingUp, ChevronRight } from 'lucide-react';
 import { getHotelSuggestions, getPopularDestinations } from '../services/hotelSearchService';
+import { getCachedSuggestions, setCachedSuggestions } from '../utils/suggestionCache';
 import type { HotelSuggestion } from '../types/hotelTypes';
 
 interface DestinationAutocompleteProps {
@@ -11,123 +12,22 @@ interface DestinationAutocompleteProps {
   style?: React.CSSProperties;
 }
 
-// Hardcoded popular sub-areas for well-known Indian cities.
-// Keys are the first word of the city name in lowercase (e.g. "hyderabad india" → "hyderabad")
-const POPULAR_AREAS: Record<
-  string,
-  { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[]
-> = {
-  hyderabad: [
-    { name: 'Gachibowli', description: 'IT hub with premium stays', tag: 'POPULAR' },
-    { name: 'Hitech City', description: 'Digital Innovation Hub', tag: 'TRENDING' },
-    { name: 'Banjara Hills', description: 'Upscale stays & dining' },
-    { name: 'Jubilee Hills', description: 'Luxury hotels & resorts' },
-    { name: 'Secunderabad', description: 'Twin city business stays' },
-  ],
-  mumbai: [
-    { name: 'Bandra', description: 'Trendy stays near sea link', tag: 'POPULAR' },
-    { name: 'Colaba', description: 'Heritage & business hotels', tag: 'TRENDING' },
-    { name: 'Andheri', description: 'Near airport, business stays' },
-    { name: 'Lower Parel', description: 'Corporate & luxury hotels' },
-    { name: 'Juhu', description: 'Beach-facing premium hotels' },
-  ],
-  delhi: [
-    { name: 'Connaught Place', description: 'Central Delhi stays', tag: 'POPULAR' },
-    { name: 'Aerocity', description: 'Close to IGI Airport', tag: 'TRENDING' },
-    { name: 'Karol Bagh', description: 'Budget & mid-range stays' },
-    { name: 'Saket', description: 'South Delhi premium hotels' },
-    { name: 'Noida', description: 'NCR business & tech stays' },
-  ],
-  new: [
-    // matches "new delhi"
-    { name: 'Connaught Place', description: 'Central Delhi stays', tag: 'POPULAR' },
-    { name: 'Aerocity', description: 'Close to IGI Airport', tag: 'TRENDING' },
-    { name: 'Karol Bagh', description: 'Budget & mid-range stays' },
-  ],
-  bangalore: [
-    { name: 'Whitefield', description: 'IT corridor business stays', tag: 'POPULAR' },
-    { name: 'Indiranagar', description: 'Trendy locality with boutique hotels', tag: 'TRENDING' },
-    { name: 'MG Road', description: 'Central Bangalore hotels' },
-    { name: 'Electronic City', description: 'Tech park proximity stays' },
-    { name: 'Koramangala', description: 'Startup hub & cafes' },
-  ],
-  bengaluru: [
-    { name: 'Whitefield', description: 'IT corridor business stays', tag: 'POPULAR' },
-    { name: 'Indiranagar', description: 'Trendy locality with boutique hotels', tag: 'TRENDING' },
-    { name: 'MG Road', description: 'Central Bangalore hotels' },
-    { name: 'Electronic City', description: 'Tech park proximity stays' },
-    { name: 'Koramangala', description: 'Startup hub & cafes' },
-  ],
-  chennai: [
-    { name: 'T Nagar', description: 'Shopping & business hub', tag: 'POPULAR' },
-    { name: 'Adyar', description: 'Upscale residential & hotels', tag: 'TRENDING' },
-    { name: 'Anna Nagar', description: 'Mid-range family stays' },
-    { name: 'OMR', description: 'IT corridor hotels' },
-    { name: 'Velachery', description: 'South Chennai business stays' },
-  ],
-  kolkata: [
-    { name: 'Park Street', description: 'Heritage & luxury stays', tag: 'POPULAR' },
-    { name: 'Salt Lake', description: 'IT sector business hotels', tag: 'TRENDING' },
-    { name: 'New Town', description: 'Modern planned area hotels' },
-    { name: 'Howrah', description: 'Station-side budget stays' },
-  ],
-  goa: [
-    { name: 'Calangute', description: 'North Goa beach stays', tag: 'POPULAR' },
-    { name: 'Baga', description: 'Beach party hub hotels', tag: 'TRENDING' },
-    { name: 'Panjim', description: 'Capital city heritage stays' },
-    { name: 'Candolim', description: 'Quiet north Goa resorts' },
-    { name: 'Anjuna', description: 'Bohemian beach boutique stays' },
-  ],
-  jaipur: [
-    { name: 'MI Road', description: 'Central Jaipur stays', tag: 'POPULAR' },
-    { name: 'C Scheme', description: 'Upscale residential hotels', tag: 'TRENDING' },
-    { name: 'Amer', description: 'Fort-view heritage hotels' },
-    { name: 'Vaishali Nagar', description: 'West Jaipur budget stays' },
-  ],
-  pune: [
-    { name: 'Koregaon Park', description: 'Upscale stays & nightlife', tag: 'POPULAR' },
-    { name: 'Hinjewadi', description: 'IT hub business hotels', tag: 'TRENDING' },
-    { name: 'Camp', description: 'Central Pune colonial stays' },
-    { name: 'Kharadi', description: 'East Pune IT corridor' },
-    { name: 'Baner', description: 'West Pune residential hotels' },
-  ],
-  ahmedabad: [
-    { name: 'SG Highway', description: 'Business corridor stays', tag: 'POPULAR' },
-    { name: 'Navrangpura', description: 'Central city hotels', tag: 'TRENDING' },
-    { name: 'Prahlad Nagar', description: 'Upscale western Ahmedabad' },
-  ],
-  surat: [
-    { name: 'Athwa', description: 'Central Surat commercial stays', tag: 'POPULAR' },
-    { name: 'Vesu', description: 'South Surat upscale hotels', tag: 'TRENDING' },
-  ],
-  kochi: [
-    { name: 'Marine Drive', description: 'Waterfront hotels', tag: 'POPULAR' },
-    { name: 'Fort Kochi', description: 'Heritage & boutique stays', tag: 'TRENDING' },
-    { name: 'Edapally', description: 'Near airport business stays' },
-  ],
-  cochin: [
-    { name: 'Marine Drive', description: 'Waterfront hotels', tag: 'POPULAR' },
-    { name: 'Fort Kochi', description: 'Heritage & boutique stays', tag: 'TRENDING' },
-  ],
-  agra: [
-    { name: 'Taj Ganj', description: 'Closest to Taj Mahal', tag: 'POPULAR' },
-    { name: 'Fatehabad Road', description: 'Heritage hotel strip', tag: 'TRENDING' },
-    { name: 'Sadar Bazaar', description: 'Central Agra budget stays' },
-  ],
-  varanasi: [
-    { name: 'Assi Ghat', description: 'Riverside spiritual stays', tag: 'POPULAR' },
-    { name: 'Dashashwamedh', description: 'Near main ghat hotels', tag: 'TRENDING' },
-    { name: 'Cantonment', description: 'Near station business stays' },
-  ],
-  udaipur: [
-    { name: 'Lake Pichola', description: 'Lake-view luxury hotels', tag: 'POPULAR' },
-    { name: 'Fateh Sagar', description: 'Lakeside boutique stays', tag: 'TRENDING' },
-    { name: 'Hiran Magri', description: 'Budget & mid-range areas' },
-  ],
-};
-
-const DEBOUNCE_MS = 500;
+const DEBOUNCE_MS = 200;
 const MIN_CHARS = 2;
+
+/** Highlight the matching query portion in bold inside a name string */
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  if (!query || query.length < 2) return <>{text}</>;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <strong className="font-bold text-gray-900">{text.slice(idx, idx + query.length)}</strong>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
 
 export default function DestinationAutocomplete({
   value,
@@ -143,8 +43,9 @@ export default function DestinationAutocomplete({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load popular destinations once for showing when input is empty
+  // Load popular destinations once for when input is empty
   useEffect(() => {
     getPopularDestinations()
       .then((data) => setPopularDestinations(data.slice(0, 6)))
@@ -162,33 +63,59 @@ export default function DestinationAutocomplete({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  /** Cancel any in-flight request and stop the spinner. */
+  const cancelInFlight = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+      abortRef.current?.abort();
+    };
+  }, []);
+
   const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < MIN_CHARS) {
+    if (query.trim().length < MIN_CHARS) {
+      cancelInFlight();
       setSuggestions([]);
       return;
     }
 
+    const cached = getCachedSuggestions(query);
+    if (cached) {
+      cancelInFlight();
+      setSuggestions(cached);
+      return;
+    }
+
     abortRef.current?.abort();
-    abortRef.current = new AbortController();
+    // Hold our own controller: abortRef may be replaced by a newer keystroke
+    // before this request settles, and the old code then read the wrong signal.
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setIsLoading(true);
     try {
-      const results = await getHotelSuggestions(query, abortRef.current.signal);
-      if (!abortRef.current.signal.aborted) {
-        // Client-side dedup by name+type
-        const seen = new Map<string, HotelSuggestion>();
-        for (const item of results) {
-          const key = `${item.type}::${(item.name || item.id || '').toLowerCase()}`;
-          if (!seen.has(key)) seen.set(key, item);
-        }
-        setSuggestions(Array.from(seen.values()));
+      const results = await getHotelSuggestions(query, controller.signal);
+      if (controller.signal.aborted) return;
+
+      const seen = new Map<string, HotelSuggestion>();
+      for (const item of results) {
+        const key = item.id || item.name?.toLowerCase() || '';
+        if (!seen.has(key)) seen.set(key, item);
       }
+      const deduped = Array.from(seen.values());
+      setCachedSuggestions(query, deduped);
+      setSuggestions(deduped);
     } catch {
-      // ignore abort errors
+      // abort or network error — the next keystroke owns the UI
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
-  }, []);
+  }, [cancelInFlight]);
 
   const handleInputChange = (inputValue: string) => {
     onChange(inputValue, '', undefined);
@@ -196,8 +123,19 @@ export default function DestinationAutocomplete({
 
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
 
-    if (inputValue.length < MIN_CHARS) {
+    // Backspacing below the minimum must also abort the request already in
+    // flight; otherwise its late response leaves the spinner running.
+    if (inputValue.trim().length < MIN_CHARS) {
+      cancelInFlight();
       setSuggestions([]);
+      return;
+    }
+
+    // Already-seen prefix: repaint synchronously, no spinner, no request.
+    const cached = getCachedSuggestions(inputValue);
+    if (cached) {
+      cancelInFlight();
+      setSuggestions(cached);
       return;
     }
 
@@ -207,39 +145,32 @@ export default function DestinationAutocomplete({
   const handleSelect = (s: HotelSuggestion) => {
     const displayName = s.name;
     if (s.type === 'hotel') {
-      onChange(displayName, '', s.hotelId);
+      // Show "Taj Mahal Palace, Mumbai" in the box — the bare hotel name is
+      // ambiguous across cities. The search itself keys off hotelId, not text.
+      onChange(s.label || displayName, '', s.hotelId);
     } else {
-      onChange(displayName, s.destCode || s.id || '', undefined);
+      // Only pass destCode if it's a valid GEO: token — otherwise let backend text-resolve
+      const destCode = s.destCode?.startsWith('GEO:') ? s.destCode : '';
+      onChange(displayName, destCode, undefined);
     }
     setIsOpen(false);
     setSuggestions([]);
   };
 
-  const handleAreaSelect = (cityName: string, areaName: string, cityCode: string) => {
-    // Search as "<Area>, <City>" — e.g. "Gachibowli, Hyderabad"
-    onChange(`${areaName}, ${cityName}`, cityCode, undefined);
+  const handleSubSelect = (
+    sub: NonNullable<HotelSuggestion['subSuggestions']>[number],
+  ) => {
+    // Sub-city: search by city name — backend geocodes it correctly
+    // Do NOT pass raw GEO coordinates to avoid country confusion
+    const destCode = sub.destCode?.startsWith('GEO:') ? sub.destCode : '';
+    onChange(sub.name, destCode, undefined);
     setIsOpen(false);
     setSuggestions([]);
   };
 
-  // Separate city and hotel suggestions for grouped rendering
-  const citySuggestions = suggestions.filter((s) => s.type === 'city');
+  // Separate city and hotel suggestions
+  const citySuggestions = suggestions.filter((s) => s.type === 'city' || s.type === 'state');
   const hotelSuggestions = suggestions.filter((s) => s.type === 'hotel');
-
-  // Find the first city in results that has known sub-areas.
-  // Scan all city suggestions — so "hyd" → skips "hyde park" (no areas),
-  // finds "hyderabad india" and correctly shows Hyderabad sub-areas.
-  let topCity: HotelSuggestion | undefined;
-  let popularAreas: { name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }[] = [];
-  for (const city of citySuggestions) {
-    const firstWord = city.name.toLowerCase().split(/[\s,]/)[0].trim();
-    const areas = POPULAR_AREAS[firstWord];
-    if (areas && areas.length > 0) {
-      topCity = city;
-      popularAreas = areas;
-      break;
-    }
-  }
 
   const showEmpty = value.length >= MIN_CHARS && !isLoading && suggestions.length === 0;
 
@@ -248,6 +179,7 @@ export default function DestinationAutocomplete({
       {/* Input */}
       <div className="relative w-full h-full">
         <input
+          ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => handleInputChange(e.target.value)}
@@ -271,29 +203,52 @@ export default function DestinationAutocomplete({
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute z-50 w-full md:min-w-[480px] mt-2 bg-white border border-gray-200 rounded-xl shadow-2xl max-h-[440px] overflow-y-auto thin-scrollbar">
-          {/* ── Empty state: show popular destinations ── */}
+        <div
+          className="absolute z-50 w-full md:min-w-[480px] mt-2 bg-white rounded-2xl shadow-2xl overflow-hidden"
+          style={{
+            border: '1px solid #e5e7eb',
+            maxHeight: '480px',
+            overflowY: 'auto',
+          }}
+        >
+          {/* ── Search echo row (MMT style) ── */}
+          {value.length >= MIN_CHARS && (
+            <div
+              className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 cursor-pointer hover:bg-blue-50 transition-colors group"
+              onClick={() => {
+                onChange(value, '', undefined);
+                setIsOpen(false);
+                setSuggestions([]);
+              }}
+            >
+              <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100">
+                <Search className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
+              </div>
+              <span className="text-sm font-medium text-gray-700">{value}</span>
+              <ChevronRight className="w-4 h-4 text-gray-300 ml-auto" />
+            </div>
+          )}
+
+          {/* ── Empty state: Popular Destinations ── */}
           {value.length < MIN_CHARS && popularDestinations.length > 0 && (
             <div className="py-2">
-              <div className="px-4 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+              <div className="px-4 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                 Popular Destinations
               </div>
               {popularDestinations.map((dest, i) => (
                 <button
                   key={`pop-${i}`}
                   onClick={() => handleSelect(dest)}
-                  className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                  className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center flex-shrink-0 group-hover:bg-orange-100 transition-colors">
                       <TrendingUp className="w-4 h-4 text-orange-500" />
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-900 text-xs">{dest.name || dest.id}</p>
+                      <p className="font-semibold text-gray-900 text-sm">{dest.name || dest.id}</p>
                       {dest.country && (
-                        <p className="text-[10px] text-gray-400 uppercase tracking-tight">
-                          {dest.country}
-                        </p>
+                        <p className="text-xs text-gray-400 mt-0.5">{dest.country}</p>
                       )}
                     </div>
                   </div>
@@ -304,105 +259,103 @@ export default function DestinationAutocomplete({
 
           {/* ── Typed suggestions ── */}
           {value.length >= MIN_CHARS && !isLoading && suggestions.length > 0 && (
-            <div className="py-1">
-              {/* City results */}
-              {citySuggestions.length > 0 && (
-                <div>
-                  {citySuggestions.slice(0, 4).map((s) => (
-                    <button
-                       key={`city-${s.id}`}
-                      onClick={() => handleSelect(s)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
-                          <MapPin className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-xs leading-tight truncate">
-                            {s.name}
-                          </p>
-                          <p className="text-[10px] text-gray-400 uppercase tracking-tight mt-0.5">
-                            {s.country ? `City · ${s.country}` : 'City'}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div>
+              {/* City / Region results — MMT primary style */}
+              {citySuggestions.slice(0, 4).map((s) => (
+                <div key={`city-${s.id}`}>
+                  {/* Primary city row */}
+                  <button
+                    onClick={() => handleSelect(s)}
+                    className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors group flex items-center gap-3"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 transition-colors">
+                      <MapPin className="w-4 h-4 text-blue-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-gray-900 text-sm leading-tight">
+                        <HighlightMatch text={s.name} query={value} />
+                      </p>
+                      {s.subtitle && (
+                        <p className="text-xs text-gray-400 mt-0.5">{s.subtitle}</p>
+                      )}
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-gray-300 flex-shrink-0" />
+                  </button>
 
-              {/* Popular sub-areas for top matched city — MMT style */}
-              {topCity && popularAreas.length > 0 && (
-                <div className="border-b border-gray-100">
-                  <div className="px-4 pt-3 pb-1 flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400" />
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                      Popular areas in{' '}
-                      <span className="text-blue-600">{topCity.name.split(',')[0]}</span>
-                    </span>
-                  </div>
-                  <div className="pl-6 border-l-2 border-gray-100 ml-6 mb-2">
-                    {popularAreas.map((area, i) => (
-                      <button
-                        key={`area-${i}`}
-                        onClick={() =>
-                          handleAreaSelect(
-                            topCity.name.split(',')[0],
-                            area.name,
-                            topCity.destCode || topCity.id || '',
-                          )
-                        }
-                        className="w-full px-3 py-2 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
-                      >
-                        <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-gray-800 text-xs">{area.name}</span>
-                            {area.tag && (
-                              <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
-                                  area.tag === 'POPULAR'
-                                    ? 'text-purple-600 border-purple-300 bg-purple-50'
-                                    : 'text-orange-600 border-orange-300 bg-orange-50'
-                                }`}
-                              >
-                                {area.tag}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-gray-400 mt-0.5">{area.description}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                  {/* Sub-city suggestions (MMT "Popular locations in Goa" pattern) */}
+                  {s.subSuggestions && s.subSuggestions.length > 0 && (
+                    <div className="border-b border-gray-100 pb-2">
+                      {/* Section header */}
+                      <div className="flex items-center gap-2 px-4 pt-1 pb-2">
+                        <MapPin className="w-3 h-3 text-gray-300 flex-shrink-0" />
+                        <span className="text-[11px] font-semibold text-gray-400">
+                          Popular locations in{' '}
+                          <strong className="text-gray-600 font-bold">
+                            {s.name.split(',')[0]}
+                          </strong>
+                        </span>
+                      </div>
+
+                      {/* Tree-line sub items */}
+                      <div className="ml-6 pl-3 border-l-2 border-gray-100">
+                        {s.subSuggestions.map((sub, idx) => (
+                          <button
+                            key={`sub-${sub.id}-${idx}`}
+                            onClick={() => handleSubSelect(sub)}
+                            className="w-full px-3 py-2 text-left hover:bg-blue-50 transition-colors rounded-lg flex items-start gap-3 group"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium text-gray-800">
+                                  <HighlightMatch text={sub.name} query={value} />
+                                </span>
+                                {sub.tag && (
+                                  <span
+                                    className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                                      sub.tag === 'POPULAR'
+                                        ? 'text-purple-600 border-purple-300 bg-purple-50'
+                                        : 'text-orange-600 border-orange-300 bg-orange-50'
+                                    }`}
+                                  >
+                                    {sub.tag}
+                                  </span>
+                                )}
+                              </div>
+                              {sub.subtitle && (
+                                <p className="text-[11px] text-gray-400 mt-0.5">{sub.subtitle}</p>
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
 
               {/* Hotel results */}
               {hotelSuggestions.length > 0 && (
                 <div>
-                  <div className="px-4 pt-3 pb-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <div className="px-4 pt-3 pb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     Hotels
                   </div>
-                  {hotelSuggestions.slice(0, 5).map((s) => (
+                  {hotelSuggestions.map((s) => (
                     <button
                       key={`hotel-${s.id}`}
                       onClick={() => handleSelect(s)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0 group"
+                      className="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors group flex items-center gap-3"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
-                          <Building2 className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-xs leading-tight truncate">
-                            {s.name}
-                          </p>
-                          <p className="text-[10px] text-gray-400 uppercase tracking-tight mt-0.5">
-                            {s.city ? `Hotel · ${s.city}` : 'Hotel'}
-                          </p>
-                        </div>
+                      <div className="w-9 h-9 rounded-xl bg-gray-50 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-50 transition-colors">
+                        <Building2 className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-900 text-sm leading-tight truncate">
+                          <HighlightMatch text={s.name} query={value} />
+                        </p>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {s.subtitle || (s.city ? `Hotel · ${s.city}` : 'Hotel')}
+                        </p>
                       </div>
                     </button>
                   ))}
@@ -415,17 +368,18 @@ export default function DestinationAutocomplete({
           {showEmpty && (
             <div className="py-1">
               <button
-                onClick={() => onChange(value, '', undefined)}
+                onClick={() => {
+                  onChange(value, '', undefined);
+                  setIsOpen(false);
+                }}
                 className="w-full px-4 py-4 text-left hover:bg-blue-50 transition-colors group flex items-center gap-3"
               >
-                <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
                   <Search className="w-4 h-4 text-blue-600" />
                 </div>
                 <div>
-                  <p className="font-bold text-gray-900 text-sm">Search for "{value}"</p>
-                  <p className="text-[11px] text-gray-400 uppercase tracking-tight">
-                    Global Search
-                  </p>
+                  <p className="font-semibold text-gray-900 text-sm">Search for "{value}"</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Global Search</p>
                 </div>
               </button>
             </div>
@@ -436,10 +390,10 @@ export default function DestinationAutocomplete({
             <div className="py-3 px-4 space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center gap-3 animate-pulse">
-                  <div className="w-9 h-9 bg-gray-100 rounded-lg flex-shrink-0" />
-                  <div className="flex-1 space-y-1.5">
-                    <div className="h-3 bg-gray-100 rounded w-3/4" />
-                    <div className="h-2.5 bg-gray-100 rounded w-1/2" />
+                  <div className="w-9 h-9 bg-gray-100 rounded-xl flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 bg-gray-100 rounded w-2/3" />
+                    <div className="h-2.5 bg-gray-100 rounded w-1/3" />
                   </div>
                 </div>
               ))}

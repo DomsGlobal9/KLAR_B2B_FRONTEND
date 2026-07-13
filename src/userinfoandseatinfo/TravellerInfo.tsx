@@ -89,7 +89,6 @@ const getAuthToken = (): string | null => {
         const parsed = JSON.parse(token);
         token = parsed.value || parsed.token || token;
       } catch (e) {
-        // If parsing fails, use it as is
       }
     }
 
@@ -153,6 +152,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const [isInitialized, setIsInitialized] = useState(false);
   const [priceDetails, setPriceDetails] = useState<any>(null);
   const [activeTravelerTab, setActiveTravelerTab] = useState(0);
+  const [showAuthBanner, setShowAuthBanner] = useState(false);
 
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
@@ -161,15 +161,27 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     mobile: '',
     address: '',
   });
+
   const [emergencyContact, setEmergencyContact] = useState<EmergencyContact>({
     name: '',
     email: '',
     phone: '',
   });
+
   const [showGST, setShowGST] = useState(false);
   const [bookingId, setBookingId] = useState('');
 
   const hasInitialized = useRef(false);
+
+  const isDevelopment = import.meta.env.VITE_ENVIRONMENT === 'development';
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setShowAuthBanner(true);
+    } else {
+      setShowAuthBanner(false);
+    }
+  }, [isAuthenticated]);
 
   const getDateRangeForType = (type: 'ADULT' | 'CHILD' | 'INFANT'): DateRange => {
     const today = new Date();
@@ -226,98 +238,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     cleaned = cleaned.trim();
     if (field === 'lastName') cleaned = cleaned.replace(/\s/g, '');
     return cleaned;
-  };
-
-  const getFlightDetails = () => {
-    const flightSearchParams = sessionStorage.getItem('flightSearchParams');
-    const fullFlightDetails = sessionStorage.getItem('fullFlightDetails');
-    const selectedFareIndex = sessionStorage.getItem('selectedFareIndex') || '0';
-
-    let from = '', to = '', departureDate = '';
-
-    if (flightSearchParams) {
-      try {
-        const searchParams = JSON.parse(flightSearchParams);
-        if (searchParams.from) {
-          const fromMatch = searchParams.from.match(/\(([^)]+)\)/);
-          from = fromMatch ? fromMatch[1] : searchParams.from.split(',')[0];
-        }
-        if (searchParams.to) {
-          const toMatch = searchParams.to.match(/\(([^)]+)\)/);
-          to = toMatch ? toMatch[1] : searchParams.to.split(',')[0];
-        }
-        departureDate = searchParams.departureDate || departureDate;
-      } catch (error) {
-        // Error parsing
-      }
-    }
-
-    if (fullFlightDetails) {
-      try {
-        const parsedData = JSON.parse(fullFlightDetails);
-        const flightData = parsedData.data;
-        const selectedFare = flightData.fareOptions[parseInt(selectedFareIndex)];
-        const baggageInfo = selectedFare?.bI || { cB: '7 Kg', iB: '15 kg' };
-        const firstSegment = flightData.tripInfo?.sI?.[0];
-        const lastSegment = flightData.tripInfo?.sI?.[flightData.tripInfo.sI.length - 1];
-
-        const formatDate = (dateTimeStr: string) => {
-          if (!dateTimeStr) return departureDate;
-          const date = new Date(dateTimeStr);
-          return date.toLocaleDateString('en-IN', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-          });
-        };
-
-        const formatTime = (dateTimeStr: string) => {
-          if (!dateTimeStr) return '';
-          const date = new Date(dateTimeStr);
-          return date.toLocaleTimeString('en-IN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: true,
-          });
-        };
-
-        const totalDuration = flightData.totalDuration || 290;
-        const hours = Math.floor(totalDuration / 60);
-        const minutes = totalDuration % 60;
-        const totalStops = flightData.totalStops || 0;
-
-        return {
-          airline: flightData.airlines?.[0]?.name || 'Air India',
-          flightNumber: flightData.flightNumbers?.join(', ') || 'AI-640',
-          from: firstSegment?.da?.cityCode || from,
-          to: lastSegment?.aa?.cityCode || to,
-          departureDate: formatDate(firstSegment?.dt),
-          departureTime: formatTime(firstSegment?.dt),
-          arrivalDate: formatDate(lastSegment?.at),
-          arrivalTime: formatTime(lastSegment?.at),
-          duration: `${hours}h ${minutes}m`,
-          stops:
-            totalStops === 0 ? 'Non-stop' : totalStops === 1 ? '1 Stop' : `${totalStops} Stops`,
-          baggage: { cabin: baggageInfo.cB || '7 Kg', checkin: baggageInfo.iB || '15 kg' },
-        };
-      } catch (error) {
-        // Error parsing
-      }
-    }
-
-    return {
-      airline: 'Air India',
-      flightNumber: 'AI-640',
-      from,
-      to,
-      departureDate,
-      departureTime: '06:00 PM',
-      arrivalDate: departureDate,
-      arrivalTime: '01:10 AM',
-      duration: '4h 50m',
-      stops: '1 Stop',
-      baggage: { cabin: '7 Kg', checkin: '15 kg' },
-    };
   };
 
   const steps = [
@@ -412,15 +332,15 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       const departureAirport = segmentInfo.DepartureAirport ||
         segmentInfo.departureAirport ||
         segmentInfo.from ||
-        {};
+      {};
       const arrivalAirport = segmentInfo.ArrivalAirport ||
         segmentInfo.arrivalAirport ||
         segmentInfo.to ||
-        {};
+      {};
       const flightDetailsData = segmentInfo.FlightDetails ||
         segmentInfo.flightDetails ||
         segmentInfo.airline ||
-        {};
+      {};
 
       const departureTime = segmentInfo.DepartureTime ||
         segmentInfo.departureTime ||
@@ -438,25 +358,25 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       const paxInfo = mappedData?.searchQuery?.paxInfo ||
         data?.searchQuery?.paxInfo ||
         mappedData?.paxInfo ||
-        {};
+      {};
 
       const totalPriceList = tripInfo?.TotalPriceList || tripInfo?.priceList || [];
       const fareDetails = totalPriceList?.[0]?.FareDetails?.AdultFare ||
         totalPriceList?.[0]?.adultFare ||
         tripInfo?.fareDetails ||
-        {};
+      {};
 
       const baggage = fareDetails?.BaggageInfo ||
         fareDetails?.baggageInfo ||
         fareDetails?.baggage ||
-        {};
+      {};
 
       const fareComponents = fareDetails?.FareComponents ||
         fareDetails?.fareComponents ||
-        {};
+      {};
       const additionalFareComponents = fareDetails?.AdditionalFareComponents?.TotalAdditionalFare ||
         fareDetails?.additionalFareComponents?.totalAdditionalFare ||
-        {};
+      {};
 
       const baseFare = fareComponents?.BaseFare || fareComponents?.baseFare || 0;
       const totalFare = fareComponents?.TotalFare || fareComponents?.totalFare || 0;
@@ -627,7 +547,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
           return false;
         }
 
-        // Set all states first
         if (parsedData.passengerCounts) {
           setTravelerCounts({
             ADULT: parsedData.passengerCounts.adult || 1,
@@ -673,8 +592,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         sessionStorage.removeItem('pendingTravellerData');
         sessionStorage.removeItem('redirectAfterLogin');
 
-        // ✅ IMPORTANT: Set these flags AFTER all state updates
-        // Use setTimeout to ensure state updates are processed
         setTimeout(() => {
           setIsDataRestored(true);
           setIsInitialized(true);
@@ -772,9 +689,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         tripInfoArray.forEach((trip: any, tripIndex: number) => {
           const segmentInfoArray = trip?.SegmentInformation || [];
 
-          // Check if segmentInfoArray is an array of objects or array of indices
           if (Array.isArray(segmentInfoArray) && segmentInfoArray.length > 0) {
-            // If it's an array of objects, iterate over them
             if (typeof segmentInfoArray[0] === 'object') {
               segmentInfoArray.forEach((segment: any, segIndex: number) => {
                 const extractedData = extractFlightDetailsFromOnewayReview(
@@ -801,8 +716,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   });
                 }
               });
-            } 
-            // If it's an array of indices, use them as indices
+            }
             else if (typeof segmentInfoArray[0] === 'number') {
               segmentInfoArray.forEach((segmentIndex: number) => {
                 const extractedData = extractFlightDetailsFromOnewayReview(
@@ -843,7 +757,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         setTripType(finalTripType);
         setFlightSegments(allSegments);
       } catch (error) {
-        // Error parsing
       }
     }
   }, []);
@@ -855,7 +768,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         const parsedReviewData = JSON.parse(storedReviewData);
         setReviewData(parsedReviewData);
       } catch (error) {
-        // Error parsing
       }
     }
   }, []);
@@ -950,7 +862,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
           }
         }
       } catch (error) {
-        // Error parsing
       }
     }
 
@@ -970,7 +881,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
           setBookingId(parsedPriceResponse.data.bookingId);
         }
       } catch (error) {
-        // Error parsing
       }
     }
 
@@ -980,7 +890,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         const parsedFlightDetails = JSON.parse(fullFlightDetails);
         setFlightDetails(parsedFlightDetails);
       } catch (error) {
-        // Error parsing
       }
     }
 
@@ -990,7 +899,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         const parsedFareRule = JSON.parse(fareRuleData);
         setFareRuleData(parsedFareRule);
       } catch (error) {
-        // Error parsing
       }
     }
   }, [isAuthenticated]);
@@ -1112,6 +1020,10 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   }, [isDataRestored, travelerCounts, travelers.length]);
 
   const updateTraveler = (index: number, field: keyof TravelerFormData, value: string) => {
+    if (!isAuthenticated) {
+      return;
+    }
+
     const updatedTravelers = [...travelers];
     updatedTravelers[index] = {
       ...updatedTravelers[index],
@@ -1127,7 +1039,87 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     return expiry > issue;
   };
 
+  const handleAutoFill = () => {
+    if (!isAuthenticated) {
+      setShowAuthBanner(true);
+      return;
+    }
+
+    const staticData: { [key: string]: any } = {
+      ADULT: {
+        title: 'Mr',
+        firstName: 'RAJ',
+        lastName: 'KUMAR',
+        dateOfBirth: '1990-05-15',
+        passportNumber: 'A1234567',
+        passportNationality: 'IN',
+        passportIssueDate: '2020-01-01',
+        passportExpiryDate: '2030-01-01',
+      },
+      CHILD: {
+        title: 'Master',
+        firstName: 'AARAV',
+        lastName: 'KUMAR',
+        dateOfBirth: '2018-08-20',
+        passportNumber: 'B2345678',
+        passportNationality: 'IN',
+        passportIssueDate: '2022-06-15',
+        passportExpiryDate: '2032-06-15',
+      },
+      INFANT: {
+        title: 'Master',
+        firstName: 'VIVHAN',
+        lastName: 'KUMAR',
+        dateOfBirth: '2023-12-01',
+        passportNumber: 'C3456789',
+        passportNationality: 'IN',
+        passportIssueDate: '2023-12-15',
+        passportExpiryDate: '2033-12-15',
+      }
+    };
+
+    const updatedTravelers = travelers.map((traveler) => {
+      const staticDataForType = staticData[traveler.type];
+      return {
+        ...traveler,
+        title: staticDataForType.title,
+        firstName: staticDataForType.firstName,
+        lastName: staticDataForType.lastName,
+        dateOfBirth: staticDataForType.dateOfBirth,
+        passportNumber: staticDataForType.passportNumber,
+        passportNationality: staticDataForType.passportNationality,
+        passportIssueDate: staticDataForType.passportIssueDate,
+        passportExpiryDate: staticDataForType.passportExpiryDate,
+      };
+    });
+
+    setTravelers(updatedTravelers);
+
+    setEmail('raj.kumar@example.com');
+    setMobileNumber('9876543210');
+
+    setEmergencyContact({
+      name: 'PRIYA KUMAR',
+      email: 'priya.kumar@example.com',
+      phone: '9876543211',
+    });
+
+    setGstInfo({
+      gstNumber: '36AAYFD1468P1ZH',
+      registeredName: 'DOMS GLOBAL LLP',
+      email: 'pradnya@domsglobal.co',
+      mobile: '7032222707',
+      address: 'Prism mall, Kondapur, Gachibowli, Hyderabad, Telangana 500032',
+    });
+    setShowGST(true);
+  };
+
   const handleContinue = async () => {
+    if (!isAuthenticated) {
+      setShowAuthBanner(true);
+      return;
+    }
+
     if (timeLeft <= 0) {
       navigate('/', { replace: true });
       return;
@@ -1166,8 +1158,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
 
       if (hasAnyPassportField) {
         if (!traveler.passportNumber) {
-          newErrors[`passport_${index}`] =
-            'Passport number is required when filling passport details';
+          newErrors[`passport_${index}`] = 'Passport number is required when filling passport details';
           hasErrors = true;
         } else if (traveler.passportNumber.length < 6 || traveler.passportNumber.length > 9) {
           newErrors[`passport_${index}`] = 'Passport number must be between 6-9 characters';
@@ -1213,15 +1204,23 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       emergencyContact.name || emergencyContact.email || emergencyContact.phone;
 
     if (hasAnyEmergencyField) {
-      if (emergencyContact.name && !emergencyContact.name.trim()) {
-        newErrors['emergency_name'] = 'Emergency contact name is required if provided';
+      if (!emergencyContact.name || !emergencyContact.name.trim()) {
+        newErrors['emergency_name'] = 'Emergency contact name is required';
         hasErrors = true;
       }
-      if (emergencyContact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
+
+      if (!emergencyContact.email || !emergencyContact.email.trim()) {
+        newErrors['emergency_email'] = 'Emergency contact email is required';
+        hasErrors = true;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
         newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
         hasErrors = true;
       }
-      if (emergencyContact.phone && !/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
+
+      if (!emergencyContact.phone || !emergencyContact.phone.trim()) {
+        newErrors['emergency_phone'] = 'Emergency contact phone number is required';
+        hasErrors = true;
+      } else if (!/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
         newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
         hasErrors = true;
       }
@@ -1236,6 +1235,27 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         newErrors['gst_name'] = 'Registered name is required for GST';
         hasErrors = true;
       }
+    }
+
+    if (!emergencyContact.name || !emergencyContact.name.trim()) {
+      newErrors['emergency_name'] = 'Emergency contact name is required';
+      hasErrors = true;
+    }
+
+    if (!emergencyContact.email || !emergencyContact.email.trim()) {
+      newErrors['emergency_email'] = 'Emergency contact email is required';
+      hasErrors = true;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
+      newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
+      hasErrors = true;
+    }
+
+    if (!emergencyContact.phone || !emergencyContact.phone.trim()) {
+      newErrors['emergency_phone'] = 'Emergency contact phone number is required';
+      hasErrors = true;
+    } else if (!/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
+      newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
+      hasErrors = true;
     }
 
     if (hasErrors) {
@@ -1408,18 +1428,16 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Get traveler label for tab
   const getTravelerLabel = (index: number, traveler: TravelerFormData) => {
     let typeLabel = '';
     let count = 1;
-    
-    // Count how many of this type come before this index
+
     for (let i = 0; i < index; i++) {
-      if (travelers[i].type === traveler.type) {
+      if (travelers[i]?.type === traveler.type) {
         count++;
       }
     }
-    
+
     if (traveler.type === 'ADULT') {
       typeLabel = 'Adult';
     } else if (traveler.type === 'CHILD') {
@@ -1427,8 +1445,18 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     } else {
       typeLabel = 'Infant';
     }
-    
+
     return `${typeLabel} ${count}`;
+  };
+
+  const handleLoginRedirect = () => {
+    saveCurrentStateForRedirect();
+    navigate('/b2b', {
+      state: {
+        from: window.location.pathname,
+        message: 'Please login to continue with your booking',
+      },
+    });
   };
 
   return (
@@ -1440,8 +1468,49 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       </div>
       <TimerBanner timeLeft={timeLeft} formatTime={formatTime} />
 
+      {showAuthBanner && (
+        <div className="w-full max-w-[1800px] mx-auto px-6 py-4 mt-4">
+          <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-md shadow-sm">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="text-2xl">🔒</div>
+                <div>
+                  <h3 className="text-amber-800 font-semibold text-lg">
+                    You have not logged in yet
+                  </h3>
+                  <p className="text-amber-700">
+                    Please log in first to proceed with filling traveller details and complete your booking.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleLoginRedirect}
+                className="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg transition-colors duration-200 shadow-sm whitespace-nowrap"
+              >
+                Login Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="w-full max-w-[1800px] mx-auto px-6 py-8">
-        <h2 className="text-xl font-bold text-gray-900 mb-6">Fill Traveller Details</h2>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-bold text-gray-900">Fill Traveller Details</h2>
+          {isDevelopment && (
+            <button
+              onClick={handleAutoFill}
+              disabled={!isAuthenticated}
+              className={`px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors duration-200 shadow-sm flex items-center gap-2 ${!isAuthenticated ? 'opacity-60 cursor-not-allowed' : ''
+                }`}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Auto Fill
+            </button>
+          )}
+        </div>
 
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="w-full lg:w-[70%]">
@@ -1462,17 +1531,16 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
             <div className="mt-8">
               <h2 className="text-xl font-bold text-gray-900 mb-6">Traveller Information</h2>
 
-              {/* Tabs */}
               <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200">
                 {travelers.map((traveler, index) => (
                   <button
                     key={index}
                     onClick={() => setActiveTravelerTab(index)}
-                    className={`px-4 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${
-                      activeTravelerTab === index
-                        ? 'border-blue-600 text-blue-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    }`}
+                    disabled={!isAuthenticated}
+                    className={`px-4 py-2 text-sm font-medium transition-colors duration-200 border-b-2 ${activeTravelerTab === index
+                      ? 'border-blue-600 text-blue-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      } ${!isAuthenticated ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
                     {getTravelerLabel(index, traveler)}
                     {traveler.firstName && traveler.lastName && (
@@ -1484,7 +1552,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                 ))}
               </div>
 
-              {/* Active Traveler Form */}
               <div className="space-y-4">
                 {travelers.map((traveler, index) => (
                   <div
@@ -1505,6 +1572,15 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   </div>
                 ))}
 
+                <GSTInfoForm
+                  showGST={showGST}
+                  setShowGST={setShowGST}
+                  gstInfo={gstInfo}
+                  setGstInfo={setGstInfo}
+                  nameErrors={nameErrors}
+                  setNameErrors={setNameErrors}
+                />
+
                 <ContactDetailsForm
                   email={email}
                   setEmail={setEmail}
@@ -1512,15 +1588,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   setCountryCode={setCountryCode}
                   mobileNumber={mobileNumber}
                   setMobileNumber={setMobileNumber}
-                  nameErrors={nameErrors}
-                  setNameErrors={setNameErrors}
-                />
-
-                <GSTInfoForm
-                  showGST={showGST}
-                  setShowGST={setShowGST}
-                  gstInfo={gstInfo}
-                  setGstInfo={setGstInfo}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
                 />
@@ -1552,10 +1619,12 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                 }
               }}
               onContinue={handleContinue}
+              disabled={!isAuthenticated}
             />
           </div>
         </div>
       </div>
     </div>
   );
+
 }

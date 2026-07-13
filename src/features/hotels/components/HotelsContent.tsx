@@ -2,12 +2,10 @@ import { useEffect, useState, useRef } from 'react';
 import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
-import { useMarkup } from '@/features/hotels/hooks/useMarkup';
 import Footer from '@/components/layout/Footer';
 
 export default function HotelsContent() {
   const navigate = useNavigate();
-  const { applyMarkup } = useMarkup('HOTELS');
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -264,7 +262,7 @@ export default function HotelsContent() {
                       <div className="mt-auto">
                         <span className="text-[11px] text-gray-500">From </span>
                         <span className="text-sm font-bold text-gray-900">
-                          ₹{applyMarkup(hotel.price || 0).toLocaleString('en-IN')}
+                          ₹{Number(hotel.price || 0).toLocaleString('en-IN')}
                         </span>
                         <span className="text-[11px] text-gray-500"> per night</span>
                       </div>

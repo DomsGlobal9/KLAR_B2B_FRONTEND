@@ -24,10 +24,10 @@ const getCabinDisplayName = (cabinClass: string): string => {
 
 const getCabinOrder = (cabinClass: string): number => {
   const lower = cabinClass?.toLowerCase() || '';
-  if (lower.includes('first')) return 0;
-  if (lower.includes('business')) return 1;
-  if (lower.includes('premium')) return 2;
-  if (lower.includes('economy')) return 3;
+  if (lower.includes('economy')) return 0;
+  if (lower.includes('premium')) return 1;
+  if (lower.includes('business')) return 2;
+  if (lower.includes('first')) return 3;
   return 4;
 };
 
@@ -215,11 +215,10 @@ export default function FareDetailsCard({
 
     return (
       <div
-        className={`border border-[#272E7CD9] rounded-lg p-8 mb-4 transition-all duration-200 min-h-[400px] flex flex-col ${
-          isSelected
+        className={`border border-[#272E7CD9] rounded-lg p-8 mb-4 transition-all duration-200 min-h-[400px] flex flex-col ${isSelected
             ? 'border-2 border-blue-500 shadow-lg shadow-blue-100'
             : 'hover:border-gray-300'
-        } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
+          } ${isLoading ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
         onClick={() => handleFareSelect(fareOption.fareId, fareOption)}
       >
         {/* Price and Fare Name */}
@@ -336,11 +335,11 @@ export default function FareDetailsCard({
                 {data.airlines?.[0]?.name || 'Air India'} •{' '}
                 {firstSegment?.DepartureTime
                   ? new Date(firstSegment.DepartureTime).toLocaleDateString('en-IN', {
-                      weekday: 'short',
-                      day: '2-digit',
-                      month: 'short',
-                      year: '2-digit',
-                    })
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short',
+                    year: '2-digit',
+                  })
                   : ''}
               </span>
             </p>
@@ -368,11 +367,10 @@ export default function FareDetailsCard({
                 <button
                   key={cabinName}
                   onClick={() => setActiveTab(cabinName)}
-                  className={`px-4 py-3 text-left transition-all ${
-                    isActive
+                  className={`px-4 py-3 text-left transition-all ${isActive
                       ? 'border-[#27407C] bg-white text-gray-900'
                       : 'border-transparent bg-white text-gray-500 hover:text-gray-700'
-                  }`}
+                    }`}
                   style={{
                     borderWidth: isActive ? '3px 2px 0px 2px' : '0px',
                     borderStyle: 'solid',

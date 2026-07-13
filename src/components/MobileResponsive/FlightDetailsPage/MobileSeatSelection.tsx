@@ -61,10 +61,18 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
   const selectedSegmentId = currentSegmentId;
 
   const getSeatColor = (seat: Seat, segmentId: string) => {
-    const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
+    let isSelectedByAnyone = false;
+    for (const key of passengerKeys) {
+      const passengerSeatMap = selectedSeats[key] || {};
+      const selectedSeat = passengerSeatMap[segmentId];
+      if (selectedSeat && selectedSeat.code === seat.seatNo) {
+        isSelectedByAnyone = true;
+        break;
+      }
+    }
 
     if (seat.isBooked) return 'bg-gray-200 border-gray-300 cursor-not-allowed opacity-50';
-    if (isAlreadySelected) return 'bg-blue-500 border-blue-500 text-white';
+    if (isSelectedByAnyone) return 'bg-blue-500 border-blue-500 text-white';  // ✅ Use this instead
     if (seat.isLegroom || seat.isExitRow)
       return 'bg-green-100 border-green-400 hover:border-green-600';
     if (seat.isAisle) return 'bg-yellow-50 border-yellow-300 hover:border-yellow-500';
@@ -73,6 +81,22 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
 
   const handleSeatClick = (seat: Seat, segmentId: string) => {
     if (seat.isBooked) return;
+
+    let isSelectedByOther = false;
+    for (const key of passengerKeys) {
+      if (key === currentPassenger) continue;
+      const passengerSeatMap = selectedSeats[key] || {};
+      const selectedSeat = passengerSeatMap[segmentId];
+      if (selectedSeat && selectedSeat.code === seat.seatNo) {
+        isSelectedByOther = true;
+        break;
+      }
+    }
+
+    if (isSelectedByOther) {
+      // Seat is taken by another passenger - prevent selection
+      return;
+    }
 
     const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
 
@@ -124,7 +148,28 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     }
   };
 
+  // Check if there are any seats available (not booked)
+  const hasAnyAvailableSeats = () => {
+    for (const segmentId of segmentIds) {
+      const seatArray = seats[segmentId];
+      if (seatArray && seatArray.length > 0) {
+        const availableSeats = seatArray.filter(seat => !seat.isBooked);
+        if (availableSeats.length > 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // Check if any seats exist at all
   const hasAnySeats = Object.values(seats).some((seatArray) => seatArray && seatArray.length > 0);
+
+  // Check if seats are available for the current segment
+  const hasSeatsForCurrentSegment = () => {
+    const currentSeats = seats[currentSegmentId];
+    return currentSeats && currentSeats.length > 0 && currentSeats.some(seat => !seat.isBooked);
+  };
 
   const getSelectedCount = () => {
     let count = 0;
@@ -160,21 +205,218 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
     return true;
   };
 
+  const selectedCount = getSelectedCount();
+  const totalSeatsNeeded = passengerKeys.length * segmentIds.length;
+
+  // If no seats exist at all
   if (!hasAnySeats) {
     return (
       <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-2">Seat Selection</h3>
-        <p className="text-sm text-gray-600 mb-4">
-          Pick your favorite window or aisle seat for maximum comfort.
-        </p>
-        <p className="text-sm text-gray-500 text-center py-4">No seats available</p>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-bold text-gray-800">Seat Selection</h3>
+          <span className="text-sm text-gray-500">
+            {selectedCount}/{totalSeatsNeeded} selected
+          </span>
+        </div>
+
+        {/* Passenger buttons */}
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+          {passengerKeys.map((key, index) => {
+            const isActive = activePassenger === index;
+            const isComplete = isPassengerFullyComplete(key);
+            const completedSegments = getPassengerCompletedSegments(key);
+
+            return (
+              <button
+                key={key}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePassengerClick(index);
+                }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+              >
+                {key}
+                {completedSegments > 0 && !isComplete && (
+                  <span className="text-xs bg-blue-200 text-blue-700 px-1.5 py-0.5 rounded-full">
+                    {completedSegments}/{segmentIds.length}
+                  </span>
+                )}
+                {isComplete && <CheckCircle className="w-3 h-3" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mb-3">
+          <p className="text-sm font-medium text-gray-700">
+            Selecting for: <span className="text-[#001B85] font-bold">{currentPassenger}</span>
+          </p>
+        </div>
+
+        {/* No seats available message */}
+        <div className="flex flex-col items-center justify-center py-12 px-4 bg-gray-50 rounded-xl border border-gray-200">
+          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+            <svg
+              className="w-8 h-8 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+              />
+            </svg>
+          </div>
+          <p className="text-base font-medium text-gray-700 mb-1">No Seats Available</p>
+          <p className="text-sm text-gray-500 text-center">
+            Seat selection is currently not available for this flight.
+            <br />
+            Please proceed with your booking.
+          </p>
+        </div>
+
+        {/* Legend */}
+        <div className="flex items-center gap-6 mt-6 flex-wrap">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-gray-400"></div>
+            <span className="text-sm text-gray-600">Booked</span>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const selectedCount = getSelectedCount();
-  const totalSeatsNeeded = passengerKeys.length * segmentIds.length;
+  // If no seats available for the current segment (all booked)
+  if (!hasSeatsForCurrentSegment()) {
+    // Check if there are seats in other segments
+    const hasSeatsInOtherSegments = segmentIds.some(id => {
+      if (id === currentSegmentId) return false;
+      const seatsForSegment = seats[id];
+      return seatsForSegment && seatsForSegment.length > 0 && seatsForSegment.some(seat => !seat.isBooked);
+    });
 
+    return (
+      <div onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-bold text-gray-800">Seat Selection</h3>
+          <span className="text-sm text-gray-500">
+            {selectedCount}/{totalSeatsNeeded} selected
+          </span>
+        </div>
+
+        {/* Passenger buttons */}
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+          {passengerKeys.map((key, index) => {
+            const isActive = activePassenger === index;
+            const isComplete = isPassengerFullyComplete(key);
+            const completedSegments = getPassengerCompletedSegments(key);
+
+            return (
+              <button
+                key={key}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePassengerClick(index);
+                }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
+                  ? 'bg-[#001B85] text-white shadow-md'
+                  : isComplete
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+              >
+                {key}
+                {completedSegments > 0 && !isComplete && (
+                  <span className="text-xs bg-blue-200 text-blue-700 px-1.5 py-0.5 rounded-full">
+                    {completedSegments}/{segmentIds.length}
+                  </span>
+                )}
+                {isComplete && <CheckCircle className="w-3 h-3" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mb-3">
+          <p className="text-sm font-medium text-gray-700">
+            Selecting for: <span className="text-[#001B85] font-bold">{currentPassenger}</span>
+          </p>
+        </div>
+
+        {/* Segment tabs */}
+        {segmentIds.length > 1 && (
+          <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+            {segmentIds.map((segId, index) => {
+              const hasSeatInSegment = passengerSeats[segId] !== null && passengerSeats[segId] !== undefined;
+              const isActiveSegment = selectedSegmentId === segId;
+
+              return (
+                <button
+                  key={segId}
+                  onClick={() => onSegmentChange?.(index)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${isActiveSegment
+                    ? 'bg-[#001B85] text-white'
+                    : hasSeatInSegment
+                      ? 'bg-green-100 text-green-700 border border-green-300'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                >
+                  Segment {index + 1}
+                  {hasSeatInSegment && <CheckCircle className="w-3 h-3" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* No seats available for this segment message */}
+        <div className="flex flex-col items-center justify-center py-8 px-4 bg-yellow-50 rounded-xl border border-yellow-200">
+          <div className="w-14 h-14 bg-yellow-100 rounded-full flex items-center justify-center mb-3">
+            <svg
+              className="w-7 h-7 text-yellow-600"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.5}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+              />
+            </svg>
+          </div>
+          <p className="text-sm font-medium text-yellow-800 mb-1">No Seats Available for This Segment</p>
+          <p className="text-xs text-yellow-700 text-center">
+            All seats are booked for this segment.
+            {hasSeatsInOtherSegments && (
+              <span className="block mt-1">
+                Please select a different segment to choose a seat.
+              </span>
+            )}
+          </p>
+        </div>
+
+        {/* Legend */}
+        <div className="flex items-center gap-6 mt-6 flex-wrap">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-gray-400"></div>
+            <span className="text-sm text-gray-600">Booked</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Render the seat map when seats are available
   return (
     <div onClick={(e) => e.stopPropagation()}>
       <div className="flex justify-between items-center mb-4">
@@ -198,10 +440,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                 handlePassengerClick(index);
               }}
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 flex items-center gap-2 ${isActive
-                  ? 'bg-[#001B85] text-white shadow-md'
-                  : isComplete
-                    ? 'bg-green-100 text-green-700 border border-green-300'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-[#001B85] text-white shadow-md'
+                : isComplete
+                  ? 'bg-green-100 text-green-700 border border-green-300'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
             >
               {key}
@@ -242,10 +484,10 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                 key={segId}
                 onClick={() => onSegmentChange?.(index)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${selectedSegmentId === segId
-                    ? 'bg-[#001B85] text-white'
-                    : hasSeatInSegment
-                      ? 'bg-green-100 text-green-700 border border-green-300'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-[#001B85] text-white'
+                  : hasSeatInSegment
+                    ? 'bg-green-100 text-green-700 border border-green-300'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
               >
                 Segment {index + 1}
@@ -288,7 +530,16 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                   return (
                     <div key={row} className="grid grid-cols-6 gap-2 mb-2">
                       {sortedSeats.map((seat) => {
-                        const isAlreadySelected = passengerSeats[segmentId]?.code === seat.seatNo;
+                        // Check if this seat is selected by ANY passenger
+                        let isSelectedByAnyone = false;
+                        for (const key of passengerKeys) {
+                          const passengerSeatMap = selectedSeats[key] || {};
+                          const selectedSeat = passengerSeatMap[segmentId];
+                          if (selectedSeat && selectedSeat.code === seat.seatNo) {
+                            isSelectedByAnyone = true;
+                            break;
+                          }
+                        }
 
                         return (
                           <button
@@ -299,15 +550,15 @@ const MobileSeatSelection: React.FC<SeatSelectionProps> = ({
                             }}
                             disabled={seat.isBooked}
                             className={`
-                              w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
-                              ${getSeatColor(seat, segmentId)}
-                              ${!seat.isBooked && 'hover:scale-105 hover:shadow-md'}
-                            `}
+        w-full aspect-square rounded-lg border-2 text-xs font-medium transition-all duration-200 flex flex-col items-center justify-center
+        ${getSeatColor(seat, segmentId)}
+        ${!seat.isBooked && 'hover:scale-105 hover:shadow-md'}
+      `}
                           >
                             <span>{seat.seatNo}</span>
                             {seat.amount > 0 && !seat.isBooked && (
                               <span className="text-[8px] font-normal">
-                                {isAlreadySelected ? '✓' : `₹${seat.amount}`}
+                                {isSelectedByAnyone ? '✓' : `₹${seat.amount}`}  {/* ✅ Use the correct variable */}
                               </span>
                             )}
                           </button>

@@ -19,6 +19,19 @@ export interface CancellationPolicy {
   description?: string;
 }
 
+export interface HotelFiltersState {
+  starRatings?: number[];
+  priceRange?: [number, number];
+  mealTypes?: string[];
+  propertyTypes?: string[];
+  amenities?: string[];
+  searchText?: string;
+  showOnlyAltDeals?: boolean;
+  providers?: string[];
+  userRatings?: number[];
+  selectedLocations?: string[];
+}
+
 // Hotel search request parameters
 export interface HotelSearchParams {
   destination: string;
@@ -31,6 +44,8 @@ export interface HotelSearchParams {
   currency?: string;
   pageNo?: number;
   providers?: string[];
+  filters?: HotelFiltersState;
+  sortBy?: string;
 }
 
 // Destination from API
@@ -44,11 +59,23 @@ export interface Destination {
 export interface HotelSuggestion {
   id: string;
   name: string;
-  type: 'city' | 'hotel' | 'recent' | 'popular';
+  type: 'city' | 'hotel' | 'recent' | 'popular' | 'state';
   city?: string;
   country?: string;
   hotelId?: string;
   destCode?: string;
+  /** Display form disambiguated by city, e.g. "Taj Mahal Palace, Mumbai" */
+  label?: string;
+  /** Short subtitle shown below the name, e.g. "City in India" */
+  subtitle?: string;
+  /** Sub-city suggestions nested under a primary region result (MMT-style) */
+  subSuggestions?: Array<{
+    id: string;
+    name: string;
+    destCode: string;
+    subtitle?: string;
+    tag?: 'POPULAR' | 'TRENDING';
+  }>;
   // For recent searches
   checkIn?: string;
   checkOut?: string;
@@ -110,7 +137,13 @@ export interface Hotel {
 export interface HotelSearchResponse {
   hotels: Hotel[];
   meta?: { rgCount: number; tjCount: number; errors: string[] };
+  /** Hotels on this page, not a grand total. Accumulate across pages. */
   total?: number;
+  /** Authoritative "another page exists" flag from the suppliers. */
+  hasMore?: boolean;
+  /** Properties held for this destination. Display only — never drives paging. */
+  inventoryCount?: number;
+  facets?: any;
 }
 
 // Room product details

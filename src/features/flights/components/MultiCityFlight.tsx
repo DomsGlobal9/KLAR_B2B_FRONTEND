@@ -8,6 +8,7 @@ import FlightFilterSidebar from '../components/Common/filterSidebar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SelectedFlightsBottomBar from './MultiCity/SelectedFlightsBottomBar';
 import InternationalMultiFlightComboList from './MultiCity/InternationalMultiFlightComboList';
+import FlightFlyingLoader from '@/components/FlightCommon/FlightLoader';
 import {
   FlightOption,
   FlightSegment,
@@ -1245,8 +1246,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     }
   }, [currentSegment]);
 
+  // Check if loader should be shown
+  const showLoader = isFetching && !isFilterLoading;
+
   return (
-    <div className="min-h-screen bg-gray-50 pt-5">
+    <div className="min-h-screen bg-gray-200 pt-5">
       {/* Header - Full Width Search Bar */}
       <div className="mt-20">
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10">
@@ -1301,99 +1305,107 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       {/* Main Content - Full Width */}
       <div ref={mainContentRef} className="w-full px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6">
-        <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
-          {/* Sidebar - Fixed width with sticky positioning */}
-          <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
-            <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
-              <FlightFilterSidebar
-                searchQuery={searchPayload?.searchQuery || searchPayload}
-                onFilterChange={handleFilterChange}
-                onLoadingChange={(loading) => {
-                  setIsFilterLoading(loading);
-                }}
-                onError={(error) => {
-                  console.error('Filter error:', error);
-                }}
-                flightType="multicity"
-                availableAirlines={airlineStats}
-              />
-            </div>
+        {/* Show full page loader when fetching initial flights */}
+        {showLoader ? (
+          <div className="flex items-center justify-center h-[calc(100vh-200px)]">
+            <FlightFlyingLoader size="large" />
           </div>
-
-          {/* Flight List - Takes remaining space */}
-          <div className="flex-1 min-w-0">
-            {isFetching || isFilterLoading ? (
-              <div className="flex justify-center items-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        ) : (
+          <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
+            {/* Sidebar - Visible only when not in initial loading state */}
+            <div className="w-full lg:w-64 xl:w-72 2xl:w-80 flex-shrink-0">
+              <div className="lg:sticky lg:top-24 max-h-[calc(100vh-120px)] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400">
+                <FlightFilterSidebar
+                  searchQuery={searchPayload?.searchQuery || searchPayload}
+                  onFilterChange={handleFilterChange}
+                  onLoadingChange={(loading) => {
+                    setIsFilterLoading(loading);
+                  }}
+                  onError={(error) => {
+                    console.error('Filter error:', error);
+                  }}
+                  flightType="multicity"
+                  availableAirlines={airlineStats}
+                />
               </div>
-            ) : (
-              <div className="space-y-4">
-                {!isInternationalFlight && segments.length > 0 && (
-                  <div className="mb-4">
-                    <SelectedFlightsBottomBar
-                      segments={segments}
-                      selectedFlights={selectedFlights}
-                      onBookNow={handleBookNow}
-                      getFlightPrice={getFlightPrice}
-                      currentSegment={currentSegment}
-                      onSegmentClick={handleSegmentClick}
-                    />
-                  </div>
-                )}
+            </div>
 
-                {isInternationalFlight && internationalItineraries.length > 0 && (
-                  <InternationalMultiFlightComboList
-                    itineraries={internationalItineraries}
-                    selectedItinerary={selectedInternationalItinerary}
-                    onSelectItinerary={handleSelectInternationalItinerary}
-                    onDeselectItinerary={handleDeselectInternationalItinerary}
-                    onFareRuleLoaded={handleFareRuleLoaded}
-                    isLoading={isLoading}
-                    isReturnFlightSearch={true}
-                  />
-                )}
-
-                {!isInternationalFlight && !isLoading && legFlights.size > 0 && (
-                  <FlightList
-                    currentSegment={currentSegment}
-                    flights={currentFlights}
-                    isLoading={isLoading}
-                    selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
-                    onSelectFlight={handleSelectFlight}
-                    onViewDetails={handleViewDetails}
-                    getFlightPrice={getFlightPrice}
-                    currentPage={currentPage}
-                    itemsPerPage={itemsPerPage}
-                    totalFlights={totalFlights}
-                    onPageChange={handlePageChange}
-                    onItemsPerPageChange={handleItemsPerPageChange}
-                  />
-                )}
-
-                {isLoading && (
-                  <div className="flex items-center justify-center py-20">
-                    <div className="text-center">
-                      <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
-                      <h3 className="text-lg font-semibold text-gray-900">Searching for flights</h3>
-                      <p className="text-gray-500">Finding the best deals for you...</p>
-                    </div>
-                  </div>
-                )}
-
-                {!isLoading &&
-                  !isInternationalFlight &&
-                  legFlights.size === 0 &&
-                  currentFlights.length === 0 && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
-                      <p className="text-gray-500">
-                        No flights found. Try different search criteria.
-                      </p>
+            {/* Flight List - Takes remaining space */}
+            <div className="flex-1 min-w-0">
+              {/* Show filter loading state */}
+              {isFilterLoading ? (
+                <div className="flex justify-center items-center py-20">
+                  <FlightFlyingLoader size="medium" />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {!isInternationalFlight && segments.length > 0 && (
+                    <div className="mb-4">
+                      <SelectedFlightsBottomBar
+                        segments={segments}
+                        selectedFlights={selectedFlights}
+                        onBookNow={handleBookNow}
+                        getFlightPrice={getFlightPrice}
+                        currentSegment={currentSegment}
+                        onSegmentClick={handleSegmentClick}
+                      />
                     </div>
                   )}
-              </div>
-            )}
+
+                  {isInternationalFlight && internationalItineraries.length > 0 && (
+                    <InternationalMultiFlightComboList
+                      itineraries={internationalItineraries}
+                      selectedItinerary={selectedInternationalItinerary}
+                      onSelectItinerary={handleSelectInternationalItinerary}
+                      onDeselectItinerary={handleDeselectInternationalItinerary}
+                      onFareRuleLoaded={handleFareRuleLoaded}
+                      isLoading={isLoading}
+                      isReturnFlightSearch={true}
+                    />
+                  )}
+
+                  {!isInternationalFlight && !isLoading && legFlights.size > 0 && (
+                    <FlightList
+                      currentSegment={currentSegment}
+                      flights={currentFlights}
+                      isLoading={isLoading}
+                      selectedFlightId={selectedFlights.get(currentSegment)?.flightId || ''}
+                      onSelectFlight={handleSelectFlight}
+                      onViewDetails={handleViewDetails}
+                      getFlightPrice={getFlightPrice}
+                      currentPage={currentPage}
+                      itemsPerPage={itemsPerPage}
+                      totalFlights={totalFlights}
+                      onPageChange={handlePageChange}
+                      onItemsPerPageChange={handleItemsPerPageChange}
+                    />
+                  )}
+
+                  {isLoading && (
+                    <div className="flex items-center justify-center py-20">
+                      <div className="text-center">
+                        <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900">Searching for flights</h3>
+                        <p className="text-gray-500">Finding the best deals for you...</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isLoading &&
+                    !isInternationalFlight &&
+                    legFlights.size === 0 &&
+                    currentFlights.length === 0 && (
+                      <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
+                        <p className="text-gray-500">
+                          No flights found. Try different search criteria.
+                        </p>
+                      </div>
+                    )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {showFlightDetailsModal && modalFlight && (

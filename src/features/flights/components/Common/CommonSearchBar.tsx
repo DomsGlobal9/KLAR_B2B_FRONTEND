@@ -606,17 +606,8 @@ export const SearchButton = ({
       }}
       aria-label="Search Results"
     >
-      {isLoading ? (
-        <span className="flex items-center gap-2">
-          <span className="inline-block w-3 h-3 border-2 border-gray-700 border-t-transparent rounded-full animate-spin"></span>
-          <span className="hidden xs:inline font-bold">Searching...</span>
-        </span>
-      ) : (
-        <>
-          <span className="hidden xs:inline font-bold">{buttonText}</span>
-          <span className="xs:hidden font-bold">{mobileText}</span>
-        </>
-      )}
+      <span className="hidden xs:inline font-bold">{buttonText}</span>
+      <span className="xs:hidden font-bold">{mobileText}</span>
     </Button>
   );
 };

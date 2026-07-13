@@ -54,6 +54,7 @@ export const HOTEL_API_ENDPOINTS = {
   POPULAR_DESTINATIONS: '/api/search/destinations/popular',
   SEARCH: '/api/search/hotels/search',
   SUGGESTIONS: '/api/search/hotels/suggestions',
+  POPULAR_AREAS: '/api/search/hotels/popular-areas',
   PRODUCTS: (id: string) => `/api/search/hotels/${id}/products`,
 };
 
@@ -68,4 +69,6 @@ export const BOOKING_API_ENDPOINTS = {
   CREATE: '/api/booking/bookings',
   LIST: '/api/booking/bookings',
   DETAILS: (id: string) => `/api/booking/bookings/${id}`,
+  DOWNLOAD_VOUCHER: (id: string) => `/api/booking/templates/hotel/confirmation/client/${id}`,
+  DOWNLOAD_INVOICE: (id: string) => `/api/booking/templates/hotel/confirmation/agent/${id}`,
 };

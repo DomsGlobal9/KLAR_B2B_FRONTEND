@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { getReviewDetails } from '@/api/flightService.api';
+import BottomNav from '@/components/MobileResponsive/DashboardPage/BottomNav';
+
 
 interface FareRulesPageProps {
   totalAmount?: string;
@@ -99,9 +101,8 @@ const SectionCard: React.FC<SectionCardProps> = ({
         </svg>
       </div>
       <div
-        className={`transition-all duration-300 overflow-hidden ${
-          isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
-        }`}
+        className={`transition-all duration-300 overflow-hidden ${isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
+          }`}
       >
         <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-0 border-t border-gray-100">{children}</div>
       </div>
@@ -115,7 +116,6 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
   dateChangePolicy = 'Date change allowed with applicable fees',
   noShowPolicy = 'No-show penalty applies',
   seatPolicy = 'Seat selection available at additional cost',
-  onContinue,
   onBack,
 }) => {
   const navigate = useNavigate();
@@ -131,6 +131,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
   const [loading, setLoading] = useState(true);
   const [totalAmount, setTotalAmount] = useState(propTotalAmount);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const loadFareRuleData = () => {
@@ -183,6 +184,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
     if (!isChecked) return;
 
     setIsSubmitting(true);
+    setErrorMessage(null);
     try {
       // Get price IDs from session storage
       let priceIds: string[] = [];
@@ -248,7 +250,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
     } catch (error) {
       console.error('Error calling review API:', error);
       // Even if API fails, navigate to next page
-      navigate('/mobile-ancillary-flight-details');
+      setErrorMessage('Flight not available.');
     } finally {
       setIsSubmitting(false);
     }
@@ -366,6 +368,12 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
           Fare Rules & Policies
         </h1>
 
+        {errorMessage && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+            {errorMessage}
+          </div>
+        )}
+
         <SectionCard
           title="Cancellation Policy"
           isOpen={openSections.includes('cancellation')}
@@ -471,11 +479,10 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
           <button
             onClick={handleContinue}
             disabled={!isChecked || isSubmitting}
-            className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${
-              isChecked && !isSubmitting
-                ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
+            className={`w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-lg font-medium text-center transition-colors text-sm sm:text-base flex items-center justify-center ${isChecked && !isSubmitting
+              ? 'bg-[#001B85] hover:bg-blue-900 text-white cursor-pointer'
+              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              }`}
           >
             {isSubmitting ? (
               <>
@@ -507,6 +514,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
           </button>
         </div>
       </div>
+      <BottomNav />
     </div>
   );
 };

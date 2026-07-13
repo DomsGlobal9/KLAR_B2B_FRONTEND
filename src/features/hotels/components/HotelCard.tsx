@@ -11,7 +11,7 @@ import {
   ChevronRight,
   X,
 } from 'lucide-react';
-import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl, NO_HOTEL_IMAGE } from '@/utils/hotelUtils';
 interface HotelCardProps {
   id: string;
   name: string;
@@ -149,13 +149,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
     return originalPrice ? Math.round(originalPrice / (nights || 1)) : null;
   }, [originalPrice, nights]);
 
+  // True only when the API actually provided image data — used to gate the
+  // "No Photo" fallback so it is reachable (Crash-Bug fix: always-truthy check).
+  const hasRealImages = (images && images.length > 0) || !!image;
+
   const allImages = React.useMemo(() => {
-    const fallbackList = [
-      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
-    ];
     if (images && images.length > 0) return images;
     if (image) return [image];
-    return fallbackList;
+    // No real images — return empty array so the fallback UI renders
+    return [];
   }, [image, images]);
 
   const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
@@ -267,14 +269,16 @@ const HotelCard: React.FC<HotelCardProps> = ({
   };
 
   // Determine if cancellation is free or non-refundable
+  // RateGain hotels don't provide cancellation policies at search time, so don't show static Non-Refundable
   const isNonRefundablePolicy =
-    isRefundable === false ||
+    (source !== 'RateGain' && source !== 'RG' && isRefundable === false) ||
     cancellationPolicy?.toUpperCase().includes('NFR') ||
-    cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
+    (cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE') && source !== 'RateGain' && source !== 'RG');
     
   const isRefundablePolicy = 
     isRefundable === true || 
-    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !isNonRefundablePolicy);
+    (cancellationPolicy?.toUpperCase().includes('REFUNDABLE') && !cancellationPolicy?.toUpperCase().includes('NON') && !isNonRefundablePolicy) ||
+    (cancellationPolicy?.toUpperCase().includes('FREE CANCELLATION') && !isNonRefundablePolicy);
 
   // Combine RateGain Meal Plans & Segments into dynamic UI Tags
   const offerTags: string[] = [...hotelBoards].filter((b) => typeof b === 'string');
@@ -305,7 +309,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {allImages.length > 0 ? (
+        {hasRealImages && allImages.length > 0 ? (
           <>
             {allImages.slice(0, 5).map((imgUrl, idx) => (
               <img
@@ -316,9 +320,8 @@ const HotelCard: React.FC<HotelCardProps> = ({
                 decoding="async"
                 onError={(e) => {
                   const t = e.currentTarget;
-                  if (!t.src.includes('unsplash')) {
-                    t.src =
-                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=60';
+                  if (!t.src.startsWith('data:')) {
+                    t.src = NO_HOTEL_IMAGE;
                   }
                 }}
                 className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-in-out z-10 group-hover:scale-105 ${idx === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}
@@ -465,7 +468,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
                   : 'bg-red-50 text-red-700 border border-red-200'
               }`}
             >
-              {isRefundablePolicy ? '✓ Refundable' : 'X Non-Refundable'}
+              {isRefundablePolicy ? '✓ Free Cancellation' : 'X Non-Refundable'}
             </span>
           </div>
         )}

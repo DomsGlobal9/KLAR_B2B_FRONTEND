@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaHotel, FaPlane, FaCar, FaInfoCircle, FaTimesCircle, FaCheckCircle, FaFileContract, FaKey, FaMoneyBillWave, FaExclamationTriangle, FaPrint, FaDownload, FaUser } from 'react-icons/fa';
+import { FaHotel, FaTimesCircle, FaUser } from 'react-icons/fa';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
-import { formatRateComments, formatHotelImageUrl } from '@/utils/hotelUtils';
-import PackagesHeader from '../../components/Packages/PackagesHeader';
+import { formatHotelImageUrl } from '@/utils/hotelUtils';
 import PackagesFooter from '../../components/Packages/PackagesFooter';
 import Footer from '@/components/layout/Footer';
 import {
@@ -26,6 +25,7 @@ import InsuranceBookingsPage from '../Insurance/InsuranceBookingsPage'; // Added
 import HotelVoucher from './printable/HotelVoucher';
 
 import CancellationInvoice from './printable/CancellationInvoice';
+import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 
 // ============================================
 // HOTEL TYPES & HELPER FUNCTIONS
@@ -36,7 +36,14 @@ interface HotelBooking {
   reservationId: string;
   propertyId: string;
   propertyCode: string;
-  status: 'CONFIRMED' | 'CANCELLED' | 'PENDING' | 'FAILED';
+  status:
+    | 'CONFIRMED'
+    | 'CANCELLED'
+    | 'PENDING'
+    | 'FAILED'
+    | 'HELD'
+    | 'CANCELLATION_PENDING'
+    | 'MANUAL_REVIEW';
   checkIn: string;
   checkOut: string;
   totalAmount: number;
@@ -391,7 +398,7 @@ const HotelBookingCard = ({
 
 
   // Hotel location from booking data
-  const hotelLocation = (booking as any).hotelLocation || (booking as any).location || 'Jumelrah Beach Residence';
+  const hotelLocation = (booking as any).city || (booking as any).hotelAddress || (booking as any).hotelLocation || (booking as any).location || 'Location unavailable';
   // Hotel star rating from booking data (1-5)
   const starRating = (booking as any).starRating || (booking as any).rating || 4;
   const refCode = booking.confirmationNumber || booking.reservationId || booking.propertyCode || 'N/A';
@@ -966,15 +973,20 @@ const HotelBookingDetailsModal = ({
     (booking as any).tripJackRequest?.roomTravellerInfo?.[0]?.travellerInfo?.[0] ||
     {};
   const contactEmail =
+    (booking as any).guestEmail ||
     travelerInfo.Email ||
     travelerInfo.email ||
     (booking as any).tripJackRequest?.deliveryInfo?.emails?.[0] ||
     'N/A';
   const contactPhone =
+    (booking as any).guestMobile ||
+    (booking as any).guestPhone ||
     travelerInfo.Phone ||
     travelerInfo.phone ||
     (booking as any).tripJackRequest?.deliveryInfo?.contacts?.[0] ||
     'N/A';
+  
+  const gstInfo = (booking as any).gstInfo || (booking as any).tripJackRequest?.gstInfo || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0]?.gstInfo;
 
   const cancelPolicies = React.useMemo(() => {
     const tjPolicy =
@@ -1479,7 +1491,7 @@ const HotelBookingDetailsModal = ({
                         maxWidth: '210px',
                       }}
                     >
-                      {booking.propertyCode?.startsWith('TJ:') ? 'TripJack' : 'RateGain'}
+                      {booking.provider?.toLowerCase() === 'tripjack' ? 'TripJack' : 'RateGain'}
                       <svg className="w-3.5 h-3.5 text-blue-500 fill-current" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                       </svg>
@@ -1599,6 +1611,39 @@ const HotelBookingDetailsModal = ({
                       {booking.propertyCode || '—'}
                     </span>
                   </div>
+
+                  {/* GST Info */}
+                  {gstInfo && gstInfo.gstNumber && (
+                    <div className="flex flex-col gap-0.5 min-w-0 col-span-2 mt-2 p-3 bg-[#f8f9fc] rounded-lg border border-gray-200">
+                      <span
+                        style={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontWeight: 700,
+                          fontSize: '11px',
+                          lineHeight: '16.5px',
+                          letterSpacing: '-0.55px',
+                          textTransform: 'uppercase',
+                          color: '#45474D',
+                        }}
+                      >
+                        GST Information
+                      </span>
+                      <div className="grid grid-cols-2 gap-2 mt-1">
+                        <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }}>
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Number:</span> 
+                          {gstInfo.gstNumber}
+                        </span>
+                        <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }} className="truncate">
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Company:</span> 
+                          {gstInfo.companyName || '—'}
+                        </span>
+                        <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }} className="truncate col-span-2">
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Email:</span> 
+                          {gstInfo.email || gstInfo.companyEmail || '—'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1610,7 +1655,7 @@ const HotelBookingDetailsModal = ({
                 if (!ris) return null;
                 const labelSt = { fontFamily: "'Inter', sans-serif", fontWeight: 700 as const, fontSize: 'clamp(9px,1.15vw,11px)', lineHeight: '16.5px', letterSpacing: '-0.55px', textTransform: 'uppercase' as const, color: '#45474D', whiteSpace: 'nowrap' as const };
                 const valSt = { fontFamily: "'Inter', sans-serif", fontWeight: 500 as const, fontSize: 'clamp(11px,1.46vw,14px)', lineHeight: '20px', color: '#05142E' };
-                
+
                 const inTime = typeof hInfo?.checkInTime === 'object' ? hInfo.checkInTime.beginTime : hInfo?.checkInTime;
                 const outTime = typeof hInfo?.checkOutTime === 'object' ? hInfo.checkOutTime.beginTime : hInfo?.checkOutTime;
 
@@ -2331,7 +2376,7 @@ const HotelBookingDetailsModal = ({
                 </div>
 
                 {/* Cancellation Timeline Box */}
-                {(booking.cancellationPolicy || (booking.cancellationPolicies && booking.cancellationPolicies.length > 0)) && (
+                {cancelPolicies && cancelPolicies.length > 0 && (
                   <div
                     style={{
                       width: '100%',
@@ -2360,8 +2405,26 @@ const HotelBookingDetailsModal = ({
                     </span>
 
                     <div className="flex flex-col gap-4">
-                      {booking.cancellationPolicies ? (
-                        booking.cancellationPolicies.map((policy: any, idx: number) => (
+                      {cancelPolicies.map((policy: any, idx: number) => {
+                        if (policy.type === 'TEXT') {
+                          return (
+                            <span key={idx} style={{ fontSize: '11px', color: '#05142E' }}>
+                              {policy.text}
+                            </span>
+                          );
+                        }
+                        
+                        let dateText = 'From ';
+                        if (policy.from) {
+                          dateText += new Date(policy.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                        } else {
+                          dateText += 'Now';
+                        }
+                        if (policy.to) {
+                          dateText += ` to ${new Date(policy.to).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+                        }
+
+                        return (
                           <div key={idx} className="flex flex-col gap-0.5">
                             <span
                               style={{
@@ -2372,7 +2435,7 @@ const HotelBookingDetailsModal = ({
                                 color: '#05142E',
                               }}
                             >
-                              From {new Date(policy.fromDate || policy.FromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              {dateText}
                             </span>
                             <span
                               style={{
@@ -2383,17 +2446,11 @@ const HotelBookingDetailsModal = ({
                                 color: '#45474D',
                               }}
                             >
-                              {policy.chargeType === 1 || policy.ChargeType === 1 ? `Penalty: ${booking.currencyCode} ${policy.charge || policy.Charge}` : `Penalty: ${policy.charge || policy.Charge}%`}
+                              Penalty: {booking.currencyCode || 'INR'} {policy.amount}
                             </span>
                           </div>
-                        ))
-                      ) : (
-                        <span style={{ fontSize: '11px', color: '#05142E' }}>
-                          {typeof booking.cancellationPolicy === 'string' 
-                            ? booking.cancellationPolicy 
-                            : JSON.stringify(booking.cancellationPolicy)}
-                        </span>
-                      )}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -3204,13 +3261,12 @@ const MyBookingsPage = () => {
 
   const [isConfirmingHold, setIsConfirmingHold] = useState(false);
   const [printingBooking, setPrintingBooking] = useState<any>(null);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
 
   const handleDirectPrint = (booking: any) => {
     setPrintingBooking(booking);
     setTimeout(() => {
       window.print();
-      // Keep it rendered until print dialog closes, but we can't reliably know when it closes.
-      // So we just leave it in state, it's hidden anyway on screen.
     }, 150);
   };
 
@@ -3229,8 +3285,10 @@ const MyBookingsPage = () => {
     { id: 'checkedout', label: 'Checked Out' },
   ];
 
-  // Fetch flight bookings
+
   useEffect(() => {
+    const abortController = new AbortController();
+
     const fetchFlightBookings = async () => {
       if (mainTab !== 'flight') return;
 
@@ -3239,20 +3297,25 @@ const MyBookingsPage = () => {
 
       try {
         const response = await getFlightBookings();
-        console.log('The booking response', response);
+        if (!abortController.signal.aborted && mainTab === 'flight') {
+          console.log('The booking response', response);
 
-        if (response.success === true) {
-          setBookings(response.data);
+          if (response.success === true) {
+            setBookings(response.data);
+          }
         }
       } catch (err) {
-        console.error('Error fetching flight bookings:', err);
-        setBookings([]);
+        if (!abortController.signal.aborted && mainTab === 'flight') {
+          console.error('Error fetching flight bookings:', err);
+          setBookings([]);
+        }
       } finally {
-        setLoading(false);
+        if (!abortController.signal.aborted && mainTab === 'flight') {
+          setLoading(false);
+        }
       }
     };
 
-    // Fetch hotel bookings
     const fetchHotelBookings = async () => {
       if (mainTab !== 'hotel') return;
 
@@ -3261,19 +3324,25 @@ const MyBookingsPage = () => {
 
       try {
         const response = await getBookings();
-        if (response && response.body && Array.isArray(response.body.bookings)) {
-          setHotelBookings(response.body.bookings);
-        } else if (Array.isArray(response)) {
-          setHotelBookings(response);
-        } else {
-          setHotelBookings([]);
+        if (!abortController.signal.aborted && mainTab === 'hotel') {
+          if (response && response.body && Array.isArray(response.body.bookings)) {
+            setHotelBookings(response.body.bookings);
+          } else if (Array.isArray(response)) {
+            setHotelBookings(response);
+          } else {
+            setHotelBookings([]);
+          }
         }
       } catch (err: any) {
-        console.error('Error fetching hotel bookings:', err);
-        setError(err.message || 'Failed to load hotel bookings');
-        setHotelBookings([]);
+        if (!abortController.signal.aborted && mainTab === 'hotel') {
+          console.error('Error fetching hotel bookings:', err);
+          setError(err.message || 'Failed to load hotel bookings');
+          setHotelBookings([]);
+        }
       } finally {
-        setLoading(false);
+        if (!abortController.signal.aborted && mainTab === 'hotel') {
+          setLoading(false);
+        }
       }
     };
 
@@ -3284,6 +3353,10 @@ const MyBookingsPage = () => {
     } else if (mainTab === 'cab' || mainTab === 'insurance') {
       setLoading(false);
     }
+
+    return () => {
+      abortController.abort();
+    };
   }, [mainTab]);
 
   // Handlers
@@ -3426,11 +3499,17 @@ const MyBookingsPage = () => {
       const res: any = await cancelHotelBookingApi(cancelData);
 
       if (res && res.isFullyCancelled === false) {
-        alert(
-          `Cancellation initiated successfully. Current status at supplier: ${res.tjStatus || 'Pending'}. Final status will update once confirmed by TripJack.`,
-        );
+        const refundLine =
+          res.refundAmount !== undefined && res.refundAmount !== null
+            ? ` A refund of ₹${res.refundAmount} will be issued to your original payment method once the hotel confirms.`
+            : '';
+        alert(`Cancellation requested. We are waiting for the hotel to confirm it.${refundLine}`);
+        // CANCELLATION_PENDING, not PENDING — a PENDING booking is one we are
+        // still trying to create, and the two must not look alike.
         setHotelBookings((prev) =>
-          prev.map((b) => (b._id === selectedBooking._id ? { ...b, status: 'PENDING' } : b)),
+          prev.map((b) =>
+            b._id === selectedBooking._id ? { ...b, status: 'CANCELLATION_PENDING' } : b,
+          ),
         );
       } else {
         setHotelBookings((prev) =>
@@ -3584,44 +3663,22 @@ const MyBookingsPage = () => {
             </button>
 
             {/* Profile Box (id=box) */}
-            <div
-              id="box"
-              style={{
-                height: '41px',
-                borderRadius: '9999px',
-                paddingTop: '4px',
-                paddingRight: '4px',
-                paddingBottom: '4px',
-                paddingLeft: '12px',
-                border: '1px solid #C5C6CE',
-                gap: '8px',
-                opacity: 1,
-              }}
-              className="flex items-center flex-shrink-0"
-            >
-              {/* Logo Icon (id=logo) */}
+            {/* Profile Box with Dropdown */}
+            <div className="relative flex items-center justify-end flex-shrink-0">
               <div
-                id="logo"
-                style={{ width: '20px', height: '20px', opacity: 1, flexShrink: 0 }}
-                className="flex items-center justify-center"
+                className="bg-gray-600 p-2 rounded-full cursor-pointer hover:bg-gray-700 transition-colors"
+                onClick={() => setShowProfileDropdown(!showProfileDropdown)}
               >
-                <FaUser size={16} className="text-gray-500" />
+                <FaUser size={18} className="text-white" />
               </div>
 
-              {/* Symbol / Avatar (id=symbol) */}
-              <div
-                id="symbol"
-                className="flex items-center justify-center text-white font-semibold"
-                style={{
-                  width: '32px', height: '32px', borderRadius: '9999px',
-                  paddingTop: '6.5px', paddingBottom: '7.5px',
-                  background: '#1B2944', opacity: 1, flexShrink: 0,
-                  fontSize: '11px', lineHeight: 1, letterSpacing: '0.02em',
-                }}
-              >
-                {initials}
-              </div>
+              {showProfileDropdown && (
+                <div className="absolute right-0 top-[calc(100%+8px)] z-[10]">
+                  <ProfileDropdown />
+                </div>
+              )}
             </div>
+
           </div>
         </header>
 
@@ -3647,329 +3704,329 @@ const MyBookingsPage = () => {
 
           </div>
 
-        {/* Main Tabs */}
-        <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
-          {mainTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setMainTab(tab.id);
-                setSubTab('all');
-              }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'text-gray-600 hover:bg-gray-100'
-                }`}
-            >
-              <span>{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </div>
+          {/* Main Tabs */}
+          <div className="flex gap-1 bg-white rounded-xl p-1 shadow-sm border border-gray-200 mb-6 overflow-x-auto">
+            {mainTabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  setMainTab(tab.id);
+                  setSubTab('all');
+                }}
+                className={`flex items-center gap-2 px-6 py-3 rounded-lg font-medium text-sm transition-all ${mainTab === tab.id
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+              >
+                <span>{tab.icon}</span>
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-        {/* Sub Tabs - Only visible for non-insurance tabs */}
-        {mainTab !== 'insurance' && (
-          <div className="mb-6">
-            <div className="border-b border-gray-200 flex-1">
-              <div className="relative">
-                {/* Gradient fade on mobile */}
-                <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"></div>
+          {/* Sub Tabs - Only visible for non-insurance tabs */}
+          {mainTab !== 'insurance' && (
+            <div className="mb-6">
+              <div className="border-b border-gray-200 flex-1">
+                <div className="relative">
+                  {/* Gradient fade on mobile */}
+                  <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"></div>
 
-                <nav className="flex space-x-3 sm:space-x-4 md:space-x-6 overflow-x-auto pb-2 scrollbar-hide">
-                  {subTabs.map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setSubTab(tab.id)}
-                      className={`py-2.5 sm:py-3 md:py-4 px-2 sm:px-3 border-b-2 font-medium text-xs sm:text-sm transition-colors relative whitespace-nowrap ${subTab === tab.id
+                  <nav className="flex space-x-3 sm:space-x-4 md:space-x-6 overflow-x-auto pb-2 scrollbar-hide">
+                    {subTabs.map((tab) => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setSubTab(tab.id)}
+                        className={`py-2.5 sm:py-3 md:py-4 px-2 sm:px-3 border-b-2 font-medium text-xs sm:text-sm transition-colors relative whitespace-nowrap ${subTab === tab.id
                           ? 'border-blue-600 text-blue-600'
                           : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
-                    >
-                      {tab.label}
-                      {counts[tab.id as keyof typeof counts] > 0 && (
-                        <span
-                          className={`ml-1 sm:ml-2 py-0.5 px-1.5 sm:px-2 rounded-full text-[10px] sm:text-xs ${subTab === tab.id
+                          }`}
+                      >
+                        {tab.label}
+                        {counts[tab.id as keyof typeof counts] > 0 && (
+                          <span
+                            className={`ml-1 sm:ml-2 py-0.5 px-1.5 sm:px-2 rounded-full text-[10px] sm:text-xs ${subTab === tab.id
                               ? 'bg-blue-100 text-blue-600'
                               : 'bg-gray-100 text-gray-600'
-                            }`}
-                        >
-                          {counts[tab.id as keyof typeof counts]}
-                        </span>
-                      )}
-                    </button>
+                              }`}
+                          >
+                            {counts[tab.id as keyof typeof counts]}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {loading && (mainTab === 'flight' || mainTab === 'hotel') && (
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
+              <p className="text-gray-600">
+                Loading your {mainTab === 'flight' ? 'flight' : 'hotel'} bookings...
+              </p>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div className="text-center py-12 bg-white rounded-lg">
+              <div className="text-6xl mb-4">⚠️</div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
+              <p className="text-gray-600 mb-6">{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {/* Bookings Display */}
+          {!loading && !error && (
+            <>
+              {mainTab === 'insurance' ? (
+                <InsuranceBookingsPage />
+              ) : filteredBookings.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {mainTab === 'flight' && filteredBookings.map((booking) => (
+                    <BookingCard
+                      key={booking._id || booking.bookingId}
+                      booking={booking}
+                      onViewDetails={handleViewDetails}
+                      onCancelSuccess={handleCancelSuccess}
+                      onConfirmBooking={handleConfirmBooking}
+                    />
                   ))}
-                </nav>
+                  {mainTab === 'hotel' && filteredBookings.map((booking) => (
+                    <HotelBookingCard
+                      key={booking._id}
+                      booking={booking}
+                      onViewDetails={handleViewDetails}
+                      onCancel={handleHotelCancel}
+                      onConfirmHold={handleHotelConfirmHold}
+                      onPrint={handleDirectPrint}
+                    />
+                  ))}
+                  {mainTab === 'cab' && (
+                    <div className="col-span-full text-center py-12 bg-white rounded-lg">
+                      <div className="text-6xl mb-4">🚕</div>
+                      <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                        Cab Bookings Coming Soon
+                      </h3>
+                      <p className="text-gray-600">
+                        Cab booking management will be available shortly.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-12 bg-white rounded-lg">
+                  <div className="text-6xl mb-4">📅</div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
+                  <p className="text-gray-600 mb-6">
+                    {mainTab === 'hotel'
+                      ? "You don't have any hotel bookings yet."
+                      : mainTab === 'cab'
+                        ? "You don't have any cab bookings yet."
+                        : mainTab === 'insurance'
+                          ? "You don't have any insurance bookings yet."
+                          : subTab === 'all'
+                            ? "You don't have any flight bookings yet. Start planning your next trip!"
+                            : subTab === 'upcoming'
+                              ? "You don't have any upcoming flight bookings."
+                              : subTab === 'past'
+                                ? "You don't have any past flight bookings."
+                                : "You don't have any cancelled flight bookings."}
+                  </p>
+                  <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    Browse{' '}
+                    {mainTab === 'hotel'
+                      ? 'Hotels'
+                      : mainTab === 'cab'
+                        ? 'Cabs'
+                        : mainTab === 'insurance'
+                          ? 'Insurance'
+                          : 'Flights'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Pagination */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="mt-8 flex justify-center">
+              <nav className="flex items-center gap-2">
+                <button
+                  disabled={!pagination.hasPrevPage}
+                  className={`px-3 py-2 rounded-lg border ${pagination.hasPrevPage
+                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                    }`}
+                >
+                  Previous
+                </button>
+                <span className="px-4 py-2 bg-blue-600 text-white rounded-lg">
+                  {pagination.currentPage}
+                </span>
+                <button
+                  disabled={!pagination.hasNextPage}
+                  className={`px-3 py-2 rounded-lg border ${pagination.hasNextPage
+                    ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                    : 'border-gray-200 text-gray-400 cursor-not-allowed'
+                    }`}
+                >
+                  Next
+                </button>
+              </nav>
+            </div>
+          )}
+        </div>
+
+        {/* Modals */}
+        {showConfirmationDetails && confirmationData && (
+          <HoldConfirmationDetailsModal
+            data={confirmationData}
+            onClose={() => setShowConfirmationDetails(false)}
+            onConfirm={handleFinalConfirmation}
+          />
+        )}
+
+        {isModalOpen && selectedBooking && mainTab === 'flight' && (
+          <BookingDetailsModal
+            booking={selectedBooking}
+            onClose={handleCloseModal}
+            onCancelSuccess={handleCancelSuccess}
+          />
+        )}
+
+        {isModalOpen && selectedBooking && mainTab === 'hotel' && (
+          <HotelBookingDetailsModal
+            booking={selectedBooking}
+            onClose={handleCloseModal}
+            onCancel={handleHotelCancel}
+            onConfirmHold={handleHotelConfirmHold}
+          />
+        )}
+
+        {/* Hotel Cancel Dialog */}
+        {showHotelCancelDialog && selectedBooking && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+            <div
+              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              onClick={() => setShowHotelCancelDialog(false)}
+            />
+            <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
+                  <svg
+                    className="w-8 h-8 text-red-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                    />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Cancel Hotel Booking?</h3>
+                <p className="text-gray-500 mb-4 text-sm">
+                  You are about to cancel your hotel booking
+                </p>
+
+                {isLoadingHotelCancelCharges ? (
+                  <div className="my-4 p-4 bg-gray-50 rounded-lg">
+                    <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-red-600 mb-2"></div>
+                    <p className="text-sm text-gray-600">Calculating cancellation charges...</p>
+                  </div>
+                ) : hotelCancelError ? (
+                  <div className="my-4 p-4 bg-red-50 border border-red-100 rounded-lg">
+                    <p className="text-sm text-red-600">{hotelCancelError}</p>
+                  </div>
+                ) : hotelCancelCharges && hotelCancelCharges.applicableCharge !== undefined ? (
+                  <div className="my-4 p-4 bg-orange-50 border border-orange-200 rounded-lg text-left">
+                    <h4 className="text-sm font-bold text-orange-800 mb-2">Cancellation Summary</h4>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm text-gray-600">Total Paid:</span>
+                      <span className="text-sm font-semibold">
+                        {selectedBooking.currencyCode}{' '}
+                        {selectedBooking.totalAmount?.toLocaleString('en-IN', {
+                          minimumFractionDigits: 2,
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm text-red-600 font-medium">Cancellation Fee:</span>
+                      <span className="text-sm text-red-600 font-bold">
+                        {hotelCancelCharges.currency || selectedBooking.currencyCode}{' '}
+                        {hotelCancelCharges.applicableCharge?.toLocaleString('en-IN', {
+                          minimumFractionDigits: 2,
+                        })}
+                      </span>
+                    </div>
+                    <div className="border-t border-orange-200 my-2 pt-2 flex justify-between items-center">
+                      <span className="text-sm font-bold text-gray-900">Estimated Refund:</span>
+                      <span className="text-sm font-bold text-green-600">
+                        {selectedBooking.currencyCode}{' '}
+                        {Math.max(
+                          (selectedBooking.totalAmount || 0) -
+                          (hotelCancelCharges.applicableCharge || 0),
+                          0,
+                        ).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
+
+                <p className="text-xs text-red-500 mb-6 font-medium">
+                  ⚠️ This action cannot be undone.
+                </p>
+                <div className="flex gap-3 justify-center">
+                  <button
+                    onClick={handleHotelCancelConfirm}
+                    disabled={isHotelCancelling || isLoadingHotelCancelCharges}
+                    className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isHotelCancelling || isLoadingHotelCancelCharges ? 'bg-red-300 text-white cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
+                  >
+                    {isHotelCancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
+                  </button>
+                  <button
+                    onClick={() => setShowHotelCancelDialog(false)}
+                    className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-semibold text-sm hover:bg-gray-50"
+                  >
+                    Keep Booking
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        {loading && (mainTab === 'flight' || mainTab === 'hotel') && (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-            <p className="text-gray-600">
-              Loading your {mainTab === 'flight' ? 'flight' : 'hotel'} bookings...
-            </p>
-          </div>
-        )}
-
-        {/* Error State */}
-        {error && (
-          <div className="text-center py-12 bg-white rounded-lg">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
-            <p className="text-gray-600 mb-6">{error}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Try Again
-            </button>
-          </div>
-        )}
-
-        {/* Bookings Display */}
-        {!loading && !error && (
+        {/* Hidden Printable Components for Direct Card Downloads */}
+        {printingBooking && (
           <>
-            {mainTab === 'insurance' ? (
-              <InsuranceBookingsPage />
-            ) : filteredBookings.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {mainTab === 'flight' && filteredBookings.map((booking) => (
-                  <BookingCard
-                    key={booking._id || booking.bookingId}
-                    booking={booking}
-                    onViewDetails={handleViewDetails}
-                    onCancelSuccess={handleCancelSuccess}
-                    onConfirmBooking={handleConfirmBooking}
-                  />
-                ))}
-                {mainTab === 'hotel' && filteredBookings.map((booking) => (
-                  <HotelBookingCard
-                    key={booking._id}
-                    booking={booking}
-                    onViewDetails={handleViewDetails}
-                    onCancel={handleHotelCancel}
-                    onConfirmHold={handleHotelConfirmHold}
-                    onPrint={handleDirectPrint}
-                  />
-                ))}
-                {mainTab === 'cab' && (
-                  <div className="col-span-full text-center py-12 bg-white rounded-lg">
-                    <div className="text-6xl mb-4">🚕</div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                      Cab Bookings Coming Soon
-                    </h3>
-                    <p className="text-gray-600">
-                      Cab booking management will be available shortly.
-                    </p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-12 bg-white rounded-lg">
-                <div className="text-6xl mb-4">📅</div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No bookings found</h3>
-                <p className="text-gray-600 mb-6">
-                  {mainTab === 'hotel'
-                    ? "You don't have any hotel bookings yet."
-                    : mainTab === 'cab'
-                      ? "You don't have any cab bookings yet."
-                      : mainTab === 'insurance'
-                        ? "You don't have any insurance bookings yet."
-                        : subTab === 'all'
-                          ? "You don't have any flight bookings yet. Start planning your next trip!"
-                          : subTab === 'upcoming'
-                            ? "You don't have any upcoming flight bookings."
-                            : subTab === 'past'
-                              ? "You don't have any past flight bookings."
-                              : "You don't have any cancelled flight bookings."}
-                </p>
-                <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                  Browse{' '}
-                  {mainTab === 'hotel'
-                    ? 'Hotels'
-                    : mainTab === 'cab'
-                      ? 'Cabs'
-                      : mainTab === 'insurance'
-                        ? 'Insurance'
-                        : 'Flights'}
-                </button>
-              </div>
+            {printingBooking.status === 'CONFIRMED' && mainTab === 'hotel' && (
+              <HotelVoucher booking={printingBooking} />
+            )}
+            {printingBooking.status === 'CONFIRMED' && mainTab === 'cab' && (
+              <CabVoucher booking={printingBooking} />
+            )}
+            {printingBooking.status === 'CANCELLED' && (
+              <CancellationInvoice booking={printingBooking} />
             )}
           </>
         )}
 
-        {/* Pagination */}
-        {pagination && pagination.totalPages > 1 && (
-          <div className="mt-8 flex justify-center">
-            <nav className="flex items-center gap-2">
-              <button
-                disabled={!pagination.hasPrevPage}
-                className={`px-3 py-2 rounded-lg border ${pagination.hasPrevPage
-                  ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                  : 'border-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
-              >
-                Previous
-              </button>
-              <span className="px-4 py-2 bg-blue-600 text-white rounded-lg">
-                {pagination.currentPage}
-              </span>
-              <button
-                disabled={!pagination.hasNextPage}
-                className={`px-3 py-2 rounded-lg border ${pagination.hasNextPage
-                  ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                  : 'border-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
-              >
-                Next
-              </button>
-            </nav>
-          </div>
-        )}
+        <PackagesFooter />
+        <Footer />
       </div>
-
-      {/* Modals */}
-      {showConfirmationDetails && confirmationData && (
-        <HoldConfirmationDetailsModal
-          data={confirmationData}
-          onClose={() => setShowConfirmationDetails(false)}
-          onConfirm={handleFinalConfirmation}
-        />
-      )}
-
-      {isModalOpen && selectedBooking && mainTab === 'flight' && (
-        <BookingDetailsModal
-          booking={selectedBooking}
-          onClose={handleCloseModal}
-          onCancelSuccess={handleCancelSuccess}
-        />
-      )}
-
-      {isModalOpen && selectedBooking && mainTab === 'hotel' && (
-        <HotelBookingDetailsModal
-          booking={selectedBooking}
-          onClose={handleCloseModal}
-          onCancel={handleHotelCancel}
-          onConfirmHold={handleHotelConfirmHold}
-        />
-      )}
-
-      {/* Hotel Cancel Dialog */}
-      {showHotelCancelDialog && selectedBooking && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setShowHotelCancelDialog(false)}
-          />
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-                <svg
-                  className="w-8 h-8 text-red-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Cancel Hotel Booking?</h3>
-              <p className="text-gray-500 mb-4 text-sm">
-                You are about to cancel your hotel booking
-              </p>
-
-              {isLoadingHotelCancelCharges ? (
-                <div className="my-4 p-4 bg-gray-50 rounded-lg">
-                  <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-red-600 mb-2"></div>
-                  <p className="text-sm text-gray-600">Calculating cancellation charges...</p>
-                </div>
-              ) : hotelCancelError ? (
-                <div className="my-4 p-4 bg-red-50 border border-red-100 rounded-lg">
-                  <p className="text-sm text-red-600">{hotelCancelError}</p>
-                </div>
-              ) : hotelCancelCharges && hotelCancelCharges.applicableCharge !== undefined ? (
-                <div className="my-4 p-4 bg-orange-50 border border-orange-200 rounded-lg text-left">
-                  <h4 className="text-sm font-bold text-orange-800 mb-2">Cancellation Summary</h4>
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-gray-600">Total Paid:</span>
-                    <span className="text-sm font-semibold">
-                      {selectedBooking.currencyCode}{' '}
-                      {selectedBooking.totalAmount?.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                      })}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-red-600 font-medium">Cancellation Fee:</span>
-                    <span className="text-sm text-red-600 font-bold">
-                      {hotelCancelCharges.currency || selectedBooking.currencyCode}{' '}
-                      {hotelCancelCharges.applicableCharge?.toLocaleString('en-IN', {
-                        minimumFractionDigits: 2,
-                      })}
-                    </span>
-                  </div>
-                  <div className="border-t border-orange-200 my-2 pt-2 flex justify-between items-center">
-                    <span className="text-sm font-bold text-gray-900">Estimated Refund:</span>
-                    <span className="text-sm font-bold text-green-600">
-                      {selectedBooking.currencyCode}{' '}
-                      {Math.max(
-                        (selectedBooking.totalAmount || 0) -
-                        (hotelCancelCharges.applicableCharge || 0),
-                        0,
-                      ).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-
-              <p className="text-xs text-red-500 mb-6 font-medium">
-                ⚠️ This action cannot be undone.
-              </p>
-              <div className="flex gap-3 justify-center">
-                <button
-                  onClick={handleHotelCancelConfirm}
-                  disabled={isHotelCancelling || isLoadingHotelCancelCharges}
-                  className={`px-6 py-2.5 rounded-lg font-semibold text-sm transition-all ${isHotelCancelling || isLoadingHotelCancelCharges ? 'bg-red-300 text-white cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
-                >
-                  {isHotelCancelling ? 'Cancelling...' : 'Yes, Cancel Booking'}
-                </button>
-                <button
-                  onClick={() => setShowHotelCancelDialog(false)}
-                  className="px-6 py-2.5 border border-gray-300 text-gray-700 rounded-lg font-semibold text-sm hover:bg-gray-50"
-                >
-                  Keep Booking
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Hidden Printable Components for Direct Card Downloads */}
-      {printingBooking && (
-        <>
-          {printingBooking.status === 'CONFIRMED' && mainTab === 'hotel' && (
-            <HotelVoucher booking={printingBooking} />
-          )}
-          {printingBooking.status === 'CONFIRMED' && mainTab === 'cab' && (
-            <CabVoucher booking={printingBooking} />
-          )}
-          {printingBooking.status === 'CANCELLED' && (
-            <CancellationInvoice booking={printingBooking} />
-          )}
-        </>
-      )}
-
-      <PackagesFooter />
-      <Footer />
-    </div>
     </div>
   );
 };

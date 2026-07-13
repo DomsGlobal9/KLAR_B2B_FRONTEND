@@ -5,11 +5,13 @@ import MobileFlightHeader from './FlightHeader';
 import MobileExtraBaggage from './ExtraBaggage';
 import MobileSeatSelection from './MobileSeatSelection';
 import MobileInflightMeals from './InflightMeals';
-import MobileTravellerInfo from './MobileTravellerInfo';
+import MobileTravellerInfo, { validateEmergencyContact } from './MobileTravellerInfo';
 import SeatLogo from '/logo/Seat.png';
 import MobilePriceInformation from './MobilePriceInformation';
 import { getSeatDetails, getMealsAndBaggages, initLocalBooking } from '@/api/flightService.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
+import BottomNav from '../DashboardPage/BottomNav';
+
 
 interface FlightDetailsPageProps {
   onBack?: () => void;
@@ -186,7 +188,9 @@ type SelectedSeatsMap = {
 
 const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated, user, isLoading: isAuthLoading } = useAuth();
+
   const [reviewData, setReviewData] = useState<ReviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -197,7 +201,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const [flightSegments, setFlightSegments] = useState<any[]>([]);
   const [priceInfo, setPriceInfo] = useState<any>(null);
   const [adultCount, setAdultCount] = useState(1);
-  const [openSections, setOpenSections] = useState<string[]>(['flight']);
+  const [openSections, setOpenSections] = useState<string[]>(['flight', 'traveller']);
   const [segmentIds, setSegmentIds] = useState<string[]>([]);
 
   const [selectedBaggage, setSelectedBaggage] = useState<{
@@ -248,6 +252,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const [nameErrors, setNameErrors] = useState<{ [key: string]: string }>({});
   const [bookingId, setBookingId] = useState<string>('');
 
+  // NEW: State for showing login banner
+  const [showLoginBanner, setShowLoginBanner] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   const getAuthToken = (): string | null => {
     try {
@@ -272,6 +279,52 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       console.error('Error getting auth token:', error);
       return null;
     }
+  };
+
+  // NEW: Check authentication on page load
+  useEffect(() => {
+    const checkAuth = async () => {
+      // Wait for auth to load
+      if (isAuthLoading) {
+        return;
+      }
+
+      // Check if user is authenticated
+      if (!isAuthenticated) {
+        // Check if there's a token in storage
+        const token = getAuthToken();
+        if (!token) {
+          // User is not authenticated, show login banner
+          setShowLoginBanner(true);
+        } else {
+          setShowLoginBanner(false);
+        }
+      } else {
+        // User is authenticated
+        setShowLoginBanner(false);
+      }
+
+      setIsCheckingAuth(false);
+    };
+
+    checkAuth();
+  }, [isAuthenticated, isAuthLoading]);
+
+  // NEW: Function to handle login redirect from banner
+  const handleLoginRedirect = () => {
+    // Save current state before redirecting
+    saveCurrentStateForRedirect();
+
+    // Store current path for redirect after login
+    sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
+
+    // Navigate to login page
+    navigate('/b2b', {
+      state: {
+        from: window.location.pathname,
+        message: 'Please login to continue with your booking'
+      }
+    });
   };
 
   useEffect(() => {
@@ -498,10 +551,20 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             setApiError(null);
 
             try {
-              const [seatResponse, ancillaryResponse] = await Promise.all([
-                getSeatDetails({ bookingId: bookingIdFromStorage }),
-                getMealsAndBaggages(sessionId),
-              ]);
+              let seatResponse = null;
+              let ancillaryResponse = null;
+
+              try {
+                seatResponse = await getSeatDetails({ bookingId: bookingIdFromStorage });
+              } catch (error) {
+                console.error('Seat API failed:', error);
+              }
+
+              try {
+                ancillaryResponse = await getMealsAndBaggages(sessionId);
+              } catch (error) {
+                console.error('Ancillary API failed:', error);
+              }
 
               setSeatData(seatResponse);
               setAncillaryData(ancillaryResponse);
@@ -545,8 +608,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                       }
                     });
 
-                    // Process baggage - CORRECTED VERSION
-                    // First, identify which segments have baggage and their price status
+                    // Process baggage
                     const segmentsWithPrice: string[] = [];
                     const segmentsWithZeroPrice: string[] = [];
 
@@ -564,7 +626,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                       }
                     });
 
-                    // Process each segment's baggage
                     tripData.segments.forEach((segment: any) => {
                       const segmentId = segment.segmentId;
 
@@ -574,7 +635,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                         );
 
                         if (hasOwnPrice) {
-                          // ✅ Segment has baggage with price > 0 - use its own baggage
                           const baggageWithPrice = segment.baggage.filter(
                             (bag: any) => bag.price !== undefined && bag.price !== null && bag.price > 0
                           );
@@ -588,18 +648,15 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                             }));
                           }
                         } else {
-                          // ✅ Segment has baggage but all with price 0 - show its own baggage with price 0
-                          // IMPORTANT: Don't inherit from other segments! Show the actual baggage with zero price
                           segmentBaggageMap[segmentId] = segment.baggage.map((bag: any) => ({
                             AirlineCode: bag.code,
-                            amount: 0, // Keep the actual price (0)
+                            amount: 0,
                             Description: bag.description,
                             iswca: false,
                             isEmdResynced: false,
                           }));
                         }
                       } else {
-                        // ✅ Segment has NO baggage at all - inherit from a segment that has price
                         if (segmentsWithPrice.length > 0) {
                           const sourceSegmentId = segmentsWithPrice[0];
                           const sourceSegment = tripData.segments.find(
@@ -625,7 +682,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                       }
                     });
 
-                    // Fallback: If no segments have any baggage at all, use first segment's baggage
                     const hasAnyBaggage = Object.keys(segmentBaggageMap).length > 0;
                     if (!hasAnyBaggage && tripData.segments.length > 0) {
                       const firstSegment = tripData.segments[0];
@@ -637,7 +693,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                           iswca: false,
                           isEmdResynced: false,
                         }));
-                        // Apply to all segments
                         tripData.segments.forEach((segment: any) => {
                           segmentBaggageMap[segment.segmentId] = transformedBaggage;
                         });
@@ -714,6 +769,8 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       if (pendingData) {
         console.log('Restoring mobile ancillary data after login...');
         restoreStateAfterLogin();
+        // Hide banner if user just logged in
+        setShowLoginBanner(false);
       }
     }
   }, [isAuthenticated, user]);
@@ -732,7 +789,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     }
   };
 
-  // Function to save current state before redirecting to login
   const saveCurrentStateForRedirect = () => {
     const currentState = {
       travelers: travelers,
@@ -756,14 +812,12 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
   };
 
-  // Function to restore state after login
   const restoreStateAfterLogin = () => {
     try {
       const pendingData = sessionStorage.getItem('pendingMobileAncillaryData');
       if (pendingData) {
         const parsedData = JSON.parse(pendingData);
 
-        // Check if data is recent (less than 5 minutes old)
         const timestamp = new Date(parsedData.timestamp);
         const now = new Date();
         const timeDiff = (now.getTime() - timestamp.getTime()) / 1000 / 60;
@@ -773,30 +827,25 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           return false;
         }
 
-        // Restore travellers
         if (parsedData.travellers && parsedData.travellers.length > 0) {
           setTravelers(parsedData.travellers);
         }
 
-        // Restore contact details
         if (parsedData.contactDetails) {
           setEmail(parsedData.contactDetails.email || '');
           setCountryCode(parsedData.contactDetails.countryCode || '+91');
           setMobileNumber(parsedData.contactDetails.phone?.replace(/^\+\d{1,3}/, '') || '');
         }
 
-        // Restore GST info
         if (parsedData.gstInfo) {
           setGstInfo(parsedData.gstInfo);
           setShowGST(true);
         }
 
-        // Restore emergency contact
         if (parsedData.emergencyContact) {
           setEmergencyContact(parsedData.emergencyContact);
         }
 
-        // Restore selections
         if (parsedData.selectedBaggage) {
           setSelectedBaggage(parsedData.selectedBaggage);
         }
@@ -807,22 +856,18 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           setSelectedSeats(parsedData.selectedSeats);
         }
 
-        // Restore booking ID
         if (parsedData.bookingId) {
           setBookingId(parsedData.bookingId);
         }
 
-        // Restore segment IDs
         if (parsedData.segmentIds) {
           setSegmentIds(parsedData.segmentIds);
         }
 
-        // Restore active passenger
         if (parsedData.activePassenger !== undefined) {
           setActivePassenger(parsedData.activePassenger);
         }
 
-        // Clear the pending data after restoration
         sessionStorage.removeItem('pendingMobileAncillaryData');
         sessionStorage.removeItem('redirectAfterLogin');
 
@@ -838,7 +883,27 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
   const handleContinue = async () => {
     if (isSubmitting) return;
 
-    // ===== VALIDATE FORM FIRST =====
+    const currentPath = window.location.pathname;
+    sessionStorage.setItem('redirectAfterLogin', currentPath);
+
+    // 🔐 CHECK AUTHENTICATION FIRST
+    const token = getAuthToken();
+
+    if (!token || !isAuthenticated) {
+      // Save current state for redirect
+      saveCurrentStateForRedirect();
+
+      // Redirect to login
+      navigate('/b2b', {
+        state: {
+          from: currentPath,
+          message: 'Please login to continue with your booking'
+        }
+      });
+      return;
+    }
+
+    // ===== VALIDATE FORM =====
     let hasErrors = false;
     const newErrors: { [key: string]: string } = {};
 
@@ -881,20 +946,13 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       hasErrors = true;
     }
 
-    const hasAnyEmergencyField = emergencyContact.name || emergencyContact.email || emergencyContact.phone;
-    if (hasAnyEmergencyField) {
-      if (emergencyContact.name && !emergencyContact.name.trim()) {
-        newErrors['emergency_name'] = 'Emergency contact name is required if provided';
-        hasErrors = true;
-      }
-      if (emergencyContact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
-        newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
-        hasErrors = true;
-      }
-      if (emergencyContact.phone && !/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
-        newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
-        hasErrors = true;
-      }
+    const emergencyValidation = validateEmergencyContact(emergencyContact);
+    if (!emergencyValidation.isValid) {
+      setNameErrors({
+        ...newErrors,
+        ...emergencyValidation.errors
+      });
+      hasErrors = true;
     }
 
     if (showGST && gstInfo.gstNumber) {
@@ -913,7 +971,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       return;
     }
 
-    // ===== STORE DATA IN SESSION STORAGE FIRST =====
+    // ===== STORE DATA IN SESSION STORAGE =====
     const totalAmount = priceInfo?.totalFare || 0;
 
     const payload = {
@@ -1002,22 +1060,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       }
     };
 
-    console.log('📦 === BAGGAGE DATA DEBUG ===');
-    console.log('Selected Baggage State:', selectedBaggage);
-    console.log('Segment IDs:', segmentIds);
-
-    travelers.forEach((traveler, index) => {
-      const passengerKey = `P${index + 1}`;
-      const passengerBaggage = selectedBaggage[passengerKey] || {};
-      console.log(`📦 Passenger ${passengerKey} baggage:`, passengerBaggage);
-    });
-
-    console.log('📦 Payload baggage data:', payload.travellers.map(t => ({
-      name: t.firstName,
-      baggageInfos: t.ssrBaggageInfos
-    })));
-
-    // Store all data first
     sessionStorage.setItem('mobileBookingPayload', JSON.stringify(payload));
     sessionStorage.setItem('mobileTravellerData', JSON.stringify({
       travelers: payload.travellers,
@@ -1032,39 +1074,10 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       seats: selectedSeats
     }));
 
-    // ===== STORE CURRENT ROUTE BEFORE LOGIN CHECK =====
-    const currentPath = window.location.pathname;
-    sessionStorage.setItem('redirectAfterLogin', currentPath);
-
-    // ===== NOW CHECK FOR LOGIN =====
-    if (!isAuthenticated) {
-      // Save current state for redirect
-      saveCurrentStateForRedirect();
-
-      // Redirect to login
-      navigate('/b2b', {
-        state: {
-          from: currentPath,
-          message: 'Please login to continue with your booking'
-        }
-      });
-      return;
-    }
-
-    // ===== CONTINUE WITH BOOKING (User is logged in) =====
+    // ===== CONTINUE WITH BOOKING =====
     setIsSubmitting(true);
 
     try {
-      // Get the auth token using the helper function
-      const token = getAuthToken();
-
-      console.log('🔑 Token present?', !!token);
-      if (token) {
-        console.log('🔑 Token preview:', token.substring(0, 30) + '...');
-      } else {
-        console.error('❌ No token found!');
-      }
-
       const response = await initLocalBooking(payload as any);
 
       if (response.success && response.data) {
@@ -1093,19 +1106,15 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     } catch (error: any) {
       console.error('Error in handleContinue:', error);
 
-      // Check if error is due to authentication
       if (error.response?.status === 401) {
         alert('Your session has expired. Please login again.');
-        // Clear invalid token
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
         localStorage.removeItem('token_raw');
         sessionStorage.removeItem('token_raw');
 
-        // Save current state before redirect
         saveCurrentStateForRedirect();
 
-        // Redirect to login
         navigate('/b2b', {
           state: {
             from: window.location.pathname,
@@ -1113,7 +1122,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           }
         });
       } else {
-        // Handle success case where status is 201 but considered error by axios
         if (error?.response?.status === 201 || error?.response?.data?.success) {
           const responseData = error?.response?.data || error?.data;
           if (responseData?.data) {
@@ -1153,7 +1161,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       const current = passengerBaggage[segmentId];
 
       if (current && current.code === baggageCode && current.segmentId === segmentId) {
-        // Remove selection for this segment
         return {
           ...prev,
           [passengerKey]: {
@@ -1163,7 +1170,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         };
       }
 
-      // Add/update selection for this segment
       return {
         ...prev,
         [passengerKey]: {
@@ -1178,6 +1184,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       };
     });
   };
+
   const handleMealSelect = (
     passengerKey: string,
     mealCode: string,
@@ -1186,11 +1193,9 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     description: string,
   ) => {
     setSelectedMeals((prev) => {
-      // Get current passenger's meal selections
       const passengerMeals = prev[passengerKey] || {};
       const current = passengerMeals[segmentId];
 
-      // If the same meal is selected for this segment, remove it
       if (current && current.code === mealCode && current.segmentId === segmentId) {
         return {
           ...prev,
@@ -1201,7 +1206,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         };
       }
 
-      // Add/update selection for this passenger and segment
       return {
         ...prev,
         [passengerKey]: {
@@ -1268,7 +1272,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     const key = `P${index + 1}`;
     const passengerBaggage = selectedBaggage[key] || {};
 
-    // Check if passenger has baggage selected for all segments
     let hasAllBaggage = true;
     for (const segId of segmentIds) {
       if (!passengerBaggage[segId]) {
@@ -1277,7 +1280,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       }
     }
 
-    // Check seats
     const passengerSeats = selectedSeats[key] || {};
     let hasAllSeats = true;
     for (const segId of segmentIds) {
@@ -1300,6 +1302,20 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     );
   };
 
+  const passengerKeys = Array.from({ length: adultCount }, (_, i) => `P${i + 1}`);
+
+  // Show loading state while checking auth
+  if (isCheckingAuth || isAuthLoading) {
+    return (
+      <div className="block md:hidden lg:hidden min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="block md:hidden lg:hidden min-h-screen bg-gray-50 flex items-center justify-center">
@@ -1311,11 +1327,38 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     );
   }
 
-  const passengerKeys = Array.from({ length: adultCount }, (_, i) => `P${i + 1}`);
-
   return (
     <div className="block md:hidden lg:hidden min-h-screen bg-gray-50 p-3 sm:p-4 pb-24">
       <div className="max-w-3xl mx-auto">
+        {/* NEW: Login Banner */}
+        {showLoginBanner && (
+          <div className="mb-4 bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg shadow-sm">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start space-x-3">
+                <div className="flex-shrink-0 mt-0.5">
+                  <svg className="w-5 h-5 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-yellow-800">
+                    Login Required
+                  </p>
+                  <p className="text-xs text-yellow-700 mt-0.5">
+                    Please login to continue with your booking and save your selections.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleLoginRedirect}
+                className="flex-shrink-0 ml-4 px-4 py-1.5 bg-[#001B85] hover:bg-blue-900 text-white text-sm font-medium rounded-lg transition-colors shadow-sm hover:shadow-md"
+              >
+                Login Now
+              </button>
+            </div>
+          </div>
+        )}
+
         <button
           className="flex items-center text-gray-600 hover:text-gray-800 mb-3 sm:mb-4 transition-colors"
           onClick={handleBack}
@@ -1362,11 +1405,6 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           </div>
         )}
 
-        {apiError && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-700">Error: {apiError}</p>
-          </div>
-        )}
 
         <SectionCard
           title="Flight Information"
@@ -1626,6 +1664,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           )}
         </button>
       </div>
+      <BottomNav />
     </div>
   );
 };

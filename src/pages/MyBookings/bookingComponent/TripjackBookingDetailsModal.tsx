@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
-import { confirmCancellation } from '@/api/flights.api';
 
 const getStatusColor = (status: any) => {
   const statusString = typeof status === 'string' ? status : '';
-  const colors = {
+  const colors: Record<string, string> = {
     confirmed: 'bg-green-100 text-green-800',
     pending: 'bg-yellow-100 text-yellow-800',
     completed: 'bg-blue-100 text-blue-800',
@@ -50,14 +49,22 @@ const formatCurrency = (amount: number) => {
   return `₹ ${amount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
+const TripjackBookingDetailsModal = ({
+  booking,
+  onClose,
+  onCancelSuccess
+}: {
+  booking: any;
+  onClose: () => void;
+  onCancelSuccess: (bookingId: string) => void;
+}) => {
   const [showRemarkModal, setShowRemarkModal] = useState(false);
   const [showCancellationCharges, setShowCancellationCharges] = useState(false);
   const [cancellationData, setCancellationData] = useState(null);
   const [cancellationRemarks, setCancellationRemarks] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancellationError, setCancellationError] = useState(null);
-  const [expandedSegment, setExpandedSegment] = useState(null);
+  const [expandedSegment, setExpandedSegment] = useState<string | null>(null);
 
   if (!booking) {
     return (
@@ -77,10 +84,8 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
   const tripInfos = airInfo?.TripInformation || airInfo?.tripInfos || [];
   const travellerInfos = airInfo?.TravellerInformation || airInfo?.travellerInfos || [];
   const totalPriceInfo = airInfo?.totalPriceInfo;
-  const gstInfo = booking?.data?.gstInfo || booking?.gstInfo;
+  const gstInfo = booking?.data?.GSTInformation || booking?.GSTInformation || booking?.gstInfo;
   const isSotoBooking = booking?.data?.isSotoBooking || booking?.isSotoBooking || false;
-
-  const handleOpenRemarkModal = () => setShowRemarkModal(true);
 
   const handleProceedToCharges = (data: { charges: any; remarks: string }) => {
     setCancellationData(data.charges);
@@ -96,10 +101,7 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
 
     try {
       const bookingId = order?.BookingId || order?.bookingId;
-      const response = await confirmCancellation(bookingId, {
-        bookingId: bookingId,
-        remarks: cancellationRemarks || 'Customer requested cancellation',
-      });
+
 
       setShowCancellationCharges(false);
       onCancelSuccess(bookingId);
@@ -126,21 +128,6 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
       .join(', ');
   };
 
-  // Get contact info
-  const getContactInfo = () => {
-    const deliveryInfo = order?.DeliveryInformation || order?.deliveryInfo;
-    const contactInfo = order?.EmergencyContactInformation || order?.contactInfo;
-    return {
-      email:
-        deliveryInfo?.Emails?.[0] || deliveryInfo?.emails?.[0] || contactInfo?.Emails?.[0] || 'N/A',
-      phone:
-        deliveryInfo?.Contacts?.[0] ||
-        deliveryInfo?.contacts?.[0] ||
-        contactInfo?.Contacts?.[0] ||
-        'N/A',
-      emergencyName: contactInfo?.EmergencyContactName || contactInfo?.ecn || 'N/A',
-    };
-  };
 
   // Calculate total amount
   const getTotalAmount = () => {
@@ -160,7 +147,6 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
     return totalPriceInfo?.totalFareDetail?.FareComponents?.TotalAdditionalFare || 0;
   };
 
-  const contactInfo = getContactInfo();
   const passengerNames = getPassengerNames();
   const totalAmount = getTotalAmount();
   const baseFare = getBaseFare();
@@ -172,7 +158,7 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
       <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between z-10">
-          <h2 className="text-xl font-bold text-gray-900">Flight Booking Details (Tripjack)</h2>
+          <h2 className="text-xl font-bold text-gray-900">Flight Booking Details</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -213,9 +199,174 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
             <p className="text-sm text-gray-500">
               Booking ID: {order?.BookingId || order?.bookingId}
             </p>
+            <p className="text-sm text-gray-500">
+              PNR: {
+                travellerInfos.length > 0 && travellerInfos[0]?.pnrDetails
+                  ? Object.values(travellerInfos[0].pnrDetails).join(', ')
+                  : order?.PNR || order?.pnr || 'N/A'
+              }
+            </p>
             <p className="text-sm text-gray-500">Booked on: {formatDateTime(order?.createdOn)}</p>
             {isSotoBooking && <p className="text-sm text-orange-600 mt-1">⚠️ Soto Booking</p>}
           </div>
+
+          {/* Passenger Details */}
+          {travellerInfos.length > 0 && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
+              <div className="space-y-3">
+                {travellerInfos.map((passenger: any, index: number) => (
+                  <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                    <p className="font-semibold">
+                      {passenger.Title} {passenger.FirstName} {passenger.LastName}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                      <p className="text-gray-600">
+                        Type:{' '}
+                        <span className="text-gray-900">{passenger.PaxType || passenger.pt}</span>
+                      </p>
+                      <p className="text-gray-600">
+                        DOB:{' '}
+                        <span className="text-gray-900">
+                          {formatDate(passenger.DateOfBirth || passenger.dob)}
+                        </span>
+                      </p>
+
+                      {/* PNR Details */}
+                      {passenger.pnrDetails && Object.keys(passenger.pnrDetails).length > 0 && (
+                        <p className="text-gray-600 col-span-2">
+                          PNR:{' '}
+                          <span className="text-gray-900">
+                            {Object.values(passenger.pnrDetails).join(', ')}
+                          </span>
+                        </p>
+                      )}
+
+                      {/* Ticket Numbers */}
+                      {passenger.ticketNumberDetails &&
+                        Object.keys(passenger.ticketNumberDetails).length > 0 && (
+                          <p className="text-gray-600 col-span-2">
+                            Ticket:{' '}
+                            <span className="text-gray-900">
+                              {Object.values(passenger.ticketNumberDetails).join(', ')}
+                            </span>
+                          </p>
+                        )}
+
+                      {/* Check-in Status */}
+                      {passenger.checkinStatusMap &&
+                        Object.keys(passenger.checkinStatusMap).length > 0 && (
+                          <p className="text-gray-600 col-span-2">
+                            Check-in:{' '}
+                            <span className="text-gray-900">
+                              {Object.entries(passenger.checkinStatusMap)
+                                .map(
+                                  ([route, status]) =>
+                                    `${route}: ${status ? 'Checked-in' : 'Not Checked-in'}`,
+                                )
+                                .join(', ')}
+                            </span>
+                          </p>
+                        )}
+
+                      {/* Fare Details for passenger */}
+                      {passenger.FareDetails && (
+                        <>
+                          <p className="text-gray-600">
+                            Cabin Class:{' '}
+                            <span className="text-gray-900">
+                              {passenger.FareDetails.CabinClass}
+                            </span>
+                          </p>
+                          <p className="text-gray-600">
+                            Class Code:{' '}
+                            <span className="text-gray-900">{passenger.FareDetails.ClassCode}</span>
+                          </p>
+                          <p className="text-gray-600 col-span-2">
+                            Baggage:{' '}
+                            <span className="text-gray-900">
+                              {passenger.FareDetails.BaggageInfo?.CheckInBaggage} (Check-in) /{' '}
+                              {passenger.FareDetails.BaggageInfo?.ClassCode} (Cabin)
+                            </span>
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Passport Details */}
+          {travellerInfos.length > 0 && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-900 mb-3">Passport Details</h4>
+              <div className="space-y-3">
+                {travellerInfos.map((passenger: any, index: number) => {
+                  const hasPassport = passenger.PassportNumber || passenger.passportNumber;
+                  if (!hasPassport) return null;
+
+                  return (
+                    <div key={index} className="bg-gray-50 p-3 rounded-lg">
+                      <p className="font-semibold">
+                        {passenger.Title} {passenger.FirstName} {passenger.LastName}
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 text-sm">
+                        <p className="text-gray-600">
+                          Passport Number: <span className="text-gray-900 font-medium">
+                            {passenger.PassportNumber || passenger.passportNumber}
+                          </span>
+                        </p>
+                        <p className="text-gray-600">
+                          Nationality: <span className="text-gray-900 font-medium">
+                            {passenger.PassportNationality || passenger.passportNationality || 'N/A'}
+                          </span>
+                        </p>
+                        <p className="text-gray-600">
+                          Issue Date: <span className="text-gray-900 font-medium">
+                            {formatDate(passenger.PassportIssueDate || passenger.passportIssueDate)}
+                          </span>
+                        </p>
+                        <p className="text-gray-600">
+                          Expiry Date: <span className="text-gray-900 font-medium">
+                            {formatDate(passenger.PassportExpiryDate || passenger.passportExpiryDate)}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* GST Information */}
+          {gstInfo && (
+            <div className="mb-6">
+              <h4 className="font-semibold text-gray-900 mb-3">GST Information</h4>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <p className="text-sm">
+                  <span className="font-semibold">GST Number:</span> {gstInfo.GSTNumber || gstInfo.gstNumber || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Registered Name:</span> {gstInfo.RegisteredName || gstInfo.registeredName || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Email:</span> {gstInfo.email || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Mobile:</span> {gstInfo.mobile || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">Address:</span> {gstInfo.address || 'N/A'}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">SEZ:</span> {gstInfo.isez ? 'Yes' : 'No'}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Flight Segments */}
           {tripInfos.map((trip: any, tripIndex: number) => (
@@ -406,124 +557,6 @@ const TripjackBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => {
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Passenger Details */}
-          {travellerInfos.length > 0 && (
-            <div className="mb-6">
-              <h4 className="font-semibold text-gray-900 mb-3">Passenger Details</h4>
-              <div className="space-y-3">
-                {travellerInfos.map((passenger: any, index: number) => (
-                  <div key={index} className="bg-gray-50 p-3 rounded-lg">
-                    <p className="font-semibold">
-                      {passenger.Title} {passenger.FirstName} {passenger.LastName}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                      <p className="text-gray-600">
-                        Type:{' '}
-                        <span className="text-gray-900">{passenger.PaxType || passenger.pt}</span>
-                      </p>
-                      <p className="text-gray-600">
-                        DOB:{' '}
-                        <span className="text-gray-900">
-                          {formatDate(passenger.DateOfBirth || passenger.dob)}
-                        </span>
-                      </p>
-
-                      {/* PNR Details */}
-                      {passenger.pnrDetails && Object.keys(passenger.pnrDetails).length > 0 && (
-                        <p className="text-gray-600 col-span-2">
-                          PNR:{' '}
-                          <span className="text-gray-900">
-                            {Object.values(passenger.pnrDetails).join(', ')}
-                          </span>
-                        </p>
-                      )}
-
-                      {/* Ticket Numbers */}
-                      {passenger.ticketNumberDetails &&
-                        Object.keys(passenger.ticketNumberDetails).length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Ticket:{' '}
-                            <span className="text-gray-900">
-                              {Object.values(passenger.ticketNumberDetails).join(', ')}
-                            </span>
-                          </p>
-                        )}
-
-                      {/* Check-in Status */}
-                      {passenger.checkinStatusMap &&
-                        Object.keys(passenger.checkinStatusMap).length > 0 && (
-                          <p className="text-gray-600 col-span-2">
-                            Check-in:{' '}
-                            <span className="text-gray-900">
-                              {Object.entries(passenger.checkinStatusMap)
-                                .map(
-                                  ([route, status]) =>
-                                    `${route}: ${status ? 'Checked-in' : 'Not Checked-in'}`,
-                                )
-                                .join(', ')}
-                            </span>
-                          </p>
-                        )}
-
-                      {/* Fare Details for passenger */}
-                      {passenger.FareDetails && (
-                        <>
-                          <p className="text-gray-600">
-                            Cabin Class:{' '}
-                            <span className="text-gray-900">
-                              {passenger.FareDetails.CabinClass}
-                            </span>
-                          </p>
-                          <p className="text-gray-600">
-                            Class Code:{' '}
-                            <span className="text-gray-900">{passenger.FareDetails.ClassCode}</span>
-                          </p>
-                          <p className="text-gray-600 col-span-2">
-                            Baggage:{' '}
-                            <span className="text-gray-900">
-                              {passenger.FareDetails.BaggageInfo?.CheckInBaggage} (Check-in) /{' '}
-                              {passenger.FareDetails.BaggageInfo?.ClassCode} (Cabin)
-                            </span>
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* GST Information */}
-          {gstInfo && (
-            <div className="mb-6">
-              <h4 className="font-semibold text-gray-900 mb-3">GST Information</h4>
-              <div className="bg-gray-50 p-3 rounded-lg">
-                <p className="text-sm">
-                  GST Applicable:{' '}
-                  <span className="font-semibold">{gstInfo.isez ? 'Yes (SEZ)' : 'No'}</span>
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="flex gap-3 border-t border-gray-200 pt-6">
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-            >
-              Close
-            </button>
-
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-            >
-              Modification
-            </button>
           </div>
         </div>
       </div>

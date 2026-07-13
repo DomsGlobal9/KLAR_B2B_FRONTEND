@@ -19,6 +19,7 @@ const TicketActions: React.FC<TicketActionsProps> = ({
 }) => {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [showEmailComingSoon, setShowEmailComingSoon] = useState(false);
 
   // Handle PDF download
   const handleDownloadPDF = async () => {
@@ -41,24 +42,24 @@ const TicketActions: React.FC<TicketActionsProps> = ({
       console.log('📥 Downloading voucher for booking ID:', bookingId);
 
       const response = await downloadFlightVoucher(bookingId);
-      
+
       // Create a blob from the response data
       const blob = new Blob([response.data], { type: 'application/pdf' });
-      
+
       // Create a download link
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.download = `Flight_Voucher_${bookingId}.pdf`;
-      
+
       // Trigger download
       document.body.appendChild(link);
       link.click();
-      
+
       // Cleanup
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       console.log('✅ Voucher downloaded successfully');
     } catch (error: any) {
       console.error('❌ Failed to download voucher:', error);
@@ -73,14 +74,16 @@ const TicketActions: React.FC<TicketActionsProps> = ({
     if (onEmailTicket) {
       onEmailTicket();
     } else {
-      // Default email functionality
+
       if (!bookingId) {
         console.error('❌ No booking ID provided for email');
         return;
       }
-      // You can implement email functionality here
-      console.log('📧 Email ticket for booking:', bookingId);
-      alert('Email ticket feature coming soon!');
+      setShowEmailComingSoon(true);
+      // Auto-hide after 3 seconds
+      setTimeout(() => {
+        setShowEmailComingSoon(false);
+      }, 3000);
     }
   };
 
@@ -185,46 +188,6 @@ const TicketActions: React.FC<TicketActionsProps> = ({
       ),
       onClick: handleEmailTicket,
     },
-    {
-      id: 'share',
-      label: 'SHARE',
-      icon: (
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-          />
-        </svg>
-      ),
-      onClick: handleShare,
-    },
-    {
-      id: 'calendar',
-      label: 'ADD TO CALENDAR',
-      icon: (
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-          />
-        </svg>
-      ),
-      onClick: handleAddToCalendar,
-    },
   ];
 
   return (
@@ -236,15 +199,22 @@ const TicketActions: React.FC<TicketActionsProps> = ({
         </div>
       )}
 
+      {showEmailComingSoon && (
+        <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg animate-pulse">
+          <p className="text-sm font-medium text-blue-700 text-center">
+            📧 Email Ticket feature coming soon!
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         {actions.map((action) => (
           <button
             key={action.id}
             onClick={action.onClick}
             disabled={action.disabled}
-            className={`flex items-center justify-center gap-2 py-3 px-2 rounded-lg border border-[#93C5FD] transition-all duration-200 hover:scale-[1.02] w-full h-14 ${
-              action.disabled ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
+            className={`flex items-center justify-center gap-2 py-3 px-2 rounded-lg border border-[#93C5FD] transition-all duration-200 hover:scale-[1.02] w-full h-14 ${action.disabled ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
             style={{ background: '#DBEAFE' }}
           >
             <span className="text-blue-600 flex-shrink-0">{action.icon}</span>
