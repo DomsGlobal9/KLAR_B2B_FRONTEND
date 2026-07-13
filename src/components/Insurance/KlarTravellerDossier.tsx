@@ -289,6 +289,7 @@ const KlarTravellerDossier: React.FC = () => {
 
     const payload = {
       bookingId: reviewData?.bid || bookingId,
+      source: "B2B_PORTAL",
       ict: reviewData?.isq?.ict || 'International',
       paymentInfos: [{ paymentMedium: 'WALLET', amount: finalAmount }],
       pli: [
