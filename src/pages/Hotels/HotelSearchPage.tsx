@@ -1840,15 +1840,8 @@ const HotelSearchPage = () => {
                           <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
                         <span className="line-clamp-2 leading-tight flex-grow min-w-0 overflow-hidden text-ellipsis">
-                          {/* "Showing 40 of 6,179 Properties in Goa" — the second number
-                              is our inventory for the destination, the first is what is
-                              available for these dates. Both are true. */}
-                          Showing {allHotels.length.toLocaleString('en-IN')}
-                          {inventoryCount > allHotels.length
-                            ? ` of ${inventoryCount.toLocaleString('en-IN')}`
-                            : ''}{' '}
-                          {inventoryCount === 1 && allHotels.length === 1 ? 'Property' : 'Properties'}{' '}
-                          in{' '}
+                          Showing {allHotels.length.toLocaleString('en-IN')}{' '}
+                          {allHotels.length === 1 ? 'Property' : 'Properties'} in{' '}
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
                           </span>

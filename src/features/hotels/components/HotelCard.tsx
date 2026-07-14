@@ -48,7 +48,6 @@ interface HotelCardProps {
   altDeal?: { source: string; price: number };
   correlationId?: string;
   rawPayload?: any;
-  showSourceBadge?: boolean; // B2B = true (default), B2C = false
   inclusions?: string[] | null;
 }
 
@@ -98,7 +97,6 @@ const HotelCard: React.FC<HotelCardProps> = ({
   altDeal,
   correlationId,
   rawPayload,
-  showSourceBadge = true, // default true for B2B
   inclusions = [],
 }) => {
   const navigate = useNavigate();
@@ -397,17 +395,6 @@ const HotelCard: React.FC<HotelCardProps> = ({
         <div className="flex justify-between items-start gap-2">
           <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate min-w-0">
             <span className="truncate">{name}</span>
-            {showSourceBadge && source && (
-              <span
-                className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase font-black tracking-wider border shadow-sm flex-shrink-0 ${
-                  source === 'RG'
-                    ? 'bg-orange-50 text-orange-600 border-orange-100'
-                    : 'bg-indigo-50 text-indigo-600 border-indigo-100'
-                }`}
-              >
-                {source === 'RG' ? 'RG' : 'TJ'}
-              </span>
-            )}
           </h3>
           {/* Mobile Only: Price next to label */}
           <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
@@ -439,7 +426,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
             {Array.from({ length: 5 }).map((_, i) => (
               <svg
                 key={i}
-                className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-red-500 fill-current' : 'text-gray-200 fill-current'}`}
+                className={`w-3.5 h-3.5 ${i < Math.round(rating) ? 'text-amber-400 fill-current' : 'text-gray-200 fill-current'}`}
                 viewBox="0 0 24 24"
               >
                 <path d="M12 .587l3.668 7.431 8.2 1.191-5.934 5.787 1.4 8.168L12 18.896l-7.334 3.857 1.4-8.168L.132 9.209l8.2-1.191L12 .587z" />
@@ -462,13 +449,14 @@ const HotelCard: React.FC<HotelCardProps> = ({
         {(isRefundablePolicy || isNonRefundablePolicy) && (
           <div className="flex mt-2 mb-0.5">
             <span
-              className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded shadow-sm flex items-center leading-none ${
+              className={`text-[13px] font-medium tracking-normal leading-[100%] flex items-center ${
                 isRefundablePolicy 
-                  ? 'bg-green-50 text-green-700 border border-green-200' 
-                  : 'bg-red-50 text-red-700 border border-red-200'
+                  ? 'text-green-700' 
+                  : 'text-red-700'
               }`}
+              style={{ fontFamily: 'Inter, sans-serif' }}
             >
-              {isRefundablePolicy ? '✓ Free Cancellation' : 'X Non-Refundable'}
+              {isRefundablePolicy ? 'Refundable' : 'Non-Refundable'}
             </span>
           </div>
         )}

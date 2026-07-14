@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AsyncSelect from 'react-select/async';
-import { MapPin, Loader2 } from 'lucide-react';
+import { MapPin, Loader2, LocateFixed } from 'lucide-react';
 import { searchCabLocations, getCabLatLong } from '@/api/cabs.api';
 
 interface CabLocationAutocompleteProps {
@@ -12,6 +12,7 @@ interface CabLocationAutocompleteProps {
   placeholder?: string;
   className?: string;
   contextCity?: string;
+  showLocateMe?: boolean;
 }
 
 /**
@@ -23,6 +24,7 @@ export default function CabLocationAutocomplete({
   onChange,
   placeholder = 'Search location...',
   className = '',
+  showLocateMe = true,
 }: CabLocationAutocompleteProps) {
   const [valueState, setValueState] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -130,6 +132,43 @@ export default function CabLocationAutocomplete({
     }
   };
 
+  const handleLocateMe = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser');
+      return;
+    }
+    setIsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        let placeName = 'Current Location';
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const data = await res.json();
+          if (data && data.address) {
+            placeName = data.address.suburb || data.address.neighbourhood || data.address.city_district || data.name || data.address.city || 'Current Location';
+          }
+        } catch (error) {
+          console.error('Reverse geocoding failed:', error);
+        }
+        
+        setIsLoading(false);
+        setValueState({ label: placeName, value: 'current_location' });
+        onChange(placeName, {
+          lat: latitude,
+          long: longitude,
+        });
+      },
+      (error) => {
+        setIsLoading(false);
+        console.error('Error getting location:', error);
+        alert('Could not get your location. Please check your permissions.');
+      }
+    );
+  };
+
   return (
     <div className={`relative w-full ${className}`}>
       <div className="absolute left-0 top-1/2 -translate-y-1/2 z-10 pl-1 pointer-events-none">
@@ -139,6 +178,17 @@ export default function CabLocationAutocomplete({
           <MapPin className="w-4 h-4 text-gray-400" />
         )}
       </div>
+      {showLocateMe && (
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700 border border-orange-200 rounded-full transition-colors group cursor-pointer shadow-sm text-xs font-semibold"
+          title="Detect my location"
+        >
+          <LocateFixed className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+          <span>Locate Me</span>
+        </button>
+      )}
       <AsyncSelect
         loadOptions={loadOptions}
         value={valueState}

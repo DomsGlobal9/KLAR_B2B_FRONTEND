@@ -44,6 +44,14 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
     return new Date(date.getTime() - offset).toISOString().slice(0, 16);
   };
 
+  const getMinPickupDate = () => {
+    const d = new Date();
+    if (cabMode === 'airport') {
+      d.setHours(d.getHours() + 3);
+    }
+    return getLocalISOString(d);
+  };
+
   const getDefaultDate = () => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -93,6 +101,11 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
     if (!to.trim()) newErrors.to = 'Destination is required.';
     if (!fromPoints) newErrors.from = 'Please select a location from the dropdown.';
     if (!toPoints) newErrors.to = 'Please select a location from the dropdown.';
+    if (pickupDateRaw < getMinPickupDate()) {
+      newErrors.global = cabMode === 'airport' 
+        ? 'Pickup time must be at least 3 hours from now for Airport Transfers.' 
+        : 'Pickup time cannot be in the past.';
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -162,7 +175,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
         style={{ position: 'absolute', opacity: 0, width: '1px', height: '1px', zIndex: -1 }}
         value={pickupDateRaw}
         onChange={(e) => setPickupDateRaw(e.target.value)}
-        min={getLocalISOString(new Date())}
+        min={getMinPickupDate()}
       />
       <input
         type="datetime-local"
@@ -175,7 +188,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
       {/* Global Error Toast */}
       {showGlobalError && (
         <div className="absolute -top-12 right-0 bg-red-100 border border-red-200 text-red-600 px-4 py-2 rounded-lg flex items-center gap-3 shadow-md z-50 animate-in slide-in-from-top-2 duration-300">
-          <span className="text-sm font-medium">Errors here</span>
+          <span className="text-sm font-medium">{errors.global || 'Errors here'}</span>
           <button
             onClick={() => setShowGlobalError(false)}
             className="hover:bg-red-200 p-0.5 rounded transition-colors"
@@ -188,7 +201,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
       {/* MOBILE VIEW */}
       <div className="flex flex-col relative md:hidden mt-2">
         {/* Cab Mode Selection */}
-        <div className="flex items-center gap-4 mb-4 overflow-x-auto pb-2">
+        <div className="flex items-center gap-4 mb-2 overflow-x-auto pb-2">
           {[
             { id: 'airport', label: 'Airport Transfers' },
             { id: 'outstation', label: 'Outstation' },
@@ -218,6 +231,12 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
             </label>
           ))}
         </div>
+
+        {cabMode === 'airport' && (
+          <div className="text-[11px] text-orange-600 font-medium mb-3 px-1 italic">
+            * Note: Airport transfers require a 3-hour advance booking.
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-2 items-start mb-2 relative z-[60]">
           <div className="flex flex-col gap-1 w-full">
@@ -264,6 +283,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
                   if (touched.to) validate();
                 }}
                 placeholder="Where to?"
+                showLocateMe={false}
               />
             </div>
             {errors.to && touched.to && (
@@ -420,6 +440,12 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
           ))}
         </div>
 
+        {cabMode === 'airport' && (
+          <div className="text-[12px] text-orange-600 font-medium w-[1050px] mx-auto text-left -mt-1 mb-2 pl-1 italic">
+            * Note: Airport transfers require a 3-hour advance booking.
+          </div>
+        )}
+
         <div
           className="flex items-center justify-between bg-white relative mx-auto"
           style={{
@@ -476,6 +502,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
                   if (touched.to) validate();
                 }}
                 placeholder="Where to?"
+                showLocateMe={false}
                 className="!text-[18px] font-semibold !bg-transparent !py-0.5 !px-1 -ml-1 !h-auto !border-none !shadow-none text-[#2c3e50] focus:!ring-2 focus:!ring-blue-400 focus:!bg-blue-50/50 focus:rounded-md focus:!outline-none transition-all"
               />
             </div>

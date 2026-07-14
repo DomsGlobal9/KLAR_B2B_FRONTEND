@@ -188,25 +188,15 @@ export default function CabReviewPage() {
     try {
       const totalAmount = finalCabPrice;
 
+      // Pre-flight balance check for immediate UX only. The cabs-service now owns
+      // the wallet debit server-side (and the auto-refund on failure), so we no
+      // longer debit here — that prevented the old double-charge/double-refund.
       if (selectedPayment === 'wallet') {
         if (walletBalance === null || walletBalance < totalAmount) {
           setShowInsufficientBalanceModal(true);
           setIsSubmitting(false);
           return;
         }
-
-        const debitPayload = {
-          amount: Math.round(totalAmount),
-          referenceType: 'CAB_BOOKING',
-          referenceId: `cab-${Date.now()}`,
-          description: `Cab Booking from ${typeof searchParams?.from === 'string' ? searchParams.from.split(',')[0] : searchParams?.from?.address?.city || 'Origin'} to ${typeof searchParams?.to === 'string' ? searchParams.to.split(',')[0] : searchParams?.to?.address?.city || 'Destination'}`,
-        };
-
-        const debitResponse = await walletService.deductWalletBalance(debitPayload);
-        if (!debitResponse.data.success) {
-          throw new Error(debitResponse.data.message || 'Wallet deduction failed');
-        }
-        setWalletBalance(debitResponse.data.data.newBalance);
       }
 
       const q = selectedCab.rawQuote;
@@ -302,25 +292,10 @@ export default function CabReviewPage() {
 
       const resStatus = response?.data?.status || response?.data?.data?.status;
       if (resStatus === 'FAILED') {
-        // Refund wallet if it was deducted
+        // The backend already auto-refunded (wallet for B2B). Refresh the balance
+        // to reflect the returned funds and surface the failure to the user.
         if (selectedPayment === 'wallet') {
-          try {
-            const creditRes = await walletService.creditWallet({
-              amount: Math.round(totalAmount),
-              type: 'REFUND',
-              paymentMethod: 'WALLET',
-              referenceType: 'CAB_BOOKING_REFUND',
-              description: 'Auto-refund for rejected cab booking',
-            });
-            if (creditRes?.data?.newBalance || creditRes?.newBalance) {
-              setWalletBalance(creditRes.data?.newBalance || creditRes.newBalance);
-            } else {
-              fetchWalletInfo();
-            }
-          } catch (refundErr) {
-            logger.error('Auto-refund error:', refundErr);
-            setRefundFailed(true); // Bug 1.35 fix: surface refund failure to user
-          }
+          fetchWalletInfo();
         }
         throw new Error(
           'Booking was rejected by the cab vendor/supplier. Your wallet has been automatically refunded.',
@@ -908,6 +883,18 @@ export default function CabReviewPage() {
                               ),
                             )}
                           </ul>
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedCab.rawQuote.policies.driverAssignment?.domestic && (
+                      <div className="flex items-start gap-3">
+                        <Car className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-gray-700">Driver Assignment</p>
+                          <p className="text-xs text-gray-500">
+                            {selectedCab.rawQuote.policies.driverAssignment.domestic}
+                          </p>
                         </div>
                       </div>
                     )}

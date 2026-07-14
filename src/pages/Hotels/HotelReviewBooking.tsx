@@ -551,6 +551,8 @@ const HotelReviewBooking = () => {
                 pricingBreakdown: rate.pricing || room.pricing || null,
                 adults: rate.adults || adults,
                 children: rate.children || children,
+                offers: rate.offers || [],
+                totalDiscount: discount,
                 pricing: pricingObj,
                 taxesInfo: pricingObj
                   ? {
@@ -908,7 +910,12 @@ const HotelReviewBooking = () => {
               roomsToBook[0]?.pricing?.currency ||
               hotelData.currency ||
               'INR',
-            CountryCode: nationality || 'IN',
+            // POS/market country for RateGain — must stay 'IN' (Indian inventory,
+            // INR) and NOT track the guest's nationality. It's baked into the
+            // PreCheck-issued RoomSelectionKey; a mismatch at Commit yields
+            // errorCode 2004 "Room selection key is invalid". The guest's own
+            // country travels on the Guest object (CountryCode: profileCountryCode).
+            CountryCode: 'IN',
             checkin: searchParams?.checkIn || searchParams?.checkin || '',
             checkout: searchParams?.checkOut || searchParams?.checkout || '',
             propertyID: (hotelData.id || hotelData.propertyID || hotelData.propertyId || '').toString().replace(/^RG:/, ''),
@@ -1712,7 +1719,7 @@ const HotelReviewBooking = () => {
             )}
 
             <div className="border-t border-gray-100 pt-3 mt-3 space-y-3">
-              <h4 className="text-xs font-bold text-gray-600 uppercase">Billing Address</h4>
+              <h4 className="text-xs font-bold text-gray-600 uppercase">Address</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
@@ -2439,7 +2446,7 @@ const HotelReviewBooking = () => {
                             selectedRoom?.isRefundable === true ||
                             selectedRoom?.refundable === true ||
                             (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'));
-                          
+
                           const source = hotelData?.source || selectedRoom?.source;
                           const isNonRef = !isFreeCancel && source !== 'RateGain' && source !== 'RG';
 
@@ -2553,8 +2560,8 @@ const HotelReviewBooking = () => {
                                   key={req.code}
                                   onClick={() => handleRequestToggle(req.code)}
                                   className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs font-medium transition-all text-left w-full ${isSelected
-                                      ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm'
-                                      : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                                    ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-sm'
+                                    : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
                                     }`}
                                 >
                                   <Icon size={14} className={isSelected ? 'text-blue-500' : 'text-gray-400'} />
@@ -3232,7 +3239,7 @@ const HotelReviewBooking = () => {
                         color: '#64748B',
                       }}
                     >
-                      INR {formatPrice(basePrice)}
+                      INR {formatPrice(basePrice + (selectedRoom?.totalDiscount || 0))}
                     </span>
                   </div>
 
@@ -3383,7 +3390,7 @@ const HotelReviewBooking = () => {
                   </div>
 
                   <>
-                    {/* Markup Row */}
+                    {/* Platform Markup Row */}
                     <div
                       style={{
                         display: 'flex',
@@ -3391,6 +3398,7 @@ const HotelReviewBooking = () => {
                         alignItems: 'center',
                         width: '100%',
                         height: '22px',
+                        marginBottom: '8px'
                       }}
                     >
                       <span
@@ -3416,7 +3424,84 @@ const HotelReviewBooking = () => {
                         INR {formatPrice(markupAmount)}
                       </span>
                     </div>
+
+                    {/* Agent Markup Input Row */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        width: '100%',
+                        height: '32px',
+                        marginBottom: '8px'
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: 'Poppins',
+                          fontWeight: 400,
+                          fontSize: 'clamp(14px, 4.5vw, 16px)',
+                          lineHeight: '100%',
+                          color: '#1E293B',
+                        }}
+                      >
+                        Agent Markup
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-500">INR</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={additionalMarkup || ''}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setAdditionalMarkup(isNaN(val) ? 0 : val);
+                          }}
+                          className="w-24 px-2 py-1 text-sm text-right border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                          placeholder="0.00"
+                        />
+                      </div>
+                    </div>
                   </>
+
+                  {/* Offers / Discounts */}
+                  {selectedRoom?.offers?.length > 0 &&
+                    selectedRoom.offers.map((offer: any, idx: number) => (
+                      <div
+                        key={`offer-${idx}`}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          width: '100%',
+                          height: '22px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontFamily: 'Poppins',
+                            fontWeight: 400,
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
+                            lineHeight: '100%',
+                            color: '#16a34a', // green-600
+                          }}
+                        >
+                          {offer.name || 'Discount'}
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: 'Poppins',
+                            fontWeight: 400,
+                            fontSize: 'clamp(12px, 3.5vw, 14px)',
+                            lineHeight: '100%',
+                            color: '#16a34a', // green-600
+                          }}
+                        >
+                          {Number(offer.value || offer.amount) < 0 ? '-' : ''}INR {formatPrice(Math.abs(Number(offer.value || offer.amount || 0)))}
+                        </span>
+                      </div>
+                    ))}
+
                   {/* Total Amount Box */}
                   <div
                     style={{
