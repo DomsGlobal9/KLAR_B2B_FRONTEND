@@ -5,6 +5,11 @@ import { bookInsurancePlan } from '@/api/insuranceService.api';
 import InsuranceNavbar from './InsuranceNavbar';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 
+// --- ISO Country Setup ---
+import countries from 'i18n-iso-countries';
+import enLocale from 'i18n-iso-countries/langs/en.json';
+countries.registerLocale(enLocale);
+
 const calculateAgeAtEntry = (dob: string, startDate: string) => {
   if (!dob) return 22;
   const birthDate = new Date(dob);
@@ -62,9 +67,12 @@ const KlarTravellerDossier: React.FC = () => {
 
   // Sync cache parameters on location changes
   useEffect(() => {
-    if (location.state?.reviewData) sessionStorage.setItem('insurance_reviewData', JSON.stringify(location.state.reviewData));
-    if (location.state?.selectedPlan) sessionStorage.setItem('insurance_selectedPlan', JSON.stringify(location.state.selectedPlan));
-    if (location.state?.bookingId) sessionStorage.setItem('insurance_bookingId', location.state.bookingId);
+    if (location.state?.reviewData)
+      sessionStorage.setItem('insurance_reviewData', JSON.stringify(location.state.reviewData));
+    if (location.state?.selectedPlan)
+      sessionStorage.setItem('insurance_selectedPlan', JSON.stringify(location.state.selectedPlan));
+    if (location.state?.bookingId)
+      sessionStorage.setItem('insurance_bookingId', location.state.bookingId);
   }, [location.state]);
 
   // ===== POST-LOGIN AUTO-FORWARD TUNNEL =====
@@ -74,20 +82,20 @@ const KlarTravellerDossier: React.FC = () => {
       if (savedAuthIntent) {
         try {
           const contextData = JSON.parse(savedAuthIntent);
-          
+
           // Clean up cache parameters out of memory immediately
           sessionStorage.removeItem('insurance_postLoginPayload');
           sessionStorage.removeItem('pendingInsuranceData');
           sessionStorage.removeItem('redirectAfterLogin');
 
           // Directly forward the newly authenticated session down to the payment viewport
-          navigate('/insurance/payment', { 
-            state: { 
+          navigate('/insurance/payment', {
+            state: {
               bookingPayload: contextData.payload,
               amount: contextData.finalAmount,
               selectedPlan: selectedPlan || contextData.selectedPlan,
-              reviewData: reviewData || contextData.reviewData
-            } 
+              reviewData: reviewData || contextData.reviewData,
+            },
           });
           return;
         } catch (error) {
@@ -114,24 +122,45 @@ const KlarTravellerDossier: React.FC = () => {
     } catch (e) {
       console.error('Failed to restore insurance session state:', e);
     }
-
     const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
     const reviewTravellers = planInfo?.iti || reviewData?.isq?.iti || [];
 
     if (reviewTravellers.length > 0 && travellers.length === 0) {
-      const initialTravellers = reviewTravellers.map((rev: any, index: number) => ({
-        id: index + 1,
-        firstName: '',
-        lastName: '',
-        dob: rev.dob || '', 
-        gender: rev.gen === 'M' ? 'Male' : rev.gen === 'F' ? 'Female' : '',
-        passportNumber: '',
-        nomineeName: '',
-        relationship: 'Legal Heir',
-        mobile: '',
-        email: '',
-        passportFile: null,
-      }));
+      let searchedTravellers: any[] = [];
+      try {
+        const cachedSearchData = sessionStorage.getItem('insurance_initial_travellers');
+        if (cachedSearchData) searchedTravellers = JSON.parse(cachedSearchData);
+      } catch (err) {
+        console.error('Failed to parse cached search details:', err);
+      }
+
+      const initialTravellers = reviewTravellers.map((rev: any, index: number) => {
+        let calculatedDob = rev.dob || searchedTravellers[index]?.dob || '';
+
+        if (!calculatedDob && (rev.age || searchedTravellers[index]?.age)) {
+          const targetAge = rev.age || searchedTravellers[index]?.age;
+          const refDate = reviewData?.isq?.sd ? new Date(reviewData.isq.sd) : new Date();
+          const birthYear = refDate.getFullYear() - parseInt(targetAge);
+          const month = String(refDate.getMonth() + 1).padStart(2, '0');
+          const day = String(refDate.getDate()).padStart(2, '0');
+          calculatedDob = `${birthYear}-${month}-${day}`;
+        }
+
+        return {
+          id: index + 1,
+          firstName: '',
+          lastName: '',
+          dob: calculatedDob,
+          gender: rev.gen === 'M' ? 'Male' : rev.gen === 'F' ? 'Female' : '',
+          passportNumber: '',
+          nomineeName: '',
+          relationship: 'Legal Heir',
+          mobile: '',
+          email: '',
+          passportFile: null,
+          age: rev.age || searchedTravellers[index]?.age || '22',
+        };
+      });
       setTravellers(initialTravellers);
     }
   }, [reviewData]);
@@ -146,15 +175,17 @@ const KlarTravellerDossier: React.FC = () => {
       });
     }
 
-    setTravellers((prev) => prev.map((t) => {
-      if (t.id !== id) return t;
-      if (field === 'mobile') {
-        const structuralDigits = value.replace(/\D/g, '');
-        if (structuralDigits.length > 10) return t;
-        return { ...t, [field]: structuralDigits };
-      }
-      return { ...t, [field]: value };
-    }));
+    setTravellers((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        if (field === 'mobile') {
+          const structuralDigits = value.replace(/\D/g, '');
+          if (structuralDigits.length > 10) return t;
+          return { ...t, [field]: structuralDigits };
+        }
+        return { ...t, [field]: value };
+      }),
+    );
   };
 
   const handleFileUpload = (id: number, file: File | undefined) => {
@@ -171,7 +202,11 @@ const KlarTravellerDossier: React.FC = () => {
       return copy;
     });
 
-    setTravellers(prev => prev.map(t => t.id === id ? { ...t, passportFile: file, passportFileName: file.name } : t));
+    setTravellers((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, passportFile: file, passportFileName: file.name } : t,
+      ),
+    );
   };
 
   const addTraveller = () => {
@@ -289,7 +324,7 @@ const KlarTravellerDossier: React.FC = () => {
 
     const payload = {
       bookingId: reviewData?.bid || bookingId,
-      source: "B2B_PORTAL",
+      source: 'B2B_PORTAL',
       ict: reviewData?.isq?.ict || 'International',
       paymentInfos: [{ paymentMedium: 'WALLET', amount: finalAmount }],
       pli: [
@@ -300,8 +335,11 @@ const KlarTravellerDossier: React.FC = () => {
               pid: planInfo?.pid,
               iti: travellers.map((t, index) => {
                 const reviewedAge = reviewData?.isq?.iti?.[index]?.age;
-                const calculatedAge = calculateAgeAtEntry(t.dob, reviewData?.isq?.sd || new Date().toISOString());
-                
+                const calculatedAge = calculateAgeAtEntry(
+                  t.dob,
+                  reviewData?.isq?.sd || new Date().toISOString(),
+                );
+
                 return {
                   id: index + 1,
                   dob: t.dob,
@@ -330,45 +368,71 @@ const KlarTravellerDossier: React.FC = () => {
 
     // ===== AUTHENTICATION INTERCEPTION LAYER =====
     if (!isAuthenticated) {
-      const serializableTravellers = travellers.map(t => ({
+      const serializableTravellers = travellers.map((t) => ({
         ...t,
-        passportFile: null
+        passportFile: null,
       }));
 
       const stateContainer = {
         travellers: serializableTravellers,
         isAgreed: isAgreed,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       };
 
       // Cache structural data parameters & target payment settings
       sessionStorage.setItem('pendingInsuranceData', JSON.stringify(stateContainer));
-      sessionStorage.setItem('insurance_postLoginPayload', JSON.stringify({ payload, finalAmount, selectedPlan, reviewData }));
+      sessionStorage.setItem(
+        'insurance_postLoginPayload',
+        JSON.stringify({ payload, finalAmount, selectedPlan, reviewData }),
+      );
       sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
 
       setIsProcessing(false);
-      
-      navigate('/b2b', {
-        state: {
-          from: window.location.pathname,
-          message: 'Please login to continue with your insurance booking'
-        }
-      });
-      return;
+
+      // navigate('/b2b', {
+      //   state: {
+      //     from: window.location.pathname,
+      //     message: 'Please login to continue with your insurance booking',
+      //   },
+      // });
+      // return;
     }
 
-    try {
-      sessionStorage.removeItem('insurance_reviewData');
-      sessionStorage.removeItem('insurance_selectedPlan');
-      sessionStorage.removeItem('insurance_bookingId');
-      sessionStorage.removeItem('insurance_postLoginPayload');
+    // try {
+    //   sessionStorage.removeItem('insurance_reviewData');
+    //   sessionStorage.removeItem('insurance_selectedPlan');
+    //   sessionStorage.removeItem('insurance_bookingId');
+    //   sessionStorage.removeItem('insurance_postLoginPayload');
 
-      navigate('/insurance/payment', {
+    //   navigate('/insurance/payment', {
+    //     state: {
+    //       bookingPayload: payload,
+    //       amount: finalAmount,
+    //       selectedPlan: selectedPlan,
+    //       reviewData: reviewData,
+    //     },
+    //   });
+    // } catch (error: any) {
+    //   console.log('KlarTravellerDossier Preparation error:', error);
+    //   alert('Something went wrong during preparation.');
+    // } finally {
+    //   setIsProcessing(false);
+    // }
+
+    try {
+      // Clear specific cache strings if necessary, but keep the data live for navigation state tracking
+      sessionStorage.setItem('insurance_pending_dossier_payload', JSON.stringify(payload));
+
+      // 🚀 REDIRECT DIRECTLY TO THE REVIEW AND CONFIRMATION VIEWPORT
+      navigate('/insurance/before-booking-confirmation', {
         state: {
           bookingPayload: payload,
           amount: finalAmount,
           selectedPlan: selectedPlan,
           reviewData: reviewData,
+          rawTravellers: travellers, 
+          bookingId: reviewData?.bid || bookingId,
+          formattedDestination: formattedDestination
         },
       });
     } catch (error: any) {
@@ -377,7 +441,19 @@ const KlarTravellerDossier: React.FC = () => {
     } finally {
       setIsProcessing(false);
     }
+  
   };
+
+  const destinationCountryCode =
+    reviewData?.body?.isq?.isc?.iri?.[0]?.rkey || reviewData?.isq?.isc?.iri?.[0]?.rkey || '';
+
+  let formattedDestination = 'International';
+  if (destinationCountryCode) {
+    const fullCountryName = countries.getName(destinationCountryCode, 'en');
+    formattedDestination = fullCountryName
+      ? `${fullCountryName} (${destinationCountryCode})`
+      : destinationCountryCode;
+  }
 
   if (!selectedPlan) {
     return <div className="p-20 text-center">Invalid Session. Please start a new search.</div>;
@@ -420,10 +496,13 @@ const KlarTravellerDossier: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
             {travellers.map((traveller, index) => {
-              const currentAge = calculateAgeAtEntry(
-                traveller.dob,
-                reviewData?.isq?.sd || new Date().toISOString(),
-              );
+              const currentAge = traveller.dob
+                ? calculateAgeAtEntry(
+                    traveller.dob,
+                    reviewData?.isq?.sd || new Date().toISOString(),
+                  )
+                : (traveller as any).age || '22';
+
               return (
                 <div
                   key={traveller.id}
@@ -455,7 +534,9 @@ const KlarTravellerDossier: React.FC = () => {
                         </div>
                         <div className="flex-1 text-center sm:text-left">
                           <p className="text-xs font-bold text-gray-700">
-                            {traveller.passportFile ? traveller.passportFile.name : (traveller.passportFileName || 'Upload Passport')}
+                            {traveller.passportFile
+                              ? traveller.passportFile.name
+                              : traveller.passportFileName || 'Upload Passport'}
                           </p>
                           <p className="text-[10px] text-gray-400 font-medium mt-0.5">
                             PNG, JPG, PDF | Size &lt; 2MB
@@ -486,7 +567,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-firstName`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            First Name
+                            First Name *
                           </label>
                           <input
                             type="text"
@@ -516,7 +597,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-lastName`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Last Name
+                            Last Name *
                           </label>
                           <input
                             type="text"
@@ -546,7 +627,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <span
                             className={`text-[10px] font-bold uppercase tracking-wider min-w-[50px] ${errors[`${traveller.id}-gender`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Gender
+                            Gender *
                           </span>
                           <div className="flex gap-6">
                             {['Male', 'Female'].map((g) => (
@@ -582,7 +663,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-dob`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Date of Birth
+                            Date of Birth *
                           </label>
                           <input
                             type="date"
@@ -605,7 +686,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-passportNumber`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Passport Number
+                            Passport Number *
                           </label>
                           <input
                             type="text"
@@ -635,7 +716,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-nomineeName`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Nominee Name
+                            Nominee Name *
                           </label>
                           <input
                             type="text"
@@ -657,7 +738,7 @@ const KlarTravellerDossier: React.FC = () => {
                       <div>
                         <div className="relative border border-gray-300 rounded focus-within:border-[#1D2B6B] transition-colors bg-white px-3 py-2">
                           <label className="absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                            Relationship
+                            Relationship *
                           </label>
                           <select
                             value={traveller.relationship}
@@ -684,7 +765,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-mobile`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Mobile Number
+                            Mobile Number *
                           </label>
                           <input
                             type="text"
@@ -711,7 +792,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <label
                             className={`absolute -top-2 left-2 bg-white px-1 text-[10px] font-bold uppercase tracking-wider ${errors[`${traveller.id}-email`] ? 'text-red-500' : 'text-gray-400'}`}
                           >
-                            Email ID
+                            Email ID *
                           </label>
                           <input
                             type="email"
@@ -779,8 +860,7 @@ const KlarTravellerDossier: React.FC = () => {
               )}
             </div>
           </div>
-
-          <div className="lg:col-span-4 lg:sticky lg:top-6 space-y-6">
+          <div className="lg:col-span-4 lg:sticky lg:top-6 space-y-4">
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="bg-[#F8FAFC] px-4 py-3 border-b border-gray-200 font-bold text-xs text-gray-500 uppercase tracking-wider">
                 Plan Summary
@@ -792,7 +872,12 @@ const KlarTravellerDossier: React.FC = () => {
                     <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wide mb-0.5">
                       Destination
                     </p>
-                    <p className="text-xs font-bold text-gray-800">Spain</p>
+                    <p
+                      className="text-xs font-bold text-gray-800 truncate"
+                      title={formattedDestination}
+                    >
+                      {formattedDestination}
+                    </p>
                   </div>
                   <div>
                     <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wide mb-0.5">
@@ -812,79 +897,116 @@ const KlarTravellerDossier: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-1">
-                  <div className="flex justify-between items-center mb-2">
-                    <p className="text-xs font-bold text-gray-800">
-                      Plan for: Traveller 1 <span className="text-gray-400 font-normal">|</span>{' '}
-                      {travellers[0]?.dob
+                <div className="pt-1 space-y-4">
+                  {(reviewData?.iinfo?.pli?.[0]?.pi?.[0]?.iti || reviewData?.isq?.iti || [{}]).map(
+                    (revTraveller: any, idx: number) => {
+                      const structuralAge = travellers[idx]?.dob
                         ? calculateAgeAtEntry(
-                            travellers[0].dob,
+                            travellers[idx].dob,
                             reviewData?.isq?.sd || new Date().toISOString(),
                           )
-                        : '22'}{' '}
-                      yrs
-                    </p>
-                    <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">
-                      Price
-                    </span>
-                  </div>
+                        : revTraveller?.age || '22';
 
-                  <div className="border border-yellow-200 rounded-lg p-3 bg-gradient-to-r from-amber-50/70 to-orange-50/30 flex justify-between items-center relative overflow-hidden">
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-sm font-black text-[#1D2B6B] italic tracking-tighter">
-                          Klar
-                        </span>
-                        <span className="text-[10px] font-extrabold text-amber-600 bg-amber-100/80 px-1.5 py-0.5 rounded uppercase tracking-wider scale-90 origin-left">
-                          {selectedPlan?.tier || 'Gold Plus'}
-                        </span>
-                      </div>
-                      <p className="text-[9px] font-semibold text-slate-500 mt-1">
-                        24/7 Assistance | $100,000 Travel Cover
-                      </p>
-                    </div>
+                      const singlePassengerPrice =
+                        revTraveller?.fd?.ifc?.TF ||
+                        revTraveller?.fd?.ifc?.SP ||
+                        selectedPlan?.price ||
+                        0;
 
-                    <div className="text-right shrink-0">
-                      <p className="text-sm font-black text-slate-900">
-                        ₹{selectedPlan?.price?.toLocaleString() || '2,025'}
-                      </p>
-                      <p className="text-[8px] text-gray-400 font-medium">Inc. Gst</p>
-                      <div className="mt-1 bg-green-100 text-green-700 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full inline-flex items-center gap-0.5">
-                        🪙 EARN ₹200*
-                      </div>
-                    </div>
-                  </div>
+                      return (
+                        <div key={idx} className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <p className="text-xs font-bold text-gray-800">
+                              Plan for: Traveller {idx + 1}{' '}
+                              <span className="text-gray-400 font-normal">|</span> {structuralAge}{' '}
+                              yrs
+                            </p>
+                            {idx === 0 && (
+                              <span className="text-[9px] text-gray-400 font-bold uppercase tracking-wider">
+                                Price
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="border border-yellow-200 rounded-lg p-3 bg-gradient-to-r from-amber-50/70 to-orange-50/30 flex justify-between items-center relative overflow-hidden">
+                            <div className="w-full">
+                              <div className="flex items-center gap-1">
+                                <span className="text-sm font-black text-[#1D2B6B] italic tracking-tighter">
+                                  Klar
+                                </span>
+                                <span className="text-[10px] font-extrabold text-amber-600 bg-amber-100/80 px-1.5 py-0.5 rounded uppercase tracking-wider scale-90 origin-left">
+                                  {reviewData?.iinfo?.pli?.[0]?.pi?.[0]?.pi ||
+                                    selectedPlan?.tier ||
+                                    selectedPlan?.name ||
+                                    'Gold Plus'}
+                                </span>
+                              </div>
+                              <p className="text-[9px] font-semibold text-slate-500 mt-1">
+                                24/7 Assistance |{' '}
+                                {reviewData?.iinfo?.pli?.[0]?.pi?.[0]?.pn ||
+                                  selectedPlan?.travelCoverAmount ||
+                                  '$100,000'}{' '}
+                                Travel Cover
+                              </p>
+
+                              {/* --- DYNAMIC BENEFITS RENDER PIPELINE --- */}
+                              {selectedPlan?.benefits && selectedPlan.benefits.length > 0 && (
+                                <div className="mt-2 pt-2 border-t border-amber-200/60 max-h-[100px] overflow-y-auto space-y-1 pr-1 scrollbar-thin">
+                                  {selectedPlan.benefits
+                                    .slice(0, 6)
+                                    .map((benefit: string, bIdx: number) => (
+                                      <p
+                                        key={bIdx}
+                                        className="text-[9px] text-gray-600 font-medium flex items-center gap-1"
+                                      >
+                                        • {benefit}
+                                      </p>
+                                    ))}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="text-right shrink-0 self-start">
+                              <p className="text-sm font-black text-slate-900">
+                                ₹{singlePassengerPrice.toLocaleString()}
+                              </p>
+                              <p className="text-[8px] text-gray-400 font-medium">Inc. Gst</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    },
+                  )}
                 </div>
 
+                {/* Removed dropdown arrow text from Total layout card block */}
                 <div className="flex justify-between items-center bg-[#F8FAFC] px-3 py-3 rounded-lg border border-gray-200/60 mt-2">
-                  <span className="text-xs font-bold text-gray-700 flex items-center gap-1 cursor-pointer">
-                    Total <span className="text-[10px] text-gray-400">▼</span>
-                  </span>
+                  <span className="text-xs font-bold text-gray-700">Total</span>
                   <span className="text-sm font-black text-slate-900">
                     ₹{((selectedPlan?.price || 0) * (travellers.length || 1)).toLocaleString()}
                   </span>
                 </div>
               </div>
             </div>
+
+            {/* --- ACTION BUTTONS LAYER (Relocated cleanly directly beneath Plan Summary) --- */}
+            <div className="flex w-full gap-3 pt-2">
+              <button
+                onClick={() => navigate(-1)}
+                className="w-1/2 border border-[#1D2B6B] text-[#1D2B6B] hover:bg-gray-50 py-3 rounded font-bold text-xs uppercase tracking-widest transition text-center"
+              >
+                Back
+              </button>
+              <button
+                disabled={isProcessing}
+                onClick={handleFinalSubmit}
+                className="w-1/2 bg-[#1D2B6B] hover:bg-[#152052] text-white py-3 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-sm transition"
+              >
+                {isProcessing ? <Loader2 className="animate-spin" size={14} /> : 'Continue'}
+              </button>
+            </div>
           </div>
         </div>
-
-        <div className="flex justify-start gap-4 items-center mt-8 border-t border-gray-200 pt-6">
-          <button
-            onClick={() => navigate(-1)}
-            className="border border-[#1D2B6B] text-[#1D2B6B] hover:bg-gray-50 px-10 py-2.5 rounded font-bold text-xs uppercase tracking-widest min-w-[120px] transition"
-          >
-            Back
-          </button>
-          <button
-            disabled={isProcessing}
-            onClick={handleFinalSubmit}
-            className="bg-[#1D2B6B] hover:bg-[#152052] text-white px-10 py-2.5 rounded font-bold text-xs uppercase tracking-widest min-w-[140px] flex items-center justify-center gap-2 shadow-sm transition"
-          >
-            {isProcessing ? <Loader2 className="animate-spin" size={14} /> : 'Continue'}
-          </button>
-        </div>
-
         <div className="mt-10 bg-white border border-gray-200 rounded-lg p-5 shadow-sm max-w-4xl">
           <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
             Disclaimers :
