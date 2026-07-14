@@ -63,7 +63,7 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
         <div className="flex items-center cursor-pointer select-none" onClick={() => navigate('/')}>
           <img
             src="/images/logo.png"
-            alt="Klar Travels"
+            alt="KlarTravels"
             className="h-10 w-auto sm:h-12 object-contain"
           />
         </div>
