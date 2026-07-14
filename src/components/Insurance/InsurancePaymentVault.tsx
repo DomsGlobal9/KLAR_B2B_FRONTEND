@@ -27,29 +27,69 @@ const InsurancePaymentVault: React.FC = () => {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   
   // ===== HYBRIDS DATA STATE TRACKERS: CHECKS ROUTE AND LOCAL CACHE =====
-  const [bookingPayload, setBookingPayload] = useState<any>(() => {
-    if (location.state?.bookingPayload) return location.state.bookingPayload;
-    const cached = sessionStorage.getItem('insurance_payment_bookingPayload');
-    return cached ? JSON.parse(cached) : null;
-  });
+const [bookingPayload, setBookingPayload] = useState<any>(() => {
+  if (location.state?.bookingPayload) return location.state.bookingPayload;
+  
+  // 1. Check if we just redirected here from an authentication loop
+  const postLoginStr = sessionStorage.getItem('insurance_postLoginPayload');
+  if (postLoginStr) {
+    try {
+      return JSON.parse(postLoginStr).payload;
+    } catch { return null; }
+  }
+  
+  // 2. Fall back to standard payment cache fallback key
+  const cached = sessionStorage.getItem('insurance_payment_bookingPayload');
+  return cached ? JSON.parse(cached) : null;
+});
 
-  const [amount, setAmount] = useState<number | null>(() => {
-    if (location.state?.amount !== undefined) return location.state.amount;
-    const cached = sessionStorage.getItem('insurance_payment_amount');
-    return cached ? Number(cached) : null;
-  });
+const [amount, setAmount] = useState<number | null>(() => {
+  if (location.state?.amount !== undefined) return location.state.amount;
 
-  const [selectedPlan, setSelectedPlan] = useState<any>(() => {
-    if (location.state?.selectedPlan) return location.state.selectedPlan;
-    const cached = sessionStorage.getItem('insurance_selectedPlan');
-    return cached ? JSON.parse(cached) : null;
-  });
+  const postLoginStr = sessionStorage.getItem('insurance_postLoginPayload');
+  if (postLoginStr) {
+    try {
+      return Number(JSON.parse(postLoginStr).finalAmount);
+    } catch { return null; }
+  }
 
-  const [reviewData, setReviewData] = useState<any>(() => {
-    if (location.state?.reviewData) return location.state.reviewData;
-    const cached = sessionStorage.getItem('insurance_reviewData');
-    return cached ? JSON.parse(cached) : null;
-  });
+  const cached = sessionStorage.getItem('insurance_payment_amount');
+  return cached ? Number(cached) : null;
+});
+
+const [selectedPlan, setSelectedPlan] = useState<any>(() => {
+  if (location.state?.selectedPlan) return location.state.selectedPlan;
+
+  const postLoginStr = sessionStorage.getItem('insurance_postLoginPayload');
+  if (postLoginStr) {
+    try {
+      return JSON.parse(postLoginStr).selectedPlan;
+    } catch { return null; }
+  }
+
+  const cached = sessionStorage.getItem('insurance_selectedPlan');
+  return cached ? JSON.parse(cached) : null;
+});
+
+const [reviewData, setReviewData] = useState<any>(() => {
+  if (location.state?.reviewData) return location.state.reviewData;
+
+  const postLoginStr = sessionStorage.getItem('insurance_postLoginPayload');
+  if (postLoginStr) {
+    try {
+      return JSON.parse(postLoginStr).reviewData;
+    } catch { return null; }
+  }
+
+  const cached = sessionStorage.getItem('insurance_reviewData');
+  return cached ? JSON.parse(cached) : null;
+});
+
+
+
+
+
+
 
   const paymentOptions = [
     { id: 'wallets', label: 'Wallets', icon: <Wallet size={18}/> },
