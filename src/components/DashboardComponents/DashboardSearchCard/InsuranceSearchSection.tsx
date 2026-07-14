@@ -312,11 +312,47 @@ const InsuranceSearchSection: React.FC = () => {
 
   const updateTraveller = (index: number, field: keyof Traveller, value: string) => {
     const newDetails = [...formData.travellerDetails];
-    newDetails[index][field] = value;
-    if (field === 'dob' && value) {
-      newDetails[index].age = calculateAge(value, formData.startDate);
-      setErrors((prev) => ({ ...prev, travellers: undefined }));
+
+    if (field === 'dob') {
+      if (value) {
+        const calculatedAge = parseInt(calculateAge(value, formData.startDate) || '0');
+
+        // Prevent selecting a DOB that results in an age under 18
+        if (calculatedAge < 18) {
+          setErrors((prev) => ({ ...prev, travellers: 'Travellers must be 18 years or older.' }));
+          return;
+        }
+
+        newDetails[index].dob = value;
+        newDetails[index].age = calculatedAge.toString();
+        setErrors((prev) => ({ ...prev, travellers: undefined }));
+      } else {
+        newDetails[index].dob = '';
+      }
     }
+
+    if (field === 'age') {
+      if (value) {
+        const ageNum = parseInt(value);
+        if (ageNum < 18) return; 
+
+        newDetails[index].age = value;
+
+        // Calculate precise approximate DOB using the selected age and travel start date reference
+        const refDate = formData.startDate ? new Date(formData.startDate) : new Date();
+        const birthYear = refDate.getFullYear() - ageNum;
+
+        const month = String(refDate.getMonth() + 1).padStart(2, '0');
+        const day = String(refDate.getDate()).padStart(2, '0');
+
+        newDetails[index].dob = `${birthYear}-${month}-${day}`;
+        setErrors((prev) => ({ ...prev, travellers: undefined }));
+      } else {
+        newDetails[index].age = '';
+        newDetails[index].dob = '';
+      }
+    }
+
     setFormData((prev) => ({ ...prev, travellerDetails: newDetails }));
   };
 
@@ -364,14 +400,19 @@ const InsuranceSearchSection: React.FC = () => {
 
     setIsSubmitting(true);
 
+    // 
     try {
       const payload = buildIsqPayload();
       const response = await searchInsurancePackages(payload);
       console.log('InsuranceSearchSection Insurance Search Response:', response);
       if (response) {
+        // ⬇️ ADD THIS LINE: Caches the inputted traveler DOBs and ages to session memory
+        sessionStorage.setItem('insurance_initial_travellers', JSON.stringify(formData.travellerDetails));
+        
         navigate('/insurance/search', { state: response });
       }
-    } catch (error) {
+    }
+    catch (error) {
       console.error('Search failed:', error);
       alert('Search failed. Please check your data and try again.');
     } finally {
@@ -869,6 +910,10 @@ const TravellerSelector: React.FC<{
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  const refDate = new Date();
+  const maxYear = refDate.getFullYear() - 18;
+  const maxDobStr = `${maxYear}-${String(refDate.getMonth() + 1).padStart(2, '0')}-${String(refDate.getDate()).padStart(2, '0')}`;
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
@@ -953,6 +998,7 @@ const TravellerSelector: React.FC<{
                       <input
                         type="date"
                         value={traveller.dob}
+                        max={maxDobStr}
                         onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
                         className={`w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500 ${error && !traveller.dob ? 'border-red-400' : ''}`}
                       />
@@ -963,11 +1009,14 @@ const TravellerSelector: React.FC<{
                         className="w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500"
                       >
                         <option value="">Age</option>
-                        {[...Array(120)].map((_, i) => (
-                          <option key={i} value={i + 1}>
-                            {i + 1} yrs
-                          </option>
-                        ))}
+                        {[...Array(83)].map((_, i) => {
+                          const ageOption = i + 18; 
+                          return (
+                            <option key={ageOption} value={ageOption}>
+                              {ageOption} yrs
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
                   </div>
@@ -1058,6 +1107,7 @@ const TravellerSelector: React.FC<{
                     <input
                       type="date"
                       value={traveller.dob}
+                      max={maxDobStr}
                       onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
                       className={`w-full bg-gray-50 border rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 ${error && !traveller.dob ? 'border-red-400' : ''}`}
                     />
@@ -1072,11 +1122,14 @@ const TravellerSelector: React.FC<{
                       className="w-full bg-gray-50 border rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
                     >
                       <option value="">Select Age</option>
-                      {[...Array(120)].map((_, i) => (
-                        <option key={i} value={i + 1}>
-                          {i + 1} years
-                        </option>
-                      ))}
+                      {[...Array(83)].map((_, i) => {
+                        const ageOption = i + 18;
+                        return (
+                          <option key={ageOption} value={ageOption}>
+                            {ageOption} yrs
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
