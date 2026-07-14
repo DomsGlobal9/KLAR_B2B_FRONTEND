@@ -573,42 +573,16 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const isCombo = optionType === 'CRCM' || optionType === 'CRSM';
     const roomTitle = isCombo ? 'Mixed Rooms / Mixed Meals' : title;
 
-    // Cancellation policy — backend-derived label is the source of truth (both TJ & RG)
-    let cancelStr =
-      refundableLabel ||
-      features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
-      (cancellationPolicies && cancellationPolicies.length > 0
-        ? cancellationPolicies.some((p) => p.isRefundable || parseFloat(p.amount) === 0)
-          ? 'Free Cancellation'
-          : 'Non Refundable'
-        : 'Non Refundable');
+    // Cancellation policy
+    const isFreeCancel = (cancellationPolicies &&
+      cancellationPolicies.length > 0 &&
+      parseFloat(cancellationPolicies[0].amount) === 0) ||
+      isRefundable === true ||
+      (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'));
 
-    const isRefPolicy = refundableLabel
-      ? !/non[-\s]?refundable/i.test(refundableLabel)
-      : (cancellationPolicies?.some((p) => p.isRefundable || parseFloat(p.amount) === 0) ||
-        (cancelStr.toUpperCase().includes('REFUNDABLE') && !cancelStr.toUpperCase().includes('NON')) ||
-        cancelStr.toUpperCase().includes('FREE CANCELLATION'));
-
-    const isNonRefPolicy =
-      cancellationPolicies?.some((p) => !p.isRefundable && parseFloat(p.amount) !== 0) ||
-      cancelStr.toUpperCase().includes('NFR') ||
-      cancelStr.toUpperCase().includes('NON');
-
-    if (cancelStr.trim().toLowerCase().endsWith('from')) {
-      const fromDate = cancellationPolicies?.[0]?.fromDate;
-      if (fromDate) {
-        cancelStr = `${cancelStr.replace(/\s+from\s*$/i, ' from')} ${new Date(fromDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
-      } else {
-        cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
-      }
-    }
-
-    const isRefundable =
-      (cancelStr.toLowerCase().includes('refundable') && !cancelStr.toLowerCase().includes('non')) ||
-      cancelStr.toLowerCase().includes('free cancellation');
-    const formattedCancelStr = isRefundable
-      ? `✓ ${cancelStr.includes('Refundable') ? 'Free Cancellation' : cancelStr}`
-      : `X ${cancelStr.includes('Non') ? cancelStr : 'Non Refundable'}`;
+    let formattedCancelStr = isFreeCancel ? (refundableLabel || '✓ Free Cancellation') : (refundableLabel || 'X Non Refundable');
+    const isRefPolicy = isFreeCancel;
+    const isNonRefPolicy = !isFreeCancel;
 
     // Amenities — board comes from the supplier (via backend). Do NOT fabricate
     // "Room Only" when it's absent; show an honest neutral label instead.
@@ -719,8 +693,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <div className="flex mt-1">
                     <span
                       className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
-                          ? 'text-green-700'
-                          : 'text-red-700'
+                        ? 'text-green-700'
+                        : 'text-red-700'
                         }`}
                       style={{ fontFamily: 'Inter, sans-serif' }}
                     >
@@ -802,32 +776,20 @@ const RoomCard: React.FC<RoomCardProps> = ({
       ) ||
       '';
 
-    // Backend is the source of truth for refundable (derived once for both TJ & RG).
-    // Fall back to the legacy heuristic only if the backend field is absent.
-    const isRefPolicy =
-      typeof isRefundable === 'boolean'
-        ? isRefundable
-        : (cancellationPolicies?.some((p) => p.isRefundable || parseFloat(p.amount) === 0) || false);
+    const isFreeCancel = (cancellationPolicies &&
+      cancellationPolicies.length > 0 &&
+      parseFloat(cancellationPolicies[0].amount) === 0) ||
+      isRefundable === true ||
+      (hotelData?.cancellationPolicy && hotelData.cancellationPolicy.toUpperCase().includes('FREE CANCELLATION'));
 
-    let cancelStr =
-      refundableLabel ||
-      features.find((f) => f.includes('Cancellation') || f.includes('Refundable')) ||
-      (isRefPolicy ? '✓ Free Cancellation' : 'Non Refundable');
-
-    if (cancelStr.trim().toLowerCase().endsWith('from')) {
-      const fromDate = cancellationPolicies?.[0]?.fromDate;
-      if (fromDate) {
-        cancelStr = `${cancelStr.replace(/\s+from\s*$/i, ' from')} ${new Date(fromDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
-      } else {
-        cancelStr = cancelStr.replace(/\s+from\s*$/i, '').trim();
-      }
-    }
+    let cancelStr = isFreeCancel ? (refundableLabel || '✓ Free Cancellation') : (refundableLabel || 'Non Refundable');
+    const isRefPolicy = isFreeCancel;
 
     const otherFeatures = features.filter(
       (f) =>
         (!mealStr ||
           (!f.toLowerCase().includes(mealStr.toLowerCase()) &&
-           !mealStr.toLowerCase().includes(f.toLowerCase()))) &&
+            !mealStr.toLowerCase().includes(f.toLowerCase()))) &&
         !f.toLowerCase().includes('cancellation') &&
         !f.toLowerCase().includes('refundable') &&
         !f.includes('left!'),
@@ -838,8 +800,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const maxGuests = roomInfo && roomInfo.length > 1
       ? `MAX ${totalAdults + totalChildren} GUESTS`
       : adults
-      ? `MAX ${adults + (children || 0)} GUESTS`
-      : null;
+        ? `MAX ${adults + (children || 0)} GUESTS`
+        : null;
 
     const creditOffer = offers?.find((o: any) =>
       (o.name || o.description || '').toLowerCase().includes('credit') ||
@@ -850,8 +812,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const bannerText = creditOffer
       ? (creditOffer.description || creditOffer.name || '').replace(/\s?\(\d+\)/g, '')
       : bookingNotes
-      ? bookingNotes.slice(0, 80)
-      : null;
+        ? bookingNotes.slice(0, 80)
+        : null;
 
     return (
       <div
@@ -1003,7 +965,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 (inc) =>
                   !mealStr ||
                   (!inc.toLowerCase().includes(mealStr.toLowerCase()) &&
-                   !mealStr.toLowerCase().includes(inc.toLowerCase()))
+                    !mealStr.toLowerCase().includes(inc.toLowerCase()))
               );
               if (cleanInclusions.length === 0) return null;
               return (
@@ -1034,7 +996,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                       className={`text-[11px] font-medium flex items-center gap-1 ${isRefPolicy ? 'text-green-700' : 'text-red-600'}`}
                       style={{ fontFamily: 'Inter, sans-serif' }}
                     >
-                      {isRefPolicy ? `✓ ${refundableLabel || 'Free Cancellation'}` : `✗ ${refundableLabel || 'Non-Refundable'}`}
+                      {cancelStr}
                     </span>
                   );
                 }

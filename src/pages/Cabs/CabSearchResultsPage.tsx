@@ -35,19 +35,31 @@ export default function CabSearchResultsPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
   const [activePax, setActivePax] = useState<string | null>(null);
-  const [activeFilter, setActiveFilter] = useState<
-    | 'all'
-    | 'sedan'
-    | 'mini-bus'
-    | 'mini-van'
-    | 'suv'
-    | 'convertable'
-    | 'bus'
-    | 'limousine'
-    | 'hatchback'
-  >('all');
+  const [activeFilter, setActiveFilter] = useState<string>('all');
   const [priceMin, setPriceMin] = useState<number>(0);
   const [priceMax, setPriceMax] = useState<number>(50000);
+  const [absPriceMin, setAbsPriceMin] = useState<number>(0);
+  const [absPriceMax, setAbsPriceMax] = useState<number>(50000);
+  
+  // Dynamic filter options
+  const [availablePax, setAvailablePax] = useState<number[]>([]);
+  const [availableVehicleTypes, setAvailableVehicleTypes] = useState<string[]>([]);
+
+  useEffect(() => {
+    let result = cabs;
+
+    if (activePax) {
+      result = result.filter((c) => (c.seats || 4) >= parseInt(activePax));
+    }
+
+    if (activeFilter !== 'all') {
+      result = result.filter((c) => c.vehicleType?.toLowerCase() === activeFilter.toLowerCase());
+    }
+
+    result = result.filter((c) => c.price >= priceMin && c.price <= priceMax);
+
+    setFilteredCabs(result);
+  }, [cabs, activePax, activeFilter, priceMin, priceMax]);
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
@@ -253,7 +265,25 @@ export default function CabSearchResultsPage() {
       });
 
       setCabs(mappedCabs);
-      setFilteredCabs(mappedCabs);
+      // setFilteredCabs(mappedCabs); // Now handled by useEffect
+
+      // Extract dynamic filter values
+      const prices = mappedCabs.map((c: any) => c.price);
+      const minP = prices.length ? Math.floor(Math.min(...prices)) : 0;
+      const maxP = prices.length ? Math.ceil(Math.max(...prices)) : 50000;
+      setAbsPriceMin(minP);
+      setAbsPriceMax(maxP);
+      setPriceMin(minP);
+      setPriceMax(maxP);
+
+      const paxSet = new Set<number>();
+      const vehicleTypeSet = new Set<string>();
+      mappedCabs.forEach((c: any) => {
+        if (c.seats) paxSet.add(Number(c.seats));
+        if (c.vehicleType) vehicleTypeSet.add(c.vehicleType);
+      });
+      setAvailablePax(Array.from(paxSet).sort((a, b) => a - b));
+      setAvailableVehicleTypes(Array.from(vehicleTypeSet).sort());
     } catch (err: any) {
       console.error('Failed to fetch cab quotes:', err);
       setError("We couldn't find any cabs for your selection. Please try another route or time.");
@@ -271,15 +301,15 @@ export default function CabSearchResultsPage() {
     return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80&w=400'; // Default Sedan
   };
 
-  const applyFilter = (filter: 'all' | 'sedan' | 'suv' | 'luxury') => {
+  const applyFilter = (filter: string) => {
     setActiveFilter(filter);
-    if (filter === 'all') {
-      setFilteredCabs(cabs);
-    } else {
-      setFilteredCabs(
-        cabs.filter((c) => c.vehicleType.toLowerCase().includes(filter.toLowerCase())),
-      );
-    }
+  };
+  
+  const resetFilters = () => {
+    setActiveFilter('all');
+    setActivePax(null);
+    setPriceMin(absPriceMin);
+    setPriceMax(absPriceMax);
   };
 
   const handleSelectCab = (cab: any) => {
@@ -395,7 +425,7 @@ export default function CabSearchResultsPage() {
                   Filters
                 </h2>
                 <button
-                  onClick={() => applyFilter('all')}
+                  onClick={resetFilters}
                   className="text-xs font-bold text-blue-600 hover:underline"
                 >
                   Reset
@@ -415,16 +445,16 @@ export default function CabSearchResultsPage() {
                       <div
                         className="absolute h-1 bg-blue-600 rounded-full"
                         style={{
-                          left: `${(priceMin / 50000) * 100}%`,
-                          right: `${100 - (priceMax / 50000) * 100}%`,
+                          left: `${absPriceMax > absPriceMin ? ((priceMin - absPriceMin) / (absPriceMax - absPriceMin)) * 100 : 0}%`,
+                          right: `${absPriceMax > absPriceMin ? 100 - ((priceMax - absPriceMin) / (absPriceMax - absPriceMin)) * 100 : 0}%`,
                         }}
                       ></div>
 
                       {/* Min Handle */}
                       <input
                         type="range"
-                        min="0"
-                        max="50000"
+                        min={absPriceMin}
+                        max={absPriceMax}
                         value={priceMin}
                         onChange={(e) => {
                           const val = Number(e.target.value);
@@ -438,8 +468,8 @@ export default function CabSearchResultsPage() {
                       {/* Max Handle */}
                       <input
                         type="range"
-                        min="0"
-                        max="50000"
+                        min={absPriceMin}
+                        max={absPriceMax}
                         value={priceMax}
                         onChange={(e) => {
                           const val = Number(e.target.value);
@@ -469,29 +499,16 @@ export default function CabSearchResultsPage() {
                     Pax
                   </h3>
                   <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: '4', label: '4 Pax' },
-                      { id: '6', label: '6 Pax' },
-                      { id: '12', label: '12 Pax' },
-                    ].map((option) => (
+                    {availablePax.map((pax) => (
                       <button
-                        key={option.id}
-                        onClick={() => {
-                          if (activePax === option.id) {
-                            setActivePax(null);
-                            setFilteredCabs(cabs);
-                          } else {
-                            setActivePax(option.id);
-                            const paxCount = parseInt(option.id);
-                            setFilteredCabs(cabs.filter((c) => (c.seats || 4) >= paxCount));
-                          }
-                        }}
-                        className={`py-1.5 px-0.5 rounded-lg border text-[11px] font-semibold transition-all duration-200 text-center w-full ${activePax === option.id
+                        key={pax}
+                        onClick={() => setActivePax(activePax === String(pax) ? null : String(pax))}
+                        className={`py-1.5 px-0.5 rounded-lg border text-[11px] font-semibold transition-all duration-200 text-center w-full ${activePax === String(pax)
                             ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100'
                             : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
                           }`}
                       >
-                        {option.label}
+                        {pax} Pax
                       </button>
                     ))}
                   </div>
@@ -504,25 +521,16 @@ export default function CabSearchResultsPage() {
                     Vehicle Type
                   </h3>
                   <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'sedan', label: 'Sedan' },
-                      { id: 'suv', label: 'SUV' },
-                      { id: 'limousine', label: 'Limousine' },
-                      { id: 'mini-bus', label: 'Mini Bus' },
-                      { id: 'convertable', label: 'Convertab' },
-                      { id: 'hatchback', label: 'Hatchback' },
-                      { id: 'mini-van', label: 'Mini Van' },
-                      { id: 'bus', label: 'Bus' },
-                    ].map((option) => (
+                    {availableVehicleTypes.map((vt) => (
                       <button
-                        key={option.id}
-                        onClick={() => applyFilter(option.id as any)}
-                        className={`py-2.5 px-1 rounded-xl border text-[13px] font-semibold transition-all duration-200 text-center break-words leading-tight min-h-[44px] flex items-center justify-center ${activeFilter === option.id
+                        key={vt}
+                        onClick={() => applyFilter(activeFilter === vt ? 'all' : vt)}
+                        className={`py-2.5 px-1 rounded-xl border text-[13px] font-semibold transition-all duration-200 text-center break-words leading-tight min-h-[44px] flex items-center justify-center ${activeFilter === vt
                             ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100'
                             : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
                           }`}
                       >
-                        {option.label}
+                        {vt}
                       </button>
                     ))}
                   </div>
@@ -576,7 +584,7 @@ export default function CabSearchResultsPage() {
                   Try clearing your filters to see more vehicle options.
                 </p>
                 <button
-                  onClick={() => applyFilter('all')}
+                  onClick={resetFilters}
                   className="text-blue-600 font-bold hover:underline"
                 >
                   Clear all filters
