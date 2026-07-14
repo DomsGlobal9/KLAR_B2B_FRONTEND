@@ -222,7 +222,7 @@ const HotelFilters = ({
           if (n > 0) return n;
         }
       }
-    } catch {}
+    } catch { }
     return 1;
   }, [nightsProp]);
 
@@ -273,33 +273,33 @@ const HotelFilters = ({
       const sortedPrices = [...prices].sort((a, b) => a - b);
       const p80 = sortedPrices[Math.floor(sortedPrices.length * 0.8)] || maxPrice;
       const rangeForStep = Math.max(p80 - minPrice, 1000);
-      
+
       const rawStep = rangeForStep / 3;
       const niceSteps = [500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 50000, 100000];
       let step = niceSteps.find((s) => s >= rawStep) || niceSteps[niceSteps.length - 1];
 
       let currentMin = Math.floor(minPrice / step) * step;
-      
+
       const boundaries = [];
       let i = 0;
-      
+
       while (currentMin < maxPrice && i < 4) {
         let currentMax = currentMin + step;
-        
+
         const isFirst = i === 0;
         const isLast = i === 3 || currentMax >= maxPrice;
-        
+
         let actualMin = isFirst ? currentMin : currentMin + 1;
-        
+
         let label = '';
         if (isFirst && actualMin <= 0) {
-           actualMin = 0;
-           label = `Up to ₹${currentMax.toLocaleString('en-IN')}`;
+          actualMin = 0;
+          label = `Up to ₹${currentMax.toLocaleString('en-IN')}`;
         } else if (isLast && currentMax < maxPrice) {
-           label = `₹${actualMin.toLocaleString('en-IN')} & Above`;
-           currentMax = Number.MAX_SAFE_INTEGER;
+          label = `₹${actualMin.toLocaleString('en-IN')} & Above`;
+          currentMax = Number.MAX_SAFE_INTEGER;
         } else {
-           label = `₹${actualMin.toLocaleString('en-IN')} – ₹${currentMax.toLocaleString('en-IN')}`;
+          label = `₹${actualMin.toLocaleString('en-IN')} – ₹${currentMax.toLocaleString('en-IN')}`;
         }
 
         boundaries.push({
@@ -769,7 +769,7 @@ const HotelFilters = ({
           <div className="flex flex-col gap-3">
             {validSuggested.map((opt) => {
               let checked = false;
-              let onChange = () => {};
+              let onChange = () => { };
               let count = 0;
 
               if (opt.type === 'star') {
@@ -1019,60 +1019,7 @@ const HotelFilters = ({
         )}
       </div>
 
-      {/* ── Hotel Providers ── */}
-      <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
-        <h4
-          className="font-bold text-[15px] text-gray-900 mb-1"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          Hotel Providers
-        </h4>
-        {[
-          { id: 'TJ', label: 'TripJack' },
-          { id: 'RG', label: 'RateGain' },
-        ].map((opt) => {
-          const checked = selectedProviders.includes(opt.id);
-          return (
-            <label
-              key={opt.id}
-              className="flex items-center gap-3 cursor-pointer group"
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              <span
-                className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
-              >
-                {checked && (
-                  <svg
-                    className="w-2.5 h-2.5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={3}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                )}
-              </span>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => handleProviderToggle(opt.id)}
-                className="sr-only"
-              />
-              <span
-                className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
-              >
-                {opt.label}{' '}
-                <span className="text-gray-400 font-normal">({providerCounts[opt.id] || 0})</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
+
 
       {/* ── 3. Stay Type ── */}
       <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { setupInterceptors } from './interceptors';
 
 const cabsAPI = axios.create({
   baseURL: (import.meta.env.VITE_BACKEND_CABS_URL || 'http://localhost:5016').replace(/\/$/, ''),
@@ -7,6 +8,11 @@ const cabsAPI = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// Attach the agent JWT (and 401 handling) so the cabs-service can identify the
+// agent and debit their Klar wallet server-side (B2B flow). Guests simply send
+// no token and the backend treats the booking as GUEST (Razorpay).
+setupInterceptors(cabsAPI);
 
 /**
  * Search for locations using strings
@@ -79,7 +85,10 @@ export const getCabQuotes = async (searchParams: any) => {
  */
 export const createCabBooking = async (bookingData: any) => {
   try {
-    const response = await cabsAPI.post('/booking/create', bookingData);
+    // This is the agent (B2B) portal — the backend debits the agent Klar wallet.
+    const response = await cabsAPI.post('/booking/create', bookingData, {
+      headers: { 'x-client-type': 'B2B' },
+    });
     return response.data;
   } catch (error) {
     console.error('API Error:', error?.response?.data || error);

@@ -898,6 +898,18 @@ export default function CabReviewPage() {
                       </div>
                     )}
 
+                    {selectedCab.rawQuote.policies.driverAssignment?.domestic && (
+                      <div className="flex items-start gap-3">
+                        <Car className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-gray-700">Driver Assignment</p>
+                          <p className="text-xs text-gray-500">
+                            {selectedCab.rawQuote.policies.driverAssignment.domestic}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
                     {selectedCab.rawQuote.policies.termsAndPolicies?.length > 0 && (
                       <div className="flex items-start gap-3">
                         <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />

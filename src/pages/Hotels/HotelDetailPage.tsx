@@ -693,8 +693,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
                   <div className="flex mt-1">
                     <span
                       className={`text-[16px] font-medium tracking-normal leading-[100%] flex items-center ${isRefPolicy
-                          ? 'text-green-700'
-                          : 'text-red-700'
+                        ? 'text-green-700'
+                        : 'text-red-700'
                         }`}
                       style={{ fontFamily: 'Inter, sans-serif' }}
                     >
@@ -789,7 +789,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       (f) =>
         (!mealStr ||
           (!f.toLowerCase().includes(mealStr.toLowerCase()) &&
-           !mealStr.toLowerCase().includes(f.toLowerCase()))) &&
+            !mealStr.toLowerCase().includes(f.toLowerCase()))) &&
         !f.toLowerCase().includes('cancellation') &&
         !f.toLowerCase().includes('refundable') &&
         !f.includes('left!'),
@@ -800,8 +800,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const maxGuests = roomInfo && roomInfo.length > 1
       ? `MAX ${totalAdults + totalChildren} GUESTS`
       : adults
-      ? `MAX ${adults + (children || 0)} GUESTS`
-      : null;
+        ? `MAX ${adults + (children || 0)} GUESTS`
+        : null;
 
     const creditOffer = offers?.find((o: any) =>
       (o.name || o.description || '').toLowerCase().includes('credit') ||
@@ -812,8 +812,8 @@ const RoomCard: React.FC<RoomCardProps> = ({
     const bannerText = creditOffer
       ? (creditOffer.description || creditOffer.name || '').replace(/\s?\(\d+\)/g, '')
       : bookingNotes
-      ? bookingNotes.slice(0, 80)
-      : null;
+        ? bookingNotes.slice(0, 80)
+        : null;
 
     return (
       <div
@@ -965,7 +965,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 (inc) =>
                   !mealStr ||
                   (!inc.toLowerCase().includes(mealStr.toLowerCase()) &&
-                   !mealStr.toLowerCase().includes(inc.toLowerCase()))
+                    !mealStr.toLowerCase().includes(inc.toLowerCase()))
               );
               if (cleanInclusions.length === 0) return null;
               return (
