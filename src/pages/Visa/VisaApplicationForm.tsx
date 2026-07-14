@@ -5,6 +5,8 @@ import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import Footer from '@/components/layout/Footer';
 import VisaProcessStepper from '../../components/Visa/VisaProcessStepper';
 import { useAuth } from '../../features/authentication/hooks/useAuth';
+import { submitVisaApplicationForm } from '@/api/visaService.api';
+// import { submitVisaApplicationForm } from '@/api/visaApiService';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -295,6 +297,7 @@ const InputField = ({
   value,
   onChange,
   required,
+  disabled = false,
 }: {
   label: string;
   placeholder: string;
@@ -302,6 +305,7 @@ const InputField = ({
   value: string;
   onChange: (v: string) => void;
   required?: boolean;
+  disabled?: boolean;
 }) => (
   <div>
     <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -312,7 +316,10 @@ const InputField = ({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full px-4 py-3 bg-[#F7F8FA] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B] transition-all text-sm text-gray-800 placeholder:text-gray-400"
+      disabled={disabled}
+      className={`w-full px-4 py-3 bg-[#F7F8FA] border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B] transition-all text-sm text-gray-800 placeholder:text-gray-400 ${
+        disabled ? 'opacity-60 cursor-not-allowed' : ''
+      }`}
     />
   </div>
 );
@@ -361,6 +368,7 @@ const SelectField = ({
   options,
   placeholder,
   required,
+  disabled = false,
 }: {
   label: string;
   value: string;
@@ -368,6 +376,7 @@ const SelectField = ({
   options: string[];
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   return (
@@ -377,8 +386,11 @@ const SelectField = ({
       </label>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="w-full px-4 py-3 bg-[#F7F8FA] border border-gray-200 rounded-lg text-left text-sm flex items-center justify-between transition-all focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
+        onClick={() => !disabled && setOpen((o) => !o)}
+        disabled={disabled}
+        className={`w-full px-4 py-3 bg-[#F7F8FA] border border-gray-200 rounded-lg text-left text-sm flex items-center justify-between transition-all focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B] ${
+          disabled ? 'opacity-60 cursor-not-allowed' : ''
+        }`}
       >
         <span className={value ? 'text-gray-800' : 'text-gray-400'}>
           {value || placeholder || 'Select…'}
@@ -392,7 +404,7 @@ const SelectField = ({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden max-h-60 overflow-y-auto">
           {options.map((opt) => (
             <button
@@ -573,8 +585,22 @@ const Step2 = ({
   if (isBusiness) {
     return (
       <div className="space-y-5">
-        <InputField label="Destination Country" placeholder="" value={data.destinationCountry} onChange={(v) => update('destinationCountry', v)} required />
-        <SelectField label="Purpose" value={data.purpose} onChange={(v) => update('purpose', v)} options={['Business', 'Meeting', 'Conference', 'Other']} placeholder="Select purpose" required />
+        <InputField 
+          label="Destination Country" 
+          placeholder="" 
+          value={data.destinationCountry} 
+          onChange={(v) => update('destinationCountry', v)} 
+          required 
+          disabled={true}
+        />
+        <SelectField 
+          label="Purpose" 
+          value={data.purpose} 
+          onChange={(v) => update('purpose', v)} 
+          options={['Business', 'Meeting', 'Conference', 'Other']} 
+          placeholder="Select purpose" 
+          required 
+        />
         <DateInputField 
           label="Travel Date" 
           value={data.travelDate} 
@@ -588,8 +614,22 @@ const Step2 = ({
   if (isStudent) {
     return (
       <div className="space-y-5">
-        <InputField label="Destination Country" placeholder="" value={data.destinationCountry} onChange={(v) => update('destinationCountry', v)} required />
-        <SelectField label="Visa Type" value={data.visaSubtype || ''} onChange={(v) => update('visaSubtype', v)} options={['Student Visa', 'Conference Visa', 'Short-term Study']} placeholder="Select visa type" required />
+        <InputField 
+          label="Destination Country" 
+          placeholder="" 
+          value={data.destinationCountry} 
+          onChange={(v) => update('destinationCountry', v)} 
+          required 
+          disabled={true}
+        />
+        <SelectField 
+          label="Visa Type" 
+          value={data.visaSubtype || ''} 
+          onChange={(v) => update('visaSubtype', v)} 
+          options={['Student Visa', 'Conference Visa', 'Short-term Study']} 
+          placeholder="Select visa type" 
+          required 
+        />
         <DateInputField 
           label="Intake / Event Date" 
           value={data.intakeDate || ''} 
@@ -602,7 +642,13 @@ const Step2 = ({
 
   return (
     <div className="space-y-5">
-      <InputField label="Destination Country *" placeholder="" value={data.destinationCountry} onChange={(v) => update('destinationCountry', v)} />
+      <InputField 
+        label="Destination Country *" 
+        placeholder="" 
+        value={data.destinationCountry} 
+        onChange={(v) => update('destinationCountry', v)} 
+        disabled={true}
+      />
       <DateInputField 
         label="Tentative Travel Date *" 
         value={data.travelDate} 
@@ -791,6 +837,8 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Destination" value={data.destinationCountry} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Purpose" value={data.purpose} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel Date" value={formatDisplayDate(data.travelDate)} /></div>
+            <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Invitation Letter" value={data.invitationLetter || 'Not provided'} /></div>
+            <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Previous Travel History" value={data.previousTravelHistory || 'Not provided'} /></div>
           </>
         ) : isStudent ? (
           <>
@@ -800,6 +848,7 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
             <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Destination" value={data.destinationCountry} /></div>
             <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Visa Type" value={data.visaSubtype || ''} /></div>
             <div className="bg-gray-50 p-3 rounded-lg"><ReviewField label="Event Date" value={formatDisplayDate(data.intakeDate || '')} /></div>
+            <div className="bg-gray-50 p-3 rounded-lg w-full col-span-2"><ReviewField label="Admission Letter" value={data.admissionLetterAvailable || 'Not provided'} /></div>
             <div className="bg-gray-50 p-3 rounded-lg w-full col-span-2"><ReviewField label="Sponsor" value={data.sponsorDetails || ''} /></div>
           </>
         ) : (
@@ -810,6 +859,18 @@ const Step4 = ({ data, visaType }: { data: FormData; visaType: string }) => {
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Destination" value={data.destinationCountry} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel Date" value={formatDisplayDate(data.travelDate)} /></div>
             <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Purpose" value={data.purpose} /></div>
+            {data.currentCity && (
+              <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Current City" value={data.currentCity} /></div>
+            )}
+            {data.country && (
+              <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Country" value={data.country} /></div>
+            )}
+            {data.employmentStatus && (
+              <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Employment Status" value={data.employmentStatus} /></div>
+            )}
+            {data.travelHistory && (
+              <div className="bg-gray-50 p-4 rounded-lg"><ReviewField label="Travel History" value={data.travelHistory} /></div>
+            )}
           </>
         )}
       </div>
@@ -1005,33 +1066,31 @@ const VisaApplicationForm = () => {
   
   const visaType: string = (location.state as { visaType?: string })?.visaType ?? 'Individual';
   
-  // ✅ Get destination from state
+  // Get destination from state
   const stateData = location.state as any;
+  
+  // Try multiple sources for destination country
   const destinationFromState = stateData?.destinationCountry || 
                               stateData?.destinationAirport?.country ||
+                              sessionStorage.getItem('visaCountry') ||
                               '';
   
   console.log('📋 VisaApplicationForm loaded:');
   console.log('📋 Destination from state:', destinationFromState);
   console.log('📋 isAuthenticated:', isAuthenticated);
 
-  // ✅ NEW: Redirect check - If user lands here but there's a redirect, go to it
+  // Redirect check - If user lands here but there's a redirect, go to it
   useEffect(() => {
     const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
     
-    // If there's a redirect and we're not already on the target page
     if (redirectUrl && redirectUrl !== window.location.pathname) {
       console.log('🔄 VisaApplicationForm: Found redirect, going to:', redirectUrl);
-      
-      // Clear the redirect key
       sessionStorage.removeItem('redirectAfterLogin');
-      
-      // Navigate to the saved URL
       navigate(redirectUrl);
     }
   }, [navigate]);
   
-  // ✅ Auto-redirect check for pending redirect (keep existing)
+  // Auto-redirect check for pending redirect
   useEffect(() => {
     if (isAuthenticated) {
       const pendingRedirect = sessionStorage.getItem('redirectAfterLogin');
@@ -1062,7 +1121,7 @@ const VisaApplicationForm = () => {
 
   // ─── LOAD DRAFT ON MOUNT ────────────────────────────────────────────────────
   useEffect(() => {
-    // ✅ Clear redirect key when form loads
+    // Clear redirect key when form loads
     const pendingRedirect = sessionStorage.getItem('redirectAfterLogin');
     if (pendingRedirect) {
       console.log('🗑️ Clearing pending redirect:', pendingRedirect);
@@ -1073,14 +1132,23 @@ const VisaApplicationForm = () => {
     if (saved) {
       setFormData({
         ...saved,
-        destinationCountry: saved.destinationCountry || destinationFromState || '',
+        // Always prioritize the destination from state over saved draft
+        destinationCountry: destinationFromState || saved.destinationCountry || '',
       });
       if (saved.currentStep) {
         setCurrentStep(saved.currentStep as Step);
       }
+    } else {
+      // If no saved draft, ensure destination is set
+      if (destinationFromState) {
+        setFormData(prev => ({
+          ...prev,
+          destinationCountry: destinationFromState,
+        }));
+      }
     }
     setIsLoading(false);
-  }, []);
+  }, [destinationFromState]);
 
   // ─── AUTO-SAVE DRAFT ON CHANGE ──────────────────────────────────────────────
   useEffect(() => {
@@ -1153,6 +1221,8 @@ const VisaApplicationForm = () => {
 
   // ─── handleSubmit ──────────────────────────────────────────────────────────
   const handleSubmit = async () => {
+
+
     if (!isAuthenticated) {
       console.log('🔴 User not authenticated - Redirecting to login');
       
@@ -1163,8 +1233,6 @@ const VisaApplicationForm = () => {
       });
       
       const currentPath = window.location.pathname;
-      
-      // ✅ Save redirect URL
       sessionStorage.setItem('redirectAfterLogin', currentPath);
       
       console.log('🔑 Redirect URL saved to sessionStorage:', currentPath);
@@ -1179,29 +1247,25 @@ const VisaApplicationForm = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:5014/api/visa/apply', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...formData,
-          visaType: visaType.toUpperCase(),
-        }),
+      // ✅ Destructure mobileNumber out and rename/map it to contactNumber for the backend
+      const { mobileNumber, ...restFormData } = formData;
+
+      const result = await submitVisaApplicationForm({
+        ...restFormData,
+        contactNumber: mobileNumber, 
+        visaType: visaType.toUpperCase(),
+        source: 'B2B_PORTAL',
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
+      if (result && result.success) {
         setSubmitted(true);
         clearDraft();
       } else {
-        alert('Failed to submit');
-        console.error(data);
+        alert(result?.message || 'Failed to submit application');
       }
-    } catch (error) {
-      console.error(error);
-      alert('Server error');
+    } catch (error: any) {
+      console.error('Submission processing error:', error);
+      alert(error?.response?.data?.message || 'Server error encountered during submission');
     }
   };
 

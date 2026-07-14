@@ -46,6 +46,8 @@ import MultiCityFareSelectionPage from '@/components/MobileResponsive/MultiCityF
 import MultiCityFareRulesPage from '@/components/MobileResponsive/MultiCityFlightCard/FareSection/MultiCityFareRulesPage';
 import MobileToursSearchPage from '@/pages/Packages/MobileToursSearchPage';
 import MobileInsuranceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileInsuranceSearchSection';
+import VisaPlans from '@/features/visa/components/VisaPlans';
+import VisaContent from '@/features/visa/components/VisaContent';
 import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
 
 // Loading component
@@ -84,8 +86,10 @@ const EscalationPage = lazy(() => import('../pages/Terms/Escalation'));
 const ReportSecurityIssue = lazy(() => import('../pages/Terms/Report&SecurityIssue'));
 
 // Visa Pages
+
 const VisaSelection = lazy(() => import('../pages/Visa/VisaSelection'));
 const VisaApplicationForm = lazy(() => import('../pages/Visa/VisaApplicationForm'));
+//const VisaPlans = lazy(() => import('../pages/Visa/VisaPlans'));//
 
 const HotelDetailPage = lazy(() => import('../pages/Hotels/HotelDetailPage'));
 const HotelReviewBooking = lazy(() => import('../pages/Hotels/HotelReviewBooking'));
@@ -149,8 +153,11 @@ export const AppRouter = () => {
               </Route>
 
               {/* ✅ VISA ROUTES - PUBLIC (NO LOGIN REQUIRED) */}
-              <Route path={ROUTES.VISA_SELECTION} element={<VisaSelection />} />
+              <Route path={ROUTES.VISA_SELECTION} element={<VisaPlans />} />
               <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
+              <Route path="/visa-mobile-search" element={<VisaContent />} />
+
+            
 
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>

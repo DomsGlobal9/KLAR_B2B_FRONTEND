@@ -28,7 +28,7 @@ export const ROUTES = {
   WALLET: '/b2b/wallet',
 
   // Visa routes
-  VISA_SELECTION: '/visa',
+  VISA_SELECTION: '/visa-plans',
   VISA_FORM: '/visa/form',
 
   // Profile routes
