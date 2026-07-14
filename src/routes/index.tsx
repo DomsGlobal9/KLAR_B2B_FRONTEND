@@ -12,6 +12,7 @@ import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
 import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
 import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
 import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
+import InsuranceBeforeBookingConfirmation from '@/components/Insurance/InsuranceBeforeBookingConfirmation';
 
 
 // Import specific components
@@ -217,6 +218,7 @@ export const AppRouter = () => {
               <Route path="/mobile-insurance-search" element={<MobileInsuranceSearchSection />} />
               <Route path="/insurance/search" element={<InsuranceSearchPage />} />
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
+              <Route path="/insurance/before-booking-confirmation" element={<InsuranceBeforeBookingConfirmation />}/>
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route
                 path="/insurance/confirmation"
