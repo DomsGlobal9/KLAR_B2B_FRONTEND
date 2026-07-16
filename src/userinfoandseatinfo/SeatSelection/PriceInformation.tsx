@@ -276,19 +276,7 @@ export default function PriceInformation({
           <div className="flex justify-between">
             <span>Other Taxes</span>
             <span>
-              {currency} {taxBreakdown.OtherTaxes.toFixed(2)}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span>Management Fee</span>
-            <span>
-              {currency} {taxBreakdown.ManagementFee.toFixed(2)}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span>Management Fee Tax</span>
-            <span>
-              {currency} {taxBreakdown.ManagementFeeTax.toFixed(2)}
+              {currency} {(taxBreakdown.OtherTaxes + taxBreakdown.ManagementFee + taxBreakdown.ManagementFeeTax).toFixed(2)}
             </span>
           </div>
         </div>
