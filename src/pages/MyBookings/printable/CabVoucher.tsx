@@ -22,6 +22,13 @@ export const CabVoucher: React.FC<CabVoucherProps> = ({ booking }) => {
     booking?.tripJackResponse?.cabDetails || booking?.tripJackResponse?.body?.cabDetails || {};
   const serviceName = cabDetails?.name || 'Premium Cab Service';
 
+  const policies =
+    booking?.additionalInfo?.policies ||
+    booking?.tripJackResponse?.additionalInfo?.policies ||
+    booking?.tripJackResponse?.body?.additionalInfo?.policies ||
+    cabDetails?.policies;
+  const amendmentPolicy = policies?.amendmentPolicy;
+
   const journeyDateStr = cabDetails?.pickupTime || booking?.createdAt;
   const journeyDate = journeyDateStr ? formatDate(journeyDateStr) : 'N/A';
 
@@ -158,6 +165,11 @@ export const CabVoucher: React.FC<CabVoucherProps> = ({ booking }) => {
               For any cancellation, please refer to the cancellation policy provided at the time of
               booking.
             </li>
+            {amendmentPolicy && (
+              <li>
+                <strong>Amendment Policy:</strong> {amendmentPolicy}
+              </li>
+            )}
           </ul>
         </div>
 

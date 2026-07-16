@@ -55,11 +55,11 @@ interface HotelFiltersProps {
 }
 
 const SkeletonHotelFilters = () => (
-  <div className="w-[280px] flex flex-col gap-4 animate-pulse">
+  <div className="w-full lg:w-[280px] flex flex-col gap-4 animate-pulse">
     {[...Array(4)].map((_, idx) => (
       <div
         key={idx}
-        className="w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4"
+        className="w-full lg:w-[280px] h-[200px] border border-gray-200 rounded-[8px] bg-white p-4"
       >
         <div className="h-5 bg-gray-200 rounded w-28 mb-4"></div>
         <div className="space-y-3">
@@ -693,7 +693,7 @@ const HotelFilters = ({
   if (isLoading) return <SkeletonHotelFilters />;
 
   return (
-    <div className="w-[280px] flex flex-col select-none">
+    <div className="w-full lg:w-[280px] flex flex-col select-none">
       {/* Header */}
       <div className="flex justify-between items-center mb-6 px-1">
         <h3 className="font-bold text-gray-900 text-[18px]">Filters</h3>

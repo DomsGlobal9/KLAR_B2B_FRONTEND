@@ -429,7 +429,7 @@ const HotelBookingConfirmed = () => {
   const nights = calculateNights(searchParams?.checkIn, searchParams?.checkOut);
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] pb-12">
+    <div className="min-h-screen bg-[#F8F9FA] pb-28 md:pb-12">
       <MainNavbar activeService="hotels" />
 
       <div className="max-w-6xl mx-auto px-4 mt-6">

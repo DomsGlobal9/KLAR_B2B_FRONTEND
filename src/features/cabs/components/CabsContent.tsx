@@ -14,6 +14,7 @@ import {
   Plus,
   Globe,
   ArrowRight,
+  Clock,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -278,19 +279,6 @@ export default function CabsContent() {
 
         let userId = activeUser?.id || activeUser?._id || activeUser?.userId;
 
-        // Fallback to seeded Test User ID for demonstration/testing
-        if (!userId) {
-          const bookingDetailsResponse = sessionStorage.getItem('bookingDetailsResponse');
-          if (bookingDetailsResponse) {
-            try {
-              const parsedData = JSON.parse(bookingDetailsResponse);
-              userId = parsedData?.userId || parsedData?.data?.userId || parsedData?.user?.id || '';
-            } catch (e) {
-              console.error('[CabsContent] Error parsing bookingDetailsResponse', e);
-            }
-          }
-        }
-
         console.log('[CabsContent] Fetching bookings for User ID:', userId);
 
         if (!userId) {
@@ -322,27 +310,47 @@ export default function CabsContent() {
         {/* Featured Verified Routes - MOVED TO TOP FOR VISIBILITY */}
         {featuredRoutes.length > 0 && (
           <section className="mb-20">
-            <h2 className="text-2xl font-bold text-gray-900 mb-8 font-outfit">Featured Routes</h2>
+            <div className="flex items-center gap-3 mb-8">
+              <span className="w-1.5 h-7 rounded-full bg-blue-600" />
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900 font-outfit leading-tight">
+                  Featured Routes
+                </h2>
+                <p className="text-sm text-gray-500 font-medium">
+                  Popular airport transfers, one tap away
+                </p>
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {featuredRoutes.map((route, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleRouteClick(route)}
-                  className="text-left bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all overflow-hidden flex flex-col group"
+                  className="group text-left bg-white rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col"
                 >
-                  <div className="h-32 overflow-hidden relative">
+                  <div className="h-36 overflow-hidden relative">
                     <img
                       src={route.image}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      alt={`${route.city}, ${route.country}`}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
-                  </div>
-                  <div className="p-4">
-                    <div className="text-xs text-blue-600 font-bold mb-1">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                    <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2.5 py-1 rounded-full text-[11px] font-bold text-blue-700 shadow-sm">
                       {route.city}, {route.country}
                     </div>
-                    <div className="text-sm text-gray-900 font-bold leading-tight">
-                      {route.from} &rarr; {route.to}
+                    <div className="absolute bottom-3 left-3 right-3">
+                      <div className="text-[13px] font-bold text-white leading-tight line-clamp-2 drop-shadow">
+                        {route.from} &rarr; {route.to}
+                      </div>
                     </div>
+                  </div>
+                  <div className="p-4 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">
+                      <Car className="w-3.5 h-3.5 text-blue-500" /> Airport transfer
+                    </span>
+                    <span className="flex items-center gap-1 text-[13px] font-bold text-blue-600 group-hover:gap-2 transition-all">
+                      View cabs <ArrowRight className="w-4 h-4" />
+                    </span>
                   </div>
                 </button>
               ))}
@@ -352,35 +360,69 @@ export default function CabsContent() {
         {/* My Recent Cab Bookings */}
         {cabBookings.length > 0 && (
           <section className="mb-20">
-            <h2 className="text-2xl font-bold text-gray-900 mb-8 font-outfit">
-              My Recent Cab Bookings
-            </h2>
+            <div className="flex items-center gap-3 mb-8">
+              <span className="w-1.5 h-7 rounded-full bg-blue-600" />
+              <h2 className="text-2xl font-bold text-gray-900 font-outfit leading-tight">
+                My Recent Cab Bookings
+              </h2>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {cabBookings.map((b: any, idx: number) => (
-                <div
-                  key={b.bookingId || idx}
-                  className="p-4 bg-white border border-gray-200 rounded-xl shadow-sm"
-                >
-                  <div className="font-bold text-gray-800">{b.bookingId || 'No ID'}</div>
-                  <div className="text-sm text-gray-600">{b.route || 'Route unavailable'}</div>
-                  <div className="text-sm text-gray-600">{b.date || 'Date unavailable'}</div>
-                  <div className="mt-2 flex gap-4">
-                    <span className="text-sm font-semibold">{b.status || 'Pending'}</span>
-                    <span className="text-sm font-bold text-blue-600">
-                      ₹{b.fare || b.totalFare || 0}
-                    </span>
+              {cabBookings.map((b: any, idx: number) => {
+                const status = String(b.status || 'Pending');
+                const statusStyle = /confirm|success/i.test(status)
+                  ? 'bg-green-50 text-green-700 border-green-200'
+                  : /cancel|fail|refund/i.test(status)
+                    ? 'bg-red-50 text-red-700 border-red-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                return (
+                  <div
+                    key={b.bookingId || idx}
+                    className="group bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all"
+                  >
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                          <Car className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-gray-900 text-sm truncate">
+                            {b.route || 'Route unavailable'}
+                          </div>
+                          <div className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                            <Clock className="w-3 h-3" />
+                            {b.date || 'Date unavailable'}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border ${statusStyle}`}
+                      >
+                        {status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-gray-100 pt-3">
+                      <span className="text-[11px] font-mono text-gray-400 truncate">
+                        {b.bookingId || 'No ID'}
+                      </span>
+                      <span className="text-base font-black text-gray-900">
+                        ₹{Number(b.fare || b.totalFare || 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}{' '}
         {/* How It Works Section */}
         <div className="mb-20">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2 font-outfit">
-            How It Works – Booking Made Simple!
-          </h2>
-          <p className="text-gray-500 mb-10 max-w-2xl text-sm font-medium">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="w-1.5 h-7 rounded-full bg-blue-600" />
+            <h2 className="text-2xl font-bold text-gray-900 font-outfit leading-tight">
+              How It Works – Booking Made Simple!
+            </h2>
+          </div>
+          <p className="text-gray-500 mb-10 max-w-2xl text-sm font-medium pl-[18px]">
             TripJack brings you a smooth and reliable cab booking experience with a wide network of
             trusted operators across India.
           </p>
@@ -438,9 +480,12 @@ export default function CabsContent() {
         </div>
         {/* FAQ Section */}
         <div className="mb-20 max-w-4xl">
-          <h2 className="text-2xl font-bold text-gray-900 mb-8 font-outfit">
-            Frequently Asked Questions
-          </h2>
+          <div className="flex items-center gap-3 mb-8">
+            <span className="w-1.5 h-7 rounded-full bg-blue-600" />
+            <h2 className="text-2xl font-bold text-gray-900 font-outfit leading-tight">
+              Frequently Asked Questions
+            </h2>
+          </div>
           <div className="flex gap-4 mb-10 overflow-x-auto pb-2 thin-scrollbar">
             {[
               'About TJ Cabs',

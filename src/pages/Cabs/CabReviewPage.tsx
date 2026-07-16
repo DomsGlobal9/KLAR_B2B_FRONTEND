@@ -23,7 +23,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
-import { createCabBooking } from '@/api/cabs.api';
+import { createCabBooking, getCabBookingDetails } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
@@ -83,6 +83,59 @@ export default function CabReviewPage() {
     fetchWalletInfo();
     fetchMarkups();
   }, [navigate, token]);
+
+  // Polling for booking status
+  useEffect(() => {
+    let pollInterval: NodeJS.Timeout | undefined;
+    let pollCount = 0;
+    const maxPolls = 12; // Poll 12 times (1 minute total at 5s intervals)
+    
+    const checkStatus = async () => {
+      if (!bookingSuccess?.bookingId) return;
+      try {
+        const detailsResponse = await getCabBookingDetails(bookingSuccess.bookingId);
+        
+        // Handle array response from getCabBookingDetails
+        const details = Array.isArray(detailsResponse?.data) 
+          ? detailsResponse.data[0] 
+          : (detailsResponse?.data || detailsResponse);
+          
+        const currentStatus = details?.status || details?.tripJackResponse?.status;
+        
+        if (currentStatus && currentStatus !== bookingSuccess.status) {
+          if (currentStatus === 'FAILED') {
+            setBookingError('Booking was rejected by the cab vendor. Your wallet will be refunded shortly.');
+            setBookingSuccess(null);
+            clearInterval(pollInterval);
+          } else {
+            setBookingSuccess((prev: any) => ({ ...prev, status: currentStatus }));
+            if (currentStatus !== 'PENDING' && currentStatus !== 'PAYMENT_PENDING' && currentStatus !== 'SUPPLIER_PENDING') {
+              clearInterval(pollInterval);
+            }
+          }
+        }
+      } catch (err) {
+        logger.error('Polling error:', err);
+      }
+    };
+
+    const isPending = bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING';
+
+    if (isPending && !bookingError) {
+      pollInterval = setInterval(() => {
+        pollCount++;
+        if (pollCount > maxPolls) {
+          clearInterval(pollInterval);
+        } else {
+          checkStatus();
+        }
+      }, 5000);
+    }
+
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [bookingSuccess?.status, bookingSuccess?.bookingId, bookingError]);
 
   const getMarkupForService = (serviceType: string) => {
     const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
@@ -299,7 +352,7 @@ export default function CabReviewPage() {
       const response = await createCabBooking(bookingPayload);
       logger.info('Booking API response:', response);
 
-      const resStatus = response?.data?.status || response?.data?.data?.status;
+      const resStatus = response?.status || response?.data?.status || response?.data?.data?.status;
       if (resStatus === 'FAILED') {
         // Refund wallet if it was deducted
         if (selectedPayment === 'wallet') {
@@ -352,6 +405,7 @@ export default function CabReviewPage() {
         passenger: `${travellerForm.firstName} ${travellerForm.lastName}`.trim(),
         pickupDate: searchParams.pickupDate,
         policies: response?.data?.additionalInfo?.policies || q.policies,
+        status: resStatus,
       });
     } catch (error: any) {
       logger.error('Booking failed:', error);
@@ -389,11 +443,21 @@ export default function CabReviewPage() {
 
               <div className="relative z-10 flex flex-col items-center">
                 <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30 animate-bounce">
-                  <CheckCircle2 className="w-10 h-10 text-white" />
+                  {bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING' ? (
+                    <Clock className="w-10 h-10 text-white" />
+                  ) : (
+                    <CheckCircle2 className="w-10 h-10 text-white" />
+                  )}
                 </div>
-                <h1 className="text-4xl font-black mb-2 tracking-tight">Booking Confirmed!</h1>
+                <h1 className="text-4xl font-black mb-2 tracking-tight">
+                  {bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING'
+                    ? 'Booking Pending'
+                    : 'Booking Confirmed!'}
+                </h1>
                 <p className="text-white/80 font-medium">
-                  Your ride is reserved and ready for departure.
+                  {bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING'
+                    ? 'Your booking is being processed. This usually takes a few seconds.'
+                    : 'Your ride is reserved and ready for departure.'}
                 </p>
 
                 <div className="mt-8 flex items-center gap-2 bg-black/10 backdrop-blur-sm px-6 py-2 rounded-full border border-white/10">
@@ -489,6 +553,20 @@ export default function CabReviewPage() {
                       </div>
                     </section>
                   )}
+
+                  {bookingSuccess.policies?.amendmentPolicy && (
+                    <section className="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+                      <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                        <Info className="w-4 h-4 text-gray-400" />
+                        Amendment Policy
+                      </h3>
+                      <div className="space-y-2">
+                        <p className="text-sm text-gray-600 font-medium">
+                          {bookingSuccess.policies.amendmentPolicy}
+                        </p>
+                      </div>
+                    </section>
+                  )}
                 </div>
 
                 {/* Right Side: Fare Summary & Actions */}
@@ -574,7 +652,7 @@ export default function CabReviewPage() {
               <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30">
                 <AlertCircle className="w-10 h-10 text-white" />
               </div>
-              <h1 className="text-3xl font-black mb-2 tracking-tight">Booking Failed</h1>
+              <h1 className="text-4xl font-black mb-2 tracking-tight" style={{ fontFamily: "'Playfair Display', serif" }}>Booking Failed</h1>
               <p className="text-white/80 font-medium">
                 We encountered an issue while processing your request.
               </p>

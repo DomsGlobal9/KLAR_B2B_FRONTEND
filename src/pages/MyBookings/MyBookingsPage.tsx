@@ -21,8 +21,12 @@ import BookingCard from './bookingComponent/BookingCard';
 import BookingDetailsModal from './bookingComponent/BookingDetailsModal';
 import HoldConfirmationDetailsModal from './bookingComponent/HoldConfirmationDetailsModal';
 import InsuranceBookingsPage from '../Insurance/InsuranceBookingsPage'; // Added insurance import
+import { getMyCabBookings } from '../../api/cabs.api';
+import CabBookingCard from './bookingComponent/CabBookingCard';
+import CabBookingDetailsModal from './bookingComponent/CabBookingDetailsModal';
 
 import HotelVoucher from './printable/HotelVoucher';
+import CabVoucher from './printable/CabVoucher';
 
 import CancellationInvoice from './printable/CancellationInvoice';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
@@ -3253,6 +3257,7 @@ const MyBookingsPage = () => {
   const [showConfirmationDetails, setShowConfirmationDetails] = useState(false);
   const [confirmationData, setConfirmationData] = useState<any>(null);
   const [hotelBookings, setHotelBookings] = useState<HotelBooking[]>([]);
+  const [cabBookings, setCabBookings] = useState<any[]>([]);
   const [showHotelCancelDialog, setShowHotelCancelDialog] = useState(false);
   const [isHotelCancelling, setIsHotelCancelling] = useState(false);
   const [hotelCancelCharges, setHotelCancelCharges] = useState<any>(null);
@@ -3346,11 +3351,45 @@ const MyBookingsPage = () => {
       }
     };
 
+    const fetchCabBookings = async () => {
+      if (mainTab !== 'cab') return;
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        // Fetch using the user's ID
+        const userId = user?.uid || user?.id || user?._id || '';
+        const response = await getMyCabBookings(userId);
+        if (!abortController.signal.aborted && mainTab === 'cab') {
+          if (response && response.data && Array.isArray(response.data)) {
+            setCabBookings(response.data);
+          } else if (Array.isArray(response)) {
+            setCabBookings(response);
+          } else {
+            setCabBookings([]);
+          }
+        }
+      } catch (err: any) {
+        if (!abortController.signal.aborted && mainTab === 'cab') {
+          console.error('Error fetching cab bookings:', err);
+          setError(err.message || 'Failed to load cab bookings');
+          setCabBookings([]);
+        }
+      } finally {
+        if (!abortController.signal.aborted && mainTab === 'cab') {
+          setLoading(false);
+        }
+      }
+    };
+
     if (mainTab === 'flight') {
       fetchFlightBookings();
     } else if (mainTab === 'hotel') {
       fetchHotelBookings();
-    } else if (mainTab === 'cab' || mainTab === 'insurance') {
+    } else if (mainTab === 'cab') {
+      fetchCabBookings();
+    } else if (mainTab === 'insurance') {
       setLoading(false);
     }
 
@@ -3463,6 +3502,8 @@ const MyBookingsPage = () => {
         console.error('Error fetching hotel details:', error);
         setIsModalOpen(false);
       }
+    } else if (mainTab === 'cab') {
+      setSelectedBooking(booking);
     }
   };
 
@@ -3567,8 +3608,26 @@ const MyBookingsPage = () => {
 
   // Filter functions
   const getFilteredBookings = () => {
-    if (mainTab === 'cab') return [];
     if (mainTab === 'insurance') return []; // Insurance returns empty array for filtered bookings
+
+    if (mainTab === 'cab') {
+      const getStatus = (b: any) => {
+        const status = b?.status;
+        return typeof status === 'string' ? status.toLowerCase() : '';
+      };
+      switch (subTab) {
+        case 'all':
+          return cabBookings;
+        case 'confirmed':
+          return cabBookings.filter(b => ['confirmed', 'success', 'completed'].includes(getStatus(b)));
+        case 'cancelled':
+          return cabBookings.filter(b => getStatus(b) === 'cancelled');
+        case 'checkedout':
+          return [];
+        default:
+          return cabBookings;
+      }
+    }
 
     if (mainTab === 'hotel') {
       // Apply subTab filtering for hotel bookings
@@ -3617,7 +3676,18 @@ const MyBookingsPage = () => {
         checkedout: checkedOutCount,
       };
     }
-    if (mainTab === 'cab') return { all: 0, confirmed: 0, cancelled: 0, checkedout: 0 };
+    if (mainTab === 'cab') {
+      const getStatus = (b: any) => {
+        const status = b?.status;
+        return typeof status === 'string' ? status.toLowerCase() : '';
+      };
+      return {
+        all: cabBookings.length || 0,
+        confirmed: cabBookings.filter(b => ['confirmed', 'success', 'completed'].includes(getStatus(b))).length || 0,
+        cancelled: cabBookings.filter(b => getStatus(b) === 'cancelled').length || 0,
+        checkedout: 0,
+      };
+    }
     if (mainTab === 'insurance') return { all: 0, confirmed: 0, cancelled: 0, checkedout: 0 }; // Insurance returns empty counts
 
     const getStatus = (b: any) => {
@@ -3811,17 +3881,13 @@ const MyBookingsPage = () => {
                       onPrint={handleDirectPrint}
                     />
                   ))}
-                  {mainTab === 'cab' && (
-                    <div className="col-span-full text-center py-12 bg-white rounded-lg">
-                      <div className="text-6xl mb-4">🚕</div>
-                      <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                        Cab Bookings Coming Soon
-                      </h3>
-                      <p className="text-gray-600">
-                        Cab booking management will be available shortly.
-                      </p>
-                    </div>
-                  )}
+                  {mainTab === 'cab' && filteredBookings.map((booking) => (
+                    <CabBookingCard
+                      key={booking._id || booking.bookingId}
+                      booking={booking}
+                      onViewDetails={handleViewDetails}
+                    />
+                  ))}
                 </div>
               ) : (
                 <div className="text-center py-12 bg-white rounded-lg">
@@ -3910,6 +3976,13 @@ const MyBookingsPage = () => {
             onClose={handleCloseModal}
             onCancel={handleHotelCancel}
             onConfirmHold={handleHotelConfirmHold}
+          />
+        )}
+
+        {isModalOpen && selectedBooking && mainTab === 'cab' && (
+          <CabBookingDetailsModal
+            booking={selectedBooking}
+            onClose={handleCloseModal}
           />
         )}
 
