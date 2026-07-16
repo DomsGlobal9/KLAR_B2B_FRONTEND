@@ -395,6 +395,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
         <div className="flex justify-between items-start gap-2">
           <h3 className="text-[17px] md:text-[19.5px] font-bold font-sans text-gray-900 leading-snug group-hover:text-blue-700 transition-colors flex items-center gap-2 truncate min-w-0">
             <span className="truncate">{name}</span>
+            {window.location.hostname === 'localhost' && source && (
+              <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${source === 'TJ' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}`}>
+                {source}
+              </span>
+            )}
           </h3>
           {/* Mobile Only: Price next to label */}
           <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
