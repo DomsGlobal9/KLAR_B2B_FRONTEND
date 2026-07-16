@@ -60,17 +60,7 @@ export default function PriceInfoCard({ priceDetails }: PriceInfoCardProps) {
 
           <div className="flex justify-between text-sm">
             <span className="text-gray-600">Other Taxes</span>
-            <span className="font-medium">{formatCurrency(priceDetails.otherTaxes)}</span>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-600">Management Fee</span>
-            <span className="font-medium">{formatCurrency(priceDetails.managementFee)}</span>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-600">Management Fee Tax</span>
-            <span className="font-medium">{formatCurrency(priceDetails.managementFeeTax)}</span>
+            <span className="font-medium">{formatCurrency(priceDetails.otherTaxes + priceDetails.managementFee + priceDetails.managementFeeTax)}</span>
           </div>
         </div>
 
