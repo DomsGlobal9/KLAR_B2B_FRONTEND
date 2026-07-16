@@ -1232,6 +1232,62 @@ const HotelFilters = ({
         )}
       </div>
 
+      {/* ── Suppliers (Local Only) ── */}
+      {window.location.hostname === 'localhost' && (
+        <div className="w-full py-4 border-t border-gray-200 flex flex-col gap-3">
+          <h4
+            className="font-bold text-[15px] text-gray-900 mb-1"
+            style={{ fontFamily: 'Inter, sans-serif' }}
+          >
+            Suppliers (Local Only)
+          </h4>
+          {[
+            { id: 'TJ', label: 'TripJack (TJ)' },
+            { id: 'RG', label: 'RateGain (RG)' },
+          ].map((opt) => {
+            const checked = selectedProviders.includes(opt.id);
+            return (
+              <label
+                key={opt.id}
+                className="flex items-center gap-3 cursor-pointer group"
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                <span
+                  className={`w-4 h-4 rounded-[3px] border flex items-center justify-center shrink-0 transition-all duration-150 ${checked ? 'bg-[#008cff] border-[#008cff]' : 'border-gray-400 bg-white group-hover:border-[#008cff]'}`}
+                >
+                  {checked && (
+                    <svg
+                      className="w-2.5 h-2.5 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={3}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  )}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => handleProviderToggle(opt.id)}
+                  className="sr-only"
+                />
+                <span
+                  className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
+                >
+                  {opt.label}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
       {/* ── User Rating ── */}
       <div className="w-full py-4 border-t border-b border-gray-200 flex flex-col gap-3 mb-10">
         <h4
