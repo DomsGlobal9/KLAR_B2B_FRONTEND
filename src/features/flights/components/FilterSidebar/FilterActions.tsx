@@ -31,7 +31,7 @@ export const FilterActions = ({
       {/* All three buttons in one row */}
       <div className="flex gap-1.5 sm:gap-2">
         {/* Print Button */}
-        <button
+        {/* <button
           onClick={onPrint}
           disabled={isPrinting}
           className="px-2 py-1.5 sm:py-2 text-[10px] xs:text-xs sm:text-sm font-medium bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 flex items-center justify-center gap-1"
@@ -48,7 +48,7 @@ export const FilterActions = ({
               <span className="hidden xs:inline">Print</span>
             </>
           )}
-        </button>
+        </button> */}
 
         {/* Reset All Button */}
         <button

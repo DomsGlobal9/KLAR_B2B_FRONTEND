@@ -4,7 +4,6 @@ import { ArrowLeft, ShieldCheck, User, Mail, Phone, Clock, AlertTriangle, CheckC
 import InsuranceNavbar from './InsuranceNavbar';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 
-// --- ISO Country Setup for Dynamic Destination Resolution ---
 import countries from 'i18n-iso-countries';
 import enLocale from 'i18n-iso-countries/langs/en.json';
 countries.registerLocale(enLocale);
@@ -16,7 +15,7 @@ export default function InsuranceBeforeBookingConfirmation() {
   
   const [isLoading, setIsLoading] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
-  const [timeLeft, setTimeLeft] = useState(10 * 60); // 10 minutes session tracking duration
+  const [timeLeft, setTimeLeft] = useState(10 * 60); 
 
   // ===== DYNAMIC HYBRID STATE LAUNCH WORKSPACE =====
   const [bookingPayload, setBookingPayload] = useState<any>(() => {
@@ -49,7 +48,6 @@ export default function InsuranceBeforeBookingConfirmation() {
     return cached ? JSON.parse(cached) : [];
   });
 
-  // ===== PERSIST DATA STATE DIRECTLY UPON ARRIVAL TO THE WORKSPACE =====
   useEffect(() => {
     if (location.state) {
       if (location.state.bookingPayload) {
@@ -75,7 +73,6 @@ export default function InsuranceBeforeBookingConfirmation() {
     }
   }, [location.state]);
 
-  // Session countdown timer loop
   useEffect(() => {
     if (timeLeft <= 0) return;
     const timer = setInterval(() => {
@@ -90,16 +87,13 @@ export default function InsuranceBeforeBookingConfirmation() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // --- SAFE NETWORK RESPONSE DATA EXTRACTORS ---
   const bodyContext = reviewData?.body || reviewData;
   const queryContext = bodyContext?.isq;
   const activePlanInfo = bodyContext?.iinfo?.pli?.[0]?.pi?.[0];
 
-  // 1. Resolve Trip Schedule Dates
   const startDate = queryContext?.sd || 'N/A';
   const endDate = queryContext?.ed || 'N/A';
 
-  // 2. Resolve Country Destination Name via ISO codes mapping payload
   const destinationCountryCode = queryContext?.isc?.iri?.[0]?.rkey || '';
   let formattedDestination = location.state?.formattedDestination || 'International';
   if (destinationCountryCode) {
@@ -109,19 +103,15 @@ export default function InsuranceBeforeBookingConfirmation() {
       : destinationCountryCode;
   }
 
-  // 3. Extract Detailed Price Component Breakdowns
   const premiumComponents = activePlanInfo?.tfd?.ifc || activePlanInfo?.iti?.[0]?.fd?.ifc || {};
   const supplierPremium = premiumComponents?.SP || 0;
   const gstPremium = premiumComponents?.SPGST || 0;
   const totalPassengerPremium = premiumComponents?.TF || amount || selectedPlan?.price || 0;
   
-  // Aggregate sum matches final dynamic transaction settings
   const absoluteTotalAmount = bodyContext?.iinfo?.pli?.[0]?.pi?.[0]?.ptf || (totalPassengerPremium * (rawTravellers.length || 1));
 
-  // 4. Extract Core Policy Benefits dynamically from API payload array
   const backendBenefitsList = activePlanInfo?.pbft || [];
 
-  // Verify state integrity parameters
   if (!selectedPlan || !bookingPayload) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
@@ -141,7 +131,6 @@ export default function InsuranceBeforeBookingConfirmation() {
     setIsLoading(true);
     setBookingError(null);
 
-    // 🔐 AUTHENTICATION INTERCEPTION GATEWAY (Triggered on final action link click)
     if (!isAuthenticated) {
       sessionStorage.setItem(
         'insurance_postLoginPayload',
@@ -161,7 +150,6 @@ export default function InsuranceBeforeBookingConfirmation() {
       return;
     }
 
-    // User is fully authenticated, advance safely to payment
     try {
       navigate('/insurance/payment', {
         state: {
@@ -183,7 +171,6 @@ export default function InsuranceBeforeBookingConfirmation() {
       <InsuranceNavbar />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 md:py-8 mt-2 md:mt-4">
-        {/* Back Link and Navigation Title Layout */}
         <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8">
           <button
             onClick={() => navigate(-1)}
@@ -199,10 +186,8 @@ export default function InsuranceBeforeBookingConfirmation() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           
-          {/* MAIN LEFT PANELS CONTAINER */}
           <div className="lg:col-span-8 space-y-6 order-1">
             
-            {/* 1. TRAVELERS & CONTACT DETAILS PANEL */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 md:p-6 space-y-5 md:space-y-6">
               <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
                 <User size={18} className="text-[#1D2B6B]" />
@@ -237,7 +222,6 @@ export default function InsuranceBeforeBookingConfirmation() {
                 })}
               </div>
 
-              {/* Contact Info display */}
               {rawTravellers[0] && (
                 <div className="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/50 p-4 rounded-lg border border-dashed border-gray-200">
                   <div className="flex items-center gap-2.5 text-xs text-gray-600 font-medium">
@@ -258,7 +242,6 @@ export default function InsuranceBeforeBookingConfirmation() {
               )}
             </div>
 
-            {/* 2. TRIP SCHEDULE DURATION INFO CARD */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 md:p-6 space-y-4">
               <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
                 <Calendar size={18} className="text-[#1D2B6B]" />
@@ -285,7 +268,6 @@ export default function InsuranceBeforeBookingConfirmation() {
               </div>
             </div>
 
-            {/* 3. PLAN HIGHLIGHTS SUMMARY CARD */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="bg-gradient-to-r from-amber-50/70 to-orange-50/30 border-b border-gray-200/80 px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -340,7 +322,6 @@ export default function InsuranceBeforeBookingConfirmation() {
 
           </div>
 
-          {/* RIGHT SIDE PANEL */}
           <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-6 order-2">
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 md:p-6 space-y-5">
               

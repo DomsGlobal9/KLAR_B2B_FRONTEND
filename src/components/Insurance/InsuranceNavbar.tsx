@@ -81,7 +81,7 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
                 key={tab.name}
                 onClick={() => {
                   if (tab.name === 'Flights') navigate('/');
-                  else if (tab.name === 'Insurance') navigate('/insurance');
+                  else if (tab.name === 'Insurance') navigate('/');
                   else navigate('/');
                 }}
                 className={`px-5 py-2 rounded-full text-[13px] font-bold transition-all duration-200 flex items-center gap-2 ${
@@ -136,7 +136,7 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
                   onClick={() => {
                     setIsMobileMenuOpen(false);
                     if (tab.name === 'Flights') navigate('/');
-                    else if (tab.name === 'Insurance') navigate('/insurance');
+                    else if (tab.name === 'Insurance') navigate('/');
                     else navigate('/');
                   }}
                   className={`w-full text-left px-4 py-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-between ${

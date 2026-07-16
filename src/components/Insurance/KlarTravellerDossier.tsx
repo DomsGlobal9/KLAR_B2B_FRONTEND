@@ -75,37 +75,6 @@ const KlarTravellerDossier: React.FC = () => {
       sessionStorage.setItem('insurance_bookingId', location.state.bookingId);
   }, [location.state]);
 
-  // ===== POST-LOGIN AUTO-FORWARD TUNNEL =====
-  useEffect(() => {
-    if (isAuthenticated) {
-      const savedAuthIntent = sessionStorage.getItem('insurance_postLoginPayload');
-      if (savedAuthIntent) {
-        try {
-          const contextData = JSON.parse(savedAuthIntent);
-
-          // Clean up cache parameters out of memory immediately
-          sessionStorage.removeItem('insurance_postLoginPayload');
-          sessionStorage.removeItem('pendingInsuranceData');
-          sessionStorage.removeItem('redirectAfterLogin');
-
-          // Directly forward the newly authenticated session down to the payment viewport
-          navigate('/insurance/payment', {
-            state: {
-              bookingPayload: contextData.payload,
-              amount: contextData.finalAmount,
-              selectedPlan: selectedPlan || contextData.selectedPlan,
-              reviewData: reviewData || contextData.reviewData,
-            },
-          });
-          return;
-        } catch (error) {
-          console.error('Error auto-forwarding to insurance payment layout:', error);
-        }
-      }
-    }
-  }, [isAuthenticated, navigate, selectedPlan, reviewData]);
-
-  // Restore draft state text changes if auto-forward didn't match
   useEffect(() => {
     try {
       const pendingInsurance = sessionStorage.getItem('pendingInsuranceData');
@@ -178,11 +147,21 @@ const KlarTravellerDossier: React.FC = () => {
     setTravellers((prev) =>
       prev.map((t) => {
         if (t.id !== id) return t;
+
         if (field === 'mobile') {
           const structuralDigits = value.replace(/\D/g, '');
           if (structuralDigits.length > 10) return t;
           return { ...t, [field]: structuralDigits };
         }
+
+        // 🔸 ADD THIS CONTROL FOR PASSPORT NUMBER FIELD
+        if (field === 'passportNumber') {
+          // Enforce upper-case, strip characters that are not letters or numbers, and cap length at 8
+          const cleanPassport = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (cleanPassport.length > 8) return t;
+          return { ...t, [field]: cleanPassport };
+        }
+
         return { ...t, [field]: value };
       }),
     );
@@ -267,10 +246,14 @@ const KlarTravellerDossier: React.FC = () => {
         nextErrors[`${t.id}-gender`] = 'Gender selection is required.';
         hasValidationError = true;
       }
-      if (!t.passportNumber) {
-        nextErrors[`${t.id}-passportNumber`] = 'Passport number is required.';
-        hasValidationError = true;
-      }
+      const passportRegex = /^[A-Z][0-9]{7}$/;
+  if (!t.passportNumber) {
+    nextErrors[`${t.id}-passportNumber`] = 'Passport number is required.';
+    hasValidationError = true;
+  } else if (!passportRegex.test(t.passportNumber)) {
+    nextErrors[`${t.id}-passportNumber`] = 'Invalid passport format. Must be 1 capital letter followed by 7 digits (e.g., Z1234567).';
+    hasValidationError = true;
+  }
       if (!t.nomineeName) {
         nextErrors[`${t.id}-nomineeName`] = 'Nominee name is required.';
         hasValidationError = true;
@@ -366,73 +349,18 @@ const KlarTravellerDossier: React.FC = () => {
       },
     };
 
-    // ===== AUTHENTICATION INTERCEPTION LAYER =====
-    if (!isAuthenticated) {
-      const serializableTravellers = travellers.map((t) => ({
-        ...t,
-        passportFile: null,
-      }));
-
-      const stateContainer = {
-        travellers: serializableTravellers,
-        isAgreed: isAgreed,
-        timestamp: new Date().toISOString(),
-      };
-
-      // Cache structural data parameters & target payment settings
-      sessionStorage.setItem('pendingInsuranceData', JSON.stringify(stateContainer));
-      sessionStorage.setItem(
-        'insurance_postLoginPayload',
-        JSON.stringify({ payload, finalAmount, selectedPlan, reviewData }),
-      );
-      sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
-
-      setIsProcessing(false);
-
-      // navigate('/b2b', {
-      //   state: {
-      //     from: window.location.pathname,
-      //     message: 'Please login to continue with your insurance booking',
-      //   },
-      // });
-      // return;
-    }
-
-    // try {
-    //   sessionStorage.removeItem('insurance_reviewData');
-    //   sessionStorage.removeItem('insurance_selectedPlan');
-    //   sessionStorage.removeItem('insurance_bookingId');
-    //   sessionStorage.removeItem('insurance_postLoginPayload');
-
-    //   navigate('/insurance/payment', {
-    //     state: {
-    //       bookingPayload: payload,
-    //       amount: finalAmount,
-    //       selectedPlan: selectedPlan,
-    //       reviewData: reviewData,
-    //     },
-    //   });
-    // } catch (error: any) {
-    //   console.log('KlarTravellerDossier Preparation error:', error);
-    //   alert('Something went wrong during preparation.');
-    // } finally {
-    //   setIsProcessing(false);
-    // }
-
     try {
-      // Clear specific cache strings if necessary, but keep the data live for navigation state tracking
       sessionStorage.setItem('insurance_pending_dossier_payload', JSON.stringify(payload));
 
-      // 🚀 REDIRECT DIRECTLY TO THE REVIEW AND CONFIRMATION VIEWPORT
       navigate('/insurance/before-booking-confirmation', {
         state: {
           bookingPayload: payload,
           amount: finalAmount,
           selectedPlan: selectedPlan,
           reviewData: reviewData,
-          rawTravellers: travellers, 
+          rawTravellers: travellers,
           bookingId: reviewData?.bid || bookingId,
-          formattedDestination: formattedDestination
+          formattedDestination: formattedDestination,
         },
       });
     } catch (error: any) {
@@ -441,7 +369,6 @@ const KlarTravellerDossier: React.FC = () => {
     } finally {
       setIsProcessing(false);
     }
-  
   };
 
   const destinationCountryCode =
@@ -459,6 +386,17 @@ const KlarTravellerDossier: React.FC = () => {
     return <div className="p-20 text-center">Invalid Session. Please start a new search.</div>;
   }
 
+  const handleLoginRedirect = () => {
+    // Save current location so the auth router can redirect back here after success
+    sessionStorage.setItem('redirectAfterLogin', window.location.pathname);
+    navigate('/b2b', {
+      state: {
+        from: window.location.pathname,
+        message: 'Please login to continue with your insurance booking',
+      },
+    });
+  };
+
   return (
     <div className="min-h-screen bg-[#F4F6F9] pb-20 font-sans text-[#1A2B3D]">
       <InsuranceNavbar />
@@ -468,6 +406,33 @@ const KlarTravellerDossier: React.FC = () => {
           <h1 className="text-xl md:text-2xl font-bold tracking-normal">Passenger Details</h1>
         </div>
       </section>
+
+      {!isAuthenticated && (
+        <div className="w-full max-w-7xl mx-auto px-4 mt-6">
+          <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-md shadow-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="text-xl mt-0.5">🔒</span>
+                <div>
+                  <h3 className="text-amber-800 font-semibold text-base">
+                    You have not logged in yet
+                  </h3>
+                  <p className="text-amber-700 text-xs mt-0.5">
+                    Please log in first to proceed with filling traveller details and complete your
+                    booking.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleLoginRedirect}
+                className="px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold uppercase tracking-wider rounded transition-colors duration-200 shadow-sm whitespace-nowrap"
+              >
+                Login Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
         <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-6">
@@ -536,7 +501,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <p className="text-xs font-bold text-gray-700">
                             {traveller.passportFile
                               ? traveller.passportFile.name
-                              : traveller.passportFileName || 'Upload Passport'}
+                              : traveller.passportFileName || 'Upload Passport(Optional)'}
                           </p>
                           <p className="text-[10px] text-gray-400 font-medium mt-0.5">
                             PNG, JPG, PDF | Size &lt; 2MB
@@ -546,6 +511,7 @@ const KlarTravellerDossier: React.FC = () => {
                           <Upload size={13} /> Upload
                           <input
                             type="file"
+                            disabled={!isAuthenticated}
                             accept=".png,.jpg,.jpeg,.pdf"
                             className="hidden"
                             onChange={(e) => handleFileUpload(traveller.id, e.target.files?.[0])}
@@ -571,6 +537,7 @@ const KlarTravellerDossier: React.FC = () => {
                           </label>
                           <input
                             type="text"
+                            disabled={!isAuthenticated}
                             placeholder="FIRST NAME"
                             value={traveller.firstName}
                             onChange={(e) =>
@@ -600,6 +567,7 @@ const KlarTravellerDossier: React.FC = () => {
                             Last Name *
                           </label>
                           <input
+                            disabled={!isAuthenticated}
                             type="text"
                             placeholder="LAST NAME"
                             value={traveller.lastName}
@@ -636,6 +604,7 @@ const KlarTravellerDossier: React.FC = () => {
                                 className="flex items-center gap-2 cursor-pointer group"
                               >
                                 <input
+                                  disabled={!isAuthenticated}
                                   type="radio"
                                   name={`gender-${traveller.id}`}
                                   checked={traveller.gender === g}
@@ -666,6 +635,7 @@ const KlarTravellerDossier: React.FC = () => {
                             Date of Birth *
                           </label>
                           <input
+                            disabled={!isAuthenticated}
                             type="date"
                             value={traveller.dob}
                             onChange={(e) => handleInputChange(traveller.id, 'dob', e.target.value)}
@@ -689,6 +659,7 @@ const KlarTravellerDossier: React.FC = () => {
                             Passport Number *
                           </label>
                           <input
+                            disabled={!isAuthenticated}
                             type="text"
                             placeholder="XXXXXXXX"
                             value={traveller.passportNumber}
@@ -719,6 +690,7 @@ const KlarTravellerDossier: React.FC = () => {
                             Nominee Name *
                           </label>
                           <input
+                            disabled={!isAuthenticated}
                             type="text"
                             placeholder="Legal Heir"
                             value={traveller.nomineeName}
@@ -742,6 +714,7 @@ const KlarTravellerDossier: React.FC = () => {
                           </label>
                           <select
                             value={traveller.relationship}
+                            disabled={!isAuthenticated}
                             onChange={(e) =>
                               handleInputChange(traveller.id, 'relationship', e.target.value)
                             }
@@ -768,6 +741,7 @@ const KlarTravellerDossier: React.FC = () => {
                             Mobile Number *
                           </label>
                           <input
+                            disabled={!isAuthenticated}
                             type="text"
                             inputMode="numeric"
                             placeholder="XXXXXXXXXX"
@@ -795,6 +769,7 @@ const KlarTravellerDossier: React.FC = () => {
                             Email ID *
                           </label>
                           <input
+                            disabled={!isAuthenticated}
                             type="email"
                             placeholder="test@gmail.com"
                             value={traveller.email}
@@ -818,6 +793,7 @@ const KlarTravellerDossier: React.FC = () => {
 
             <button
               onClick={addTraveller}
+              disabled={!isAuthenticated}
               className="text-[#1D2B6B] hover:text-[#141E4B] font-bold text-xs uppercase tracking-wider flex items-center gap-1 py-1 transition mt-2"
             >
               <Plus size={14} className="stroke-[3px]" /> Add Another Traveller
@@ -989,7 +965,6 @@ const KlarTravellerDossier: React.FC = () => {
               </div>
             </div>
 
-            {/* --- ACTION BUTTONS LAYER (Relocated cleanly directly beneath Plan Summary) --- */}
             <div className="flex w-full gap-3 pt-2">
               <button
                 onClick={() => navigate(-1)}
@@ -998,9 +973,13 @@ const KlarTravellerDossier: React.FC = () => {
                 Back
               </button>
               <button
-                disabled={isProcessing}
+                disabled={isProcessing || !isAuthenticated} // 🔸 Add !isAuthenticated check here
                 onClick={handleFinalSubmit}
-                className="w-1/2 bg-[#1D2B6B] hover:bg-[#152052] text-white py-3 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-sm transition"
+                className={`w-1/2 text-white py-3 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-sm transition ${
+                  !isAuthenticated
+                    ? 'bg-gray-350 cursor-not-allowed opacity-50 bg-slate-400'
+                    : 'bg-[#1D2B6B] hover:bg-[#152052]'
+                }`}
               >
                 {isProcessing ? <Loader2 className="animate-spin" size={14} /> : 'Continue'}
               </button>
