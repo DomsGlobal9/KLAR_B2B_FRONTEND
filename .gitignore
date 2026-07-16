@@ -24,3 +24,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+
+# Claude configuration
+.claude/
+# or, if you only want to ignore the launch file:
+# .claude/launch.json
