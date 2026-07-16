@@ -747,6 +747,7 @@ const HotelSearchPage = () => {
   // allHotels = full unfiltered API result
   const [allHotels, setAllHotels] = useState<Hotel[]>([]);
   const [facets, setFacets] = useState<any>(null);
+  const [meta, setMeta] = useState<HotelSearchResponse['meta']>(null);
   // Only show loader if we have params but NO cached results — avoids loader flash on back navigation
   const [isLoading, setIsLoading] = useState(() => {
     const hasParams = !!sessionStorage.getItem('hotelSearchParams');
@@ -919,6 +920,7 @@ const HotelSearchPage = () => {
         setAllHotels(results.hotels || []);
         setHasMore(results.hasMore ?? false);
         setInventoryCount(results.inventoryCount ?? results.hotels?.length ?? 0);
+        setMeta(results.meta);
       } catch (error) {
         console.error('Error parsing search results:', error);
       }
@@ -1000,6 +1002,7 @@ const HotelSearchPage = () => {
       setHasMore(response.hasMore ?? false);
       setInventoryCount(response.inventoryCount ?? response.hotels.length);
       setFacets(response.facets);
+      setMeta(response.meta);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
     } catch (error) {
       console.error('Initial search failed', error);
@@ -1155,6 +1158,9 @@ const HotelSearchPage = () => {
         setHasMore(false);
       } else {
         setHasMore(response.hasMore ?? false);
+      }
+      if (response.meta) {
+        setMeta(response.meta);
       }
     } catch (error) {
       console.error('Search failed', error);
@@ -1840,10 +1846,17 @@ const HotelSearchPage = () => {
                           <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
                         <span className="line-clamp-2 leading-tight flex-grow min-w-0 overflow-hidden text-ellipsis">
-                          Showing {allHotels.length.toLocaleString('en-IN')}{' '}
-                          {allHotels.length === 1 ? 'Property' : 'Properties'} in{' '}
+                          Showing {((meta?.tjCount ?? 0) + (meta?.rgCount ?? 0) || allHotels.length).toLocaleString('en-IN')}{' '}
+                          {((meta?.tjCount ?? 0) + (meta?.rgCount ?? 0) || allHotels.length) === 1 ? 'Property' : 'Properties'} in{' '}
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
+                          </span>
+                          <span className="text-[12px] font-medium text-gray-600 ml-3 hidden sm:inline-block">
+                            TJ Status: {allHotels.filter((h) => h.source === 'TJ').length}{' '}
+                            {meta?.tjCount !== undefined ? `(Total: ${meta.tjCount})` : ''} 
+                            {'  |  '}
+                            RG Status: {allHotels.filter((h) => h.source === 'RG').length}{' '}
+                            {meta?.rgCount !== undefined ? `(Total: ${meta.rgCount})` : ''}
                           </span>
                         </span>
                       </h2>
