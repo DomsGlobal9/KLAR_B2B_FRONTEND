@@ -68,119 +68,7 @@ export default function CabSearchResultsPage() {
 
     setFilteredCabs(result);
   }, [cabs, activePax, activeFilter, priceMin, priceMax, sortBy]);
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-            * {
-                max-width: 100% !important;
-                box-sizing: border-box !important;
-            }
-            html, body {
-                overflow-x: hidden !important;
-                width: 100% !important;
-            }
-            .cab-result-card * {
-    max-width: 100% !important;
-    white-space: normal !important;
-    overflow-wrap: break-word !important;
-    word-break: break-word !important;
-}
-.cab-result-card .break-words {
-    word-break: break-all !important;
-    white-space: normal !important;
-}
-            
-            .cab-result-card img {
-                max-width: 100% !important;
-                height: auto !important;
-            }
-            @media (max-width: 768px) {
-                .filter-sidebar {
-                    display: none !important;
-                }
-                .filter-sidebar.open {
-                    display: block !important;
-                }
-                .filter-toggle-btn {
-                    display: flex !important;
-                }
-                .px-4 {
-                    padding-left: 12px !important;
-                    padding-right: 12px !important;
-                }
-                .gap-6 {
-                    gap: 12px !important;
-                }
-                .p-6 {
-                    padding: 16px !important;
-                }
-                .grid-cols-3 {
-                    grid-template-columns: repeat(2, 1fr) !important;
-                }
-                .text-2xl {
-                    font-size: 18px !important;
-                }
-                .flex-wrap {
-                    flex-wrap: nowrap !important;
-                }
-             .cab-result-card .truncate {
-        white-space: normal !important;
-        overflow: visible !important;
-        text-overflow: clip !important;
-    }
-    .cab-result-card .whitespace-nowrap {
-        white-space: normal !important;
-    }
-    .cab-result-card .flex {
-        flex-wrap: wrap !important;
-    }
-}        
 
-            @media (max-width: 480px) {
-                .grid-cols-3 {
-                    grid-template-columns: repeat(2, 1fr) !important;
-                }
-                .gap-2 {
-                    gap: 6px !important;
-                }
-            }
-        @media (max-width: 768px) {
-    .footer-links .flex {
-        flex-wrap: wrap !important;
-        gap: 6px !important;
-    }
-    .footer-links .flex a {
-        flex: 0 1 auto !important;
-        white-space: nowrap !important;
-        font-size: 15px !important;
-    }
-    .footer-links .space-y-8 > div h3 {
-        font-size: 18px !important;
-        margin-bottom: 12px !important;
-    }
-}        
-            @media (min-width: 769px) {
-    .filter-toggle-btn {
-        display: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-    }
-    .filter-sidebar {
-        display: block !important;
-        cursor: pointer;
-    }
-}
-        `;
-    document.head.appendChild(style);
-    return () => {
-      document.head.removeChild(style);
-    };
-  }, []);
 
   const hasFetched = useRef(false);
 
@@ -307,16 +195,6 @@ export default function CabSearchResultsPage() {
 
   const handleSelectCab = (cab: any) => {
     sessionStorage.setItem('selectedCab', JSON.stringify(cab));
-
-    const activeToken = token || getItemWithTTL('token') || localStorage.getItem('authToken');
-
-    if (!activeToken) {
-      // Store target path to return after login
-      sessionStorage.setItem('redirectPath', '/cabs/review');
-      navigate('/login');
-      return;
-    }
-
     navigate('/cabs/review');
   };
 
@@ -379,33 +257,26 @@ export default function CabSearchResultsPage() {
         <div className="flex flex-col lg:flex-row gap-8 overflow-x-hidden">
           {/* Filters Sidebar */}
           <button
-            className="filter-toggle-btn"
-            style={{
-              display: 'none',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '12px',
-              background: '#2563eb',
-              color: 'white',
-              border: 'none',
-              borderRadius: '12px',
-              fontWeight: 'bold',
-              fontSize: '14px',
-              cursor: 'pointer',
-            }}
+            className="lg:hidden flex justify-center items-center gap-2 w-full p-3 bg-blue-600 text-white rounded-xl font-bold text-sm cursor-pointer hover:bg-blue-700 transition-colors"
             onClick={() => {
-              document.querySelector('.filter-sidebar')?.classList.toggle('open');
+              const sidebar = document.getElementById('filter-sidebar');
+              if (sidebar) {
+                sidebar.classList.toggle('hidden');
+                sidebar.classList.toggle('block');
+              }
             }}
           >
-            <span style={{ fontSize: '24px' }}>☰</span> Filters
+            <Filter className="w-5 h-5 text-white" /> Filters
           </button>
           <aside
-            className="filter-sidebar w-full lg:w-72 shrink-0 mt-0"
+            id="filter-sidebar"
+            className="hidden lg:block w-full lg:w-72 shrink-0 mt-0"
             onClick={(e) => {
-              // Only close if click is on the backdrop (the aside itself), not on the inner div
-
-              document.querySelector('.filter-sidebar')?.classList.remove('open');
+              const sidebar = document.getElementById('filter-sidebar');
+              if (sidebar && window.innerWidth < 1024) {
+                sidebar.classList.add('hidden');
+                sidebar.classList.remove('block');
+              }
             }}
           >
             <div

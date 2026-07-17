@@ -164,23 +164,12 @@ const MarkupSection: React.FC = () => {
     setShowValidationErrors(false);
   };
 
-  const removeMarkup = async (index: number, serviceType: string) => {
-    if (!serviceType) {
-      setEditMarkups((prev) => prev.filter((_, i) => i !== index));
-      return;
+  const removeMarkup = (index: number, serviceType: string) => {
+    if (serviceType) {
+      const confirmDelete = window.confirm(`Remove markup for ${serviceType}?`);
+      if (!confirmDelete) return;
     }
-
-    const confirmDelete = window.confirm(`Delete markup for ${serviceType}?`);
-    if (!confirmDelete) return;
-
-    try {
-      await deleteMarkupByServiceType(serviceType);
-
-      setEditMarkups((prev) => prev.filter((_, i) => i !== index));
-      setMarkups((prev) => prev.filter((m) => m.serviceType !== serviceType));
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Delete failed');
-    }
+    setEditMarkups((prev) => prev.filter((_, i) => i !== index));
   };
 
   const validateMarkups = (markupsToValidate: MarkupData[]): boolean => {

@@ -180,7 +180,7 @@ export const getUserWallet = () => {
  * @param payload - { fullName: string }
  * @returns
  */
-export const updateProfileName = (payload: { fullName: string }) => {
+export const updateProfileName = (payload: { fullName: string; mobile?: string }) => {
   return API.patch<ProfileResponse>('/user/auth/profile/update', payload);
 };
 

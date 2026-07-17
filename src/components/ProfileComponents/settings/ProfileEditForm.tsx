@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { getMyProfile, updateProfileName } from '../../../api/user.api';
+import { useAuth } from '../../../features/authentication/hooks/useAuth';
 
 const ProfileEditForm: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -12,13 +13,34 @@ const ProfileEditForm: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  const { user: authUser } = useAuth();
+
   useEffect(() => {
+    const processUser = (userObj: any) => {
+      const rawEmail = userObj.email;
+      const rawMobile = userObj.mobile;
+      const bizMobile = userObj.businessProfile?.businessMobile;
+
+      const contactPerson = userObj.fullName || userObj.contactPerson || userObj.businessProfile?.contactPerson || '';
+      let fullName = contactPerson;
+
+      if (!fullName && (userObj.firstName || userObj.lastName)) {
+        fullName = `${userObj.firstName || ''} ${userObj.lastName || ''}`.trim();
+      }
+
+      const finalMobile = rawMobile || bizMobile || '';
+
+      setFormData({
+        fullName: fullName || '',
+        email: rawEmail || '',
+        mobile: finalMobile || '',
+      });
+      setIsLoading(false);
+    };
+
     const fetchProfile = async () => {
       try {
         const response = await getMyProfile();
-
-        console.log('The user profile details we get', response.data);
-
         let user: any = null;
         const respData: any = response.data;
         if (respData?.data?.user) {
@@ -30,42 +52,19 @@ const ProfileEditForm: React.FC = () => {
         }
 
         if (user) {
-          const rawEmail = user.email;
-          const rawMobile = user.mobile;
-          const bizMobile = user.businessProfile?.businessMobile;
-
-          // ✅ Get name from contactPerson (from API response)
-          const contactPerson = user.contactPerson || user.businessProfile?.contactPerson || '';
-
-          // ✅ Use contactPerson as full name
-          let fullName = contactPerson;
-
-          // Fallback: if contactPerson is empty but firstName/lastName exist
-          if (!fullName && (user.firstName || user.lastName)) {
-            fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
-          }
-
-          // Set mobile (use mobile from user or from businessProfile)
-          const finalMobile = rawMobile || bizMobile || '';
-
-          setFormData({
-            fullName: fullName,
-            email: rawEmail || '',
-            mobile: finalMobile,
-          });
-
-          console.log('✅ Profile loaded:', { fullName, email: rawEmail, mobile: finalMobile });
+          processUser(user);
+        } else {
+          setIsLoading(false);
         }
       } catch (error) {
         console.error('Failed to fetch profile:', error);
         setMessage({ type: 'error', text: 'Failed to load profile details.' });
-      } finally {
         setIsLoading(false);
       }
     };
 
     fetchProfile();
-  }, []);
+  }, [authUser]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -78,6 +77,7 @@ const ProfileEditForm: React.FC = () => {
     try {
       const response = await updateProfileName({
         fullName: formData.fullName,
+        mobile: formData.mobile,
       });
       if (response.data?.success) {
         setMessage({ type: 'success', text: 'Profile updated successfully!' });
@@ -166,9 +166,9 @@ const ProfileEditForm: React.FC = () => {
             type="tel"
             name="mobile"
             value={formData.mobile}
-            disabled
+            onChange={handleChange}
             placeholder="Enter phone number"
-            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-400 cursor-not-allowed"
+            className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-gray-800"
           />
         </div>
       </div>

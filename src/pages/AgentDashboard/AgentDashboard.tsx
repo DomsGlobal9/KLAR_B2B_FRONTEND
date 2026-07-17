@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { fetchWalletData, fetchTransactionHistory } from '@/features/wallet/walletSlice';
 import AddFundsModal from '../Wallet/components/AddFundsModal';
 import MarkupSection from '@/components/DashboardComponents/AgentDashboard/MarkupSection';
+import MasterMarkupSection from '@/components/DashboardComponents/AgentDashboard/MasterMarkupSection';
 
 interface DashboardStats {
   walletBalance: number;
@@ -24,6 +25,9 @@ const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const walletBalance = useAppSelector((state) => state.wallet.balance);
+  const user = useAppSelector((state) => state.auth.user);
+  const isMaster = Array.isArray(user?.roles) ? user.roles.includes('MASTER') : user?.roles === 'MASTER';
+  
   const [stats, setStats] = useState<DashboardStats>({
     walletBalance: 0,
     todaysBookings: 0,
@@ -163,7 +167,11 @@ const AgentDashboard: React.FC = () => {
         </div>
 
         <div className="mt-8">
-          <MarkupSection />
+          {isMaster ? (
+            <MasterMarkupSection />
+          ) : (
+            <MarkupSection />
+          )}
         </div>
       </div>
 

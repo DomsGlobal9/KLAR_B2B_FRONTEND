@@ -36,6 +36,7 @@ import {
   commitBooking,
   commitUnifiedBooking,
 } from '@/features/hotels/services/hotelBookingService';
+import { useAppSelector } from '@/app/hooks';
 import { precheckTJ, commitTJ } from '@/features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
 import { Country, State, City } from 'country-state-city';
@@ -61,10 +62,22 @@ const formatDateWithDay = (dateString: string) => {
   });
 };
 
+const safeSanitize = (html: string) => {
+  if (!html) return '';
+  try {
+    return DOMPurify.sanitize(html);
+  } catch (error) {
+    logger.error('DOMPurify sanitize failed on iOS/Safari, falling back to strip tags', error);
+    return html.replace(/<[^>]+>/g, '');
+  }
+};
+
 const HotelReviewBooking = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParamsUrl] = useSearchParams();
+  const user = useAppSelector((state: any) => state.auth.user);
+  const isMaster = Array.isArray(user?.roles) ? user.roles.includes('MASTER') : user?.roles === 'MASTER';
   const {
     hotelData: stateHotelData,
     searchParams: stateSearchParams,
@@ -2664,7 +2677,7 @@ const HotelReviewBooking = () => {
                         <div
                           className="text-xs leading-relaxed"
                           dangerouslySetInnerHTML={{
-                            __html: DOMPurify.sanitize(hotelData.checkInInstructions),
+                            __html: safeSanitize(hotelData.checkInInstructions),
                           }}
                         />
                       </div>
@@ -2677,7 +2690,7 @@ const HotelReviewBooking = () => {
                         <div
                           className="text-xs leading-relaxed"
                           dangerouslySetInnerHTML={{
-                            __html: DOMPurify.sanitize(hotelData.specialInstructions),
+                            __html: safeSanitize(hotelData.specialInstructions),
                           }}
                         />
                       </div>
@@ -3390,42 +3403,16 @@ const HotelReviewBooking = () => {
                   </div>
 
                   <>
-                    {/* Platform Markup Row */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        width: '100%',
-                        height: '22px',
-                        marginBottom: '8px'
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontWeight: 400,
-                          fontSize: 'clamp(14px, 4.5vw, 16px)',
-                          lineHeight: '100%',
-                          color: '#1E293B',
-                        }}
-                      >
-                        Markup
-                      </span>
-                      <span
-                        style={{
-                          fontFamily: 'Poppins',
-                          fontWeight: 400,
-                          fontSize: 'clamp(14px, 4.5vw, 16px)',
-                          lineHeight: '100%',
-                          color: '#1E293B',
-                        }}
-                      >
-                        INR {formatPrice(markupAmount)}
-                      </span>
-                    </div>
+                    {/* The agent's own saved markup is deliberately NOT shown as
+                        its own row. It is already folded into Base Fare /
+                        finalTotalPrice by the backend, so displaying it here
+                        both duplicated the "Agent Markup" input below and
+                        itemised the agent's margin on a page they may show a
+                        walk-in customer. It still reaches the total and is
+                        still forwarded to commit via pricingBreakdown. */}
 
-                    {/* Agent Markup Input Row */}
+                    {/* Display Admin Configured Agent Markup */}
+                    {!isMaster && markupAmount > 0 && (
                     <div
                       style={{
                         display: 'flex',
@@ -3448,20 +3435,19 @@ const HotelReviewBooking = () => {
                         Agent Markup
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-500">INR</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={additionalMarkup || ''}
-                          onChange={(e) => {
-                            const val = parseFloat(e.target.value);
-                            setAdditionalMarkup(isNaN(val) ? 0 : val);
+                        <span
+                          style={{
+                            fontFamily: 'Poppins',
+                            fontWeight: 600,
+                            fontSize: 'clamp(14px, 4.5vw, 16px)',
+                            color: '#1E293B',
                           }}
-                          className="w-24 px-2 py-1 text-sm text-right border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                          placeholder="0.00"
-                        />
+                        >
+                          INR {formatPrice(markupAmount)}
+                        </span>
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </>
 
                   {/* Offers / Discounts */}

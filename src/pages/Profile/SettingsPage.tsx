@@ -129,7 +129,7 @@ const SettingsPage: React.FC = () => {
         {/* Main Layout - Responsive */}
         <div className="flex flex-col lg:flex-row gap-6 sm:gap-8 lg:gap-12">
           {/* Tabs - Horizontal Scroll on Mobile */}
-          <div className="w-full lg:w-64 flex-shrink-0">
+          <div className="w-full lg:w-64 flex-shrink-0 lg:pt-5">
             <div className="flex lg:flex-col gap-1.5 sm:gap-2 lg:gap-[5.39px] overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scrollbar-hide">
               {tabs.map((tab) => (
                 <button
@@ -155,7 +155,7 @@ const SettingsPage: React.FC = () => {
           </div>
 
           {/* Content Area - Responsive */}
-          <div className={`flex-1 ${activeTab === 'rm' ? 'max-w-full lg:max-w-6xl' : 'max-w-full lg:max-w-3xl'}`}>
+          <div className="flex-1 w-full max-w-full">
             {renderContent()}
           </div>
         </div>

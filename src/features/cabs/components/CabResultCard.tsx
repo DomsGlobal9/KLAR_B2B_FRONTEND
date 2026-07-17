@@ -48,23 +48,23 @@ export default function CabResultCard({ cab, onSelect }: CabResultCardProps) {
         {/* Content Section */}
         <div className="flex-1 flex flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between mb-2">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
               <div>
-                <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors uppercase tracking-tight">
+                <h3 className="text-base sm:text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors uppercase tracking-tight">
                   {cab.vehicleName}
                 </h3>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                  {cab.vehicleType} {cab.vehicleCategory && `(${cab.vehicleCategory})`} •{' '}
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>{cab.vehicleType} {cab.vehicleCategory && `(${cab.vehicleCategory})`}</span> •{' '}
                   <span className="text-blue-500">{cab.provider}</span>
                 </p>
               </div>
-              <div className="flex flex-col items-end gap-1">
+              <div className="flex flex-row sm:flex-col items-center sm:items-end gap-2 flex-wrap">
                 <div className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-1 rounded-lg">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span className="text-[10px] font-bold uppercase">Safe Carrier</span>
                 </div>
                 {cab.waitingTime && (
-                  <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
                     {cab.waitingTime}
                   </span>
                 )}
