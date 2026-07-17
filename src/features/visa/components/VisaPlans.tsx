@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Shield, ArrowLeft, CheckCircle, Loader2 } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import { getVisaPlans } from '@/api/visaService.api';
@@ -44,7 +44,7 @@ interface VisaCard {
   stayPeriod: string;
   validity: string;
   entry: string;
-  fees?: string; // Optional since DB fields don't require it
+  fees?: string;
   country: string;
   countryAliases?: string[];
 }
@@ -108,7 +108,6 @@ export default function VisaPlans(): React.ReactElement {
         setLoading(true);
 
         try {
-          // ─── CALL GET API FUNCTION ───
           const apiResponse = await getVisaPlans();
           console.log("Visa Plans API Response:", apiResponse);
           let plansList: VisaCard[] = [];
@@ -116,7 +115,6 @@ export default function VisaPlans(): React.ReactElement {
             plansList = apiResponse.data;
           }
 
-          // Fallback to dynamic structural cards if API returns an empty array
           if (plansList.length === 0) {
             plansList = generateDynamicPlans(cleanCountry);
           }
@@ -129,7 +127,6 @@ export default function VisaPlans(): React.ReactElement {
           setLoading(false);
         }
         
-        // Setup structural regulatory agency badges
         let govName = countryBadgeMapping[cleanCountry];
         if (!govName) {
           const matchedKey = Object.keys(countryBadgeMapping).find(
@@ -165,20 +162,17 @@ export default function VisaPlans(): React.ReactElement {
   };
 
   const handleApplyNow = (card: VisaCard) => {
-    // Determine the unique database string ID fallback
     const targetPlanId = card._id || card.id;
     console.log('🔑 Selected Visa Plan ID:', targetPlanId);
     
-    // ✅ Store the ID and Plan Details in Storage for future validation layers
     sessionStorage.setItem('redirectAfterLogin', '/visa/form');
     sessionStorage.setItem('selectedVisaPlanId', targetPlanId);
     sessionStorage.setItem('selectedVisa', JSON.stringify(card));
     sessionStorage.setItem('selectedCountry', displayCountry);
     
-    // Navigate forwarding parameters to multi-step configuration wizard
     navigate('/visa/form', {
       state: {
-        visaPlanId: targetPlanId, // Pass ID to target application form component
+        visaPlanId: targetPlanId,
         visaDetails: card,
         destinationCountry: displayCountry,
         visaType: card.title 
@@ -190,8 +184,8 @@ export default function VisaPlans(): React.ReactElement {
     <>
       <MainNavbar activeService="visa" />
 
-      {/* ─── MOBILE ONLY: HERO SECTION ─── */}
-      <div className="block md:hidden relative w-full overflow-hidden" style={{ height: '220px' }}>
+      {/* ─── MOBILE ONLY: HERO SECTION (With mt-20 to clear fixed Navbar space layout bounds) ─── */}
+      <div className="block md:hidden relative w-full overflow-hidden mt-20" style={{ height: '220px' }}>
         <div 
           className="absolute inset-0 w-full h-full bg-cover bg-center"
           style={{
@@ -203,32 +197,34 @@ export default function VisaPlans(): React.ReactElement {
           }}
         ></div>
         
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/30"></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-black/40"></div>
         
-        <button
+        <Link to="/visa-mobile-search">
+          <button
           onClick={handleBack}
           className="absolute top-4 left-4 z-20 p-2 rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-all"
         >
           <ArrowLeft className="w-5 h-5 text-white" />
         </button>
+        </Link>
         
         <div className="absolute inset-0 flex flex-col justify-center px-6">
           <div className="text-white">
-            <p className="text-[10px] font-semibold text-white/70 tracking-[0.2em] uppercase mb-1">
+            <p className="text-[10px] font-semibold text-[#000C64] tracking-[0.2em] uppercase mb-1">
               VISA PLANS
             </p>
-            <h1 className="text-2xl font-bold text-white leading-tight">
+            <h1 className="text-2xl font-bold text-[#000C64] leading-tight">
               {displayCountry || 'Destination'} Plans
             </h1>
-            <p className="text-sm text-white/80">
+            <p className="text-sm text-[#000C64]">
               Find the perfect visa for your journey.
             </p>
           </div>
         </div>
       </div>
 
-      {/* ─── PAGE CONTENT ─── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 bg-gray-50 min-h-screen pt-20">
+      {/* ─── PAGE CONTENT CONTAINER (Added responsive padding-top and dynamic bottom container padding) ─── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 bg-gray-50 min-h-screen pt-6 md:pt-24 pb-28 md:pb-12">
         
         {/* ─── LOADING SPIN LAYER ─── */}
         {loading ? (
@@ -238,9 +234,9 @@ export default function VisaPlans(): React.ReactElement {
           </div>
         ) : (
           <>
-            {/* ─── VISA PLANS HEADER ─── */}
+            {/* ─── VISA PLANS HEADER (Hidden on mobile grid to prevent copy redundancy) ─── */}
             {displayCountry && visaCards.length > 0 ? (
-              <div className="text-center mb-6 mt-6">
+              <div className="hidden md:block text-center mb-10">
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-2">
                   <span className="text-[#1F2A6B]">{displayCountry}</span> Visa Plans
                 </h1>
@@ -257,19 +253,21 @@ export default function VisaPlans(): React.ReactElement {
                 )}
               </div>
             ) : (
-              <div className="text-center py-12 bg-white rounded-xl border border-gray-100 mt-6">
-                <Shield className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-gray-700 mb-2">No Country Selected</h3>
-                <p className="text-gray-500">
-                  Please return to the main dashboard page and search for a destination country.
-                </p>
-              </div>
+              !displayCountry && (
+                <div className="text-center py-12 bg-white rounded-xl border border-gray-100 mt-6">
+                  <Shield className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-gray-700 mb-2">No Country Selected</h3>
+                  <p className="text-gray-500">
+                    Please return to the main dashboard page and search for a destination country.
+                  </p>
+                </div>
+              )
             )}
 
             {/* ─── VISA CARDS GRID ─── */}
             {displayCountry && visaCards.length > 0 && (
               <div className="mb-8">
-                <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-4 flex items-center gap-2 mt-4 md:mt-0">
                   <Shield className="w-4 h-4 md:w-5 md:h-5 text-[#1F2A6B]" />
                   Available Visa Plans for {displayCountry}
                 </h2>
@@ -286,26 +284,26 @@ export default function VisaPlans(): React.ReactElement {
                             {card.title}
                           </h3>
                           {card.isPopular && (
-                            <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md whitespace-nowrap ml-2">
+                            <span className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-[10px] md:text-xs font-bold px-3 py-1 rounded-full shadow-md whitespace-nowrap ml-2">
                               POPULAR
                             </span>
                           )}
                         </div>
                         
                         <div className="space-y-2 text-sm">
-                          <div className="flex justify-between py-1 border-b border-gray-50">
+                          <div className="flex justify-between py-1 border-b border-gray-55 text-xs sm:text-sm">
                             <span className="text-gray-500">Processing time</span>
                             <span className="font-medium text-gray-800">{card.processingTime}</span>
                           </div>
-                          <div className="flex justify-between py-1 border-b border-gray-50">
+                          <div className="flex justify-between py-1 border-b border-gray-55 text-xs sm:text-sm">
                             <span className="text-gray-500">Stay period</span>
                             <span className="font-medium text-gray-800">{card.stayPeriod}</span>
                           </div>
-                          <div className="flex justify-between py-1 border-b border-gray-50">
+                          <div className="flex justify-between py-1 border-b border-gray-55 text-xs sm:text-sm">
                             <span className="text-gray-500">Validity</span>
                             <span className="font-medium text-gray-800">{card.validity}</span>
                           </div>
-                          <div className="flex justify-between py-1 border-b border-gray-50">
+                          <div className="flex justify-between py-1 border-b border-gray-55 text-xs sm:text-sm">
                             <span className="text-gray-500">Entry</span>
                             <span className="font-medium text-gray-800">{card.entry}</span>
                           </div>
@@ -313,7 +311,7 @@ export default function VisaPlans(): React.ReactElement {
                         
                         <button
                           onClick={() => handleApplyNow(card)}
-                          className="w-full mt-4 bg-[#1F2A6B] hover:bg-[#162055] text-white font-semibold py-2.5 rounded-lg transition-colors duration-200 text-sm"
+                          className="w-full mt-5 bg-[#1F2A6B] hover:bg-[#162055] text-white font-semibold py-3 rounded-lg transition-colors duration-200 text-sm shadow-md"
                         >
                           Apply Now
                         </button>
@@ -327,9 +325,9 @@ export default function VisaPlans(): React.ReactElement {
         )}
 
         {/* ─── CALL TO ACTION BOX ─── */}
-        <div className="bg-gradient-to-r from-[#1F2A6B] to-[#2A3B8A] rounded-2xl p-6 md:p-8 text-center text-white mt-12">
+        <div className="bg-gradient-to-r from-[#1F2A6B] to-[#2A3B8A] rounded-2xl p-6 md:p-8 text-center text-white mt-10 shadow-lg">
           <h3 className="text-lg md:text-xl font-bold mb-2">Not sure which visa to choose?</h3>
-          <p className="text-white/80 text-xs md:text-sm mb-4">
+          <p className="text-white/80 text-xs md:text-sm mb-5 max-w-xl mx-auto leading-relaxed">
             Let our visa experts guide you through the process and find the best option for your travel needs.
           </p>
           <button
@@ -337,7 +335,7 @@ export default function VisaPlans(): React.ReactElement {
               sessionStorage.setItem('redirectAfterLogin', '/visa/form');
               navigate('/visa/form', { state: { destinationCountry: displayCountry } });
             }}
-            className="bg-white text-[#1F2A6B] hover:bg-gray-100 font-semibold px-6 md:px-8 py-2 md:py-2.5 rounded-lg transition-colors duration-200 inline-flex items-center gap-2 text-sm md:text-base"
+            className="bg-white text-[#1F2A6B] hover:bg-gray-100 font-semibold px-8 py-3 rounded-lg transition-colors duration-200 inline-flex items-center gap-2 text-sm shadow"
           >
             Contact Expert
             <span>→</span>
