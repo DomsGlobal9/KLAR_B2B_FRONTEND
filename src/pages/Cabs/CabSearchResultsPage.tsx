@@ -36,6 +36,7 @@ export default function CabSearchResultsPage() {
   const [searchParams, setSearchParams] = useState<any>(null);
   const [activePax, setActivePax] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<string>('recommended');
   const [priceMin, setPriceMin] = useState<number>(0);
   const [priceMax, setPriceMax] = useState<number>(50000);
   const [absPriceMin, setAbsPriceMin] = useState<number>(0);
@@ -58,8 +59,15 @@ export default function CabSearchResultsPage() {
 
     result = result.filter((c) => c.price >= priceMin && c.price <= priceMax);
 
+    // Sort — 'recommended' keeps the supplier's returned order.
+    result = [...result];
+    if (sortBy === 'price_asc') result.sort((a, b) => (a.price || 0) - (b.price || 0));
+    else if (sortBy === 'price_desc') result.sort((a, b) => (b.price || 0) - (a.price || 0));
+    else if (sortBy === 'rating_desc') result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    else if (sortBy === 'capacity_desc') result.sort((a, b) => (b.seats || 0) - (a.seats || 0));
+
     setFilteredCabs(result);
-  }, [cabs, activePax, activeFilter, priceMin, priceMax]);
+  }, [cabs, activePax, activeFilter, priceMin, priceMax, sortBy]);
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
@@ -244,22 +252,16 @@ export default function CabSearchResultsPage() {
           vehicleType: q.vehicleType || 'Sedan',
           vehicleCategory: q.vehicleCategory || 'Standard',
           provider: q.vendorName || `Partner ${q.vendorId || ''}`.trim() || 'Klar Partner',
-          rating:
-            q.vendorRating ??
-            q.rating ??
-            4.0 + ((cabId.charCodeAt(cabId.length - 1) || 50) % 10) / 10,
+          rating: q.vendorRating ?? q.rating ?? null,
           seats: q.paxCount || q.paxCapacity || 4,
           bags: q.luggageCount || q.luggageCapacity || 2,
           price: Number(q.fareBreakup?.totalFare || q.pricing?.totalAmount || q.totalAmount || 0),
           tax: Number(q.fareBreakup?.totalTax || q.pricing?.totalTax || 0),
-          image:
-            q.vehicleImages && q.vehicleImages.length > 0
-              ? q.vehicleImages[0]
-              : getVehicleImage(q.vehicleType),
-          features: q.policies?.inclusions || ['AC', 'GPS', 'Professional Driver'],
+          image: q.vehicleImages && q.vehicleImages.length > 0 ? q.vehicleImages[0] : '',
+          features: q.policies?.inclusions || [],
           cancellationPolicy:
-            q.policies?.cancellationPolicy?.[0]?.description || 'Free cancellation before pickup',
-          waitingTime: q.policies?.waitingTime || 'Wait time included',
+            q.policies?.cancellationPolicy?.[0]?.description || 'Cancellation policy applies',
+          waitingTime: q.policies?.waitingTime || '',
           rawQuote: q,
         };
       });
@@ -290,15 +292,6 @@ export default function CabSearchResultsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const getVehicleImage = (type: string) => {
-    const t = type?.toLowerCase() || '';
-    if (t.includes('suv'))
-      return 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&q=80&w=400';
-    if (t.includes('luxury'))
-      return 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80&w=400';
-    return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80&w=400'; // Default Sedan
   };
 
   const applyFilter = (filter: string) => {
@@ -364,7 +357,7 @@ export default function CabSearchResultsPage() {
               </h1>
               <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
                 <Clock className="w-4 h-4" />
-                {searchParams?.pickupDate || 'Sat, 24 May, 12:00 AM'} •{' '}
+                {searchParams?.pickupDate || '—'} •{' '}
                 {searchParams?.passengers || 1} Passenger
               </p>
             </div>
@@ -592,6 +585,32 @@ export default function CabSearchResultsPage() {
               </div>
             ) : (
               <div className="flex flex-col gap-6">
+                {/* Sort bar (MMT-style) */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 flex items-center gap-3 overflow-x-auto">
+                  <span className="text-xs font-black text-gray-400 uppercase tracking-widest shrink-0">
+                    Sort by
+                  </span>
+                  {[
+                    { id: 'recommended', label: 'Recommended' },
+                    { id: 'price_asc', label: 'Price: Low to High' },
+                    { id: 'price_desc', label: 'Price: High to Low' },
+                    { id: 'rating_desc', label: 'Rating' },
+                    { id: 'capacity_desc', label: 'Capacity' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setSortBy(opt.id)}
+                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-all duration-200 ${
+                        sortBy === opt.id
+                          ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100'
+                          : 'bg-white border-gray-200 text-gray-700 hover:border-blue-400 hover:bg-blue-50'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
                 {filteredCabs.map((cab) => (
                   <CabResultCard key={cab.cabId} cab={cab} onSelect={handleSelectCab} />
                 ))}

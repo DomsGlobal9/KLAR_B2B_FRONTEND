@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Briefcase, Info, Check, ShieldCheck, Star } from 'lucide-react';
+import { Users, Briefcase, Info, Check, ShieldCheck, Star, Car } from 'lucide-react';
 
 interface CabResultCardProps {
   cab: {
@@ -8,7 +8,7 @@ interface CabResultCardProps {
     vehicleType: string;
     vehicleCategory?: string;
     provider: string;
-    rating: number;
+    rating?: number | null;
     seats: number;
     bags: number;
     price: number;
@@ -28,15 +28,21 @@ export default function CabResultCard({ cab, onSelect }: CabResultCardProps) {
       <div className="flex flex-col md:flex-row p-6 gap-6">
         {/* Car Image Section */}
         <div className="w-full md:w-56 h-40 bg-gray-50 rounded-xl overflow-hidden flex items-center justify-center p-4 relative shrink-0">
-          <img
-            src={cab.image}
-            alt={cab.vehicleName}
-            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-          />
-          <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 backdrop-blur shadow-sm rounded-lg flex items-center gap-1">
-            <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
-            <span className="text-[10px] font-bold text-gray-700">{cab.rating.toFixed(1)}</span>
-          </div>
+          {cab.image ? (
+            <img
+              src={cab.image}
+              alt={cab.vehicleName}
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+            />
+          ) : (
+            <Car className="w-16 h-16 text-gray-300" />
+          )}
+          {cab.rating != null && (
+            <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 backdrop-blur shadow-sm rounded-lg flex items-center gap-1">
+              <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+              <span className="text-[10px] font-bold text-gray-700">{cab.rating.toFixed(1)}</span>
+            </div>
+          )}
         </div>
 
         {/* Content Section */}

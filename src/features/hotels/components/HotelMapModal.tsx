@@ -37,6 +37,16 @@ const CAROUSEL_CSS = `
   .klar-hide-scrollbar::-webkit-scrollbar { display: none; }
   .klar-hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 
+  /* Price tag pins */
+  .klar-price-pin {
+    cursor: pointer;
+    transform-origin: bottom center;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .klar-price-pin:hover { transform: scale(1.09); }
+  .klar-price-pin--active { transform: scale(1.12); }
+  .klar-price-pin--active:hover { transform: scale(1.16); }
+
   /* Leaflet Popups style */
   .leaflet-popup-content-wrapper {
     border-radius: 18px !important;
@@ -57,42 +67,45 @@ const injectCSS = () => {
   cssInjected = true;
 };
 
-/* ─── Price bubble icon ─── */
+/* ─── Price tag pin ───
+   MMT-style: a rounded price tag with a stem and a planted base dot. The outer
+   div only positions (translate); the inner .klar-price-pin scales on hover so
+   the CSS :hover isn't fighting the inline positioning transform. */
 const createPriceIcon = (price: number | null | undefined, isActive = false) => {
-  const label = price && price > 0 ? `₹${price.toLocaleString()}` : '•';
+  const label = price && price > 0 ? `₹${price.toLocaleString('en-IN')}` : 'View';
+  const bg = isActive ? '#1e1e6e' : '#ffffff';
+  const fg = isActive ? '#ffffff' : '#1e1e6e';
   return L.divIcon({
     className: '',
     html: `
-      <div style="
-        position: absolute;
-        transform: translate(-50%, calc(-100% - 8px));
-        background: ${isActive ? '#1e1e6e' : 'white'};
-        color: ${isActive ? '#ffffff' : '#1e1e6e'};
-        border: 2px solid #1e1e6e;
-        border-radius: 20px;
-        padding: 5px 11px;
-        font-size: 12px;
-        font-weight: 800;
-        white-space: nowrap;
-        box-shadow: ${isActive ? '0 4px 14px rgba(30,30,110,0.40)' : '0 2px 8px rgba(0,0,0,0.22)'};
-        font-family: 'Inter', system-ui, sans-serif;
-        cursor: pointer;
-        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, color 0.2s;
-      ">
-        ${label}
-        <div style="
-          position: absolute; bottom: -8px; left: 50%;
-          transform: translateX(-50%);
-          width: 0; height: 0;
-          border-left: 6px solid transparent;
-          border-right: 6px solid transparent;
-          border-top: 8px solid #1e1e6e;
-        "></div>
+      <div style="position:absolute; transform: translate(-50%, calc(-100% - 10px));">
+        <div class="klar-price-pin${isActive ? ' klar-price-pin--active' : ''}"
+             style="display:flex; flex-direction:column; align-items:center;">
+          <div style="
+            background:${bg}; color:${fg};
+            border:1.5px solid #1e1e6e; border-radius:999px;
+            padding:5px 12px; font-size:12.5px; font-weight:800; white-space:nowrap;
+            letter-spacing:-0.2px; line-height:1;
+            box-shadow:${isActive
+              ? '0 8px 20px rgba(30,30,110,0.45)'
+              : '0 3px 10px rgba(0,0,0,0.20)'};
+            font-family:'Inter', system-ui, sans-serif;
+          ">${label}</div>
+          <div style="
+            width:0; height:0; margin-top:-1px;
+            border-left:5px solid transparent; border-right:5px solid transparent;
+            border-top:7px solid #1e1e6e;
+          "></div>
+          <div style="
+            width:6px; height:6px; border-radius:50%; background:#1e1e6e;
+            box-shadow:0 0 0 3px rgba(30,30,110,0.18); margin-top:1px;
+          "></div>
+        </div>
       </div>
     `,
     iconSize: undefined,
     iconAnchor: [0, 0],
-    popupAnchor: [0, -36],
+    popupAnchor: [0, -48],
   });
 };
 

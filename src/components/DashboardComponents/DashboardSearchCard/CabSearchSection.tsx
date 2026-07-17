@@ -199,7 +199,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
       )}
 
       {/* MOBILE VIEW */}
-      <div className="flex flex-col relative md:hidden mt-2">
+      <div className="flex flex-col relative lg:hidden mt-2">
         {/* Cab Mode Selection */}
         <div className="flex items-center gap-4 mb-2 overflow-x-auto pb-2">
           {[
@@ -410,9 +410,9 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
       </div>
 
       {/* DESKTOP VIEW */}
-      <div className="hidden md:flex flex-col items-center relative w-full h-full">
+      <div className="hidden lg:flex flex-col items-center relative w-full h-full">
         {/* Cab Mode Selection */}
-        <div className="flex items-center justify-start gap-6 mb-2 w-[1050px] mx-auto mt-4">
+        <div className="flex items-center justify-start gap-6 mb-2 w-full max-w-[1050px] mx-auto mt-4">
           {[
             { id: 'airport', label: 'Airport Transfers' },
             { id: 'outstation', label: 'Outstation' },
@@ -441,15 +441,14 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
         </div>
 
         {cabMode === 'airport' && (
-          <div className="text-[12px] text-orange-600 font-medium w-[1050px] mx-auto text-left -mt-1 mb-2 pl-1 italic">
+          <div className="text-[12px] text-orange-600 font-medium w-full max-w-[1050px] mx-auto text-left -mt-1 mb-2 pl-1 italic">
             * Note: Airport transfers require a 3-hour advance booking.
           </div>
         )}
 
         <div
-          className="flex items-center justify-between bg-white relative mx-auto"
+          className="flex items-center justify-between bg-white relative mx-auto w-full max-w-[1050px]"
           style={{
-            width: '1050px',
             height: '140px',
             borderRadius: '16px',
             borderWidth: '0.67px',

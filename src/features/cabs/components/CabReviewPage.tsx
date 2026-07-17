@@ -29,10 +29,11 @@ import { useAuth } from '@/features/authentication/hooks/useAuth';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
 import { getMyMarkups } from '@/api/markup.api';
+import { getMyProfile } from '@/api/user.api';
 
 export default function CabReviewPage() {
   const navigate = useNavigate();
-  const { user, token } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [selectedCab, setSelectedCab] = useState<any>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -75,7 +76,7 @@ export default function CabReviewPage() {
     }
 
     // Auth check - should have been handled by search results, but for direct access/refresh:
-    const activeToken = token || localStorage.getItem('token') || localStorage.getItem('authToken');
+    const activeToken = localStorage.getItem('token') || localStorage.getItem('authToken');
     if (!activeToken) {
       sessionStorage.setItem('redirectPath', '/cabs/review');
       navigate('/login');
@@ -83,7 +84,7 @@ export default function CabReviewPage() {
 
     fetchWalletInfo();
     fetchMarkups();
-  }, [navigate, token]);
+  }, [navigate]);
 
   const getMarkupForService = (serviceType: string) => {
     const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
@@ -134,14 +135,17 @@ export default function CabReviewPage() {
     }
   };
 
-  const fetchWalletInfo = async () => {
+  const fetchWalletInfo = async (): Promise<number | null> => {
     try {
       const response = await walletService.getWallet();
       if (response && typeof response.balance !== 'undefined') {
         setWalletBalance(response.balance);
+        return response.balance;
       }
+      return null;
     } catch (error) {
       logger.error('Failed to fetch wallet info:', error);
+      return null;
     }
   };
 
@@ -188,11 +192,44 @@ export default function CabReviewPage() {
     try {
       const totalAmount = finalCabPrice;
 
+      // The client-side auth user object doesn't reliably carry an id, so
+      // resolve the real userId from the backend the same way the flights
+      // booking flow does — B2B always requires a logged-in agent, so this
+      // should always succeed here.
+      let resolvedUserId = '';
+      let resolvedUserEmail = '';
+      let resolvedMobile = '';
+      if (isAuthenticated) {
+        try {
+          const profileRes = await getMyProfile();
+          const profile = profileRes.data?.data?.user;
+          resolvedUserId = profile?.id || '';
+          resolvedUserEmail = profile?.email || '';
+          resolvedMobile = profile?.mobile || '';
+        } catch (err) {
+          logger.error('Failed to fetch user profile for booking:', err);
+        }
+      }
+
       // Pre-flight balance check for immediate UX only. The cabs-service now owns
       // the wallet debit server-side (and the auto-refund on failure), so we no
       // longer debit here — that prevented the old double-charge/double-refund.
       if (selectedPayment === 'wallet') {
-        if (walletBalance === null || walletBalance < totalAmount) {
+        // A null balance means the initial fetch failed (e.g. expired session),
+        // not that the wallet is empty — retry once and, if it still fails,
+        // surface the real problem instead of the insufficient-balance modal.
+        let balance = walletBalance;
+        if (balance === null) {
+          balance = await fetchWalletInfo();
+        }
+        if (balance === null) {
+          setBookingError(
+            'We could not load your wallet balance. Please refresh the page or log in again, then retry the payment.',
+          );
+          setIsSubmitting(false);
+          return;
+        }
+        if (balance < totalAmount) {
           setShowInsufficientBalanceModal(true);
           setIsSubmitting(false);
           return;
@@ -241,16 +278,24 @@ export default function CabReviewPage() {
         },
         addons: [],
         routeDetail: {
-          isDomestic: true,
+          // Cross-border/international routes must be flagged as non-domestic —
+          // sending isDomestic:true for e.g. a Singapore pickup gets the booking
+          // rejected by the supplier (SUPPLIER_ERROR). Derive it from the actual
+          // origin/destination country captured at search time.
+          isDomestic:
+            (searchParams.origin?.address?.country || 'India').toLowerCase() === 'india' &&
+            (searchParams.destination?.address?.country || 'India').toLowerCase() === 'india',
           origin: {
             displayAddress: searchParams?.from || 'Origin',
             lat: searchParams.origin?.lat,
             long: searchParams.origin?.long,
+            address: searchParams.origin?.address,
           },
           destination: {
             displayAddress: searchParams?.to || 'Destination',
             lat: searchParams.destination?.lat,
             long: searchParams.destination?.long,
+            address: searchParams.destination?.address,
           },
         },
         quotationInfo: {
@@ -280,9 +325,9 @@ export default function CabReviewPage() {
           email: travellerForm.email,
           phone: travellerForm.phone,
         },
-        agentEmail: user?.email || travellerForm.email || 'agent@klar.com',
-        agentPhone: user?.phoneNumber || user?.phone || travellerForm.phone || '+919876543210',
-        userId: user?.userId || user?.id || user?._id || localStorage.getItem('userId'),
+        agentEmail: resolvedUserEmail || travellerForm.email || 'agent@klar.com',
+        agentPhone: resolvedMobile || travellerForm.phone || '+919876543210',
+        userId: resolvedUserId || undefined,
         consent: 'yes',
       };
 
@@ -550,7 +595,7 @@ export default function CabReviewPage() {
               <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30">
                 <AlertCircle className="w-10 h-10 text-white" />
               </div>
-              <h1 className="text-3xl font-black mb-2 tracking-tight">Booking Failed</h1>
+              <h1 className="text-4xl font-black mb-2 tracking-tight" style={{ fontFamily: "'Playfair Display', serif" }}>Booking Failed</h1>
               <p className="text-white/80 font-medium">
                 We encountered an issue while processing your request.
               </p>
@@ -1062,7 +1107,7 @@ export default function CabReviewPage() {
                     desc:
                       typeof walletBalance === 'number'
                         ? `Available: ₹${walletBalance.toLocaleString()}`
-                        : 'Loading balance...',
+                        : 'Balance unavailable — it will be re-checked when you pay',
                   },
                 ].map((option) => (
                   <label
@@ -1093,7 +1138,7 @@ export default function CabReviewPage() {
             {/* Process Steps */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 w-full">
               {/* Steps Header with Connecting Lines - LONGER LINES */}
-              <div className="flex items-center justify-between mb-6 w-full px-4">
+              <div className="hidden sm:flex items-center justify-between mb-6 w-full px-4">
                 <div className="flex items-center gap-6 flex-1">
                   <div className="px-4 py-1.5 bg-gray-200 text-gray-700 text-xs font-bold rounded-md whitespace-nowrap">
                     Step 1
@@ -1114,7 +1159,7 @@ export default function CabReviewPage() {
               </div>
 
               {/* 3 Columns Content */}
-              <div className="grid  grid-cols-3 gap-4 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
                 <div className="text-left">
                   <h3 className="font-bold text-gray-900 text-sm mb-1">Booking Confirmed</h3>
                   <p className="text-xs text-gray-500 leading-relaxed">
@@ -1189,6 +1234,11 @@ export default function CabReviewPage() {
                 </>
               )}
             </button>
+            {!confirmed && !isSubmitting && (
+              <p className="text-xs font-bold text-gray-400 text-center -mt-3">
+                Tick the confirmation checkbox above to enable payment.
+              </p>
+            )}
           </div>
 
           {/* Right Column: Pricing Sidebar */}
