@@ -13,6 +13,7 @@ import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
 import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
 import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
 import InsuranceBeforeBookingConfirmation from '@/components/Insurance/InsuranceBeforeBookingConfirmation';
+import VisaMobileSearchSection from '@/components/DashboardComponents/DashboardSearchCard/VisaMobileSearchSection';
 
 
 // Import specific components
@@ -154,6 +155,7 @@ export const AppRouter = () => {
               </Route>
 
               {/* ✅ VISA ROUTES - PUBLIC (NO LOGIN REQUIRED) */}
+              <Route path='/visa-mobile-search' element={<VisaMobileSearchSection />} />
               <Route path={ROUTES.VISA_SELECTION} element={<VisaPlans />} />
               <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
               <Route path="/visa-mobile-search" element={<VisaContent />} />
