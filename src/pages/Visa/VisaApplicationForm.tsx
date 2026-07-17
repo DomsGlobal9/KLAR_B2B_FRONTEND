@@ -784,8 +784,8 @@ const Step3 = ({
             label="Employment Status"
             name="employmentStatus"
             options={[
-              { value: 'Employed', label: 'Employed' },
-              { value: 'Self-employed', label: 'Self-employed' },
+              { value: 'salaried-employee', label: 'Salaried Employee' },
+              { value: 'business-owner', label: 'Business Owner' },
             ]}
             value={data.employmentStatus || ''}
             onChange={(v) => update('employmentStatus', v)}
