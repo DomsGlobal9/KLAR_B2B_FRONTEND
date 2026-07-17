@@ -1415,7 +1415,7 @@ const VisaApplicationForm = () => {
             <span className="text-gray-400">›</span>
             <span
               className="text-[#4F8AFF] font-medium cursor-pointer hover:underline"
-              onClick={() => navigate('/visa')}
+              onClick={() => navigate('/visa-plans')}
             >
               Visa
             </span>
