@@ -116,7 +116,7 @@ export const AppRouter = () => {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
-        <ErrorBoundary>
+        {/* <ErrorBoundary> */}
           <Suspense fallback={<PageLoader />}>
           <ResponsiveRedirect>
             <Routes>
@@ -263,7 +263,7 @@ export const AppRouter = () => {
             </Routes>
           </ResponsiveRedirect>
         </Suspense>
-        </ErrorBoundary>
+        {/* </ErrorBoundary> */}
       </AuthProvider>
     </BrowserRouter>
   );
