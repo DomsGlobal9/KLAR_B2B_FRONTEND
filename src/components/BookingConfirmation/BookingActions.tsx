@@ -70,8 +70,8 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
-        <button
+      <div className="grid grid-cols-2 gap-2">
+        {/* <button
           type="button"
           onClick={handlePrint}
           disabled={isDownloading}
@@ -94,10 +94,10 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
           ) : (
             <>
               <Printer className="w-4 h-4" />
-              Download Voucher
+              Download PDF
             </>
           )}
-        </button>
+        </button> */}
         <button
           type="button"
           onClick={handleViewAllBookings}
