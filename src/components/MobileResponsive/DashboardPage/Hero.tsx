@@ -57,7 +57,7 @@ const Hero: React.FC = () => {
       icon: VisaLogo, 
       iconHover: VisaLogo3,
       label: 'VISA', 
-      path: '/Visa' 
+      path: '/visa-mobile-search' 
     },
   ];
 

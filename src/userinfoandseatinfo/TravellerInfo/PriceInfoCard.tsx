@@ -71,13 +71,6 @@ export default function PriceInfoCard({ priceDetails }: PriceInfoCardProps) {
           </div>
         </div>
 
-        <div className="mt-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-600">Add-ons Total</span>
-            <span className="font-medium">{formatCurrency(priceDetails.addOnsTotal)}</span>
-          </div>
-        </div>
-
         <div className="border-t border-gray-200 mt-3 pt-3">
           <div className="flex justify-between items-center">
             <span className="text-sm font-semibold text-gray-700">Total Amount</span>
