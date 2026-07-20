@@ -374,6 +374,17 @@ export default function CabsContent() {
                   : /cancel|fail|refund/i.test(status)
                     ? 'bg-red-50 text-red-700 border-red-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200';
+                    
+                const route = b.origin?.displayAddress && b.destination?.displayAddress
+                  ? `${b.origin.displayAddress} to ${b.destination.displayAddress}`
+                  : b.route || 'Route unavailable';
+                  
+                const displayDate = b.pickupDate
+                  ? `${formatDateShort(b.pickupDate)} at ${formatTimeShort(b.pickupDate)}`
+                  : b.date || 'Date unavailable';
+                  
+                const amount = b.totalAmount || b.fare || b.totalFare || 0;
+
                 return (
                   <div
                     key={b.bookingId || idx}
@@ -386,11 +397,11 @@ export default function CabsContent() {
                         </div>
                         <div className="min-w-0">
                           <div className="font-bold text-gray-900 text-sm truncate">
-                            {b.route || 'Route unavailable'}
+                            {route}
                           </div>
                           <div className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                             <Clock className="w-3 h-3" />
-                            {b.date || 'Date unavailable'}
+                            {displayDate}
                           </div>
                         </div>
                       </div>
@@ -405,7 +416,7 @@ export default function CabsContent() {
                         {b.bookingId || 'No ID'}
                       </span>
                       <span className="text-base font-black text-gray-900">
-                        ₹{Number(b.fare || b.totalFare || 0).toLocaleString('en-IN')}
+                        ₹{Number(amount).toLocaleString('en-IN')}
                       </span>
                     </div>
                   </div>

@@ -314,9 +314,9 @@ export default function BookingConfirmation() {
               <div className="p-6 space-y-6">
                 <FlightDetails flights={allFlightData} />
               </div>
-              <div>
+              {/* <div>
                 <PriceInformation pricing={pricingData} />
-              </div>
+              </div> */}
             </div>
           </div>
 

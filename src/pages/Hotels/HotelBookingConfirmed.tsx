@@ -278,8 +278,8 @@ const HotelBookingConfirmed = () => {
   const rgRate = rgRooms?.[0]?.rates?.[0] || null;
   const rgCancellationPolicies = rgRate?.cancellationPolicies || [];
   const rgTaxes = rgRate?.taxes?.taxes || [];
-  const rgTotalNet = rgBooking?.totalNet || null;
-  const rgCurrency = rgBooking?.currency || 'INR';
+  // rgTotalNet / rgCurrency intentionally not bound: totalNet is the raw
+  // pre-platform-markup supplier net and must not be surfaced to agents.
   const rgVoucherRemark = rgBooking?.voucherRemark || '';
   const rgRateComments = rgRate?.rateComments || '';
   const rgPaymentType = rgRate?.paymentType || '';
@@ -743,14 +743,12 @@ const HotelBookingConfirmed = () => {
                       </span>
                     </div>
                   )}
-                  {rgTotalNet && (
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-500">Supplier Net Rate</span>
-                      <span className="font-bold text-gray-900">
-                        {rgCurrency} {Number(rgTotalNet).toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  )}
+                  {/* "Supplier Net Rate" row removed: rgBooking.totalNet is
+                      RateGain's RAW net, i.e. the price BEFORE the platform
+                      markup. Showing it next to the total let an agent derive
+                      the platform markup exactly by subtraction.
+                      NOTE: totalNet is still present in the API response and in
+                      the stored booking doc — this only stops rendering it. */}
                   {pricingData.markupAmount > 0 && (
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500">

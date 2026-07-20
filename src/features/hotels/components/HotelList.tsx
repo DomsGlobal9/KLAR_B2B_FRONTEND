@@ -114,14 +114,18 @@ const HotelList = ({
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
   const lastFetchTimeRef = useRef<number>(0);
-  const isFetchingMoreRef = useRef(isFetchingMore);
+
+  // `onPageChange` is a fresh closure on every parent render. Held in a ref so it
+  // can stay out of the pagination effect's deps — otherwise that effect re-runs
+  // on every parent render and can fire again off a stale `isIntersecting`.
+  const onPageChangeRef = useRef(onPageChange);
 
   const [renderedCount, setRenderedCount] = useState(15);
   const renderedCountRef = useRef(15);
 
   useEffect(() => {
-    isFetchingMoreRef.current = isFetchingMore;
-  }, [isFetchingMore]);
+    onPageChangeRef.current = onPageChange;
+  }, [onPageChange]);
 
   // Reset rendered count when hotels array completely changes (new search)
   useEffect(() => {
@@ -152,13 +156,13 @@ const HotelList = ({
   );
 
   useEffect(() => {
-    if (!isIntersecting || isFetchingMoreRef.current || !hotels) return;
+    if (!isIntersecting || isFetchingMore || !hotels) return;
 
     const now = Date.now();
 
     // 1. If we have more hotels in memory that aren't rendered yet, render them
-    if (renderedCountRef.current < hotels.length) {
-      const nextCount = renderedCountRef.current + 15;
+    if (renderedCount < hotels.length) {
+      const nextCount = renderedCount + 15;
       setRenderedCount(nextCount);
       renderedCountRef.current = nextCount;
     }
@@ -166,10 +170,10 @@ const HotelList = ({
     else if (hasMore) {
       if (now - lastFetchTimeRef.current > 1000) { // 1 second debounce for API calls
         lastFetchTimeRef.current = now;
-        onPageChange?.(currentPage + 1);
+        onPageChangeRef.current?.(currentPage + 1);
       }
     }
-  }, [isIntersecting, hotels?.length, hasMore, currentPage, onPageChange]);
+  }, [isIntersecting, hotels?.length, hasMore, currentPage, renderedCount, isFetchingMore]);
 
   if (isLoading && currentPage === 1) {
     return (

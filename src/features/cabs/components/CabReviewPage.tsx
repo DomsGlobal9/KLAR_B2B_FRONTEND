@@ -22,17 +22,21 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import Footer from '@/components/layout/Footer';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import { createCabBooking } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
 import { walletService } from '@/api/wallet.api';
+import { initiateRazorpayPayment } from '@/api/razorpay.api';
 import { getMyMarkups } from '@/api/markup.api';
 import { getMyProfile } from '@/api/user.api';
 
 export default function CabReviewPage() {
   const navigate = useNavigate();
+  // NOTE: AuthContext does not expose `token` — use `isAuthenticated` (redux
+  // user + token) to decide whether auth-only calls (wallet/markup) may run.
   const { isAuthenticated } = useAuth();
   const [selectedCab, setSelectedCab] = useState<any>(null);
   const [searchParams, setSearchParams] = useState<any>(null);
@@ -51,7 +55,7 @@ export default function CabReviewPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState<any>(null);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
-  const [selectedPayment, setSelectedPayment] = useState('wallet'); // default to wallet
+  const [selectedPayment, setSelectedPayment] = useState('wallet');
   const [markups, setMarkups] = useState<any[]>([]);
   const [showInsufficientBalanceModal, setShowInsufficientBalanceModal] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -75,16 +79,15 @@ export default function CabReviewPage() {
       navigate('/dashboard');
     }
 
-    // Auth check - should have been handled by search results, but for direct access/refresh:
-    const activeToken = localStorage.getItem('token') || localStorage.getItem('authToken');
-    if (!activeToken) {
-      sessionStorage.setItem('redirectPath', '/cabs/review');
-      navigate('/login');
+    // No auth gate here: guests can book cabs — the backend treats tokenless
+    // bookings as GUEST and collects payment via Razorpay. Wallet/markup are
+    // auth-only endpoints, so skip them for guests (they 401 otherwise; guests
+    // simply get no markup applied).
+    if (isAuthenticated) {
+      fetchWalletInfo();
+      fetchMarkups();
     }
-
-    fetchWalletInfo();
-    fetchMarkups();
-  }, [navigate]);
+  }, [navigate, isAuthenticated]);
 
   const getMarkupForService = (serviceType: string) => {
     const services = Array.isArray(markups) ? markups : (markups as any)?.services || [];
@@ -135,17 +138,14 @@ export default function CabReviewPage() {
     }
   };
 
-  const fetchWalletInfo = async (): Promise<number | null> => {
+  const fetchWalletInfo = async () => {
     try {
       const response = await walletService.getWallet();
       if (response && typeof response.balance !== 'undefined') {
         setWalletBalance(response.balance);
-        return response.balance;
       }
-      return null;
     } catch (error) {
       logger.error('Failed to fetch wallet info:', error);
-      return null;
     }
   };
 
@@ -192,10 +192,10 @@ export default function CabReviewPage() {
     try {
       const totalAmount = finalCabPrice;
 
-      // The client-side auth user object doesn't reliably carry an id, so
-      // resolve the real userId from the backend the same way the flights
-      // booking flow does — B2B always requires a logged-in agent, so this
-      // should always succeed here.
+      // The client-side auth user object doesn't reliably carry an id (OTP login
+      // never populates one), so resolve the real userId from the backend the
+      // same way the flights booking flow does — never fall back to a fixed
+      // 'guest' string for a logged-in user.
       let resolvedUserId = '';
       let resolvedUserEmail = '';
       let resolvedMobile = '';
@@ -211,29 +211,29 @@ export default function CabReviewPage() {
         }
       }
 
-      // Pre-flight balance check for immediate UX only. The cabs-service now owns
-      // the wallet debit server-side (and the auto-refund on failure), so we no
-      // longer debit here — that prevented the old double-charge/double-refund.
-      if (selectedPayment === 'wallet') {
-        // A null balance means the initial fetch failed (e.g. expired session),
-        // not that the wallet is empty — retry once and, if it still fails,
-        // surface the real problem instead of the insufficient-balance modal.
-        let balance = walletBalance;
-        if (balance === null) {
-          balance = await fetchWalletInfo();
-        }
-        if (balance === null) {
-          setBookingError(
-            'We could not load your wallet balance. Please refresh the page or log in again, then retry the payment.',
-          );
+      let razorpayPaymentIdStr = '';
+      let razorpayOrderIdStr = '';
+
+      if (selectedPayment === 'razorpay') {
+        const paymentData = {
+          // Round UP: the backend rejects a capture below the gross it verifies
+          // against, so never charge less than the payload's grossAmount.
+          amount: Math.ceil(totalAmount),
+          userId: resolvedUserId || 'guest',
+          userEmail: resolvedUserEmail || travellerForm.email || 'guest@klar.com',
+          mobile: resolvedMobile || travellerForm.phone || '9999999999',
+          clientType: 'B2C',
+        };
+
+        const paymentResult = await initiateRazorpayPayment(paymentData);
+        if (!paymentResult.success) {
           setIsSubmitting(false);
           return;
         }
-        if (balance < totalAmount) {
-          setShowInsufficientBalanceModal(true);
-          setIsSubmitting(false);
-          return;
-        }
+        razorpayPaymentIdStr = paymentResult.paymentId || '';
+        // Must be Razorpay's order_... id (what the payment was captured against),
+        // NOT the internal orderId — the backend verifies payment.order_id === this.
+        razorpayOrderIdStr = paymentResult.razorpayOrderId || '';
       }
 
       const q = selectedCab.rawQuote;
@@ -329,6 +329,8 @@ export default function CabReviewPage() {
         agentPhone: resolvedMobile || travellerForm.phone || '+919876543210',
         userId: resolvedUserId || undefined,
         consent: 'yes',
+        razorpayPaymentId: razorpayPaymentIdStr,
+        razorpayOrderId: razorpayOrderIdStr,
       };
 
       logger.info('Sending booking request:', bookingPayload);
@@ -337,13 +339,8 @@ export default function CabReviewPage() {
 
       const resStatus = response?.data?.status || response?.data?.data?.status;
       if (resStatus === 'FAILED') {
-        // The backend already auto-refunded (wallet for B2B). Refresh the balance
-        // to reflect the returned funds and surface the failure to the user.
-        if (selectedPayment === 'wallet') {
-          fetchWalletInfo();
-        }
         throw new Error(
-          'Booking was rejected by the cab vendor/supplier. Your wallet has been automatically refunded.',
+          'Booking was rejected by the cab vendor/supplier. Razorpay payment will be refunded within 3-5 working days.',
         );
       }
 
@@ -373,6 +370,7 @@ export default function CabReviewPage() {
         passenger: `${travellerForm.firstName} ${travellerForm.lastName}`.trim(),
         pickupDate: searchParams.pickupDate,
         policies: response?.data?.additionalInfo?.policies || q.policies,
+        status: resStatus,
       });
     } catch (error: any) {
       logger.error('Booking failed:', error);
@@ -410,11 +408,21 @@ export default function CabReviewPage() {
 
               <div className="relative z-10 flex flex-col items-center">
                 <div className="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mb-6 border border-white/30 animate-bounce">
-                  <CheckCircle2 className="w-10 h-10 text-white" />
+                  {bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING' ? (
+                    <Clock className="w-10 h-10 text-white" />
+                  ) : (
+                    <CheckCircle2 className="w-10 h-10 text-white" />
+                  )}
                 </div>
-                <h1 className="text-4xl font-black mb-2 tracking-tight">Booking Confirmed!</h1>
+                <h1 className="text-4xl font-black mb-2 tracking-tight">
+                  {bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING'
+                    ? 'Booking Pending'
+                    : 'Booking Confirmed!'}
+                </h1>
                 <p className="text-white/80 font-medium">
-                  Your ride is reserved and ready for departure.
+                  {bookingSuccess?.status === 'PAYMENT_PENDING' || bookingSuccess?.status === 'SUPPLIER_PENDING' || bookingSuccess?.status === 'PENDING'
+                    ? 'Your booking is being processed. This usually takes a few seconds.'
+                    : 'Your ride is reserved and ready for departure.'}
                 </p>
 
                 <div className="mt-8 flex items-center gap-2 bg-black/10 backdrop-blur-sm px-6 py-2 rounded-full border border-white/10">
@@ -507,6 +515,20 @@ export default function CabReviewPage() {
                             </span>
                           </div>
                         ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {bookingSuccess.policies?.amendmentPolicy && (
+                    <section className="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+                      <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                        <Info className="w-4 h-4 text-gray-400" />
+                        Amendment Policy
+                      </h3>
+                      <div className="space-y-2">
+                        <p className="text-sm text-gray-600 font-medium">
+                          {bookingSuccess.policies.amendmentPolicy}
+                        </p>
                       </div>
                     </section>
                   )}
@@ -710,30 +732,37 @@ export default function CabReviewPage() {
               </div>
 
               <div className="mt-8 relative">
-                <div className="flex items-start gap-4">
-                  <div className="flex flex-row  gap-6">
-                    <div className="flex-1">
-                      <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">
-                        Pickup
-                      </p>
-                      <h3 className="font-medium text-[20px] text-gray-900 leading-[140%] tracking-normal">
-                        {searchParams?.from || ''}
-                      </h3>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
-                      <div className="w-16 border-t-2 border-dashed border-gray-300" />
-                      <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
-                    </div>
+                <div className="flex flex-col md:flex-row md:items-center gap-6">
+                  <div className="flex-1">
+                    <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">
+                      Pickup
+                    </p>
+                    <h3 className="font-medium text-base sm:text-lg md:text-[20px] text-gray-900 leading-[140%] tracking-normal">
+                      {searchParams?.from || ''}
+                    </h3>
+                  </div>
 
-                    <div className="flex-1">
-                      <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">
-                        Drop
-                      </p>
-                      <h3 className="font-medium text-[20px] text-gray-900 leading-[140%] tracking-normal">
-                        {searchParams?.to || ''}
-                      </h3>
-                    </div>
+                  {/* Desktop connector */}
+                  <div className="hidden md:flex items-center gap-1 shrink-0">
+                    <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
+                    <div className="w-16 border-t-2 border-dashed border-gray-300" />
+                    <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
+                  </div>
+                  
+                  {/* Mobile connector */}
+                  <div className="md:hidden flex flex-col items-center justify-center shrink-0 w-8">
+                    <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
+                    <div className="h-4 border-l-2 border-dashed border-gray-300" />
+                    <div className="w-2.5 h-2.5 rounded-full border-2 border-orange-500 bg-white shrink-0" />
+                  </div>
+
+                  <div className="flex-1">
+                    <p className="text-[10px] uppercase tracking-wider font-bold text-gray-400 mb-1">
+                      Drop
+                    </p>
+                    <h3 className="font-medium text-base sm:text-lg md:text-[20px] text-gray-900 leading-[140%] tracking-normal">
+                      {searchParams?.to || ''}
+                    </h3>
                   </div>
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -777,12 +806,12 @@ export default function CabReviewPage() {
               </div>
               <div className="flex-1 flex flex-col justify-between">
                 <div className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <h2 className="text-2xl font-bold text-gray-900">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 break-words whitespace-normal">
                       {selectedCab?.vehicleName || ''}
                     </h2>
                     {selectedCab?.rating && (
-                      <div className="flex items-center gap-1.5 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
+                      <div className="flex items-center gap-1.5 bg-green-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm self-start sm:self-auto">
                         {Number(selectedCab.rating).toFixed(1)}{' '}
                         <span className="text-white/60">★</span>
                       </div>
@@ -1234,11 +1263,6 @@ export default function CabReviewPage() {
                 </>
               )}
             </button>
-            {!confirmed && !isSubmitting && (
-              <p className="text-xs font-bold text-gray-400 text-center -mt-3">
-                Tick the confirmation checkbox above to enable payment.
-              </p>
-            )}
           </div>
 
           {/* Right Column: Pricing Sidebar */}
@@ -1279,14 +1303,6 @@ export default function CabReviewPage() {
                     </span>
                     <span className="text-sm font-black text-gray-900">
                       ₹{(cabTax || 0).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">
-                      Service Fee
-                    </span>
-                    <span className="text-sm font-black text-green-600 font-bold uppercase tracking-widest">
-                      Free
                     </span>
                   </div>
 

@@ -182,11 +182,10 @@ export default function CabLocationAutocomplete({
         <button
           type="button"
           onClick={handleLocateMe}
-          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700 border border-orange-200 rounded-full transition-colors group cursor-pointer shadow-sm text-xs font-semibold"
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center p-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 hover:text-orange-700 border border-orange-200 rounded-full transition-colors group cursor-pointer shadow-sm"
           title="Detect my location"
         >
-          <LocateFixed className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-          <span>Locate Me</span>
+          <LocateFixed className="w-4 h-4 group-hover:scale-110 transition-transform" />
         </button>
       )}
       <AsyncSelect
@@ -215,6 +214,9 @@ export default function CabLocationAutocomplete({
             fontSize: '14px',
             fontWeight: '500',
             paddingLeft: '24px',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
           }),
           control: (provided) => ({
             ...provided,
@@ -223,12 +225,20 @@ export default function CabLocationAutocomplete({
             boxShadow: 'none',
             minHeight: '40px',
           }),
+          valueContainer: (provided) => ({
+            ...provided,
+            paddingRight: showLocateMe ? '40px' : '8px',
+            flexWrap: 'nowrap',
+          }),
           singleValue: (provided) => ({
             ...provided,
             color: '#374151',
             fontSize: '14px',
             fontWeight: '600',
             paddingLeft: '24px',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
           }),
           menu: (provided) => ({
             ...provided,

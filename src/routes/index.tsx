@@ -31,6 +31,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import MobileFlightSearch from '../components/MobileResponsive/FlightSearchSection';
 import MobileHotelSearch from '../components/MobileResponsive/HotelSearchSection/HotelSearchPage';
 import HotelSearchPage from '../pages/Hotels/HotelSearchPage';
+import CountryDestinationsPage from '@/pages/Hotels/CountryDestinationsPage';
 
 import ReturnTripFlightcard from '@/components/MobileResponsive/ReturnTripFlightCard/ReturnTripFlightcard';
 import MultiCityFlightcard from '@/components/MobileResponsive/MultiCityFlightCard/MultiCityFlightcard';
@@ -116,7 +117,7 @@ export const AppRouter = () => {
     <BrowserRouter>
       <AuthProvider>
         <ScrollToTop />
-        <ErrorBoundary>
+        {/* <ErrorBoundary> */}
           <Suspense fallback={<PageLoader />}>
           <ResponsiveRedirect>
             <Routes>
@@ -208,6 +209,7 @@ export const AppRouter = () => {
                     path={ROUTES.HOTEL_BOOKING_CONFIRMED}
                     element={<HotelBookingConfirmed />}
                   />
+                  <Route path="/destinations/:country" element={<CountryDestinationsPage />} />
                 </Route>
               </Route>
               <Route path={ROUTES.CONTACT_US} element={<ContactInfo />} />
@@ -263,7 +265,7 @@ export const AppRouter = () => {
             </Routes>
           </ResponsiveRedirect>
         </Suspense>
-        </ErrorBoundary>
+        {/* </ErrorBoundary> */}
       </AuthProvider>
     </BrowserRouter>
   );

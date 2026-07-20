@@ -29,6 +29,8 @@ interface PriceInformationProps {
     markup: number;
     total: number;
   };
+  manualMarkup?: number;
+  onManualMarkupChange?: (value: number) => void;
 }
 
 export default function PriceInformation({
@@ -47,6 +49,8 @@ export default function PriceInformation({
   setHoldBooking,
   isConfirmationPage,
   preCalculatedMarkup,
+  manualMarkup,
+  onManualMarkupChange,
   totalAmount: propsTotalAmount,
 }: PriceInformationProps) {
   const calculateMarkup = (totalFare: number) => {
@@ -211,7 +215,7 @@ export default function PriceInformation({
   const { totalFare, baseFare, currency, taxBreakdown } = getPricingInfo();
   const addonsTotal = seatTotal + mealTotal + baggageTotal;
 
-  // 🔥 FIX: Calculate markup amount correctly
+  // 🔥 ADD THIS MARKUP CALCULATION SECTION:
   let markupAmount = 0;
 
   // If on confirmation page and totalAmount is provided, use it
@@ -222,9 +226,12 @@ export default function PriceInformation({
   else if (preCalculatedMarkup) {
     markupAmount = preCalculatedMarkup;
   }
+  // If manual markup is provided, use it
+  else if (manualMarkup && manualMarkup > 0) {
+    markupAmount = manualMarkup;
+  }
   // Otherwise calculate it from the total fare (including addons)
   else {
-    // Calculate markup on totalFare + addonsTotal (same as SeatSelection)
     markupAmount = calculateMarkup(totalFare + addonsTotal);
   }
 
@@ -347,6 +354,32 @@ export default function PriceInformation({
             </div>
           </>
         )}
+
+        {/* 🔥 ADD THIS MANUAL MARKUP INPUT FIELD */}
+        {!isConfirmationPage && (
+          <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Add Your Markup
+            </label>
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-gray-600">{currency}</span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={manualMarkup || ''}
+                onChange={(e) => {
+                  const value = e.target.value === '' ? 0 : Number(e.target.value);
+                  if (onManualMarkupChange) {
+                    onManualMarkupChange(value);
+                  }
+                }}
+                placeholder="Enter markup amount"
+                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Grand Total */}
@@ -374,24 +407,6 @@ export default function PriceInformation({
             <p className="text-red-600 text-sm">{bookingError}</p>
           </div>
         )}
-
-        {/* Hold Booking Checkbox */}
-        {/* {!isConfirmationPage && (
-                    <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
-                        <input
-                            type="checkbox"
-                            checked={holdBooking}
-                            onChange={(e) => setHoldBooking(e.target.checked)}
-                            className="w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
-                        />
-                        <div className="flex-1">
-                            <span className="font-medium text-gray-900">Hold Booking</span>
-                            <p className="text-xs text-gray-500 mt-0.5">
-                                Confirm booking without immediate payment. Payment can be completed later.
-                            </p>
-                        </div>
-                    </label>
-                )} */}
 
         <button
           onClick={handleContinue}

@@ -3175,7 +3175,7 @@ const HotelBookingDetailsModal = ({
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Download Voucher
+                  Download PDF
                 </span>
               </button>
             )}

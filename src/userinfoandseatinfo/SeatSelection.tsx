@@ -26,7 +26,6 @@ import {
   updateAndBook,
   updateBooking,
 } from '@/api/flightService.api';
-import { getMarkupByServiceName, getUserWallet } from '@/api/user.api';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
 interface SeatSelectionProps {
@@ -111,6 +110,7 @@ export default function SeatSelection({
   const [isMultiCity, setIsMultiCity] = useState(false);
   const [mealOnlySegments, setMealOnlySegments] = useState<string[]>([]);
   const [baggageOnlySegments, setBaggageOnlySegments] = useState<string[]>([]);
+  const [manualMarkup, setManualMarkup] = useState<number>(0);
 
   const [selectedSeatsPerTravelerPerSegment, setSelectedSeatsPerTravelerPerSegment] = useState<{
     [travelerIndex: number]: { [segmentId: string]: string };
@@ -201,23 +201,6 @@ export default function SeatSelection({
     setIsRoundTrip(isRoundTripValue);
   }, []);
 
-  useEffect(() => {
-    const fetchMarkup = async () => {
-      try {
-        const response = await getMarkupByServiceName('FLIGHTS');
-        if (response.data.success === true) {
-          console.log('The response @#@#@#@!#@!#@#', response.data.data);
-        }
-        const markupData = response.data.data;
-        setMakedPrice(markupData);
-      } catch (error: any) {
-        console.log('Something went wrong ....');
-        return;
-      }
-    };
-
-    fetchMarkup();
-  }, []);
 
   useEffect(() => {
     const fetchWallet = async () => {
@@ -1179,20 +1162,7 @@ export default function SeatSelection({
       console.log('Original Tripjack Price (without addons):', originalTripjackPrice);
       console.log('Tripjack Price WITH addons:', tripjackPriceWithAddons);
 
-      let markupAmount = 0;
-      if (makedPrice && makedPrice?.services?.length) {
-        const flightService = makedPrice.services.find((s: any) => s.serviceType === 'FLIGHTS');
-        if (flightService) {
-          const percentage = flightService.percentageMarkup || 0;
-          const fixed = flightService.fixedMarkup || 0;
-
-          if (percentage > 0) {
-            markupAmount = (tripjackPriceWithAddons * percentage) / 100;
-          } else if (fixed > 0) {
-            markupAmount = fixed;
-          }
-        }
-      }
+      let markupAmount = manualMarkup || 0;
 
       const roundedMarkup = Math.round(markupAmount * 100) / 100;
       const totalPriceValue = Math.round((tripjackPriceWithAddons + roundedMarkup) * 100) / 100;
@@ -2063,6 +2033,8 @@ export default function SeatSelection({
               walletData={walletData}
               holdBooking={holdBooking}
               setHoldBooking={setHoldBooking}
+              manualMarkup={manualMarkup}
+              onManualMarkupChange={setManualMarkup}
             />
           </div>
         </div>
