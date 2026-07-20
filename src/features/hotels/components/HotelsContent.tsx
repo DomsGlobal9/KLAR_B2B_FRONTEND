@@ -3,6 +3,8 @@ import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
 import Footer from '@/components/layout/Footer';
+import RecommendedHotels from '@/components/RecommendedHotels/RecommendedHotels';
+import { HotelFooter } from './HotelFooter';
 
 export default function HotelsContent() {
   const navigate = useNavigate();
@@ -338,6 +340,9 @@ export default function HotelsContent() {
             </div>
           </div>
         </section>
+
+        <RecommendedHotels />
+
         <section className="mb-16">
           <div className="mb-8">
             <h2
@@ -352,42 +357,56 @@ export default function HotelsContent() {
               <div className="w-24 h-[2px] bg-[#D4AF37]"></div>
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6">
             {[
               {
-                name: 'Dubai',
-                image:
-                  'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
+                name: 'Italy',
+                image: 'https://images.unsplash.com/photo-1542820229-081e0c12af0b?auto=format&fit=crop&w=800&q=80',
               },
               {
-                name: 'Switzerland',
-                image:
-                  'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=800&q=80',
+                name: 'Greece',
+                image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80',
               },
               {
-                name: 'Indonesia',
-                image:
-                  'https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=800&q=80',
+                name: 'South Korea',
+                image: 'https://images.unsplash.com/photo-1570191913384-7b4ff11716e7?auto=format&fit=crop&w=800&q=80',
               },
               {
-                name: 'Bali',
-                image:
-                  'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80',
+                name: 'Japan',
+                image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'United Arab Emirates',
+                image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'China',
+                image: 'https://images.unsplash.com/photo-1584872589930-e99fe5bf4408?auto=format&fit=crop&w=800&q=80',
               },
             ].map((destination, index) => (
               <div
                 key={index}
-                onClick={() => handlePopularDestinationClick(destination.name)}
-                className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300 cursor-pointer relative group h-64"
+                onClick={() => navigate(`/destinations/${destination.name}`)}
+                className="cursor-pointer group flex flex-col w-full"
               >
-                <img
-                  src={destination.image}
-                  alt={destination.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                <div className="absolute bottom-0 left-0 right-0 p-5">
-                  <h3 className="font-bold text-white text-2xl">{destination.name}</h3>
+                <div className="w-full h-[386px] rounded-[16px] overflow-hidden mb-3">
+                  <img
+                    src={destination.image}
+                    alt={destination.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+                <div className="w-full">
+                  <h3
+                    className="font-bold text-[#101828]"
+                    style={{
+                      fontFamily: "'Manrope', sans-serif",
+                      fontSize: '18px',
+                      lineHeight: '28px',
+                    }}
+                  >
+                    {destination.name}
+                  </h3>
                 </div>
               </div>
             ))}
@@ -458,7 +477,7 @@ export default function HotelsContent() {
           </div>
         </section>
       </div>
-      <Footer />
+      <HotelFooter />
     </div>
   );
 }
