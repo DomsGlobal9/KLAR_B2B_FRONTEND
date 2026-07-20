@@ -440,14 +440,27 @@ export default function HotelsContent() {
               {
                 name: 'Ooty',
                 label: 'Popular for couples',
-                image:
-                  'https://images.pexels.com/photos/1108701/pexels-photo-1108701.jpeg?auto=compress&cs=tinysrgb&w=800',
+                image: '/ooaty.avif',
               },
               {
                 name: 'Darjeeling',
                 label: 'Top mountain escape',
-                image:
-                  'https://images.pexels.com/photos/386009/pexels-photo-386009.jpeg?auto=compress&cs=tinysrgb&w=800',
+                image: '/darjleeing.avif',
+              },
+              {
+                name: 'Goa',
+                label: 'Top beach destination',
+                image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'Jaipur',
+                label: 'Heritage & Culture',
+                image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=800&q=80',
+              },
+              {
+                name: 'Manali',
+                label: 'Adventure getaway',
+                image: '/manali.avif',
               },
             ].map((destination, index) => (
               <div
@@ -461,8 +474,8 @@ export default function HotelsContent() {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                <div className="absolute top-4 left-4">
-                  <span className="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+                <div className="absolute top-4 left-4 z-10">
+                  <span className="bg-[#008cff] text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
                     {destination.label}
                   </span>
                 </div>

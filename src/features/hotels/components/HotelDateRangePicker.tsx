@@ -11,6 +11,7 @@ interface HotelDateRangePickerProps {
   onSelect: (checkIn: string, checkOut: string) => void;
   renderTrigger: (onClickCheckIn: () => void, onClickCheckOut: () => void) => React.ReactNode;
   isMobile?: boolean;
+  wrapperClassName?: string;
 }
 
 export default function HotelDateRangePicker({
@@ -19,6 +20,7 @@ export default function HotelDateRangePicker({
   onSelect,
   renderTrigger,
   isMobile = false,
+  wrapperClassName = '',
 }: HotelDateRangePickerProps) {
   const [open, setOpen] = useState(false);
   const [selecting, setSelecting] = useState<'checkIn' | 'checkOut'>('checkIn');
@@ -26,6 +28,7 @@ export default function HotelDateRangePicker({
     from: checkIn ? new Date(checkIn) : undefined,
     to: checkOut ? new Date(checkOut) : undefined,
   });
+  const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
 
   // Sync internal state if props change externally
   useEffect(() => {
@@ -112,7 +115,19 @@ export default function HotelDateRangePicker({
           onSelect={handleSelect}
           numberOfMonths={isMobile ? 1 : 2}
           pagedNavigation={true}
-          disabled={{ before: getToday() }}
+          showOutsideDays={false}
+          disabled={(date) => {
+            const today = getToday();
+            if (date < today) return true;
+            if (selecting === 'checkOut' && dateRange?.from) {
+              const diffTime = date.getTime() - dateRange.from.getTime();
+              const diffDays = diffTime / (1000 * 3600 * 24);
+              if (diffDays > 14) return true;
+            }
+            return false;
+          }}
+          onDayMouseEnter={(day) => setHoveredDate(day)}
+          onDayMouseLeave={() => setHoveredDate(null)}
           className="w-full"
           classNames={{
             root: 'w-fit relative mx-auto',
@@ -126,38 +141,89 @@ export default function HotelDateRangePicker({
             button_next:
               'h-10 w-10 bg-white border border-gray-200 rounded-full flex items-center justify-center hover:bg-gray-50 shadow-sm transition-all pointer-events-auto [&>svg]:w-6 [&>svg]:h-6 [&>svg]:text-gray-700',
             table: 'w-full border-collapse space-y-1',
-            head_row: 'flex w-full mb-2',
+            head_row: 'flex w-full mb-1',
             head_cell:
-              'text-gray-500 rounded-md w-[14.28%] font-medium text-[11px] uppercase tracking-wider',
-            row: 'flex w-full mt-2',
-            cell: 'text-center text-sm p-0 relative [&:has([aria-selected])]:bg-blue-50 first:[&:has([aria-selected])]:rounded-l-lg last:[&:has([aria-selected])]:rounded-r-lg focus-within:relative focus-within:z-20 w-[14.28%] h-[56px]',
-            day: 'h-8 w-8 p-0 font-normal aria-selected:opacity-100',
-            day_range_start:
-              'bg-blue-600 text-white hover:bg-blue-600 hover:text-white focus:bg-blue-600 focus:text-white rounded-l-lg',
-            day_range_end:
-              'bg-blue-600 text-white hover:bg-blue-600 hover:text-white focus:bg-blue-600 focus:text-white rounded-r-lg',
-            day_selected:
-              'bg-blue-50 text-blue-900 hover:bg-blue-50 hover:text-blue-900 focus:bg-blue-50 focus:text-blue-900',
-            day_today: 'bg-gray-100 text-gray-900',
-            day_outside: 'text-gray-400 opacity-50',
-            day_disabled: 'text-gray-300 opacity-50',
+              'text-gray-400 w-[14.28%] font-semibold text-[11px] uppercase tracking-wider',
+            row: 'flex w-full mt-1',
+            cell: 'text-center p-0 relative w-[14.28%] h-[38px]',
+            day: '',
+            day_range_start: '',
+            day_range_end: '',
+            day_selected: '',
+            day_today: '',
+            day_outside: 'opacity-0 pointer-events-none',
+            day_disabled: '',
             day_hidden: 'invisible',
           }}
           components={{
             DayButton: (props: any) => {
-              const { day, modifiers } = props;
+              const { day } = props;
               const date = day.date;
               const holiday = getHolidayForDate(date);
               const isPast = date < getToday();
 
-              return (
-                <div className="relative flex flex-col items-center justify-start h-[48px] w-full">
-                  <CalendarDayButton {...props} className="h-8 w-8 text-sm" />
+              const isSameDay = (d1: Date | undefined, d2: Date | undefined) => {
+                if (!d1 || !d2) return false;
+                return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+              };
 
+              const isCheckIn = isSameDay(date, dateRange?.from);
+              const isCheckOut = isSameDay(date, dateRange?.to);
+
+              const dateTime = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+              const fromTime = dateRange?.from ? new Date(dateRange.from.getFullYear(), dateRange.from.getMonth(), dateRange.from.getDate()).getTime() : 0;
+              const toTime = dateRange?.to ? new Date(dateRange.to.getFullYear(), dateRange.to.getMonth(), dateRange.to.getDate()).getTime() : 0;
+              const hoverTime = hoveredDate ? new Date(hoveredDate.getFullYear(), hoveredDate.getMonth(), hoveredDate.getDate()).getTime() : 0;
+
+              const isSelectedRange = fromTime && toTime && dateTime > fromTime && dateTime < toTime;
+
+              let isHoverRange = false;
+              let isHoverEnd = false;
+              let isValidFutureCheckOut = false;
+
+              if (selecting === 'checkOut' && fromTime) {
+                const diffDays = (dateTime - fromTime) / (1000 * 3600 * 24);
+                if (diffDays > 0 && diffDays <= 14) {
+                  isValidFutureCheckOut = true;
+                  if (hoverTime > fromTime && dateTime < hoverTime) isHoverRange = true;
+                  if (hoverTime > fromTime && dateTime === hoverTime) isHoverEnd = true;
+                }
+              }
+
+              let wrapperClass = "relative flex flex-col items-center justify-center h-[38px] w-full";
+              if (isSelectedRange || isHoverRange) {
+                wrapperClass += " bg-blue-50";
+              }
+              if (isCheckIn && (toTime || hoverTime > fromTime)) {
+                wrapperClass += " bg-gradient-to-r from-transparent via-blue-50 to-blue-50";
+              }
+              if ((isCheckOut || isHoverEnd) && fromTime) {
+                wrapperClass += " bg-gradient-to-l from-transparent via-blue-50 to-blue-50";
+              }
+
+              let btnClass = "h-8 w-8 text-sm rounded-full flex items-center justify-center transition-all z-10 relative ";
+              if (isCheckIn || isCheckOut || isHoverEnd) {
+                btnClass += "bg-blue-600 text-white font-bold shadow-md hover:bg-blue-700";
+              } else if (isSelectedRange || isHoverRange) {
+                btnClass += "text-blue-900 font-medium hover:bg-blue-100";
+              } else if (isPast) {
+                btnClass += "text-gray-300 pointer-events-none";
+              } else if (isValidFutureCheckOut) {
+                btnClass += "text-blue-600 font-medium hover:bg-blue-50";
+              } else {
+                btnClass += "text-gray-700 hover:bg-gray-100";
+              }
+
+              // Remove react-day-picker classes we don't want interfering
+              const cleanProps = { ...props, className: btnClass };
+
+              return (
+                <div className={wrapperClass}>
+                  <CalendarDayButton {...cleanProps} />
                   {!isPast && holiday && (
-                    <div className="absolute top-[28px] flex flex-col items-center w-full px-1 pointer-events-none">
-                      <span className="text-[8px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded px-1 truncate max-w-full leading-tight">
-                        {holiday.name}
+                    <div className="absolute bottom-0 flex flex-col items-center w-full px-1 pointer-events-none z-20">
+                      <span className="text-[8px] font-bold text-orange-500 truncate max-w-full leading-none">
+                        {holiday.name.split(' ')[0]}
                       </span>
                     </div>
                   )}
@@ -174,7 +240,7 @@ export default function HotelDateRangePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className="w-full">
+        <div className={`w-full ${wrapperClassName}`}>
           {renderTrigger(
             () => {
               setSelecting('checkIn');
@@ -188,8 +254,11 @@ export default function HotelDateRangePicker({
         </div>
       </PopoverAnchor>
       <PopoverContent
-        className={`w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden mt-2 z-[60] ${isMobile ? 'max-w-[95vw]' : ''}`}
-        align="center"
+        className={`w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[60] ${isMobile ? 'max-w-[95vw]' : ''}`}
+        align="start"
+        side="bottom"
+        sideOffset={10}
+        avoidCollisions={false}
       >
         {renderCalendarContent()}
       </PopoverContent>
