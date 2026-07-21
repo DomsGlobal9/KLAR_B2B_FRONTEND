@@ -87,74 +87,73 @@ export default function HotelsContent() {
     navigate(searchUrl, { state: { triggerSearch: true } });
   };
 
+  const travelFeatures = [
+    {
+      title: "Best Price Guarantee",
+      shortDesc: "Get the best rates for your next journey.",
+      longDesc: "Our Price Match Guarantee covers both retail values and booking conditions. Enjoy peace of mind knowing you got the absolute lowest rate on every flight and stay.",
+      image: "/images/tours_cards_image_5.jpg"
+    },
+    {
+      title: "24/7 Global Support",
+      shortDesc: "Round-the-clock assistance for your travel.",
+      longDesc: "Wherever you go, we are right there with you. Speak with a live travel expert anytime via chat, call, or email to handle sudden schedule revisions instantly.",
+      image: "/images/Global_Support.jpg"
+    },
+    {
+      title: "Flexible Booking",
+      shortDesc: "Change or cancel with flexible options.",
+      longDesc: "Plans shift, and that is completely fine. Take advantage of hassle-free date changes, open tickets, or immediate credit vouchers across premier partner airlines.",
+      image: "/images/bookings_b2c_dashboard.jpg"
+    },
+    {
+      title: "Secure Payments",
+      shortDesc: "Your payment details are always safe.",
+      longDesc: "Shop with absolute security. All payment methods utilize fully encrypted 256-bit protocol systems, ensuring your transactional metadata stays completely shielded.",
+      image: "/images/Secure_Payments_b2c_dashboard.jpg"
+    }
+  ];
+
   return (
     <div className="bg-white">
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 py-16">
-        <section
-          className="mb-16 flex flex-col mx-auto"
-          style={{ width: '100%', maxWidth: '100%', padding: '32px 0', gap: '24px' }}
-        >
-          <h2
-            className="text-[#000000]"
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontWeight: 600,
-              fontSize: '28px',
-              lineHeight: '31.5px',
-              width: '100%',
-              maxWidth: '100%',
-            }}
-          >
-            Why Book Hotels With Klar?
-          </h2>
-          <div
-            className="flex overflow-x-auto lg:flex-nowrap justify-between w-full hide-scrollbar"
-            style={{ gap: '16px', maxWidth: '100%' }}
-          >
-            <img
-              src="/images/why_book_1.png"
-              alt="Best deals and prices on Hotels"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-            <img
-              src="/images/why_book_2.png"
-              alt="24x7 customer support"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-            <img
-              src="/images/why_book_3.png"
-              alt="Largest selection of hotels"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-            <img
-              src="/images/why_book_4.png"
-              alt="Pay at hotel option available"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
+        <section className="mb-16 flex flex-col mx-auto w-full py-6">
+          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 w-full auto-rows-fr">
+              {travelFeatures.map((feature, idx) => (
+                <div 
+                  key={idx}
+                  className="group relative w-full h-[280px] sm:h-[300px] md:h-[320px] rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                >
+                  {/* Card Background Image */}
+                  <img 
+                    src={feature.image} 
+                    alt={feature.title} 
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  
+                  {/* Dark Gradient Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent transition-all duration-300" />
+
+                  {/* Card Text Content Container */}
+                  <div className="absolute inset-0 p-5 flex flex-col justify-end text-white select-none">
+                    <h4 className="font-bold text-lg sm:text-xl mb-1.5 tracking-wide font-sans leading-tight">
+                      {feature.title}
+                    </h4>
+
+                    {/* Default short description text shown when NOT hovering */}
+                    <p className="text-gray-200 text-xs sm:text-sm opacity-100 group-hover:opacity-0 group-hover:h-0 transition-all duration-300 transform group-hover:-translate-y-2 overflow-hidden leading-snug">
+                      {feature.shortDesc}
+                    </p>
+
+                    {/* Extended description revealed ON hover */}
+                    <p className="text-gray-300 text-xs sm:text-sm opacity-0 max-h-0 group-hover:opacity-100 group-hover:max-h-[150px] transition-all duration-500 ease-in-out overflow-hidden leading-relaxed">
+                      {feature.longDesc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
