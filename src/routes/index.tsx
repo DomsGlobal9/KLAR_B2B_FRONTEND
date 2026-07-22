@@ -8,12 +8,13 @@ import InsuranceSearchPage from '@/components/Insurance/InsuranceSearchPage';
 import KlarTravellerDossier from '@/components/Insurance/KlarTravellerDossier';
 import InsurancePaymentVault from '@/components/Insurance/InsurancePaymentVault';
 import InsuranceBookingConfirmationDossier from '@/components/Insurance/InsuranceBookingConfirmationDossier';
-import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
-import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
-import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
-import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
+// import PackageBookingScreen from '@/pages/Packages/PackageBookingScreen';
+// import PackagePaymentScreen from '@/pages/Packages/PackagePaymentScreen';
+// import PackageBookingConfirmedScreen from '@/pages/Packages/PackageBookingConfirmedScreen';
+// import PackageBookingCancellationScreen from '@/pages/Packages/PackageBookingCancellationScreen';
 import InsuranceBeforeBookingConfirmation from '@/components/Insurance/InsuranceBeforeBookingConfirmation';
 import VisaMobileSearchSection from '@/components/DashboardComponents/DashboardSearchCard/VisaMobileSearchSection';
+import ToursContactForm from '@/pages/Packages/ToursContactForm';
 
 
 // Import specific components
@@ -100,9 +101,9 @@ const HotelBookingConfirmed = lazy(() => import('../pages/Hotels/HotelBookingCon
 const BlogDetailPage = lazy(() => import('../pages/BlogDetailPage'));
 
 // Tour & Package Pages
-const PackagesPage = lazy(() => import('../pages/Packages/PackagesPage'));
-const ToursPage = lazy(() => import('../pages/Tours/ToursPage'));
-const PackageDetailPage = lazy(() => import('../pages/Packages/PackageDetailPage'));
+// const PackagesPage = lazy(() => import('../pages/Packages/PackagesPage'));
+// const ToursPage = lazy(() => import('../pages/Tours/ToursPage'));
+// const PackageDetailPage = lazy(() => import('../pages/Packages/PackageDetailPage'));
 
 // Cab Pages
 const CabSearchResultsPage = lazy(() => import('../pages/Cabs/CabSearchResultsPage'));
@@ -131,11 +132,11 @@ export const AppRouter = () => {
               {/* </Route>
               
               */}
-              <Route path="/packages/search" element={<PackagesPage />} />
+              {/* <Route path="/packages/search" element={<PackagesPage />} /> */}
               {/* <Route path="/tours/search" element={<ToursPage />} /> */}
-              <Route path="/packages/:id" element={<PackageDetailPage />} />
-              <Route path="/package/booking" element={<PackageBookingScreen />} />
-              <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} />
+              {/* <Route path="/packages/:id" element={<PackageDetailPage />} /> */}
+              {/* <Route path="/package/booking" element={<PackageBookingScreen />} /> */}
+              {/* <Route path="/mobile-tours-search" element={<MobileToursSearchPage />} /> */}
 
               {/* Dashboard */}
               <Route path={ROUTES.DASHBOARD} element={<HomePage />} />
@@ -182,16 +183,17 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
+                <Route path="/tours-contact-form" element={<ToursContactForm/>} />
                 <Route path="/mobile/tours-search" element={<MobileToursSearchPage />}/>
-                <Route path="/package/payment" element={<PackagePaymentScreen />} />
-                <Route
+                {/* <Route path="/package/payment" element={<PackagePaymentScreen />} /> */}
+                {/* <Route
                   path="/package/booking_confirmed"
                   element={<PackageBookingConfirmedScreen />}
-                />
-                <Route
+                /> */}
+                {/* <Route
                   path="/package/booking_cancellation"
                   element={<PackageBookingCancellationScreen />}
-                />
+                /> */}
 
 
                 {/* Cab Routes */}
