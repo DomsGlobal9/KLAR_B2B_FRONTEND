@@ -467,7 +467,7 @@ export default function ToursAndPackagesSearchSection({
 
   const handleSelect = (type: 'Domestic' | 'International') => {
     setSelectedType(type);
-    setError(null); // Clear validation error when user selects
+    setError(null); 
   };
 
   const handleSearch = () => {
@@ -487,8 +487,7 @@ export default function ToursAndPackagesSearchSection({
       onToursSearch(searchParams);
     }
 
-    // Navigate to packages form step with the selected destination type query param
-    navigate(`/packages/plan-journey?destinationType=${encodeURIComponent(selectedType)}`);
+    navigate(`/tours-contact-form?destinationType=${encodeURIComponent(selectedType)}`);
   };
 
   return (
@@ -534,7 +533,7 @@ export default function ToursAndPackagesSearchSection({
             {/* Icon Wrapper (Light Pink Background: #FEF2F2) */}
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FEF2F2] flex items-center justify-center shrink-0 ml-7 sm:ml-8">
               <img
-                src="/public/logo/tours_tajmahal_icon.png"
+                src="/logo/tours_tajmahal_icon.png"
                 alt="Domestic Travel"
                 className="w-8 h-8 sm:w-10 sm:h-10 object-contain"
                 onError={(e) => {
@@ -581,7 +580,7 @@ export default function ToursAndPackagesSearchSection({
             {/* Icon Wrapper (Light Blue Background: #EFF6FF) */}
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#EFF6FF] flex items-center justify-center shrink-0 ml-7 sm:ml-8">
               <img
-                src="/public/logo/tours_global_icon.png"
+                src="/logo/tours_global_icon.png"
                 alt="International Travel"
                 className="w-8 h-8 sm:w-10 sm:h-10 object-contain"
                 onError={(e) => {
