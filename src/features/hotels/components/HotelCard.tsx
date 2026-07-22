@@ -207,7 +207,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
         image:
           (hotelData.images && hotelData.images[0]) ||
           hotelData.image ||
-          'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg',
+          NO_HOTEL_IMAGE,
         searchParams: searchParams,
         hotel: hotelData,
       };

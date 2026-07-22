@@ -107,15 +107,25 @@ export const formatHotelImageUrl = (imagePath: any): string => {
   // If it's a TripJack property ID (e.g., "TJ:" or just numeric), it's not an image URL
   if (trimmed.startsWith('TJ:') || trimmed.startsWith('RG:') || /^\d+$/.test(trimmed)) return '';
 
-  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg")
+  // RateGain/Hotelbeds partial identifier (e.g., "014216a_hb_f_003.jpg").
+  // `_hb_` is positive evidence of a Hotelbeds path, so this rewrite is safe
+  // regardless of which supplier handed us the string.
   if (trimmed.includes('_hb_')) {
     return `https://photos.hotelbeds.com/giata/${trimmed}`;
   }
 
-  // If it looks like an image filename/path (has an image extension),
-  // assume it's a Hotelbeds/Giata partial path
+  // A bare filename with an image extension is NOT enough to conclude it lives
+  // on the Hotelbeds CDN. This previously rewrote every relative path to
+  // photos.hotelbeds.com/giata/, which is right for RateGain and wrong for
+  // TripJack — TJ paths were pointed at a CDN that never had them, so a hotel
+  // reported "19 Photos" and rendered nineteen 404s.
+  //
+  // The supplier is known upstream, so relative paths are qualified in
+  // hotel-search-service now (see qualifyImageUrl in the adapters) and arrive
+  // here absolute. Anything still relative is unresolvable: return '' so the
+  // caller's .filter(Boolean) drops it rather than manufacturing a dead URL.
   if (/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(trimmed)) {
-    return `https://photos.hotelbeds.com/giata/${trimmed}`;
+    return '';
   }
 
   return trimmed;
