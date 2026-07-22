@@ -285,7 +285,9 @@ export default function TravellerFormCard({
         </div>
 
         <div className="border-t border-gray-200 pt-4 mt-2">
-          <h4 className="text-sm font-medium text-gray-900 mb-3">Passport Details (Optional)</h4>
+          <h4 className="text-base font-medium text-gray-900 mb-3">
+            Passport Details <span className="text-red-500 text-sm font-normal ml-1">(Required for International Trip)</span>
+          </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
