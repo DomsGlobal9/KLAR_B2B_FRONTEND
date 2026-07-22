@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { MapPin, Building2, History, TrendingUp, Loader2, Search } from 'lucide-react';
+import { MapPin, Building2, History, TrendingUp, Loader2, Search, Navigation } from 'lucide-react';
 import { getHotelSuggestions, getPopularDestinations, getPopularAreas } from '../services/hotelSearchService';
 import { getRecentSearches, clearRecentSearches } from '@/utils/hotelUtils';
 import { getCachedSuggestions, setCachedSuggestions } from '../utils/suggestionCache';
@@ -32,6 +32,41 @@ export default function HotelAutocomplete({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const handleLocateUser = () => {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser');
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const { latitude, longitude } = position.coords;
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`);
+          const data = await res.json();
+          const city = data.address?.city || data.address?.town || data.address?.village || data.address?.state;
+          if (city) {
+            onChange(city, '', undefined);
+            setIsOpen(false);
+          } else {
+            alert('Could not determine your city.');
+          }
+        } catch (error) {
+          console.error('Reverse geocoding error:', error);
+          alert('Failed to get location');
+        } finally {
+          setIsLocating(false);
+        }
+      },
+      (error) => {
+        console.error('Geolocation error:', error);
+        alert('Location access denied or failed');
+        setIsLocating(false);
+      }
+    );
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -213,6 +248,23 @@ export default function HotelAutocomplete({
           {/* ── Empty / recent searches ── */}
           {value.length < 2 && (
             <div className="py-2">
+              <button
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleLocateUser();
+                }}
+                disabled={isLocating}
+                className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-100 group flex items-center gap-3 disabled:opacity-50"
+              >
+                <div className="p-2 bg-blue-50 rounded-lg group-hover:bg-blue-100 transition-colors text-blue-600">
+                  {isLocating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
+                </div>
+                <div>
+                  <p className="font-bold text-blue-600 text-sm">
+                    {isLocating ? 'Detecting Location...' : 'Use My Location'}
+                  </p>
+                </div>
+              </button>
               {recentSearches.length > 0 && (
                 <>
                   <div className="px-4 py-2 flex items-center justify-between border-b border-gray-50 mb-1">

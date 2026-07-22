@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import FooterInfo from '@/components/Footer/FooterInfo';
+import Footer2 from '@/components/Footer/Footer2';
 import { encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { getHotelSuggestions } from '@/features/hotels/services/hotelSearchService';
 
 const footerSections = [
   {
@@ -34,10 +37,9 @@ const footerSections = [
   {
     title: 'Most Searched Hotels In India',
     links: [
-      'Grand Hyatt Mumbai', 'Hilton Jaipur', 'Crowne Plaza Today Gurugram', 'Jaipur Marriott Hotel', 
-      'Hyatt Ahmedabad', 'The St. Regis Mumbai', 'The Oberoi Mumbai', 'The Westin Gurgaon', 
-      'Sheraton Hyderabad', 'Taj Exotica Resort & Spa Goa', 'JW Marriott Mumbai Sahar', 
-      'Vaabi Saabi Hotel', 'Radisson Blu Plaza Delhi Airport'
+      'Fairmont Jaipur', 'ITC Grand Chola', 'The Oberoi Udaivilas', 'The Leela Palace', 
+      'Taj Bengal', 'The Westin Goa', 'Grand Hyatt Mumbai', 'Hilton Jaipur', 
+      'The St. Regis Mumbai', 'Taj Exotica Resort & Spa Goa'
     ]
   },
   {
@@ -69,8 +71,8 @@ const footerSections = [
   {
     title: 'Popular Luxury Hotels in India',
     links: [
-      'Radisson Blu Plaza Delhi Airport', 'The Lalit New Delhi', 'The Taj Mahal Palace', 
-      'ITC Mughal Agra', 'Hyatt Regency Mumbai', 'Trident Nariman Point'
+      'Fairmont Jaipur', 'The Oberoi Udaivilas', 'ITC Grand Chola', 'The Leela Palace', 
+      'Taj Bengal', 'The Taj Mahal Palace', 'ITC Mughal Agra'
     ]
   },
   {
@@ -113,7 +115,7 @@ export const HotelFooter: React.FC = () => {
     return date.toISOString().split('T')[0];
   };
 
-  const handleLinkClick = (e: React.MouseEvent, linkText: string) => {
+  const handleLinkClick = async (e: React.MouseEvent, linkText: string) => {
     e.preventDefault();
     const destName = linkText.replace(/^(Hotels in |5 Star Hotels in |Top 5 Star Rating Hotels |Resorts in )/i, '').trim();
 
@@ -121,6 +123,100 @@ export const HotelFooter: React.FC = () => {
     const checkOut = getDayAfterStr(checkIn);
     const rooms = [{ numberOfRoom: 1, Adults: 2, Children: 0, childrenAges: [], paxes: [] }];
     const roomsStr = encodeRoomsToUrl(rooms);
+
+    const HOTEL_MAP: Record<string, { id: string; city: string }> = {
+      'Fairmont Jaipur': { id: 'TJ:100000418549', city: 'amer' },
+      'ITC Grand Chola': { id: 'TJ:100000430897', city: 'chennai' },
+      'The Oberoi Udaivilas': { id: 'TJ:100000000021', city: 'udaipur' },
+      'The Leela Palace': { id: 'TJ:100000000223', city: 'bengaluru' },
+      'Taj Bengal': { id: 'TJ:100000415274', city: 'kolkata' },
+      'The Westin Goa': { id: 'TJ:100000488204', city: 'anjuna' },
+      'Marina Bay Sands': { id: 'TJ:100000606085', city: 'singapore' },
+      'Burj Al Arab': { id: 'TJ:100000442894', city: 'dubai' },
+      'The Palm Dubai': { id: 'TJ:100000457923', city: 'dubai' },
+      'Bangkok Palace Hotel': { id: 'TJ:100000583015', city: 'bangkok' },
+      'Hilton Pattaya': { id: 'TJ:100000364705', city: 'pattaya' }
+    };
+
+    const mapped = HOTEL_MAP[destName];
+    if (mapped) {
+      const hotelId = mapped.id;
+      const city = mapped.city;
+
+      const searchParams = {
+        location: city,
+        destinationCode: '',
+        checkIn,
+        checkOut,
+        rooms,
+        bookForGroup: false,
+        hotelId: hotelId,
+      };
+      sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+      sessionStorage.removeItem('hotelSearchResults');
+
+      navigate(`/hotels/${hotelId}?city=${encodeURIComponent(city)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`, {
+        state: {
+          triggerSearch: true,
+          hotel: {
+            id: hotelId,
+            propertyCode: hotelId.replace('TJ:', '').replace('RG:', ''),
+            brandCode: '',
+            name: destName,
+            city: city,
+            images: [],
+            amenities: [],
+            address: ''
+          },
+          searchParams: searchParams
+        }
+      });
+      return;
+    }
+
+    try {
+      const suggestions = await getHotelSuggestions(destName);
+      const hotelSuggestion = suggestions.find(
+        (s: any) => s.type === 'hotel' || s.hotelId || s.id?.includes(':')
+      );
+
+      if (hotelSuggestion) {
+        const hotelId = hotelSuggestion.id || hotelSuggestion.hotelId;
+        const city = hotelSuggestion.location || hotelSuggestion.city || destName;
+
+        const searchParams = {
+          location: city,
+          destinationCode: hotelSuggestion.destinationCode || '',
+          checkIn,
+          checkOut,
+          rooms,
+          bookForGroup: false,
+          hotelId: hotelId,
+        };
+        sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
+        sessionStorage.removeItem('hotelSearchResults');
+
+        navigate(`/hotels/${hotelId}?city=${encodeURIComponent(city)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`, {
+          state: {
+            triggerSearch: true,
+            hotel: {
+              id: hotelId,
+              propertyCode: hotelId.replace('TJ:', '').replace('RG:', ''),
+              brandCode: '',
+              name: destName,
+              city: city,
+              images: [],
+              amenities: [],
+              address: ''
+            },
+            searchParams: searchParams
+          }
+        });
+        return;
+      }
+    } catch (error) {
+      console.error('Error fetching hotel suggestion:', error);
+    }
 
     const searchParams = {
       location: destName,
@@ -139,9 +235,10 @@ export const HotelFooter: React.FC = () => {
   };
 
   return (
-    <div className="w-full bg-[#f3f3f3] pt-[14px] pb-12">
-      <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 xl:px-24">
-        <div className="flex flex-col">
+    <>
+      <div className="w-full bg-[#f3f3f3] pt-[14px] pb-12">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-12">
+          <div className="flex flex-col">
           {footerSections.slice(0, isExpanded ? footerSections.length : 4).map((section, idx) => (
             <div key={idx} className="flex flex-col mb-[14px]">
               <h4 
@@ -183,6 +280,9 @@ export const HotelFooter: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+      <Footer2 />
+      <FooterInfo serviceType="hotels" />
+    </>
   );
 };

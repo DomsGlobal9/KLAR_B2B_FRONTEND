@@ -2,7 +2,12 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Star, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
 import { searchHotels } from '../services/hotelSearchService';
-import { formatHotelImageUrl, encodeRoomsToUrl, calculateNights } from '@/utils/hotelUtils';
+import {
+  formatHotelImageUrl,
+  encodeRoomsToUrl,
+  calculateNights,
+  NO_HOTEL_IMAGE,
+} from '@/utils/hotelUtils';
 import type { Hotel, RoomOccupancy } from '../types/hotelTypes';
 
 interface SimilarHotelsProps {
@@ -253,10 +258,13 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
                 const dates = !checkIn || !checkOut ? getDfltDates() : { checkIn, checkOut };
                 const nights = calculateNights(dates.checkIn, dates.checkOut) || 1;
                 return hotels.map((hotel) => {
+                  // formatHotelImageUrl returns '' for anything unresolvable, so
+                  // fall through to the neutral placeholder rather than a stock
+                  // photo of an unrelated property.
                   const primaryImg =
-                    hotel.images && hotel.images.length > 0
+                    (hotel.images && hotel.images.length > 0
                       ? formatHotelImageUrl(hotel.images[0])
-                      : 'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg';
+                      : '') || NO_HOTEL_IMAGE;
 
                   const locationText = hotel.address || hotel.city || city;
                   const rating = hotel.starRating || hotel.rating || 0;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Tag, Percent } from 'lucide-react';
+import { Building2, Tag, Percent, Globe, Car } from 'lucide-react';
 
 interface MasterDisplayCardProps {
   scope: string;
@@ -7,6 +7,7 @@ interface MasterDisplayCardProps {
   percentageMarkup: number;
   fixedMarkup: number;
   enabled: boolean;
+  region?: string;
 }
 
 const MasterDisplayCard: React.FC<MasterDisplayCardProps> = ({
@@ -15,11 +16,14 @@ const MasterDisplayCard: React.FC<MasterDisplayCardProps> = ({
   percentageMarkup,
   fixedMarkup,
   enabled,
+  region,
 }) => {
   const getIcon = () => {
     switch (serviceType) {
       case 'HOTELS':
         return <Building2 className="w-5 h-5 text-purple-600" />;
+      case 'CABS':
+        return <Car className="w-5 h-5 text-purple-600" />;
       default:
         return <div className="w-5 h-5 bg-gray-300 rounded-full" />;
     }
@@ -47,6 +51,17 @@ const MasterDisplayCard: React.FC<MasterDisplayCardProps> = ({
             <p className="text-xs text-gray-500 mb-1">Scope</p>
             <p className="text-sm font-medium text-gray-700">
               {scope === 'PLATFORM' ? 'B2B (Platform)' : scope}
+            </p>
+          </div>
+        </div>
+
+        {/* Region Information */}
+        <div className="flex items-start gap-2 pt-2 border-t border-gray-100">
+          <Globe className="w-4 h-4 text-gray-400 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-xs text-gray-500 mb-1">Region</p>
+            <p className="text-sm font-medium text-gray-700 capitalize">
+              {region ? region.toLowerCase() : 'All'}
             </p>
           </div>
         </div>
