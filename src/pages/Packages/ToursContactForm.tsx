@@ -22,7 +22,7 @@ export default function ToursContactForm() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // Retrieve destination type from query params or sessionStorage fallback
+  // Retrieve destination type from query params or sessionStorage 
   const initialDestinationType =
     searchParams.get('destinationType') ||
     JSON.parse(sessionStorage.getItem('toursSearchParams') || '{}')?.destinationType ||
@@ -44,6 +44,7 @@ export default function ToursContactForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [isEditingDestination, setIsEditingDestination] = useState(false);
 
   // Sync state if search params change
   useEffect(() => {
@@ -146,19 +147,16 @@ export default function ToursContactForm() {
   const isDomestic = formData.destinationType.toLowerCase().includes('domestic');
 
   return (
-    <div className="w-full min-h-screen bg-[#F8FAFC] py-4 sm:py-8 font-sans text-[#0F172A]">
-      <header className="w-full bg-white border-b border-gray-100 shadow-xs mb-6 sm:mb-10 px-4 sm:px-8 py-3">
+<div className="w-full min-h-screen bg-[#F8FAFC] pt-4 pb-28 sm:py-8 font-sans text-[#0F172A]">
+        <header className="w-full bg-white border-b border-gray-100 shadow-xs mb-6 sm:mb-10 px-4 sm:px-8 py-3">
         <div className="w-full max-w-[1400px] mx-auto">
           <ToursAndPackagesNavbar />
         </div>
       </header>
 
-      {/* Main Form Outer Container */}
       <main className="w-full max-w-5xl mx-auto px-4 sm:px-6">
         <div className="w-full bg-white rounded-[28px] sm:rounded-[36px] shadow-xl border border-gray-100 p-6 sm:p-12 md:p-14 relative overflow-hidden">
-          {/* Top Header Section with Decorative Plane */}
           <div className="text-center relative mb-10 sm:mb-12">
-            {/* Decorative Dashed Arc & Plane (Top Right) */}
             <div className="hidden sm:block absolute -top-2 right-4 text-gray-300">
               <Plane className="w-9 h-9 text-gray-300 transform rotate-45" />
             </div>
@@ -176,8 +174,7 @@ export default function ToursContactForm() {
             </p>
           </div>
 
-          {/* Selected Destination Type Card (Dynamic Background Color matching destination) */}
-          <div
+          {/* <div
             className={`w-full rounded-2xl p-5 sm:p-6 mb-10 border transition-all ${
               isDomestic ? 'bg-[#FEF2F2] border-[#FEE2E2]' : 'bg-[#EFF6FF] border-[#DBEAFE]'
             }`}
@@ -188,7 +185,6 @@ export default function ToursContactForm() {
 
             <div className="bg-white border border-gray-100 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-xs">
               <div className="flex items-center gap-4">
-                {/* Destination Type Icon Wrapper */}
                 <div
                   className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shrink-0 ${
                     isDomestic ? 'bg-[#FEF2F2]' : 'bg-[#EFF6FF]'
@@ -211,7 +207,6 @@ export default function ToursContactForm() {
                 </span>
               </div>
 
-              {/* Edit Button to Go Back */}
               <button
                 type="button"
                 onClick={() => navigate(-1)}
@@ -223,7 +218,109 @@ export default function ToursContactForm() {
                 <Pencil className="w-5 h-5" />
               </button>
             </div>
-          </div>
+          </div> */}
+          {/* Selected Destination Type Card with Inline Edit Mode */}
+<div
+  className={`w-full rounded-2xl p-5 sm:p-6 mb-10 border transition-all ${
+    isDomestic ? 'bg-[#FEF2F2] border-[#FEE2E2]' : 'bg-[#EFF6FF] border-[#DBEAFE]'
+  }`}
+>
+  <span className="text-xs font-bold tracking-wider text-gray-500 uppercase block mb-3">
+    Selected Destination Type
+  </span>
+
+  {isEditingDestination ? (
+    /* Inline Destination Selector */
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Domestic Button */}
+      <button
+        type="button"
+        onClick={() => {
+          setFormData((prev) => ({ ...prev, destinationType: 'Domestic Travel' }));
+          setIsEditingDestination(false);
+        }}
+        className={`flex items-center gap-3 p-3.5 rounded-xl border bg-white cursor-pointer transition-all ${
+          isDomestic
+            ? 'border-[#8B1D1D] ring-2 ring-[#8B1D1D]/20 shadow-sm'
+            : 'border-gray-200 hover:border-gray-300'
+        }`}
+      >
+        <div className="w-10 h-10 rounded-full bg-[#FEF2F2] flex items-center justify-center shrink-0">
+          <img
+            src="/logo/tours_tajmahal_icon.png"
+            alt="Domestic"
+            className="w-5 h-5 object-contain"
+          />
+        </div>
+        <span className="text-base font-bold text-[#0F172A]">Domestic Travel</span>
+      </button>
+
+      {/* International Button */}
+      <button
+        type="button"
+        onClick={() => {
+          setFormData((prev) => ({ ...prev, destinationType: 'International Travel' }));
+          setIsEditingDestination(false);
+        }}
+        className={`flex items-center gap-3 p-3.5 rounded-xl border bg-white cursor-pointer transition-all ${
+          !isDomestic
+            ? 'border-[#1E293B] ring-2 ring-[#1E293B]/20 shadow-sm'
+            : 'border-gray-200 hover:border-gray-300'
+        }`}
+      >
+        <div className="w-10 h-10 rounded-full bg-[#EFF6FF] flex items-center justify-center shrink-0">
+          <img
+            src="/logo/tours_global_icon.png"
+            alt="International"
+            className="w-5 h-5 object-contain"
+          />
+        </div>
+        <span className="text-base font-bold text-[#0F172A]">International Travel</span>
+      </button>
+    </div>
+  ) : (
+    /* Selected Destination Display Badge */
+<div className="bg-white border border-gray-100 rounded-2xl p-3 sm:p-5 flex items-center justify-between shadow-xs">
+  <div className="flex items-center gap-2 sm:gap-4 min-w-0 overflow-hidden">
+    
+    {/* 1. HIDE ICON ON MOBILE: Added 'hidden sm:flex' */}
+    <div
+      className={`hidden sm:flex w-12 h-12 sm:w-14 sm:h-14 rounded-full items-center justify-center shrink-0 ${
+        isDomestic ? 'bg-[#FEF2F2]' : 'bg-[#EFF6FF]'
+      }`}
+    >
+      <img
+        src={
+          isDomestic ? '/logo/tours_tajmahal_icon.png' : '/logo/tours_global_icon.png'
+        }
+        alt="Destination Icon"
+        className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
+        onError={(e) => {
+          e.currentTarget.style.display = 'none';
+        }}
+      />
+    </div>
+
+    {/* 2. SINGLE LINE TEXT: Added 'whitespace-nowrap' and responsive text scaling */}
+    <span className="text-base sm:text-xl font-extrabold text-[#0F172A] whitespace-nowrap truncate">
+      {isDomestic ? 'Domestic Travel' : 'International Travel'}
+    </span>
+  </div>
+
+  {/* Pencil Edit Button */}
+  <button
+    type="button"
+    onClick={() => setIsEditingDestination(true)}
+    className={`p-2 sm:p-2.5 rounded-xl transition-colors cursor-pointer shrink-0 ml-2 ${
+      isDomestic ? 'text-red-700 hover:bg-red-50' : 'text-blue-700 hover:bg-blue-50'
+    }`}
+    title="Edit Destination Type"
+  >
+    <Pencil className="w-4 h-4 sm:w-5 sm:h-5" />
+  </button>
+</div>
+  )}
+</div>
 
           {/* Success Banner Notification */}
           {submitSuccess && (
