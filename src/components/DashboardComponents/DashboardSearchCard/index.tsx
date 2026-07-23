@@ -61,8 +61,8 @@ export default function DashboardSearchCard({
               key={tab.key}
               onClick={() => onTabChange(tab.key)}
               className={`flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold transition-all duration-300 whitespace-nowrap ${isActive
-                  ? 'bg-[#7F0909] text-white border-2 border-[#7F0909] shadow-md transform scale-105'
-                  : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
+                ? 'bg-[#7F0909] text-white border-2 border-[#7F0909] shadow-md transform scale-105'
+                : 'bg-transparent text-black border border-gray-300 hover:bg-gray-100'
                 }`}
             >
               <Icon

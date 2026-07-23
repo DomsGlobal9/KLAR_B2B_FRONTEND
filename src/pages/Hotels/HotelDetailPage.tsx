@@ -3873,6 +3873,19 @@ const HotelDetailPage: React.FC = () => {
                       </p>
                     </div>
                   )}
+
+                  {/* Cabs Redirect Button for Transportation Tab */}
+                  {activeAttractionTab.includes('Transportation') && (
+                    <div className="mt-4 pt-4 border-t border-gray-100 flex justify-center w-full pb-2">
+                      <button
+                        onClick={() => window.open('/cabs', '_blank')}
+                        className="w-[90%] md:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                      >
+                        <Car size={16} />
+                        Need a ride? Book a Cab
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 

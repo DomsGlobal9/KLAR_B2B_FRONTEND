@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface PriceInfoCardProps {
   priceDetails?: {
     baseFare: number;
@@ -11,6 +9,7 @@ interface PriceInfoCardProps {
     totalFare: number;
     addOnsTotal: number;
     totalAmount: number;
+    fareIdentifierType?: string;
   };
 }
 

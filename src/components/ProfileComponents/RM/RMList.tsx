@@ -387,8 +387,8 @@ export const RMList: React.FC = () => {
         </div>
 
         {/* Desktop/Tablet Table View - hidden on mobile */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full min-w-[800px]">
+        <div className="hidden md:block overflow-x-visible overflow-y-visible">
+          <table className="w-full min-w-[700px] table-fixed">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
                 <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -457,7 +457,7 @@ export const RMList: React.FC = () => {
                         {formatDate(rm?.createdAt)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-right relative">
+                    <td className="px-6 py-4 text-right relative overflow-visible">
                       <div className="relative inline-block">
                         <button
                           onClick={(e) => {
