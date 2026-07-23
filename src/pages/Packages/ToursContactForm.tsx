@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import ToursAndPackagesNavbar from './ToursAndPackagesNavbar';
+import { submitTourQuery } from '@/api/tourApi.service';
 
 export default function ToursContactForm() {
   const [searchParams] = useSearchParams();
@@ -52,12 +53,24 @@ export default function ToursContactForm() {
     }
   }, [searchParams]);
 
-  // Input change handler
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    let formattedValue = value;
+
+    // 1. Restrict contact number to numbers only & max 10 digits
+    if (name === 'contactNumber') {
+      formattedValue = value.replace(/\D/g, '').slice(0, 10);
+    }
+
+    // 2. Force email input to lower case automatically
+    if (name === 'email') {
+      formattedValue = value.toLowerCase();
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: formattedValue }));
+
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
@@ -94,51 +107,32 @@ export default function ToursContactForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Handle Form Submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
 
     setIsSubmitting(true);
-    setSubmitSuccess(false);
 
     try {
-      const response = await fetch('http://localhost:5019/api/tours/query/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...formData,
-          destinationType:
-            formData.destinationType.toLowerCase().includes('domestic')
-              ? 'Domestic Travel'
-              : 'International Travel',
-          numberOfTravellers: Number(formData.numberOfTravellers),
-        }),
-      });
+      const payload = {
+        ...formData,
+        destinationType: formData.destinationType.toLowerCase().includes('domestic')
+          ? 'Domestic Travel'
+          : 'International Travel',
+        numberOfTravellers: Number(formData.numberOfTravellers),
+        source: 'B2B',
+      };
 
-      const data = await response.json();
+      const data = await submitTourQuery(payload);
 
-      if (response.ok && data.success) {
-        setSubmitSuccess(true);
-        // Reset non-destination fields
-        setFormData((prev) => ({
-          ...prev,
-          fullName: '',
-          contactNumber: '',
-          email: '',
-          destinationName: '',
-          travelDate: '',
-          numberOfTravellers: '',
-          specialRequirements: '',
-        }));
+      if (data && data.success) {
+        navigate('/tours-booking-success');
       } else {
-        alert(data.message || 'Submission failed. Please try again.');
+        navigate('/tours-booking-failed');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Submit Error:', error);
-      alert('Unable to connect to server. Please try again later.');
+      navigate('/tours-booking-failed');
     } finally {
       setIsSubmitting(false);
     }
@@ -153,20 +147,17 @@ export default function ToursContactForm() {
 
   return (
     <div className="w-full min-h-screen bg-[#F8FAFC] py-4 sm:py-8 font-sans text-[#0F172A]">
-      
       <header className="w-full bg-white border-b border-gray-100 shadow-xs mb-6 sm:mb-10 px-4 sm:px-8 py-3">
         <div className="w-full max-w-[1400px] mx-auto">
-         <ToursAndPackagesNavbar />
+          <ToursAndPackagesNavbar />
         </div>
       </header>
 
       {/* Main Form Outer Container */}
       <main className="w-full max-w-5xl mx-auto px-4 sm:px-6">
         <div className="w-full bg-white rounded-[28px] sm:rounded-[36px] shadow-xl border border-gray-100 p-6 sm:p-12 md:p-14 relative overflow-hidden">
-          
           {/* Top Header Section with Decorative Plane */}
           <div className="text-center relative mb-10 sm:mb-12">
-            
             {/* Decorative Dashed Arc & Plane (Top Right) */}
             <div className="hidden sm:block absolute -top-2 right-4 text-gray-300">
               <Plane className="w-9 h-9 text-gray-300 transform rotate-45" />
@@ -180,22 +171,21 @@ export default function ToursContactForm() {
               <span className="h-[2px] w-10 bg-gray-300 rounded-full inline-block" />
             </div>
             <p className="text-sm sm:text-base text-gray-500 font-medium max-w-lg mx-auto leading-relaxed">
-              Share your details and our travel expert will get in touch with you to craft the best experience.
+              Share your details and our travel expert will get in touch with you to craft the best
+              experience.
             </p>
           </div>
 
           {/* Selected Destination Type Card (Dynamic Background Color matching destination) */}
           <div
             className={`w-full rounded-2xl p-5 sm:p-6 mb-10 border transition-all ${
-              isDomestic
-                ? 'bg-[#FEF2F2] border-[#FEE2E2]'
-                : 'bg-[#EFF6FF] border-[#DBEAFE]'
+              isDomestic ? 'bg-[#FEF2F2] border-[#FEE2E2]' : 'bg-[#EFF6FF] border-[#DBEAFE]'
             }`}
           >
             <span className="text-xs font-bold tracking-wider text-gray-500 uppercase block mb-3">
               Selected Destination Type
             </span>
-            
+
             <div className="bg-white border border-gray-100 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-xs">
               <div className="flex items-center gap-4">
                 {/* Destination Type Icon Wrapper */}
@@ -206,9 +196,7 @@ export default function ToursContactForm() {
                 >
                   <img
                     src={
-                      isDomestic
-                        ? '/logo/tours_tajmahal_icon.png'
-                        : '/logo/tours_global_icon.png'
+                      isDomestic ? '/logo/tours_tajmahal_icon.png' : '/logo/tours_global_icon.png'
                     }
                     alt="Destination Icon"
                     className="w-6 h-6 sm:w-8 sm:h-8 object-contain"
@@ -228,9 +216,7 @@ export default function ToursContactForm() {
                 type="button"
                 onClick={() => navigate(-1)}
                 className={`p-2.5 rounded-xl transition-colors cursor-pointer ${
-                  isDomestic
-                    ? 'text-red-700 hover:bg-red-50'
-                    : 'text-blue-700 hover:bg-blue-50'
+                  isDomestic ? 'text-red-700 hover:bg-red-50' : 'text-blue-700 hover:bg-blue-50'
                 }`}
                 title="Change Destination Type"
               >
@@ -243,13 +229,15 @@ export default function ToursContactForm() {
           {submitSuccess && (
             <div className="mb-8 p-4 sm:p-5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-800 text-base font-medium animate-fade-in">
               <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-              <span>Thank you! Your travel query has been submitted successfully. Our team will contact you shortly.</span>
+              <span>
+                Thank you! Your travel query has been submitted successfully. Our team will contact
+                you shortly.
+              </span>
             </div>
           )}
 
           {/* Form Inputs */}
           <form onSubmit={handleSubmit} className="space-y-7">
-            
             {/* Full Name */}
             <div>
               <label className="flex items-center gap-2 text-sm sm:text-base font-bold text-gray-800 mb-2.5 tracking-wide">
@@ -278,7 +266,6 @@ export default function ToursContactForm() {
 
             {/* Contact Number & Email Address (2 Columns) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-              
               {/* Contact Number */}
               <div>
                 <label className="flex items-center gap-2 text-sm sm:text-base font-bold text-gray-800 mb-2.5 tracking-wide">
@@ -288,6 +275,7 @@ export default function ToursContactForm() {
                 <input
                   type="tel"
                   name="contactNumber"
+                  maxLength={10}
                   value={formData.contactNumber}
                   onChange={handleChange}
                   placeholder="Enter your contact number"
@@ -360,7 +348,6 @@ export default function ToursContactForm() {
 
             {/* Travel Date & Number of Travellers (2 Columns) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-              
               {/* Travel Date */}
               <div>
                 <label className="flex items-center gap-2 text-sm sm:text-base font-bold text-gray-800 mb-2.5 tracking-wide">
@@ -457,7 +444,6 @@ export default function ToursContactForm() {
                 )}
               </button>
             </div>
-
           </form>
         </div>
       </main>
