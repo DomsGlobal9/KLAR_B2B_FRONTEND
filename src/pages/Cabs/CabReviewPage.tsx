@@ -21,7 +21,6 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import Footer from '@/components/layout/Footer';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 import { createCabBooking, getCabBookingDetails } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
@@ -636,7 +635,6 @@ export default function CabReviewPage() {
             </div>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -691,7 +689,6 @@ export default function CabReviewPage() {
             </div>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -1345,8 +1342,6 @@ export default function CabReviewPage() {
           </div>
         </div>
       </main>
-
-      <Footer />
 
       {/* Insufficient Balance Modal */}
       {showInsufficientBalanceModal && (

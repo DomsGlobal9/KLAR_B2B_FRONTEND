@@ -28,6 +28,8 @@ import { encodeRoomsToUrl, decodeRoomsFromUrl, formatHotelImageUrl, calculateNig
 import SearchLoader from '@/features/hotels/components/SearchLoader';
 import { SearchResultsPdfTemplate } from './SearchResultsPdfTemplate';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
+import { toast } from 'react-hot-toast';
 
 interface AdvancedMarkerProps {
   map: google.maps.Map | null;
@@ -730,6 +732,7 @@ const getHotelLocality = (
 };
 
 const HotelSearchPage = () => {
+  const { user } = useAuth();
   // Markup is applied on the backend (single source of truth); no client-side markup.
   const [searchParams, setSearchParams] = useState<{
     location: string;
@@ -815,6 +818,13 @@ const HotelSearchPage = () => {
   // Use a ref to track the last searched parameters and avoid redundant calls
   const lastSearchKeyRef = useRef<string>('');
   const isMountedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!user) {
+      toast.error('Please login to search hotels');
+      navigate('/login');
+    }
+  }, [user, navigate]);
 
   const resetFilters = useCallback(() => {
     setActiveFilters({

@@ -21,7 +21,6 @@ import {
   Check,
 } from 'lucide-react';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
-import Footer from '@/components/layout/Footer';
 import CabResultCard from '@/features/cabs/components/CabResultCard';
 import { getCabQuotes } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
@@ -489,10 +488,6 @@ export default function CabSearchResultsPage() {
             )}
           </main>
         </div>
-      </div>
-
-      <div className="footer-links">
-        <Footer />
       </div>
     </div>
   );
