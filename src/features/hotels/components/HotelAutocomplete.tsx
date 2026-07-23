@@ -362,77 +362,79 @@ export default function HotelAutocomplete({
               {citySuggestions.length > 0 && (
                 <div>
                   {citySuggestions.slice(0, 4).map((s) => (
-                    <button
-                      key={`city-${s.id}`}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelect(s);
-                      }}
-                      className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
-                          <MapPin className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-gray-900 text-sm leading-tight truncate">
-                            {s.name}
-                          </p>
-                          <p className="text-xs text-gray-400 tracking-tight mt-0.5">
-                            {s.subtitle || (s.country ? `City · ${s.country}` : 'City')}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Popular sub-areas — MMT style */}
-              {topCity && popularAreas.length > 0 && (
-                <div className="border-b border-gray-100">
-                  <div className="px-4 pt-3 pb-1 flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400" />
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                      Popular areas in{' '}
-                      <span className="text-blue-600">{topCity.name.split(',')[0]}</span>
-                    </span>
-                  </div>
-                  <div className="pl-6 border-l-2 border-gray-100 ml-6 mb-2">
-                    {popularAreas.map((area, i) => (
+                    <div key={`city-group-${s.id}`}>
                       <button
-                        key={`area-${i}`}
+                        key={`city-${s.id}`}
                         onMouseDown={(e) => {
                           e.preventDefault();
-                          handleAreaSelect(
-                            topCity.name.split(',')[0],
-                            area.name,
-                            topCity.destCode || topCity.id || '',
-                          );
+                          handleSelect(s);
                         }}
-                        className="w-full px-3 py-2.5 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
+                        className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-50 group"
                       >
-                        <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-gray-800 text-sm">{area.name}</span>
-                            {area.tag && (
-                              <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
-                                  area.tag === 'POPULAR'
-                                    ? 'text-purple-600 border-purple-300 bg-purple-50'
-                                    : 'text-orange-600 border-orange-300 bg-orange-50'
-                                }`}
-                              >
-                                {area.tag}
-                              </span>
-                            )}
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-gray-50 rounded-lg group-hover:bg-blue-100 transition-colors flex-shrink-0">
+                            <MapPin className="w-4 h-4 text-gray-500 group-hover:text-blue-600" />
                           </div>
-                          <p className="text-[11px] text-gray-400 mt-0.5">{area.description}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-gray-900 text-sm leading-tight truncate">
+                              {s.name}
+                            </p>
+                            <p className="text-xs text-gray-400 tracking-tight mt-0.5">
+                              {s.subtitle || (s.country ? `City · ${s.country}` : 'City')}
+                            </p>
+                          </div>
                         </div>
                       </button>
-                    ))}
-                  </div>
+
+                      {/* Popular sub-areas immediately underneath topCity — MMT style */}
+                      {topCity && topCity.id === s.id && popularAreas.length > 0 && (
+                        <div className="border-b border-gray-100 bg-gray-50/30">
+                          <div className="px-4 pt-3 pb-1 flex items-center gap-2">
+                            <MapPin className="w-3.5 h-3.5 text-gray-400" />
+                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                              Popular areas in{' '}
+                              <span className="text-blue-600">{topCity.name.split(',')[0]}</span>
+                            </span>
+                          </div>
+                          <div className="pl-6 border-l-2 border-gray-100 ml-6 mb-2">
+                            {popularAreas.map((area, i) => (
+                              <button
+                                key={`area-${i}`}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  handleAreaSelect(
+                                    topCity.name.split(',')[0],
+                                    area.name,
+                                    topCity.destCode || topCity.id || '',
+                                  );
+                                }}
+                                className="w-full px-3 py-2.5 text-left hover:bg-blue-50 transition-colors rounded-lg group flex items-start gap-3"
+                              >
+                                <MapPin className="w-3.5 h-3.5 text-gray-300 mt-0.5 flex-shrink-0 group-hover:text-blue-500" />
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-semibold text-gray-800 text-sm">{area.name}</span>
+                                    {area.tag && (
+                                      <span
+                                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
+                                          area.tag === 'POPULAR'
+                                            ? 'text-purple-600 border-purple-300 bg-purple-50'
+                                            : 'text-orange-600 border-orange-300 bg-orange-50'
+                                        }`}
+                                      >
+                                        {area.tag}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-gray-400 mt-0.5">{area.description}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
 
