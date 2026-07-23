@@ -15,6 +15,8 @@ import InsuranceBookingConfirmationDossier from '@/components/Insurance/Insuranc
 import InsuranceBeforeBookingConfirmation from '@/components/Insurance/InsuranceBeforeBookingConfirmation';
 import VisaMobileSearchSection from '@/components/DashboardComponents/DashboardSearchCard/VisaMobileSearchSection';
 import ToursContactForm from '@/pages/Packages/ToursContactForm';
+import ToursBookingSuccess from '@/pages/Packages/ToursBookingSuccess';
+import ToursBookingFailed from '@/pages/Packages/ToursBookingFailed';
 
 
 // Import specific components
@@ -185,6 +187,8 @@ export const AppRouter = () => {
                 {/* Tour & Package Routes */}
                 <Route path="/tours-contact-form" element={<ToursContactForm/>} />
                 <Route path="/mobile/tours-search" element={<MobileToursSearchPage />}/>
+                <Route path="/tours-booking-success" element={<ToursBookingSuccess />} />
+                <Route path="/tours-booking-failed" element={<ToursBookingFailed />} />
                 {/* <Route path="/package/payment" element={<PackagePaymentScreen />} /> */}
                 {/* <Route
                   path="/package/booking_confirmed"
