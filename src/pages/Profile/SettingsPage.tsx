@@ -52,6 +52,10 @@ const SettingsPage: React.FC = () => {
   ];
 
   const tabs = allTabs.filter((tab) => {
+
+    if (userProfile?.roles?.toLowerCase() === 'rm') {
+      return ['profile', 'security'].includes(tab.id);
+    }
     // Check if user has a createdBy field (indicating they are a sub-user)
     const hasCreatedBy = userProfile?.createdBy && Object.keys(userProfile.createdBy).length > 0;
 
@@ -135,11 +139,10 @@ const SettingsPage: React.FC = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-medium transition-all whitespace-nowrap lg:whitespace-normal flex-shrink-0 lg:flex-shrink ${
-                    activeTab === tab.id
+                  className={`flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-medium transition-all whitespace-nowrap lg:whitespace-normal flex-shrink-0 lg:flex-shrink ${activeTab === tab.id
                       ? 'bg-black text-white shadow-lg'
                       : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
+                    }`}
                   style={{
                     height: 'auto',
                     minHeight: '44px',
@@ -171,7 +174,7 @@ const SettingsPage: React.FC = () => {
           scrollbar-width: none;
         }
       `}</style>
-      <BottomNav/>
+      <BottomNav />
     </div>
   );
 };
