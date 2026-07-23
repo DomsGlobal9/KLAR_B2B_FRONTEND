@@ -215,8 +215,9 @@ export default function MealSelectionComponent({
 
   return (
     <div className="space-y-4">
+      
       {/* Tripjack Info Banner */}
-      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+      {/* <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
         <p className="text-sm text-blue-700 flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -237,7 +238,7 @@ export default function MealSelectionComponent({
             <span>Select your preferred meal for the flight.</span>
           )}
         </p>
-      </div>
+      </div> */}
 
       {/* Segment Selector for Meals */}
       {availableSegments.length > 1 && (

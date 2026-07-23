@@ -402,13 +402,11 @@ export default function BaggageSelectionComponent({
     );
   }
 
-  // FIX: Get selectable segments for the UI
-  const selectableSegments = getSelectableSegments();
-
   return (
     <div className="space-y-4">
+      
       {/* Tripjack Info Banner */}
-      <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+      {/* <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
         <p className="text-sm text-blue-700 flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -433,7 +431,7 @@ export default function BaggageSelectionComponent({
             <span>Select baggage for your direct flight.</span>
           )}
         </p>
-      </div>
+      </div> */}
 
       {/* Segment Selector - FIX: Only show selectable segments */}
       {segmentsToDisplay.length > 1 && (

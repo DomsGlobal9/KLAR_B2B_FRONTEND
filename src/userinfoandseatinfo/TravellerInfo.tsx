@@ -153,6 +153,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const [priceDetails, setPriceDetails] = useState<any>(null);
   const [activeTravelerTab, setActiveTravelerTab] = useState(0);
   const [showAuthBanner, setShowAuthBanner] = useState(false);
+  const [fareIdentifierType, setFareIdentifierType] = useState<string>('');
 
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
@@ -174,6 +175,30 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const hasInitialized = useRef(false);
 
   const isDevelopment = import.meta.env.VITE_ENVIRONMENT === 'development';
+
+
+
+  // Helper function to check if GST is mandatory based on fare type
+  const isGSTMandatory = (): boolean => {
+    console.log('🔍 isGSTMandatory called with fareIdentifierType:', fareIdentifierType);
+
+    if (!fareIdentifierType) {
+      console.log('❌ fareIdentifierType is empty or undefined');
+      return false;
+    }
+
+    const fareType = fareIdentifierType.toLowerCase();
+    console.log('📝 fareType (lowercase):', fareType);
+
+    const isMandatory = fareType.includes('sme') ||
+      fareType.includes('corporate') ||
+      fareType.includes('business') ||
+      fareType === 'corporate' ||
+      fareType === 'sme';
+
+    console.log('✅ isMandatory result:', isMandatory);
+    return isMandatory;
+  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -259,16 +284,30 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       const totalPriceInfo = mappedData.totalPriceInfo;
       let fareComponents: any = {};
       let additionalFareComponents: any = {};
+      let fareIdentifierType = '';
 
-      if (totalPriceInfo?.totalFareDetail) {
+      if (mappedData.TripInformation?.[0]?.TotalPriceList?.[0]) {
+        const priceList = mappedData.TripInformation[0].TotalPriceList[0];
+        fareIdentifierType = priceList.FareIdentifierType || '';
+
+        const adultFare = priceList.FareDetails?.AdultFare;
+        if (adultFare) {
+          fareComponents = adultFare.FareComponents || {};
+          additionalFareComponents = adultFare.AdditionalFareComponents?.TotalAdditionalFare || {};
+        }
+      }
+
+      if (!fareIdentifierType && totalPriceInfo?.totalFareDetail) {
         fareComponents = totalPriceInfo.totalFareDetail.FareComponents || {};
         additionalFareComponents = totalPriceInfo.totalFareDetail.AdditionalFareComponents?.TotalAdditionalFare || {};
       }
 
-      if (!totalPriceInfo && mappedData.TripInformation?.[0]?.TotalPriceList?.[0]?.FareDetails?.AdultFare) {
-        const adultFare = mappedData.TripInformation[0].TotalPriceList[0].FareDetails.AdultFare;
-        fareComponents = adultFare.FareComponents || {};
-        additionalFareComponents = adultFare.AdditionalFareComponents?.TotalAdditionalFare || {};
+      if (!fareIdentifierType && totalPriceInfo?.FareIdentifierType) {
+        fareIdentifierType = totalPriceInfo.FareIdentifierType;
+      }
+
+      if (!fareIdentifierType && mappedData.FareIdentifierType) {
+        fareIdentifierType = mappedData.FareIdentifierType;
       }
 
       const baseFare = fareComponents?.BaseFare || 0;
@@ -289,7 +328,8 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         managementFeeTax: managementFeeTax,
         totalFare: totalFare,
         addOnsTotal: 0,
-        totalAmount: totalFare
+        totalAmount: totalFare,
+        fareIdentifierType: fareIdentifierType
       };
 
       return priceDetails;
@@ -677,6 +717,10 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         const extractedPriceDetails = extractPriceDetails(parsedData);
         if (extractedPriceDetails) {
           setPriceDetails(extractedPriceDetails);
+          // Store the fare identifier type
+          if (extractedPriceDetails.fareIdentifierType) {
+            setFareIdentifierType(extractedPriceDetails.fareIdentifierType);
+          }
         }
 
         const mappedData = parsedData?.data?.mappedData || parsedData?.mappedData || parsedData;
@@ -1226,14 +1270,55 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
     }
 
-    if (showGST && gstInfo.gstNumber) {
-      if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstInfo.gstNumber)) {
-        newErrors['gst_number'] = 'Please enter a valid GST number';
-        hasErrors = true;
-      }
-      if (!gstInfo.registeredName) {
-        newErrors['gst_name'] = 'Registered name is required for GST';
-        hasErrors = true;
+    // Check if GST is mandatory for corporate/SME fares
+    const isGstRequired = isGSTMandatory();
+
+    // If GST is mandatory, auto-show the GST section
+    if (isGstRequired) {
+      setShowGST(true);
+    }
+
+    // GST validation - mandatory for corporate/SME fares
+    if (isGstRequired || (showGST && gstInfo.gstNumber)) {
+      if (isGstRequired) {
+        // Mandatory GST fields for corporate/SME bookings
+        if (!gstInfo.gstNumber) {
+          newErrors['gst_number'] = 'GST number is required for corporate/SME bookings';
+          hasErrors = true;
+        } else if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstInfo.gstNumber)) {
+          newErrors['gst_number'] = 'Please enter a valid GST number';
+          hasErrors = true;
+        }
+
+        if (!gstInfo.registeredName) {
+          newErrors['gst_name'] = 'Registered name is required for corporate/SME bookings';
+          hasErrors = true;
+        }
+
+        if (!gstInfo.email) {
+          newErrors['gst_email'] = 'Email is required for corporate/SME bookings';
+          hasErrors = true;
+        }
+
+        if (!gstInfo.mobile) {
+          newErrors['gst_mobile'] = 'Mobile number is required for corporate/SME bookings';
+          hasErrors = true;
+        }
+
+        if (!gstInfo.address) {
+          newErrors['gst_address'] = 'Address is required for corporate/SME bookings';
+          hasErrors = true;
+        }
+      } else if (showGST && gstInfo.gstNumber) {
+        // User voluntarily filled GST - validate what they provided
+        if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstInfo.gstNumber)) {
+          newErrors['gst_number'] = 'Please enter a valid GST number';
+          hasErrors = true;
+        }
+        if (!gstInfo.registeredName) {
+          newErrors['gst_name'] = 'Registered name is required for GST';
+          hasErrors = true;
+        }
       }
     }
 
@@ -1572,6 +1657,15 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   </div>
                 ))}
 
+                {/* Show mandatory GST warning if applicable */}
+                {isGSTMandatory() && (
+                  <div className="bg-orange-50 border-l-4 border-orange-500 p-4 mb-4 rounded-md">
+                    <p className="text-sm text-orange-800 font-medium">
+                      ⚠️ GST details are mandatory for this corporate/SME booking. Please fill in all required fields.
+                    </p>
+                  </div>
+                )}
+
                 <GSTInfoForm
                   showGST={showGST}
                   setShowGST={setShowGST}
@@ -1579,6 +1673,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   setGstInfo={setGstInfo}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
+                  isGSTMandatory={isGSTMandatory()}
                 />
 
                 <ContactDetailsForm
@@ -1626,5 +1721,4 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       </div>
     </div>
   );
-
 }

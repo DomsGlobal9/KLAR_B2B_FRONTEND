@@ -406,11 +406,12 @@ export default function SeatSelectionComponent({
   if (externalSeats.length === 0) {
     return (
       <div className="text-center py-16">
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 mb-6">
-          <Armchair className="w-10 h-10 text-gray-500" />
+        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 mb-6 relative">
+          <div className="absolute inset-0 rounded-full border-4 border-t-blue-600 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
+          <Plane className="w-8 h-8 text-blue-600 animate-pulse" />
         </div>
-        <h3 className="text-xl font-semibold text-gray-900 mb-3">No Seat Map Available</h3>
-        <p className="text-gray-600">Seat map data is not available for this flight.</p>
+        <h3 className="text-xl font-semibold text-gray-900 mb-3">Loading Seat Map</h3>
+        <p className="text-gray-600">Please wait while we fetch the seat map data...</p>
       </div>
     );
   }
@@ -502,11 +503,10 @@ export default function SeatSelectionComponent({
                 <button
                   key={segmentId}
                   onClick={() => setCurrentSegmentId(segmentId)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
-                    currentSegmentId === segmentId
+                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${currentSegmentId === segmentId
                       ? 'bg-blue-600 text-white'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                    }`}
                 >
                   {segmentFlightInfo ? (
                     <div className="flex items-center gap-2">
@@ -564,12 +564,11 @@ export default function SeatSelectionComponent({
                 onClick={() => setSelectedTravelerForSeat(idx)}
                 className={`
                   relative px-4 py-2 rounded-lg text-sm font-medium transition-all
-                  ${
-                    selectedTravelerForSeat === idx
-                      ? 'bg-blue-600 text-white'
-                      : hasSeat
-                        ? 'bg-green-100 text-green-700 border border-green-300'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ${selectedTravelerForSeat === idx
+                    ? 'bg-blue-600 text-white'
+                    : hasSeat
+                      ? 'bg-green-100 text-green-700 border border-green-300'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }
                 `}
               >
@@ -608,41 +607,37 @@ export default function SeatSelectionComponent({
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => setSelectedSeatType('all')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-              selectedSeatType === 'all'
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'all'
                 ? 'bg-blue-600 text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+              }`}
           >
             All Seats
           </button>
           <button
             onClick={() => setSelectedSeatType('window')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-              selectedSeatType === 'window'
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'window'
                 ? 'bg-blue-600 text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+              }`}
           >
             🪟 Window
           </button>
           <button
             onClick={() => setSelectedSeatType('aisle')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-              selectedSeatType === 'aisle'
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'aisle'
                 ? 'bg-blue-600 text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+              }`}
           >
             🔄 Aisle
           </button>
           <button
             onClick={() => setSelectedSeatType('extralegroom')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-              selectedSeatType === 'extralegroom'
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedSeatType === 'extralegroom'
                 ? 'bg-blue-600 text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+              }`}
           >
             ✨ Extra Legroom
           </button>
@@ -785,7 +780,7 @@ export default function SeatSelectionComponent({
 
                         const isSelectedForCurrentTraveler =
                           selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[
-                            currentSegmentId
+                          currentSegmentId
                           ] === seat.id;
 
                         const isSelectedByOther = Object.entries(
@@ -850,7 +845,7 @@ export default function SeatSelectionComponent({
 
                         const isSelectedForCurrentTraveler =
                           selectedSeatsPerTravelerPerSegment[selectedTravelerForSeat]?.[
-                            currentSegmentId
+                          currentSegmentId
                           ] === seat.id;
 
                         const isSelectedByOther = Object.entries(
@@ -944,55 +939,55 @@ export default function SeatSelectionComponent({
       {Object.values(selectedSeatsPerTravelerPerSegment).some((segments) =>
         Object.values(segments).some((seatId) => seatId),
       ) && (
-        <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-          <h4 className="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
-            <Check className="w-4 h-4 text-green-600" />
-            Selected Seats
-          </h4>
-          <div className="space-y-1.5">
-            {Object.entries(selectedSeatsPerTravelerPerSegment).map(([travelerIdx, segments]) => {
-              const selectedForSegment = segments[currentSegmentId];
-              if (!selectedForSegment) return null;
+          <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+            <h4 className="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
+              <Check className="w-4 h-4 text-green-600" />
+              Selected Seats
+            </h4>
+            <div className="space-y-1.5">
+              {Object.entries(selectedSeatsPerTravelerPerSegment).map(([travelerIdx, segments]) => {
+                const selectedForSegment = segments[currentSegmentId];
+                if (!selectedForSegment) return null;
 
-              const seat = allSegmentsSeatMaps[currentSegmentId]?.find(
-                (s) => s.id === selectedForSegment,
-              );
+                const seat = allSegmentsSeatMaps[currentSegmentId]?.find(
+                  (s) => s.id === selectedForSegment,
+                );
 
-              return (
-                <div key={travelerIdx} className="flex items-center justify-between text-sm">
-                  <div>
-                    <span className="font-medium text-gray-900">
-                      Passenger {parseInt(travelerIdx) + 1}
-                    </span>
-                    <span className="mx-2 text-gray-400">→</span>
-                    <span className="font-semibold text-green-700">Seat {selectedForSegment}</span>
-                    {seat && getSeatTypeLabel(seat) && (
-                      <span className="ml-2 text-xs text-gray-500">({getSeatTypeLabel(seat)})</span>
-                    )}
+                return (
+                  <div key={travelerIdx} className="flex items-center justify-between text-sm">
+                    <div>
+                      <span className="font-medium text-gray-900">
+                        Passenger {parseInt(travelerIdx) + 1}
+                      </span>
+                      <span className="mx-2 text-gray-400">→</span>
+                      <span className="font-semibold text-green-700">Seat {selectedForSegment}</span>
+                      {seat && getSeatTypeLabel(seat) && (
+                        <span className="ml-2 text-xs text-gray-500">({getSeatTypeLabel(seat)})</span>
+                      )}
+                    </div>
+                    <div className="font-semibold">
+                      {seat?.price !== undefined && seat.price > 0 && (
+                        <span className="text-blue-600">₹{seat.price}</span>
+                      )}
+                      {seat?.price === 0 && <span className="text-green-600">Free</span>}
+                    </div>
                   </div>
-                  <div className="font-semibold">
-                    {seat?.price !== undefined && seat.price > 0 && (
-                      <span className="text-blue-600">₹{seat.price}</span>
-                    )}
-                    {seat?.price === 0 && <span className="text-green-600">Free</span>}
-                  </div>
+                );
+              })}
+              {selectedSeatPrices.filter((p) => p.segmentId === currentSegmentId).length > 0 && (
+                <div className="pt-2 mt-2 border-t border-green-200 flex justify-between">
+                  <span className="font-semibold text-gray-900">Total for this segment</span>
+                  <span className="font-bold text-blue-600">
+                    ₹
+                    {selectedSeatPrices
+                      .filter((p) => p.segmentId === currentSegmentId)
+                      .reduce((sum, p) => sum + p.price, 0)}
+                  </span>
                 </div>
-              );
-            })}
-            {selectedSeatPrices.filter((p) => p.segmentId === currentSegmentId).length > 0 && (
-              <div className="pt-2 mt-2 border-t border-green-200 flex justify-between">
-                <span className="font-semibold text-gray-900">Total for this segment</span>
-                <span className="font-bold text-blue-600">
-                  ₹
-                  {selectedSeatPrices
-                    .filter((p) => p.segmentId === currentSegmentId)
-                    .reduce((sum, p) => sum + p.price, 0)}
-                </span>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       <style>{`
         @keyframes fade-in-up {
