@@ -95,7 +95,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
       {activeTab === 'visa' && <VisaContent />}
       {activeTab === 'cabs' && <CabsContent />}
       {activeTab === 'tours' && <ToursContent />}
-       {activeTab === 'insurance' && <InsuranceConnect />}
+      {activeTab === 'insurance' && <InsuranceConnect />}
     </div>
   );
 
@@ -209,7 +209,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
                 backgroundColor: '#FFFFFF',
               }}
             >
-              Premium Travel Experiences Since 2020
+              Premium Travel Experiences Since 2000
             </span>
             <span style={{ color: '#D4AF37', fontSize: '16px' }}>✦</span>
           </div>

@@ -32,6 +32,7 @@ export interface MarkupConfigItem {
   _id?: string;
   scope: MarkupScope;
   serviceType: string;
+  region: string;
   type: MarkupValueType;
   value: number;
   enabled: boolean;
@@ -46,6 +47,7 @@ export interface MarkupConfigListResponse {
 export interface UpsertMarkupConfigPayload {
   scope: MarkupScope;
   serviceType: string;
+  region: string;
   type: MarkupValueType;
   value: number;
   enabled: boolean;
@@ -64,8 +66,10 @@ export const upsertMarkupConfig = (payload: UpsertMarkupConfigPayload) => {
   );
 };
 
-export const deleteMarkupConfig = (scope: string, serviceType: string) => {
+export const deleteMarkupConfig = (scope: string, serviceType: string, region?: string) => {
+  const queryParams = new URLSearchParams({ scope, serviceType });
+  if (region) queryParams.append('region', region);
   return API.delete<{ success: boolean }>(
-    `/user/markup/config?scope=${scope}&serviceType=${serviceType}`
+    `/user/markup/config?${queryParams.toString()}`
   );
 };

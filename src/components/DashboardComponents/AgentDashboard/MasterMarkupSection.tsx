@@ -39,6 +39,7 @@ const MasterMarkupSection: React.FC = () => {
         const transformedMarkups: MasterMarkupData[] = markupData.map((item: any) => ({
           scope: item.scope as 'PLATFORM' | 'B2C',
           serviceType: item.serviceType,
+          region: item.region || 'ALL',
           percentageMarkup: item.type === 'PERCENTAGE' ? item.value : 0,
           fixedMarkup: item.type === 'FIXED' ? item.value : 0,
           enabled: item.enabled,
@@ -87,6 +88,7 @@ const MasterMarkupSection: React.FC = () => {
       {
         scope: '',
         serviceType: '',
+        region: 'ALL',
         percentageMarkup: 0,
         fixedMarkup: 0,
         enabled: true,
@@ -127,11 +129,6 @@ const MasterMarkupSection: React.FC = () => {
       return;
     }
 
-    if (editMarkups.length === 0) {
-      alert('Please add at least one markup configuration');
-      return;
-    }
-
     setSaving(true);
 
     try {
@@ -139,7 +136,7 @@ const MasterMarkupSection: React.FC = () => {
       const deletedMarkups = markups.filter(
         (m) =>
           !editMarkups.some(
-            (em) => em.scope === m.scope && em.serviceType === m.serviceType
+            (em) => em.scope === m.scope && em.serviceType === m.serviceType && em.region === m.region
           )
       );
 
@@ -148,6 +145,7 @@ const MasterMarkupSection: React.FC = () => {
         const payload: UpsertMarkupConfigPayload = {
           scope: markup.scope as 'PLATFORM' | 'B2C',
           serviceType: markup.serviceType,
+          region: markup.region || 'ALL',
           type: markup.percentageMarkup > 0 ? 'PERCENTAGE' : 'FIXED',
           value: markup.percentageMarkup > 0 ? markup.percentageMarkup : markup.fixedMarkup,
           enabled: markup.enabled,
@@ -162,7 +160,7 @@ const MasterMarkupSection: React.FC = () => {
       // Delete sequentially
       for (const markup of deletedMarkups) {
         if (markup.scope && markup.serviceType) {
-           await deleteMarkupConfig(markup.scope, markup.serviceType);
+           await deleteMarkupConfig(markup.scope, markup.serviceType, markup.region);
         }
       }
 
@@ -227,7 +225,7 @@ const MasterMarkupSection: React.FC = () => {
             </button>
             <button
               onClick={saveAllMarkups}
-              disabled={saving || editMarkups.length === 0}
+              disabled={saving}
               className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
             >
               {saving ? (
@@ -258,6 +256,7 @@ const MasterMarkupSection: React.FC = () => {
                 percentageMarkup={markup.percentageMarkup}
                 fixedMarkup={markup.fixedMarkup}
                 enabled={markup.enabled}
+                region={markup.region}
               />
             ))}
           </div>

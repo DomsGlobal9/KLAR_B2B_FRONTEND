@@ -1112,6 +1112,10 @@ const HotelSearchPage = () => {
         setAllHotels(hotelsWithBatch);
         setCurrentBatchHotels(hotelsWithBatch); // page 1 batch
         setFacets(response.facets);
+        // The destination's total property count ("Showing 3,519 Properties in
+        // Hyderabad") — a display-only figure from the backend, stable across
+        // pages, far larger than the handful loaded so far.
+        setInventoryCount(response.inventoryCount ?? response.hotels.length);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify({ ...response, hotels: hotelsWithBatch }));
       } else {
         console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
@@ -1846,18 +1850,12 @@ const HotelSearchPage = () => {
                           <FaArrowLeft className="text-[#1A1F4D] text-[14px] sm:text-[18px]" />
                         </button>
                         <span className="line-clamp-2 leading-tight flex-grow min-w-0 overflow-hidden text-ellipsis">
-                          Showing {((meta?.tjCount ?? 0) + (meta?.rgCount ?? 0) || allHotels.length).toLocaleString('en-IN')}{' '}
-                          {((meta?.tjCount ?? 0) + (meta?.rgCount ?? 0) || allHotels.length) === 1 ? 'Property' : 'Properties'} in{' '}
+                          Showing {(inventoryCount || allHotels.length).toLocaleString('en-IN')}{' '}
+                          {(inventoryCount || allHotels.length) === 1 ? 'Property' : 'Properties'} in{' '}
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
                           </span>
-                          <span className="text-[12px] font-medium text-gray-600 ml-3 hidden sm:inline-block">
-                            TJ Status: {allHotels.filter((h) => h.source === 'TJ').length}{' '}
-                            {meta?.tjCount !== undefined ? `(Total: ${meta.tjCount})` : ''} 
-                            {'  |  '}
-                            RG Status: {allHotels.filter((h) => h.source === 'RG').length}{' '}
-                            {meta?.rgCount !== undefined ? `(Total: ${meta.rgCount})` : ''}
-                          </span>
+
                         </span>
                       </h2>
                     )}

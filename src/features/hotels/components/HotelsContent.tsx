@@ -5,6 +5,7 @@ import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
 import Footer from '@/components/layout/Footer';
 import RecommendedHotels from '@/components/RecommendedHotels/RecommendedHotels';
 import { HotelFooter } from './HotelFooter';
+import WhyTravelWithKlar from '../../flights/components/WhyTravelWithKlar';
 
 export default function HotelsContent() {
   const navigate = useNavigate();
@@ -90,73 +91,7 @@ export default function HotelsContent() {
   return (
     <div className="bg-white">
       <div className="w-full mx-auto px-4 sm:px-6 lg:px-12 py-16">
-        <section
-          className="mb-16 flex flex-col mx-auto"
-          style={{ width: '100%', maxWidth: '100%', padding: '32px 0', gap: '24px' }}
-        >
-          <h2
-            className="text-[#000000]"
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontWeight: 600,
-              fontSize: '28px',
-              lineHeight: '31.5px',
-              width: '100%',
-              maxWidth: '100%',
-            }}
-          >
-            Why Book Hotels With Klar?
-          </h2>
-          <div
-            className="flex overflow-x-auto lg:flex-nowrap justify-between w-full hide-scrollbar"
-            style={{ gap: '16px', maxWidth: '100%' }}
-          >
-            <img
-              src="/images/why_book_1.png"
-              alt="Best deals and prices on Hotels"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-            <img
-              src="/images/why_book_2.png"
-              alt="24x7 customer support"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-            <img
-              src="/images/why_book_3.png"
-              alt="Largest selection of hotels"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-            <img
-              src="/images/why_book_4.png"
-              alt="Pay at hotel option available"
-              className="shrink-0 snap-start"
-              style={{
-                width: '270px',
-                height: '100px',
-                borderRadius: '20px',
-                objectFit: 'contain',
-              }}
-            />
-          </div>
-        </section>
+        <WhyTravelWithKlar />
 
         {recentHotels.length > 0 ? (
           <section

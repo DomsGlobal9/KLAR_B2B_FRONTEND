@@ -1,10 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Plane,
-  Hotel,
-  FileText,
-  Shield,
-  User,
   ArmchairIcon as SeatIcon,
   Package,
   Utensils,
@@ -23,8 +18,6 @@ import PriceInformation from './SeatSelection/PriceInformation';
 import {
   getMealsAndBaggages,
   getSeatDetails,
-  updateAndBook,
-  updateBooking,
 } from '@/api/flightService.api';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 

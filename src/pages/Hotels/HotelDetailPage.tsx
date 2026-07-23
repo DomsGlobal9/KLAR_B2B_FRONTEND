@@ -55,6 +55,7 @@ import {
   decodeRoomsFromUrl,
   encodeRoomsToUrl,
   formatBedConfig,
+  NO_HOTEL_IMAGE,
 } from '../../utils/hotelUtils';
 import { sortHotelImagesByDimensions } from '../../utils/imageUtils';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
@@ -145,7 +146,8 @@ interface RoomCardProps {
   amenities?: string[];
   inclusions?: string[];
   isRefundable?: boolean;
-  refundableLabel?: string | null;
+  refundableLabel?: string;
+  hotelMainImage?: string;
 }
 
 interface ValidationPanelProps {
@@ -194,6 +196,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   netPrice,
   image,
   images = [],
+  hotelMainImage,
   features,
   oldPrice,
   savePercent,
@@ -304,14 +307,14 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   // True only when the API actually provided image data — used to gate the
   // "No Photo" fallback so it is reachable (Crash-Bug fix: always-truthy check).
-  const hasRealImages = (images && images.length > 0) || !!image;
+  const hasRealImages = (images && images.length > 0) || !!image || !!hotelMainImage;
 
   const allImages = React.useMemo(() => {
     if (images && images.length > 0) return images;
     if (image) return [image];
-    // No real images — return empty array so the fallback UI renders
+    if (hotelMainImage) return [hotelMainImage];
     return [];
-  }, [image, images]);
+  }, [image, images, hotelMainImage]);
 
   useEffect(() => {
     console.log(`🔍 [RoomCard: "${title}"] images count:`, allImages.length, 'URLs:', allImages);
@@ -820,12 +823,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
         className={`bg-white rounded-[8px] border border-[#E5E7EB] shadow-[0px_1px_4px_0px_rgba(0,0,0,0.08)] w-full overflow-hidden transition-all duration-300 hover:shadow-md flex flex-col lg:flex-row ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
       >
         {/* ── LEFT: Image carousel ── */}
-        <div
-          className="relative overflow-hidden bg-[#D9D9D9] group/room shrink-0 w-full h-[220px] sm:h-[260px] md:h-[280px] lg:w-[404px] lg:h-auto lg:min-h-[270px]"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          {allImages.length > 0 ? (
+        {allImages.length > 0 && (
+          <div
+            className="relative overflow-hidden bg-[#D9D9D9] group/room shrink-0 w-full h-[220px] sm:h-[260px] md:h-[280px] lg:w-[404px] lg:h-auto lg:min-h-[270px]"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
             <div
               ref={scrollRef}
               onScroll={handleScroll}
@@ -841,35 +844,30 @@ const RoomCard: React.FC<RoomCardProps> = ({
                 />
               ))}
             </div>
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
-              <FaCamera size={32} className="mb-2 opacity-20" />
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-30">No Photo</span>
-            </div>
-          )}
-          {allImages.length > 1 && (
-            <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
-              <button onClick={handlePrevImage} className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all">
-                <FaChevronRight className="rotate-180" size={10} />
-              </button>
-              <button onClick={handleNextImage} className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all">
-                <FaChevronRight size={10} />
-              </button>
-            </div>
-          )}
-          {allImages.length > 1 && (
-            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
-              {allImages.slice(0, 5).map((_, idx) => (
-                <div key={idx} className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'}`} />
-              ))}
-            </div>
-          )}
-          {allImages.length > 1 && (
-            <div className="absolute bottom-2.5 right-2.5 bg-black/50 text-white text-[10px] font-semibold px-2 py-0.5 rounded backdrop-blur-sm z-20">
-              {allImages.length} PHOTOS
-            </div>
-          )}
-        </div>
+            {allImages.length > 1 && (
+              <div className="absolute inset-0 flex items-center justify-between px-2 opacity-0 group-hover/room:opacity-100 transition-opacity z-20">
+                <button onClick={handlePrevImage} className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all">
+                  <FaChevronRight className="rotate-180" size={10} />
+                </button>
+                <button onClick={handleNextImage} className="w-7 h-7 flex items-center justify-center bg-black/30 hover:bg-black/50 text-white rounded-full backdrop-blur-sm transition-all">
+                  <FaChevronRight size={10} />
+                </button>
+              </div>
+            )}
+            {allImages.length > 1 && (
+              <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
+                {allImages.slice(0, 5).map((_, idx) => (
+                  <div key={idx} className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'}`} />
+                ))}
+              </div>
+            )}
+            {allImages.length > 1 && (
+              <div className="absolute bottom-2.5 right-2.5 bg-black/50 text-white text-[10px] font-semibold px-2 py-0.5 rounded backdrop-blur-sm z-20">
+                {allImages.length} PHOTOS
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ── MIDDLE + RIGHT wrapper: stacks on mobile, side-by-side on md, split into 2 at lg ── */}
         <div className="flex flex-col md:flex-row flex-1 min-w-0">
@@ -1719,6 +1717,8 @@ const HotelDetailPage: React.FC = () => {
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [sortedImages, setSortedImages] = useState<string[]>([]);
+  /** False while image URLs are still being probed — gates the photo count. */
+  const [imagesVerified, setImagesVerified] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -2099,7 +2099,7 @@ const HotelDetailPage: React.FC = () => {
           image:
             (hotelData.images && hotelData.images[0]) ||
             hotelData.image ||
-            'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg',
+            NO_HOTEL_IMAGE,
           searchParams: searchParams,
           hotel: hotelData,
         };
@@ -2554,17 +2554,31 @@ const HotelDetailPage: React.FC = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+
     if (hotelData?.images && hotelData.images.length > 0) {
       const formatted = hotelData.images.map(formatHotelImageUrl).filter(Boolean);
+
+      // Show the unverified list immediately so the hero isn't blank while the
+      // probe runs, but hold the photo COUNT back until every URL has been
+      // verified — publishing the raw length is what produced "19 Photos" over
+      // a gallery where none of the nineteen loaded.
       setSortedImages(formatted);
-      if (formatted.length > 1) {
-        sortHotelImagesByDimensions(formatted).then((newSorted) => {
-          setSortedImages(newSorted.filter(Boolean));
-        });
-      }
+      setImagesVerified(false);
+
+      sortHotelImagesByDimensions(formatted).then((newSorted) => {
+        if (cancelled) return;
+        setSortedImages(newSorted);
+        setImagesVerified(true);
+      });
     } else {
       setSortedImages([]);
+      setImagesVerified(true);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [hotelData?.images]);
 
   const handleAutocompleteChange = (loc: string, code: string, hId?: string) => {
@@ -2998,7 +3012,7 @@ const HotelDetailPage: React.FC = () => {
                       </div>
                     )}
                     {/* Photo count overlay on mobile */}
-                    {sortedImages.length > 1 && (
+                    {imagesVerified && sortedImages.length > 1 && (
                       <button
                         onClick={() => setIsGalleryOpen(true)}
                         className="md:hidden absolute bottom-2 right-2 bg-black/60 px-2 py-1 rounded-md flex items-center gap-1 text-[10px] font-bold text-white z-10"
@@ -3032,9 +3046,12 @@ const HotelDetailPage: React.FC = () => {
               <div className="hidden sm:flex flex-1 h-full flex-col justify-between gap-2 min-w-0">
                 {/* Secondary Image */}
                 <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm bg-gray-100">
-                  {(sortedImages[1] || sortedImages[0]) && (
+                  {/* Slots 2 and 3 show a real second/third photo or stay empty.
+                      They used to fall back to sortedImages[0], repeating the
+                      hero and implying a gallery that isn't there. */}
+                  {sortedImages[1] && (
                     <img
-                      src={sortedImages[1] || sortedImages[0]}
+                      src={sortedImages[1]}
                       alt=""
                       loading="lazy"
                       className="w-full h-full object-cover block"
@@ -3043,15 +3060,15 @@ const HotelDetailPage: React.FC = () => {
                 </div>
                 {/* Tertiary Image */}
                 <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm relative bg-gray-100">
-                  {(sortedImages[2] || sortedImages[0]) && (
+                  {sortedImages[2] && (
                     <img
-                      src={sortedImages[2] || sortedImages[0]}
+                      src={sortedImages[2]}
                       alt=""
                       loading="lazy"
                       className="w-full h-full object-cover block"
                     />
                   )}
-                  {sortedImages.length > 3 && (
+                  {imagesVerified && sortedImages.length > 3 && (
                     <div
                       className="absolute bottom-2 right-2 bg-black/60 px-2.5 py-1 rounded-[5px] flex items-center gap-1.5 text-[11px] font-bold text-white cursor-pointer hover:bg-black/85 transition-all"
                       onClick={() => setIsGalleryOpen(true)}
@@ -3123,6 +3140,7 @@ const HotelDetailPage: React.FC = () => {
                       onRequireLogin={() => setShowLoginModal(true)}
                       title={featuredRoom.roomTypeName || 'Twin Room'}
                       price={featuredRoom.totalPriceInclusive || featuredRoom.price || 0}
+                      hotelMainImage={sortedImages[0]}
                       netPrice={featuredRoom.apiTotalPriceInclusive || featuredRoom.apiPrice || 0}
                       image={formatHotelImageUrl(featuredRoom.images?.[0]) || ''}
                       images={(featuredRoom.images || []).map(formatHotelImageUrl).filter(Boolean)}
@@ -3452,6 +3470,7 @@ const HotelDetailPage: React.FC = () => {
                                           onRequireLogin={() => setShowLoginModal(true)}
                                           title={room.roomTypeName || 'Room'}
                                           price={room.totalPriceInclusive || room.price || 0}
+                                          hotelMainImage={sortedImages[0]}
                                           netPrice={
                                             room.apiTotalPriceInclusive || room.apiPrice || 0
                                           }
@@ -3607,6 +3626,7 @@ const HotelDetailPage: React.FC = () => {
                               onRequireLogin={() => setShowLoginModal(true)}
                               key={index}
                               title={room.roomTypeName || 'Room'}
+                              hotelMainImage={sortedImages[0]}
                               price={room.totalPriceInclusive || room.price || 0}
                               netPrice={room.apiTotalPriceInclusive || room.apiPrice || 0}
                               image={formatHotelImageUrl(room.images?.[0] || room.image) || ''}
@@ -3851,6 +3871,19 @@ const HotelDetailPage: React.FC = () => {
                       <p className="text-[12px] text-gray-400 mt-1">
                         Try exploring a different category
                       </p>
+                    </div>
+                  )}
+
+                  {/* Cabs Redirect Button for Transportation Tab */}
+                  {activeAttractionTab.includes('Transportation') && (
+                    <div className="mt-4 pt-4 border-t border-gray-100 flex justify-center w-full pb-2">
+                      <button
+                        onClick={() => window.open('/cabs', '_blank')}
+                        className="w-[90%] md:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                      >
+                        <Car size={16} />
+                        Need a ride? Book a Cab
+                      </button>
                     </div>
                   )}
                 </div>

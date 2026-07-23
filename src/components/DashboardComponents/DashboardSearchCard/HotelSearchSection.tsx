@@ -213,145 +213,137 @@ export default function HotelSearchSection() {
       </div>
 
       {/* DESKTOP VIEW */}
-      <div className="hidden lg:flex flex-col flex-1">
-        {/* Spacer to align with Flights trip type selector */}
-        <div className="h-[40px] mb-2"></div>
+      <div className="hidden lg:flex flex-col w-full h-full justify-center mt-2">
         <div
-          className="w-full rounded-2xl p-6"
+          className="w-full mx-auto relative flex items-center justify-between px-6"
           style={{
-            backgroundColor: '#FAF5F5',
-            borderRadius: '16px',
+            maxWidth: '964.55px',
+            height: '131.21px',
+            borderRadius: '14.29px',
+            background: '#FEF6F6',
+            border: '0.71px solid #D4AF37',
+            boxShadow: '0px 3.49px 5.24px -0.87px #0000001A',
           }}
         >
-          {/* 4 Column Layout - Location, Check-In, Check-Out, Rooms & Guests */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-0">
-            {/* Location */}
-            <div className="border-r border-gray-300 px-3 py-2">
-              <div className="mb-1">
-                <span className="text-sm font-semibold" style={{ color: '#1F2357' }}>City, Property or Location</span>
-              </div>
-              <div className="bg-transparent h-[52px] flex items-center relative w-full">
-                <HotelAutocomplete
-                  value={hotelLocation}
-                  onChange={handleAutocompleteChange}
-                  placeholder="e.g. Goa, Taj Palace"
-                  className="w-full bg-transparent text-lg font-bold text-gray-800 focus:outline-none border-0 h-full !px-3 !pl-10 rounded-xl"
-                />
-                <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4.5 h-4.5 text-gray-400 pointer-events-none" />
-              </div>
-              <div className="text-xs text-gray-400 mt-1">Select a city or property name</div>
+          {/* Location */}
+          <div className="flex flex-col justify-between h-[62px] pb-0.5" style={{ width: '237.32px', borderBottom: '0.67px solid #DDDDDD' }}>
+            <div className="text-[10.02px] text-[#4D4D4D] font-[Playfair_Display] leading-[13.45px] whitespace-nowrap">Select City, Location or Hotel Name</div>
+            <div className="relative w-full">
+              <HotelAutocomplete
+                value={hotelLocation}
+                onChange={handleAutocompleteChange}
+                placeholder="Goa, Goa"
+                className="w-full bg-transparent text-[16.14px] font-bold text-[#262626] font-arial focus:outline-none border-0 p-0 h-auto"
+              />
             </div>
+            <div className="text-[11px] text-gray-500 leading-none">India</div>
+          </div>
 
-            {/* Check-In and Check-Out */}
-            <HotelDateRangePicker
-              checkIn={checkIn}
-              checkOut={checkOut}
-              onSelect={handleDateSelect}
-              isMobile={false}
-              wrapperClassName="col-span-1 md:col-span-2"
-              renderTrigger={(openCheckIn, openCheckOut) => (
-                <div className="grid grid-cols-1 md:grid-cols-2">
-                  {/* Check-In */}
-                  <div className="border-r border-gray-300 px-3 py-2">
-                    <div className="mb-1">
-                      <span className="text-sm font-semibold" style={{ color: '#1F2357' }}>Check-In</span>
-                      <span className="text-xs text-gray-400 ml-1">▼</span>
-                    </div>
-                    <div
-                      className="bg-transparent h-[52px] flex items-center relative w-full cursor-pointer"
-                      onClick={openCheckIn}
-                    >
-                      <Calendar className="w-4.5 h-4.5 text-gray-400 shrink-0 mr-2.5" />
-                      <div className="w-full text-base font-bold text-gray-800 bg-transparent">
-                        {checkIn ? new Date(checkIn).toLocaleDateString('en-GB') : "Select date"}
-                      </div>
-                    </div>
-                    <div className="text-xs text-gray-400 mt-1">
-                      <span className="font-bold text-sm text-gray-600">
-                        {checkIn ? new Date(checkIn + 'T00:00:00').toLocaleString('default', { weekday: 'long' }) : ''}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Check-Out */}
-                  <div className="border-r border-gray-300 px-3 py-2">
-                    <div className="mb-1">
-                      <span className="text-sm font-semibold" style={{ color: '#1F2357' }}>Check-Out</span>
-                      <span className="text-xs text-gray-400 ml-1">▼</span>
-                    </div>
-                    <div
-                      className="bg-transparent h-[52px] flex items-center relative w-full cursor-pointer"
-                      onClick={openCheckOut}
-                    >
-                      <Calendar className="w-4.5 h-4.5 text-gray-400 shrink-0 mr-2.5" />
-                      <div className="w-full text-base font-bold text-gray-800 bg-transparent">
-                        {checkOut ? new Date(checkOut).toLocaleDateString('en-GB') : "Select date"}
-                      </div>
-                    </div>
-                    <div className="text-xs text-gray-400 mt-1">
-                      <span className="font-bold text-sm text-gray-600">
-                        {checkOut ? new Date(checkOut + 'T00:00:00').toLocaleString('default', { weekday: 'long' }) : ''}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            />
-
-            {/* Rooms & Guests */}
-            <div className="px-3 py-2">
-              <div className="mb-1">
-                <span className="text-sm font-semibold" style={{ color: '#1F2357' }}>Rooms & Guests</span>
-                <span className="text-xs text-gray-400 ml-1">▼</span>
-              </div>
-              <div className="relative">
-                <div
-                  className="bg-transparent h-[52px] flex items-center relative w-full cursor-pointer"
-                  onClick={(e) => {
-                    const btn = e.currentTarget.querySelector('button');
-                    if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
-                      btn.click();
-                    }
-                  }}
+          {/* Check-In with Calendar Wrapper */}
+          <HotelDateRangePicker
+            checkIn={checkIn}
+            checkOut={checkOut}
+            onSelect={handleDateSelect}
+            isMobile={false}
+            wrapperClassName="!w-[102.46px] flex-shrink-0"
+            renderTrigger={(openCheckIn, openCheckOut) => (
+              <>
+                {/* Hidden button for Check-Out to trigger the same picker */}
+                <button className="hidden hotel-date-picker-trigger-checkout" onClick={openCheckOut} />
+                
+                {/* Check-In (Serves as anchor) */}
+                <div 
+                  className="flex flex-col justify-between h-[62px] pb-0.5 cursor-pointer" 
+                  style={{ width: '102.46px', borderBottom: '0.67px solid #DDDDDD' }}
+                  onClick={openCheckIn}
                 >
-                  <Users className="w-4.5 h-4.5 text-gray-400 shrink-0 mr-2.5 pointer-events-none" />
-                  <div className="pointer-events-auto w-full">
-                    <RoomGuestSelector
-                      rooms={rooms}
-                      onChange={setRooms}
-                      className="w-full text-base font-bold text-gray-800 bg-transparent focus:outline-none cursor-pointer p-0 border-0 flex items-center"
-                    />
+                  <div className="text-[10.08px] text-[#4D4D4D] font-[Playfair_Display] leading-[13.45px]">Check-in Date</div>
+                  <div className="text-[16.14px] font-bold text-[#262626] font-arial bg-transparent whitespace-nowrap">
+                    {checkIn ? (
+                      <>
+                        <span className="text-[18px]">{new Date(checkIn).getDate()}</span>{' '}
+                        {new Date(checkIn).toLocaleString('en-US', { month: 'short' })}{"' "}{new Date(checkIn).getFullYear().toString().slice(-2)}
+                      </>
+                    ) : (
+                      "Select"
+                    )}
+                  </div>
+                  <div className="text-[11px] text-gray-500 leading-none">
+                    {checkIn ? new Date(checkIn).toLocaleString('default', { weekday: 'long' }) : ' '}
                   </div>
                 </div>
-                <div className="text-xs text-gray-400 mt-1">
-                  Add rooms & guests
-                </div>
-              </div>
+              </>
+            )}
+          />
+
+          {/* Check-Out */}
+          <div 
+            className="flex flex-col justify-between h-[62px] pb-0.5 cursor-pointer flex-shrink-0" 
+            style={{ width: '102.46px', borderBottom: '0.67px solid #DDDDDD' }}
+            onClick={() => {
+              const picker = document.querySelector('.hotel-date-picker-trigger-checkout') as HTMLElement;
+              if (picker) picker.click();
+            }}
+          >
+            <div className="text-[10.08px] text-[#4D4D4D] font-[Playfair_Display] leading-[13.45px]">Check-out Date</div>
+            <div className="text-[16.14px] font-bold text-[#262626] font-arial bg-transparent whitespace-nowrap">
+              {checkOut ? (
+                <>
+                  <span className="text-[18px]">{new Date(checkOut).getDate()}</span>{' '}
+                  {new Date(checkOut).toLocaleString('en-US', { month: 'short' })}{"' "}{new Date(checkOut).getFullYear().toString().slice(-2)}
+                </>
+              ) : (
+                "Select"
+              )}
+            </div>
+            <div className="text-[11px] text-gray-500 leading-none">
+              {checkOut ? new Date(checkOut).toLocaleString('default', { weekday: 'long' }) : ' '}
             </div>
           </div>
-        </div>
 
-        {/* Footer */}
-        <div className="mt-6 flex justify-end">
+          {/* Rooms & Guests */}
+          <div className="flex flex-col justify-between h-[62px] pb-0.5 relative" style={{ width: '157.46px', borderBottom: '0.67px solid #DDDDDD' }}>
+            <div className="text-[10.08px] text-[#4D4D4D] font-[Playfair_Display] leading-[13.45px]">Room & Guest</div>
+            <div
+              className="bg-transparent relative w-full cursor-pointer"
+              onClick={(e) => {
+                const btn = e.currentTarget.querySelector('button');
+                if (btn && e.target !== btn && !btn.contains(e.target as Node)) {
+                  btn.click();
+                }
+              }}
+            >
+              <div className="pointer-events-auto w-full">
+                <RoomGuestSelector
+                  rooms={rooms}
+                  onChange={setRooms}
+                  className="w-full text-[16.14px] font-bold text-[#262626] font-arial bg-transparent focus:outline-none cursor-pointer p-0 border-0 flex items-center"
+                />
+              </div>
+            </div>
+            <div className="text-[11px] text-gray-500 leading-none">
+              {rooms.reduce((acc, room) => acc + room.Adults, 0)} Adults
+            </div>
+          </div>
+
+          {/* Search Button */}
           <button
             onClick={handleHotelSearch}
             disabled={searching}
-            className="text-white font-semibold flex items-center gap-2 px-6 py-2.5 sm:px-8 sm:py-3 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed text-sm sm:text-base"
+            className="text-white font-bold flex items-center justify-center transition-all duration-200 hover:opacity-90 disabled:opacity-70 disabled:cursor-not-allowed"
             style={{
-              backgroundColor: '#7C2D4A',
+              width: '133.94px',
+              height: '38.99px',
+              borderRadius: '6.98px',
+              background: 'linear-gradient(90deg, #431718 0%, #4B1B1C 44.23%, #5B2525 91.83%)',
+              boxShadow: '0px 1.75px 3.49px -1.75px rgba(0,0,0,0.1)',
+              fontSize: '14px'
             }}
           >
             {searching ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Searching...
-              </>
-            ) : (
-              <>
-                <Search className="w-4 h-4" />
-                Search Hotels
-              </>
-            )}
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+            ) : null}
+            {searching ? 'Searching' : 'Search'}
           </button>
         </div>
       </div>
