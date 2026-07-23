@@ -3284,12 +3284,20 @@ const MyBookingsPage = () => {
     { id: 'insurance', label: 'Insurance' },
   ];
 
-  const subTabs = [
-    { id: 'all', label: 'All Bookings' },
-    { id: 'confirmed', label: 'Confirmed' },
-    { id: 'cancelled', label: 'Cancelled' },
-    { id: 'checkedout', label: 'Checked Out' },
-  ];
+  const subTabs = React.useMemo(() => {
+    const baseTabs = [
+      { id: 'all', label: 'All Bookings' },
+      { id: 'confirmed', label: 'Confirmed' },
+      { id: 'cancelled', label: 'Cancelled' },
+    ];
+
+    // Only add 'checkedout' tab for hotel bookings (and cab if needed)
+    if (mainTab === 'hotel' || mainTab === 'cab') {
+      return [...baseTabs, { id: 'checkedout', label: 'Checked Out' }];
+    }
+
+    return baseTabs;
+  }, [mainTab]);
 
 
   useEffect(() => {
