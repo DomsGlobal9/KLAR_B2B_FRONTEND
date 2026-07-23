@@ -415,7 +415,7 @@ export const CompanyList: React.FC = () => {
 
       {/* Desktop/Tablet Table View - hidden on mobile */}
       <div className="hidden md:block overflow-x-visible overflow-y-visible">
-        <table className="w-full min-w-[768px] lg:min-w-full">
+        <table className="w-full min-w-[700px] lg:min-w-full table-fixed">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
               <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
