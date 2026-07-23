@@ -395,13 +395,12 @@ export const CompanyList: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <Wallet size={15} className="text-gray-400 flex-shrink-0" />
                     <span
-                      className={`text-sm font-semibold ${
-                        (company?.wallet?.balance || 0) < 0
+                      className={`text-sm font-semibold ${(company?.wallet?.balance || 0) < 0
                           ? 'text-red-600'
                           : (company?.wallet?.balance || 0) === 0
                             ? 'text-gray-600'
                             : 'text-green-600'
-                      }`}
+                        }`}
                     >
                       {formatCurrency(company?.wallet?.balance || 0, company?.wallet?.currency)}
                     </span>
@@ -415,23 +414,23 @@ export const CompanyList: React.FC = () => {
       </div>
 
       {/* Desktop/Tablet Table View - hidden on mobile */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full min-w-[1000px] lg:min-w-full">
+      <div className="hidden md:block overflow-x-visible overflow-y-visible">
+        <table className="w-full min-w-[700px] lg:min-w-full table-fixed">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[20%]">
+              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                 Company Name
               </th>
-              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[25%]">
+              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                 Contact
               </th>
-              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[12%]">
+              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                 Wallet
               </th>
-              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[10%]">
+              <th className="text-left px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                 Status
               </th>
-              <th className="text-right px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider w-[10%]">
+              <th className="text-right px-4 md:px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                 Actions
               </th>
             </tr>
@@ -449,9 +448,8 @@ export const CompanyList: React.FC = () => {
               companies.map((company) => (
                 <tr
                   key={getCompanyId(company) || Math.random()}
-                  className={`hover:bg-gray-50/50 transition-colors relative ${
-                    openMenuId === getCompanyId(company) ? 'z-50' : ''
-                  }`}
+                  className={`hover:bg-gray-50/50 transition-colors relative ${openMenuId === getCompanyId(company) ? 'z-50' : ''
+                    }`}
                 >
                   <td className="px-4 md:px-6 py-4">
                     <div className="flex items-center gap-3">
@@ -498,20 +496,19 @@ export const CompanyList: React.FC = () => {
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                       <Wallet size={14} className="text-gray-400 flex-shrink-0" />
                       <span
-                        className={`text-sm font-semibold ${
-                          (company?.wallet?.balance || 0) < 0
+                        className={`text-sm font-semibold ${(company?.wallet?.balance || 0) < 0
                             ? 'text-red-600'
                             : (company?.wallet?.balance || 0) === 0
                               ? 'text-gray-600'
                               : 'text-green-600'
-                        }`}
+                          }`}
                       >
                         {formatCurrency(company?.wallet?.balance || 0, company?.wallet?.currency)}
                       </span>
                     </div>
                   </td>
                   <td className="px-4 md:px-6 py-4">{getStatusBadge(company?.status)}</td>
-                  <td className="px-4 md:px-6 py-4 text-right relative">
+                  <td className="px-4 md:px-6 py-4 text-right relative overflow-visible">
                     <div className="relative inline-block">
                       <button
                         onClick={(e) => {
