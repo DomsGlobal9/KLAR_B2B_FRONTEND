@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import Footer from '@/components/layout/Footer';
 import { searchCabLocations, getCabLatLong, getMyCabBookings } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
+import WhyTravelWithKlar from '../../flights/components/WhyTravelWithKlar';
 
 export default function CabsContent() {
   const navigate = useNavigate();
@@ -307,6 +308,7 @@ export default function CabsContent() {
   return (
     <div className="bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <WhyTravelWithKlar />
         {/* Featured Verified Routes - MOVED TO TOP FOR VISIBILITY */}
         {featuredRoutes.length > 0 && (
           <section className="mb-20">

@@ -31,6 +31,7 @@ interface MarkupData {
   percentageMarkup: number;
   fixedMarkup: number;
   appliedTo: string;
+  region: string;
 }
 
 const MarkupSection: React.FC = () => {
@@ -60,6 +61,7 @@ const MarkupSection: React.FC = () => {
             percentageMarkup: service.percentageMarkup,
             fixedMarkup: service.fixedMarkup,
             appliedTo: markupData.appliedTo || 'BASE_FARE',
+            region: service.region || 'ALL',
           }),
         );
 
@@ -85,18 +87,18 @@ const MarkupSection: React.FC = () => {
    * @param serviceType
    * @returns
    */
-  const handleDeleteMarkup = async (serviceType: string) => {
+  const handleDeleteMarkup = async (serviceType: string, region: string = 'ALL') => {
     if (!serviceType) return;
 
-    const confirmDelete = window.confirm(`Delete markup for ${serviceType}?`);
+    const confirmDelete = window.confirm(`Delete markup for ${serviceType} (${region})?`);
     if (!confirmDelete) return;
 
     try {
-      await deleteMarkupByServiceType(serviceType);
+      await deleteMarkupByServiceType(serviceType, region);
 
-      setMarkups((prev) => prev.filter((m) => m.serviceType !== serviceType));
+      setMarkups((prev) => prev.filter((m) => !(m.serviceType === serviceType && m.region === region)));
 
-      setEditMarkups((prev) => prev.filter((m) => m.serviceType !== serviceType));
+      setEditMarkups((prev) => prev.filter((m) => !(m.serviceType === serviceType && m.region === region)));
     } catch (err: any) {
       alert(err.response?.data?.message || 'Failed to delete markup');
     }
@@ -115,6 +117,7 @@ const MarkupSection: React.FC = () => {
     CHARTER_SERVICES: <Plane className="w-5 h-5 text-yellow-600" />,
     YACHT_CHARTER: <Ship className="w-5 h-5 text-cyan-600" />,
     GROUP_BOOKINGS: <Users className="w-5 h-5 text-red-600" />,
+    CABS: <Car className="w-5 h-5 text-purple-600" />,
   };
 
   /**
@@ -159,14 +162,15 @@ const MarkupSection: React.FC = () => {
         percentageMarkup: 0,
         fixedMarkup: 0,
         appliedTo: 'BASE_FARE',
+        region: 'ALL',
       },
     ]);
     setShowValidationErrors(false);
   };
 
-  const removeMarkup = (index: number, serviceType: string) => {
+  const removeMarkup = (index: number, serviceType: string, region: string) => {
     if (serviceType) {
-      const confirmDelete = window.confirm(`Remove markup for ${serviceType}?`);
+      const confirmDelete = window.confirm(`Remove markup for ${serviceType} (${region})?`);
       if (!confirmDelete) return;
     }
     setEditMarkups((prev) => prev.filter((_, i) => i !== index));
@@ -200,11 +204,6 @@ const MarkupSection: React.FC = () => {
       return;
     }
 
-    if (editMarkups.length === 0) {
-      alert('Please add at least one markup configuration');
-      return;
-    }
-
     setSaving(true);
 
     try {
@@ -213,6 +212,7 @@ const MarkupSection: React.FC = () => {
           serviceType: markup.serviceType,
           percentageMarkup: markup.percentageMarkup,
           fixedMarkup: markup.fixedMarkup,
+          region: markup.region || 'ALL',
         })),
         appliedTo: 'BASE_FARE',
       };
@@ -289,7 +289,7 @@ const MarkupSection: React.FC = () => {
             </button>
             <button
               onClick={saveAllMarkups}
-              disabled={saving || editMarkups.length === 0}
+              disabled={saving}
               className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
             >
               {saving ? (
@@ -319,9 +319,10 @@ const MarkupSection: React.FC = () => {
                   percentageMarkup={markup.percentageMarkup}
                   fixedMarkup={markup.fixedMarkup}
                   appliedTo={markup.appliedTo}
+                  region={markup.region}
                 />
                 <button
-                  onClick={() => handleDeleteMarkup(markup.serviceType)}
+                  onClick={() => handleDeleteMarkup(markup.serviceType, markup.region)}
                   className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
                 >
                   <Trash2 className="w-5 h-5" />
@@ -372,11 +373,11 @@ const MarkupSection: React.FC = () => {
                   icon={getServiceIcon(markup.serviceType)}
                   data={markup}
                   onChange={(updated: MarkupData) => handleEditMarkupChange(index, updated)}
-                  selectedServices={editMarkups.map((m) => m.serviceType).filter(Boolean)}
+                  selectedServices={[]}
                   showErrors={showValidationErrors}
                 />
                 <button
-                  onClick={() => removeMarkup(index, markup.serviceType)}
+                  onClick={() => removeMarkup(index, markup.serviceType, markup.region)}
                   type="button"
                   disabled={saving}
                   className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700 focus:opacity-100 disabled:opacity-50"

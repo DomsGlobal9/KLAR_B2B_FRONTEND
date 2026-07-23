@@ -1851,13 +1851,7 @@ const HotelSearchPage = () => {
                           <span className="text-[#1e1e6e]">
                             {searchParams?.location || 'Selected Location'}
                           </span>
-                          <span className="text-[12px] font-medium text-gray-600 ml-3 hidden sm:inline-block">
-                            TJ Status: {allHotels.filter((h) => h.source === 'TJ').length}{' '}
-                            {meta?.tjCount !== undefined ? `(Total: ${meta.tjCount})` : ''} 
-                            {'  |  '}
-                            RG Status: {allHotels.filter((h) => h.source === 'RG').length}{' '}
-                            {meta?.rgCount !== undefined ? `(Total: ${meta.rgCount})` : ''}
-                          </span>
+
                         </span>
                       </h2>
                     )}

@@ -44,6 +44,7 @@ export interface MarkupService {
   serviceType: string;
   percentageMarkup: number;
   fixedMarkup: number;
+  region?: string;
 }
 
 export interface CreateMarkupPayload {
@@ -55,6 +56,7 @@ export interface MarkupServiceResponse {
   serviceType: string;
   percentageMarkup: number;
   fixedMarkup: number;
+  region?: string;
 }
 
 export interface CreateMarkupResponse {
@@ -154,8 +156,9 @@ export const getMyMarkup = () => {
 /**
  * Delete markup by service name
  */
-export const deleteMarkupByServiceType = (serviceType: string) => {
-  return API.delete(`/user/markup/${serviceType}`);
+export const deleteMarkupByServiceType = (serviceType: string, region?: string) => {
+  const query = region ? `?region=${region}` : '';
+  return API.delete(`/user/markup/${serviceType}${query}`);
 };
 
 /**

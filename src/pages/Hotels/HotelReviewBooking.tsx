@@ -39,7 +39,7 @@ import {
 import { useAppSelector } from '@/app/hooks';
 import { precheckTJ, commitTJ } from '@/features/hotels/services/tripjackBookingService';
 import { ChildInfo } from '@/features/bookings/types/booking.types';
-import { Country, State, City } from 'country-state-city';
+import { Country } from 'country-state-city';
 import { formatRateComments, calculateNights, formatBedConfig } from '@/utils/hotelUtils';
 import { getHotelProducts, flattenFacilities } from '@/features/hotels/services/hotelSearchService';
 // import { getWalletInfo, deductWalletBalance } from '@/api/wallet.api';
@@ -229,12 +229,8 @@ const HotelReviewBooking = () => {
   const [title, setTitle] = useState('Mr.');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [nationality, setNationality] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
-  const [addressLine1, setAddressLine1] = useState('');
-  const [city, setCity] = useState('');
-  const [stateCode, setStateCode] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [profileCountryCode, setProfileCountryCode] = useState('IN');
   const [panNumber, setPanNumber] = useState('');
@@ -339,10 +335,6 @@ const HotelReviewBooking = () => {
       setLastName('Ganta');
       setEmail('gmsaisudheer@gmail.com');
       setMobile('9396444455');
-      setNationality('IN');
-      setAddressLine1('NTR Colony ,D.No-15-3-146, Roypeta');
-      setCity('Narsapur');
-      setStateCode('AP');
       setPostalCode('534275');
       setPanNumber('CRNPG4906K');
       setPassportNumber('L1234567');
@@ -683,11 +675,17 @@ const HotelReviewBooking = () => {
     if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) newErrors.email = 'Valid email is required';
     if (!mobile.trim() || !/^\d{10,}$/.test(mobile))
       newErrors.mobile = 'Valid mobile number is required';
-    if (!addressLine1.trim()) newErrors.addressLine1 = 'Address is required';
+    // Address fields are gated by what the suppliers actually demand.
+    //
+    // RateGain CommitReservation (spec 1.5.3, Guest Details p.38-39) marks
+    // Line1 / City / StateCode as Required=No, and CountryCode / PostalCode as
+    // required for the primary guest. TripJack's hotel traveller payload has no
+    // address fields whatsoever. So street/state/city are collected but never
+    // blocked on — requiring them was our own invention.
     if (!profileCountryCode) newErrors.profileCountryCode = 'Country is required';
-    if (!stateCode) newErrors.stateCode = 'State is required';
-    if (!city) newErrors.city = 'City is required';
-    if (!postalCode.trim()) newErrors.postalCode = 'Postal code is required';
+    if (!hotelData?.id?.startsWith('TJ:') && !postalCode.trim()) {
+      newErrors.postalCode = 'Postal code is required';
+    }
 
     // PAN and Passport compliance validation
     const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
@@ -975,9 +973,9 @@ const HotelReviewBooking = () => {
                   Phone: isPrimary ? mobile : '0000000000',
                   EmailType: 1,
                   ProfileType: 1,
-                  Line1: addressLine1,
-                  City: city,
-                  StateCode: stateCode,
+                  // Line1 / City / StateCode are Required=No for RateGain and
+                  // are not collected any more; CountryCode and PostalCode are
+                  // the two the primary guest actually needs.
                   CountryCode: profileCountryCode,
                   PostalCode: postalCode,
                 });
@@ -1194,6 +1192,12 @@ const HotelReviewBooking = () => {
           additionalMarkup: additionalMarkup,
           couponCode: couponCode || '',
           roomName: roomsToBook[0]?.title || 'Standard Room',
+          // Primary guest's postal code. Deliberately NOT named `postalCode`
+          // alone alongside `city` above, which is the HOTEL's city and is what
+          // the booking record stores. Without this the backend fell back to a
+          // hardcoded pincode, so what the guest typed never reached RateGain.
+          guestPostalCode: postalCode,
+          guestCountryCode: profileCountryCode,
           rooms: roomsToBook.map((_: any, roomIdx: number) => {
             const searchRoom = searchParams?.rooms?.[roomIdx] || searchParams?.rooms?.[0];
             const adults = searchRoom?.Adults ?? 1;
@@ -1390,12 +1394,8 @@ const HotelReviewBooking = () => {
                 lastName,
                 email,
                 mobile,
-                addressLine1,
-                city,
-                stateCode,
                 postalCode,
                 profileCountryCode,
-                nationality,
                 gstDetails: showGSTForm ? gstDetails : null,
               },
               pricingBreakdown: {
@@ -1642,28 +1642,11 @@ const HotelReviewBooking = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                  Nationality
-                </label>
-                <select
-                  value={nationality}
-                  onChange={(e) => setNationality(e.target.value)}
-                  className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.nationality ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                >
-                  <option value="">Select Nationality</option>
-                  {Country.getAllCountries().map((c) => (
-                    <option key={c.isoCode} value={c.isoCode}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.nationality && (
-                  <p className="text-red-500 text-[10px] mt-1">{errors.nationality}</p>
-                )}
-              </div>
-            </div>
+            {/* Nationality was removed: neither supplier asks for it. RateGain's
+                CommitReservation Guest object has no nationality field at all,
+                and the TripJack traveller payload we build carries only
+                fN/lN/ti/pt (+ conditional pan/pNum). The guest CountryCode that
+                RG does require comes from profileCountryCode. */}
 
             {hotelData?.id?.startsWith('TJ:') && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
@@ -1731,90 +1714,33 @@ const HotelReviewBooking = () => {
               </div>
             )}
 
-            <div className="border-t border-gray-100 pt-3 mt-3 space-y-3">
-              <h4 className="text-xs font-bold text-gray-600 uppercase">Address</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                    Address Line 1
-                  </label>
-                  <input
-                    type="text"
-                    value={addressLine1}
-                    onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="Street address"
-                    className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.addressLine1 ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                  />
-                  {errors.addressLine1 && (
-                    <p className="text-red-500 text-[10px] mt-1">{errors.addressLine1}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                    State
-                  </label>
-                  <select
-                    value={stateCode}
-                    onChange={(e) => {
-                      setStateCode(e.target.value);
-                      setCity('');
-                    }}
-                    disabled={!profileCountryCode}
-                    className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.stateCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'} disabled:bg-gray-200 disabled:cursor-not-allowed`}
-                  >
-                    <option value="">Select State</option>
-                    {profileCountryCode &&
-                      State.getStatesOfCountry(profileCountryCode).map((s) => (
-                        <option key={s.isoCode} value={s.isoCode}>
-                          {s.name}
-                        </option>
-                      ))}
-                  </select>
-                  {errors.stateCode && (
-                    <p className="text-red-500 text-[10px] mt-1">{errors.stateCode}</p>
-                  )}
+            {/* Street address / state / city were removed: nothing consumes them.
+                TripJack's traveller payload has no address fields, RateGain marks
+                Line1/City/StateCode Required=No, the Booking record stores only the
+                HOTEL's address, and no voucher, email or GST invoice reads them.
+                RateGain does require PostalCode for the primary guest, so that one
+                field stays — and only for RateGain properties. */}
+            {!hotelData?.id?.startsWith('TJ:') && (
+              <div className="border-t border-gray-100 pt-3 mt-3 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
+                      Postal Code <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={postalCode}
+                      onChange={(e) => setPostalCode(e.target.value)}
+                      placeholder="Zip code"
+                      className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.postalCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
+                    />
+                    {errors.postalCode && (
+                      <p className="text-red-500 text-[10px] mt-1">{errors.postalCode}</p>
+                    )}
+                  </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                    City
-                  </label>
-                  <select
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    disabled={!stateCode}
-                    className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.city ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'} disabled:bg-gray-200 disabled:cursor-not-allowed`}
-                  >
-                    <option value="">Select City</option>
-                    {profileCountryCode &&
-                      stateCode &&
-                      City.getCitiesOfState(profileCountryCode, stateCode).map((c) => (
-                        <option key={c.name} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
-                  {errors.city && <p className="text-red-500 text-[10px] mt-1">{errors.city}</p>}
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-gray-500 block mb-1">
-                    Postal Code
-                  </label>
-                  <input
-                    type="text"
-                    value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value)}
-                    placeholder="Zip code"
-                    className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.postalCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
-                  />
-                  {errors.postalCode && (
-                    <p className="text-red-500 text-[10px] mt-1">{errors.postalCode}</p>
-                  )}
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -2988,8 +2914,6 @@ const HotelReviewBooking = () => {
                           value={profileCountryCode}
                           onChange={(e) => {
                             setProfileCountryCode(e.target.value);
-                            setStateCode('');
-                            setCity('');
                           }}
                           className={`w-full px-3 py-2 text-sm text-gray-900 rounded border focus:ring-2 outline-none bg-white ${errors.profileCountryCode ? 'border-red-500 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-400'}`}
                         >

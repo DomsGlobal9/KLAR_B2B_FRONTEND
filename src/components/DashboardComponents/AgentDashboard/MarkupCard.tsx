@@ -5,6 +5,7 @@ interface MarkupData {
   percentageMarkup: number;
   fixedMarkup: number;
   appliedTo: string;
+  region: string;
 }
 
 interface MarkupCardProps {
@@ -33,6 +34,7 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
     'FLIGHTS',
     'TRANSFERS',
     'HOTELS',
+    'CABS',
     'VISA_SERVICES',
     'CHARTER_SERVICES',
     'GROUP_BOOKINGS',
@@ -47,6 +49,7 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
   const [markupType, setMarkupType] = useState<MarkupType>(getInitialMarkupType);
   const [touched, setTouched] = useState({
     serviceType: false,
+    region: false,
     markupValue: false,
   });
 
@@ -155,6 +158,25 @@ const MarkupCard: React.FC<MarkupCardProps> = ({
               <span>⚠️</span> {serviceError}
             </p>
           )}
+        </div>
+
+        {/* Region Dropdown */}
+        <div>
+          <label className="block text-sm text-gray-600 mb-1.5">
+            Region <span className="text-gray-400 font-normal">(Optional)</span>
+          </label>
+          <select
+            value={data.region || 'ALL'}
+            onChange={(e) => {
+              onChange({ ...data, region: e.target.value });
+              setTouched((prev) => ({ ...prev, region: true }));
+            }}
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 bg-white"
+          >
+            <option value="ALL">All Regions (Default)</option>
+            <option value="DOMESTIC">Domestic</option>
+            <option value="INTERNATIONAL">International</option>
+          </select>
         </div>
 
         {/* Markup Type Dropdown */}
