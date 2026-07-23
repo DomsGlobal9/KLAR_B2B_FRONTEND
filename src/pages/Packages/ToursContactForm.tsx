@@ -147,8 +147,8 @@ export default function ToursContactForm() {
   const isDomestic = formData.destinationType.toLowerCase().includes('domestic');
 
   return (
-<div className="w-full min-h-screen bg-[#F8FAFC] pt-4 pb-28 sm:py-8 font-sans text-[#0F172A]">
-        <header className="w-full bg-white border-b border-gray-100 shadow-xs mb-6 sm:mb-10 px-4 sm:px-8 py-3">
+<div className="w-full min-h-screen bg-[#F8FAFC] pb-28 sm:pb-8 font-sans text-[#0F172A]">
+    <header className="w-full bg-white border-b border-gray-100 shadow-xs mb-6 sm:mb-10 px-4 sm:px-8 py-3">
         <div className="w-full max-w-[1400px] mx-auto">
           <ToursAndPackagesNavbar />
         </div>
