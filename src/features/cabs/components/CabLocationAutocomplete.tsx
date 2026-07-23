@@ -145,7 +145,7 @@ export default function CabLocationAutocomplete({
         const { latitude, longitude } = position.coords;
         let placeName = 'Current Location';
         try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=en`);
           const data = await res.json();
           if (data && data.address) {
             placeName = data.address.suburb || data.address.neighbourhood || data.address.city_district || data.name || data.address.city || 'Current Location';

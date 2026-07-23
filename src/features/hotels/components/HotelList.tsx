@@ -113,7 +113,10 @@ const HotelList = ({
   onPageChange,
 }: HotelListProps) => {
   const observer = useRef<IntersectionObserver | null>(null);
-  const lastFetchTimeRef = useRef<number>(0);
+  // Highest page we've already asked the parent to load. Guards against firing
+  // the same page twice while `isFetchingMore` is still catching up, without a
+  // wall-clock debounce (which could skip a page and never retry it).
+  const lastRequestedPageRef = useRef<number>(1);
 
   // `onPageChange` is a fresh closure on every parent render. Held in a ref so it
   // can stay out of the pagination effect's deps — otherwise that effect re-runs
@@ -131,7 +134,7 @@ const HotelList = ({
   useEffect(() => {
     setRenderedCount(15);
     renderedCountRef.current = 15;
-    lastFetchTimeRef.current = 0;
+    lastRequestedPageRef.current = 1;
   }, [hotels?.[0]?.id]);
 
   const [isIntersecting, setIsIntersecting] = useState(false);
@@ -158,8 +161,6 @@ const HotelList = ({
   useEffect(() => {
     if (!isIntersecting || isFetchingMore || !hotels) return;
 
-    const now = Date.now();
-
     // 1. If we have more hotels in memory that aren't rendered yet, render them
     if (renderedCount < hotels.length) {
       const nextCount = renderedCount + 15;
@@ -168,9 +169,16 @@ const HotelList = ({
     }
     // 2. Otherwise ask for another page — but only if a supplier actually has one.
     else if (hasMore) {
-      if (now - lastFetchTimeRef.current > 1000) { // 1 second debounce for API calls
-        lastFetchTimeRef.current = now;
-        onPageChangeRef.current?.(currentPage + 1);
+      // Fire each page at most once, keyed on page number. The previous 1s
+      // wall-clock debounce *skipped* (and never rescheduled) a page wanted
+      // within 1s of the last fetch; once pages started returning from cache in
+      // tens of ms, consecutive pages tripped it and — with the sentinel still
+      // on-screen and no dependency changing — pagination stalled with no way to
+      // resume short of a manual scroll.
+      const nextPage = currentPage + 1;
+      if (nextPage > lastRequestedPageRef.current) {
+        lastRequestedPageRef.current = nextPage;
+        onPageChangeRef.current?.(nextPage);
       }
     }
   }, [isIntersecting, hotels?.length, hasMore, currentPage, renderedCount, isFetchingMore]);

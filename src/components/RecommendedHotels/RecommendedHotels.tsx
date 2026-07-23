@@ -68,7 +68,8 @@ const RecommendedHotels: React.FC = () => {
           destination: city,
           checkin: ci,
           checkout: co,
-          rooms: [{ Adults: 2, Children: 0 }]
+          rooms: [{ Adults: 2, Children: 0 }],
+          filters: { starRatings: [3, 4, 5] }
         });
         
         if (response && response.hotels && response.hotels.length > 0) {
