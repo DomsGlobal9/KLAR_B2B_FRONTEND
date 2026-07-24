@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Calendar, Search, Loader2, Users, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import DestinationAutocomplete from '@/features/hotels/components/DestinationAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
@@ -12,6 +14,7 @@ import HotelDateRangePicker from '@/features/hotels/components/HotelDateRangePic
 
 export default function HotelSearchSection() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   // Default dates: Tomorrow and Day After
   const getTodayStr = () => new Date().toISOString().split('T')[0];
@@ -53,6 +56,11 @@ export default function HotelSearchSection() {
   };
 
   const handleHotelSearch = async () => {
+    if (!user) {
+      toast.error('Please login to search hotels');
+      return;
+    }
+
     if (!hotelLocation || !checkIn || !checkOut) {
       alert('Please fill all required fields (City/Location, Check-in, Check-out).');
       return;

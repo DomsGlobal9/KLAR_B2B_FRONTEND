@@ -100,6 +100,15 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
     // { name: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
   ];
 
+  const filteredMenuItems = menuItems.filter(item => {
+    // Check if user is B2B RM (case insensitive)
+    if (user?.clientType?.toLowerCase() === 'b2b' && user?.roles?.toLowerCase() === 'rm') {
+      return item.name === 'Bookings' || item.name === 'Profile';
+    }
+    return true;
+  });
+
+
   return (
     <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-5 duration-200">
       {/* User Header */}
@@ -110,17 +119,16 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
 
       {/* Menu Items */}
       <div className="py-2">
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
             <Link
               key={item.name}
               to={item.path}
-              className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-blue-50 text-blue-600'
-                  : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-              }`}
+              className={`flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors ${isActive
+                ? 'bg-blue-50 text-blue-600'
+                : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                }`}
             >
               <span className="flex-1">{item.name}</span>
               {isActive && (

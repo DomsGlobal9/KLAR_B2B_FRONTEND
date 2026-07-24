@@ -15,26 +15,29 @@ import { useNavigate } from 'react-router-dom';
 import CabLocationAutocomplete from '@/features/cabs/components/CabLocationAutocomplete';
 
 interface CabSearchSectionProps {
-  // onSearch?: (params: any) => void;
+  initialFrom?: string;
+  initialTo?: string;
+  initialFromPoints?: { lat: number; long: number; city?: string; country?: string };
+  initialToPoints?: { lat: number; long: number; city?: string; country?: string };
 }
 
-export default function CabSearchSection({}: CabSearchSectionProps) {
+export default function CabSearchSection({ initialFrom, initialTo, initialFromPoints, initialToPoints }: CabSearchSectionProps) {
   const navigate = useNavigate();
   const [cabMode, setCabMode] = useState<'airport' | 'outstation' | 'local'>('airport');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState(initialFrom || '');
+  const [to, setTo] = useState(initialTo || '');
   const [fromPoints, setFromPoints] = useState<{
     lat: number;
     long: number;
     city?: string;
     country?: string;
-  } | null>(null);
+  } | null>(initialFromPoints || null);
   const [toPoints, setToPoints] = useState<{
     lat: number;
     long: number;
     city?: string;
     country?: string;
-  } | null>(null);
+  } | null>(initialToPoints || null);
   const [fromCity, setFromCity] = useState<string | undefined>(undefined);
   const [showGlobalError, setShowGlobalError] = useState(false);
 
@@ -46,9 +49,7 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
 
   const getMinPickupDate = () => {
     const d = new Date();
-    if (cabMode === 'airport') {
-      d.setHours(d.getHours() + 3);
-    }
+    d.setHours(d.getHours() + 2);
     return getLocalISOString(d);
   };
 
@@ -102,9 +103,15 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
     if (!fromPoints) newErrors.from = 'Please select a location from the dropdown.';
     if (!toPoints) newErrors.to = 'Please select a location from the dropdown.';
     if (pickupDateRaw < getMinPickupDate()) {
-      newErrors.global = cabMode === 'airport' 
-        ? 'Pickup time must be at least 3 hours from now for Airport Transfers.' 
-        : 'Pickup time cannot be in the past.';
+      newErrors.global = 'Pickup time must be at least 2 hours from now.';
+    }
+    if (returnDateRaw) {
+      const pickupDateObj = new Date(pickupDateRaw);
+      const returnDateObj = new Date(returnDateRaw);
+      const diffInMinutes = (returnDateObj.getTime() - pickupDateObj.getTime()) / 60000;
+      if (diffInMinutes < 30) {
+        newErrors.global = 'Return time must be at least 30 minutes after pickup time.';
+      }
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -232,11 +239,9 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
           ))}
         </div>
 
-        {cabMode === 'airport' && (
-          <div className="text-[11px] text-orange-600 font-medium mb-3 px-1 italic">
-            * Note: Airport transfers require a 3-hour advance booking.
-          </div>
-        )}
+        <div className="text-[11px] text-orange-600 font-medium mb-3 px-1 italic">
+          * Note: {cabMode === 'airport' ? 'Airport transfers require a 2-hour advance booking, and one location should be an airport.' : 'Bookings require a 2-hour advance booking.'}
+        </div>
 
         <div className="grid grid-cols-1 gap-2 items-start mb-2 relative z-[60]">
           <div className="flex flex-col gap-1 w-full">
@@ -440,11 +445,9 @@ export default function CabSearchSection({}: CabSearchSectionProps) {
           ))}
         </div>
 
-        {cabMode === 'airport' && (
-          <div className="text-[12px] text-orange-600 font-medium w-full max-w-[1050px] mx-auto text-left -mt-1 mb-2 pl-1 italic">
-            * Note: Airport transfers require a 3-hour advance booking.
-          </div>
-        )}
+        <div className="text-[12px] text-orange-600 font-medium w-full max-w-[1050px] mx-auto text-left -mt-1 mb-2 pl-1 italic">
+          * Note: {cabMode === 'airport' ? 'Airport transfers require a 2-hour advance booking, and one location should be an airport.' : 'Bookings require a 2-hour advance booking.'}
+        </div>
 
         <div
           className="flex items-center justify-between bg-white relative mx-auto w-full max-w-[1050px]"

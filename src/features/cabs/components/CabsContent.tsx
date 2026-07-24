@@ -12,16 +12,16 @@ import {
   CheckCircle,
   ChevronDown,
   Plus,
-  Globe,
   ArrowRight,
   Clock,
+  X,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Footer from '@/components/layout/Footer';
 import { searchCabLocations, getCabLatLong, getMyCabBookings } from '@/api/cabs.api';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 import WhyTravelWithKlar from '../../flights/components/WhyTravelWithKlar';
+import CabSearchSection from '@/components/DashboardComponents/DashboardSearchCard/CabSearchSection';
 
 export default function CabsContent() {
   const navigate = useNavigate();
@@ -32,6 +32,7 @@ export default function CabsContent() {
   const [isLoadingBookings, setIsLoadingBookings] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [isAddingCab, setIsAddingCab] = useState<string | null>(null);
+  const [selectedRouteForSearch, setSelectedRouteForSearch] = useState<any | null>(null);
 
   const featuredRoutes = [
     {
@@ -181,29 +182,7 @@ export default function CabsContent() {
   ];
 
   const handleRouteClick = (route: any) => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    d.setHours(10, 0, 0, 0);
-
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const pickupDate = `${year}-${month}-${day} 10:00`;
-
-    const searchParams = {
-      journeyType: 'airport_transfer',
-      tripType: 'oneway',
-      pickupDate,
-      origin: route.coords.origin,
-      destination: route.coords.destination,
-      passengers: 1,
-      bags: 2,
-      from: `${route.from}, ${route.city}, ${route.country}`,
-      to: `${route.to}, ${route.city}, ${route.country}`,
-    };
-    sessionStorage.setItem('cabSearchParams', JSON.stringify(searchParams));
-    navigate('/cabs/search');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setSelectedRouteForSearch(route);
   };
 
   const faqs = [
@@ -549,7 +528,30 @@ export default function CabsContent() {
           </div>
         </div>
       </div>
-      <Footer />
+      {selectedRouteForSearch && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-gray-50 rounded-2xl w-full max-w-5xl relative p-8 shadow-2xl animate-in fade-in zoom-in duration-300">
+            <button 
+              onClick={() => setSelectedRouteForSearch(null)} 
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-800 bg-white p-2 rounded-full shadow-sm hover:shadow-md transition-all z-[110]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="mb-6">
+              <h3 className="text-2xl font-bold text-gray-900 font-outfit">Complete your booking</h3>
+              <p className="text-gray-500 mt-1">Select date and passengers for {selectedRouteForSearch.city}</p>
+            </div>
+            <div className="w-full">
+               <CabSearchSection 
+                 initialFrom={`${selectedRouteForSearch.from}`}
+                 initialTo={`${selectedRouteForSearch.to}`}
+                 initialFromPoints={{ ...selectedRouteForSearch.coords.origin, city: selectedRouteForSearch.city, country: selectedRouteForSearch.country }}
+                 initialToPoints={{ ...selectedRouteForSearch.coords.destination, city: selectedRouteForSearch.city, country: selectedRouteForSearch.country }}
+               />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

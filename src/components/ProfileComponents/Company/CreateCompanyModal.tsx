@@ -37,6 +37,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
     password: '',
     confirmPassword: '',
     gstNumber: '',
+    gstRegisteredName: '',
+    gstEmail: '',
+    gstMobile: '',
+    gstAddress: '',
     panNumber: '',
     address: '',
     city: '',
@@ -66,9 +70,33 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
       newErrors.businessName = 'Business name is required';
     }
 
-    if (!formData.businessType.trim()) {
-      newErrors.businessType = 'Business type is required';
+
+    if (formData.businessType === 'b2b' || formData.businessType === 'corporate') {
+      if (!formData.gstNumber.trim()) {
+        newErrors.gstNumber = 'GST number is required for B2B and Corporate businesses';
+      } else {
+        if (!formData.gstRegisteredName.trim()) {
+          newErrors.gstRegisteredName = 'Registered name is required';
+        }
+
+        if (!formData.gstEmail.trim()) {
+          newErrors.gstEmail = 'GST email is required';
+        } else if (!/\S+@\S+\.\S+/.test(formData.gstEmail)) {
+          newErrors.gstEmail = 'Please enter a valid email';
+        }
+
+        if (!formData.gstMobile.trim()) {
+          newErrors.gstMobile = 'GST mobile number is required';
+        } else if (!/^[0-9]{10}$/.test(formData.gstMobile.replace(/\D/g, ''))) {
+          newErrors.gstMobile = 'Please enter a valid 10-digit mobile number';
+        }
+
+        if (!formData.gstAddress.trim()) {
+          newErrors.gstAddress = 'GST address is required';
+        }
+      }
     }
+
 
     if (!formData.contactPerson.trim()) {
       newErrors.contactPerson = 'Contact person name is required';
@@ -142,6 +170,22 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
           gstNumber: formData.gstNumber.trim(),
         }),
 
+        ...(formData.gstRegisteredName?.trim() && {
+          gstRegisteredName: formData.gstRegisteredName.trim(),
+        }),
+
+        ...(formData.gstEmail?.trim() && {
+          gstEmail: formData.gstEmail.trim(),
+        }),
+
+        ...(formData.gstMobile?.trim() && {
+          gstMobile: formData.gstMobile.trim(),
+        }),
+
+        ...(formData.gstAddress?.trim() && {
+          gstAddress: formData.gstAddress.trim(),
+        }),
+
         ...(formData.panNumber?.trim() && {
           panNumber: formData.panNumber.trim(),
         }),
@@ -194,6 +238,22 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
           gstNumber: formData.gstNumber,
         }),
 
+        ...(formData.gstRegisteredName && {
+          gstRegisteredName: formData.gstRegisteredName,
+        }),
+
+        ...(formData.gstEmail && {
+          gstEmail: formData.gstEmail,
+        }),
+
+        ...(formData.gstMobile && {
+          gstMobile: formData.gstMobile,
+        }),
+
+        ...(formData.gstAddress && {
+          gstAddress: formData.gstAddress,
+        }),
+
         ...(formData.panNumber && {
           panNumber: formData.panNumber,
         }),
@@ -232,6 +292,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
       password: '',
       confirmPassword: '',
       gstNumber: '',
+      gstRegisteredName: '',
+      gstEmail: '',
+      gstMobile: '',
+      gstAddress: '',
       panNumber: '',
       address: '',
       city: '',
@@ -300,11 +364,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                       value={formData.businessName}
                       onChange={handleChange}
                       placeholder="Enter business name"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.businessName
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessName
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
                     />
                   </div>
                   {errors.businessName && (
@@ -319,20 +382,22 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                   <div className="relative">
                     <Briefcase
                       size={18}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
                     />
-                    <input
-                      type="text"
+                    <select
                       name="businessType"
                       value={formData.businessType}
                       onChange={handleChange}
-                      placeholder="e.g., IT Services, Retail, Manufacturing"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.businessType
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
-                    />
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 appearance-none ${errors.businessType
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
+                    >
+                      <option value="">Select Business Type</option>
+                      <option value="b2b">B2B</option>
+                      <option value="corporate">Corporate</option>
+                      <option value="freelancer">Freelancer</option>
+                    </select>
                   </div>
                   {errors.businessType && (
                     <p className="text-xs text-red-500 mt-1">{errors.businessType}</p>
@@ -355,11 +420,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                     value={formData.contactPerson}
                     onChange={handleChange}
                     placeholder="Full name of contact person"
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                      errors.contactPerson
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-[#FF5A5F]'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.contactPerson
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-[#FF5A5F]'
+                      }`}
                   />
                 </div>
                 {errors.contactPerson && (
@@ -383,11 +447,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                       value={formData.businessEmail}
                       onChange={handleChange}
                       placeholder="company@example.com"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.businessEmail
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessEmail
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
                     />
                   </div>
                   {errors.businessEmail && (
@@ -410,11 +473,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                       value={formData.businessMobile}
                       onChange={handleChange}
                       placeholder="9876543210"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.businessMobile
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.businessMobile
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
                     />
                   </div>
                   {errors.businessMobile && (
@@ -423,33 +485,159 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                    GST Number (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    name="gstNumber"
-                    value={formData.gstNumber}
-                    onChange={handleChange}
-                    placeholder="22AAAAA0000A1Z"
-                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800"
-                  />
-                </div>
+              {/* GST Section */}
+              <div className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+                <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                  <Briefcase size={16} className="text-[#FF5A5F]" />
+                  GST Details
+                  {(formData.businessType === 'b2b' || formData.businessType === 'corporate') && (
+                    <span className="text-red-500 text-xs font-normal">* Required</span>
+                  )}
+                </h4>
 
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                    PAN Number (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    name="panNumber"
-                    value={formData.panNumber}
-                    onChange={handleChange}
-                    placeholder="AAAAA1234F"
-                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 focus:border-[#FF5A5F] transition-all text-gray-800"
-                  />
+                <div className="space-y-3">
+                  {/* GST Number */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      GST Number
+                      {(formData.businessType === 'b2b' || formData.businessType === 'corporate') && (
+                        <span className="text-red-500">*</span>
+                      )}
+                      {formData.businessType === 'freelancer' && (
+                        <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                      )}
+                    </label>
+                    <input
+                      type="text"
+                      name="gstNumber"
+                      value={formData.gstNumber}
+                      onChange={handleChange}
+                      placeholder="22AAAAA0000A1Z"
+                      className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.gstNumber
+                          ? 'border-red-400 focus:border-red-400'
+                          : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
+                    />
+                    {errors.gstNumber && (
+                      <p className="text-xs text-red-500 mt-1">{errors.gstNumber}</p>
+                    )}
+                  </div>
+
+                  {/* GST Registered Name */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      Registered Name
+                      {(formData.businessType === 'b2b' || formData.businessType === 'corporate') && formData.gstNumber && (
+                        <span className="text-red-500">*</span>
+                      )}
+                      {(formData.businessType === 'freelancer' || !formData.gstNumber) && (
+                        <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                      )}
+                    </label>
+                    <input
+                      type="text"
+                      name="gstRegisteredName"
+                      value={formData.gstRegisteredName}
+                      onChange={handleChange}
+                      placeholder="Registered business name as per GST"
+                      className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.gstRegisteredName
+                          ? 'border-red-400 focus:border-red-400'
+                          : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
+                    />
+                    {errors.gstRegisteredName && (
+                      <p className="text-xs text-red-500 mt-1">{errors.gstRegisteredName}</p>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {/* GST Email */}
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                        GST Email
+                        {(formData.businessType === 'b2b' || formData.businessType === 'corporate') && formData.gstNumber && (
+                          <span className="text-red-500">*</span>
+                        )}
+                        {(formData.businessType === 'freelancer' || !formData.gstNumber) && (
+                          <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                        )}
+                      </label>
+                      <div className="relative">
+                        <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="email"
+                          name="gstEmail"
+                          value={formData.gstEmail}
+                          onChange={handleChange}
+                          placeholder="gst@example.com"
+                          className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.gstEmail
+                              ? 'border-red-400 focus:border-red-400'
+                              : 'border-gray-200 focus:border-[#FF5A5F]'
+                            }`}
+                        />
+                      </div>
+                      {errors.gstEmail && (
+                        <p className="text-xs text-red-500 mt-1">{errors.gstEmail}</p>
+                      )}
+                    </div>
+
+                    {/* GST Mobile */}
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                        GST Mobile
+                        {(formData.businessType === 'b2b' || formData.businessType === 'corporate') && formData.gstNumber && (
+                          <span className="text-red-500">*</span>
+                        )}
+                        {(formData.businessType === 'freelancer' || !formData.gstNumber) && (
+                          <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                        )}
+                      </label>
+                      <div className="relative">
+                        <Phone size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="tel"
+                          name="gstMobile"
+                          value={formData.gstMobile}
+                          onChange={handleChange}
+                          placeholder="9876543210"
+                          className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.gstMobile
+                              ? 'border-red-400 focus:border-red-400'
+                              : 'border-gray-200 focus:border-[#FF5A5F]'
+                            }`}
+                        />
+                      </div>
+                      {errors.gstMobile && (
+                        <p className="text-xs text-red-500 mt-1">{errors.gstMobile}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* GST Address */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                      GST Address
+                      {(formData.businessType === 'b2b' || formData.businessType === 'corporate') && formData.gstNumber && (
+                        <span className="text-red-500">*</span>
+                      )}
+                      {(formData.businessType === 'freelancer' || !formData.gstNumber) && (
+                        <span className="text-gray-400 text-xs font-normal">(Optional)</span>
+                      )}
+                    </label>
+                    <textarea
+                      name="gstAddress"
+                      value={formData.gstAddress}
+                      onChange={handleChange}
+                      rows={2}
+                      placeholder="Registered address as per GST"
+                      className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 resize-none ${errors.gstAddress
+                          ? 'border-red-400 focus:border-red-400'
+                          : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
+                    />
+                    {errors.gstAddress && (
+                      <p className="text-xs text-red-500 mt-1">{errors.gstAddress}</p>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -463,11 +651,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                   onChange={handleChange}
                   rows={2}
                   placeholder="Full address"
-                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 resize-none ${
-                    errors.address
-                      ? 'border-red-400 focus:border-red-400'
-                      : 'border-gray-200 focus:border-[#FF5A5F]'
-                  }`}
+                  className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 resize-none ${errors.address
+                    ? 'border-red-400 focus:border-red-400'
+                    : 'border-gray-200 focus:border-[#FF5A5F]'
+                    }`}
                 />
                 {errors.address && <p className="text-xs text-red-500 mt-1">{errors.address}</p>}
               </div>
@@ -486,11 +673,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                       value={formData.city}
                       onChange={handleChange}
                       placeholder="City"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.city
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.city
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
                     />
                   </div>
                   {errors.city && <p className="text-xs text-red-500 mt-1">{errors.city}</p>}
@@ -506,11 +692,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                     value={formData.country}
                     onChange={handleChange}
                     placeholder="Country"
-                    className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                      errors.country
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-[#FF5A5F]'
-                    }`}
+                    className={`w-full px-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.country
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-[#FF5A5F]'
+                      }`}
                   />
                   {errors.country && <p className="text-xs text-red-500 mt-1">{errors.country}</p>}
                 </div>
@@ -535,11 +720,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                     placeholder="Enter credit limit in INR"
                     min="0"
                     step="1000"
-                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                      errors.limit
-                        ? 'border-red-400 focus:border-red-400'
-                        : 'border-gray-200 focus:border-[#FF5A5F]'
-                    }`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.limit
+                      ? 'border-red-400 focus:border-red-400'
+                      : 'border-gray-200 focus:border-[#FF5A5F]'
+                      }`}
                   />
                 </div>
                 <p className="text-xs text-gray-400 mt-1">
@@ -564,11 +748,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                       value={formData.password}
                       onChange={handleChange}
                       placeholder="Create a password"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.password
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.password
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
                     />
                   </div>
                   {errors.password && (
@@ -591,11 +774,10 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                       value={formData.confirmPassword}
                       onChange={handleChange}
                       placeholder="Confirm password"
-                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                        errors.confirmPassword
-                          ? 'border-red-400 focus:border-red-400'
-                          : 'border-gray-200 focus:border-[#FF5A5F]'
-                      }`}
+                      className={`w-full pl-10 pr-4 py-2.5 bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.confirmPassword
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-gray-200 focus:border-[#FF5A5F]'
+                        }`}
                     />
                   </div>
                   {errors.confirmPassword && (
@@ -624,9 +806,8 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                     setApiError(null);
                   }}
                   placeholder="Enter 6-digit OTP"
-                  className={`w-full px-4 py-3 text-center text-2xl tracking-widest bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${
-                    errors.otp ? 'border-red-400' : 'border-gray-200 focus:border-[#FF5A5F]'
-                  }`}
+                  className={`w-full px-4 py-3 text-center text-2xl tracking-widest bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF5A5F]/20 transition-all text-gray-800 ${errors.otp ? 'border-red-400' : 'border-gray-200 focus:border-[#FF5A5F]'
+                    }`}
                   maxLength={6}
                 />
                 {errors.otp && <p className="text-xs text-red-500 mt-2">{errors.otp}</p>}
