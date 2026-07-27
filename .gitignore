@@ -41,6 +41,8 @@ dist-ssr
 /typecheck_errors.txt
 /typecheck_results_2.txt
 /typecheck.txt
+/mybookings_broken.patch
+/puppeteer-test.js
 
 # Temporary Vite config files
 /vite.config.ts.*.mjs
