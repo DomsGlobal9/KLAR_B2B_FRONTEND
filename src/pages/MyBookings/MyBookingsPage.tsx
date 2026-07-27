@@ -30,6 +30,7 @@ import CabVoucher from './printable/CabVoucher';
 
 import CancellationInvoice from './printable/CancellationInvoice';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
+import Footer2 from '@/components/Footer/Footer2';
 
 // ============================================
 // HOTEL TYPES & HELPER FUNCTIONS
@@ -41,13 +42,13 @@ interface HotelBooking {
   propertyId: string;
   propertyCode: string;
   status:
-    | 'CONFIRMED'
-    | 'CANCELLED'
-    | 'PENDING'
-    | 'FAILED'
-    | 'HELD'
-    | 'CANCELLATION_PENDING'
-    | 'MANUAL_REVIEW';
+  | 'CONFIRMED'
+  | 'CANCELLED'
+  | 'PENDING'
+  | 'FAILED'
+  | 'HELD'
+  | 'CANCELLATION_PENDING'
+  | 'MANUAL_REVIEW';
   checkIn: string;
   checkOut: string;
   totalAmount: number;
@@ -989,7 +990,7 @@ const HotelBookingDetailsModal = ({
     travelerInfo.phone ||
     (booking as any).tripJackRequest?.deliveryInfo?.contacts?.[0] ||
     'N/A';
-  
+
   const gstInfo = (booking as any).gstInfo || (booking as any).tripJackRequest?.gstInfo || booking.rateGainRequest?.BookReservation?.RoomSelection?.[0]?.Guest?.[0]?.gstInfo;
 
   const cancelPolicies = React.useMemo(() => {
@@ -1634,15 +1635,15 @@ const HotelBookingDetailsModal = ({
                       </span>
                       <div className="grid grid-cols-2 gap-2 mt-1">
                         <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }}>
-                          <span className="text-gray-500 text-[10px] uppercase mr-1">Number:</span> 
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Number:</span>
                           {gstInfo.gstNumber}
                         </span>
                         <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }} className="truncate">
-                          <span className="text-gray-500 text-[10px] uppercase mr-1">Company:</span> 
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Company:</span>
                           {gstInfo.companyName || '—'}
                         </span>
                         <span style={{ fontSize: '13px', color: '#05142E', fontWeight: 500 }} className="truncate col-span-2">
-                          <span className="text-gray-500 text-[10px] uppercase mr-1">Email:</span> 
+                          <span className="text-gray-500 text-[10px] uppercase mr-1">Email:</span>
                           {gstInfo.email || gstInfo.companyEmail || '—'}
                         </span>
                       </div>
@@ -2417,7 +2418,7 @@ const HotelBookingDetailsModal = ({
                             </span>
                           );
                         }
-                        
+
                         let dateText = 'From ';
                         if (policy.from) {
                           dateText += new Date(policy.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -3283,12 +3284,20 @@ const MyBookingsPage = () => {
     { id: 'insurance', label: 'Insurance' },
   ];
 
-  const subTabs = [
-    { id: 'all', label: 'All Bookings' },
-    { id: 'confirmed', label: 'Confirmed' },
-    { id: 'cancelled', label: 'Cancelled' },
-    { id: 'checkedout', label: 'Checked Out' },
-  ];
+  const subTabs = React.useMemo(() => {
+    const baseTabs = [
+      { id: 'all', label: 'All Bookings' },
+      { id: 'confirmed', label: 'Confirmed' },
+      { id: 'cancelled', label: 'Cancelled' },
+    ];
+
+    // Only add 'checkedout' tab for hotel bookings (and cab if needed)
+    if (mainTab === 'hotel' || mainTab === 'cab') {
+      return [...baseTabs, { id: 'checkedout', label: 'Checked Out' }];
+    }
+
+    return baseTabs;
+  }, [mainTab]);
 
 
   useEffect(() => {
@@ -3861,34 +3870,83 @@ const MyBookingsPage = () => {
               {mainTab === 'insurance' ? (
                 <InsuranceBookingsPage />
               ) : filteredBookings.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {mainTab === 'flight' && filteredBookings.map((booking) => (
-                    <BookingCard
-                      key={booking._id || booking.bookingId}
-                      booking={booking}
-                      onViewDetails={handleViewDetails}
-                      onCancelSuccess={handleCancelSuccess}
-                      onConfirmBooking={handleConfirmBooking}
-                    />
-                  ))}
-                  {mainTab === 'hotel' && filteredBookings.map((booking) => (
-                    <HotelBookingCard
-                      key={booking._id}
-                      booking={booking}
-                      onViewDetails={handleViewDetails}
-                      onCancel={handleHotelCancel}
-                      onConfirmHold={handleHotelConfirmHold}
-                      onPrint={handleDirectPrint}
-                    />
-                  ))}
-                  {mainTab === 'cab' && filteredBookings.map((booking) => (
-                    <CabBookingCard
-                      key={booking._id || booking.bookingId}
-                      booking={booking}
-                      onViewDetails={handleViewDetails}
-                    />
-                  ))}
-                </div>
+                <>
+                  {/* FLIGHT BOOKINGS - TABLE VIEW (FULL WIDTH) */}
+                  {mainTab === 'flight' && (
+                    <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 w-full">
+                      <div className="overflow-x-auto">
+                        <table className="w-full table-auto divide-y divide-gray-200">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                #
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Booking Date
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Booking ID
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Passengers
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Total Amount
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Status
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Actions
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {filteredBookings.map((booking, index) => (
+                              <BookingCard
+                                key={booking._id || booking.bookingId}
+                                booking={booking}
+                                index={index + 1}
+                                onViewDetails={handleViewDetails}
+                                onCancelSuccess={handleCancelSuccess}
+                                onConfirmBooking={handleConfirmBooking}
+                              />
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* HOTEL BOOKINGS - GRID VIEW */}
+                  {mainTab === 'hotel' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                      {filteredBookings.map((booking) => (
+                        <HotelBookingCard
+                          key={booking._id}
+                          booking={booking}
+                          onViewDetails={handleViewDetails}
+                          onCancel={handleHotelCancel}
+                          onConfirmHold={handleHotelConfirmHold}
+                          onPrint={handleDirectPrint}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* CAB BOOKINGS - GRID VIEW */}
+                  {mainTab === 'cab' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                      {filteredBookings.map((booking) => (
+                        <CabBookingCard
+                          key={booking._id || booking.bookingId}
+                          booking={booking}
+                          onViewDetails={handleViewDetails}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="text-center py-12 bg-white rounded-lg">
                   <div className="text-6xl mb-4">📅</div>
@@ -4097,8 +4155,8 @@ const MyBookingsPage = () => {
           </>
         )}
 
-        <PackagesFooter />
-        <Footer />
+        {/* <PackagesFooter /> */}
+        <Footer2 />
       </div>
     </div>
   );
