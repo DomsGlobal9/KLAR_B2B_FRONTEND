@@ -1,7 +1,5 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import BackgroundImage from '../../../../public/images/MobileBg.png'; // Using MobileBg for now
-import Arrow from '../../../../public/logo/Icon.png';
 
 const HeroSection: React.FC = () => {
   const navigate = useNavigate();
@@ -14,7 +12,7 @@ const HeroSection: React.FC = () => {
     <section
       className="w-full relative overflow-hidden -mx-4"
       style={{
-        backgroundImage: `url(${BackgroundImage})`,
+        backgroundImage: `url(/images/MobileBg.png)`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -37,7 +35,7 @@ const HeroSection: React.FC = () => {
             className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center cursor-pointer hover:bg-white/40 transition-all duration-300"
             onClick={handleArrowClick}
           >
-            <img src={Arrow} alt="Back" className="w-4 h-4 brightness-0 invert" />
+            <img src="/logo/Icon.png" alt="Back" className="w-4 h-4 brightness-0 invert" />
           </div>
 
           <h1
