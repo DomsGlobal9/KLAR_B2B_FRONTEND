@@ -1,5 +1,3 @@
-// Corrected flights.api.ts - Fix the getMultiCityNextPage function
-
 import { formatFlightSearchPayload } from '@/utils/searchFlightPayload.helper';
 import axios from 'axios';
 
