@@ -297,7 +297,7 @@ const HotelBookingCard = ({
       const clean = t.trim();
       if (/^\d{1,2}:\d{2}$/.test(clean)) {
         const [h, m] = clean.split(':');
-        const hour = parseInt(h, 10);
+        const hour = parseInt(h as any, 10);
         return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
       }
       return clean;
@@ -305,29 +305,6 @@ const HotelBookingCard = ({
 
     return { in: formatTimeStr(inTime), out: formatTimeStr(outTime) };
   };
-  const times = getHotelTimes();
-
-  const isCancelDisabled = React.useMemo(() => {
-    if (booking.status !== 'CONFIRMED' && booking.status !== 'HELD') return true;
-    const now = new Date();
-    const checkInDate = new Date(booking.checkIn);
-
-    let hours = 0; // Default to midnight if no time is provided
-    let minutes = 0;
-    if (times.in) {
-      const clean = times.in.trim().toLowerCase();
-      const match = clean.match(/(\d{1,2}):(\d{2})/);
-      if (match) {
-        hours = parseInt(match[1], 10);
-        minutes = parseInt(match[2], 10);
-        if (clean.includes('pm') && hours < 12) hours += 12;
-        if (clean.includes('am') && hours === 12) hours = 0;
-      }
-    }
-
-    checkInDate.setHours(hours, minutes, 0, 0);
-    return now >= checkInDate;
-  }, [booking, times.in]);
 
   if (!roomCount || !paxCount) {
     const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
@@ -346,46 +323,6 @@ const HotelBookingCard = ({
       paxCount = 2;
     }
   }
-
-  // Extract rooms for dynamic card display
-  const displayRooms = React.useMemo(() => {
-    if (booking.rooms && booking.rooms.length > 0) {
-      return booking.rooms;
-    }
-
-    const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
-    const rgRooms =
-      booking.rateGainRequest?.BookReservation?.RoomSelection ||
-      booking.rateGainRequest?.RoomSelection;
-
-    if (tjRooms && Array.isArray(tjRooms)) {
-      return tjRooms.map((room: any) => ({
-        roomType:
-          (booking as any).tripJackRequest?.roomName ||
-          (booking as any).roomType ||
-          'Standard Room',
-        guests: room.travellerInfo?.length || 2,
-        price: (booking.totalAmount || 0) / tjRooms.length,
-      }));
-    } else if (rgRooms && Array.isArray(rgRooms)) {
-      return rgRooms.map((room: any) => ({
-        roomType:
-          booking.rateGainRequest?.BookReservation?.roomType ||
-          (booking as any).roomType ||
-          'Standard Room',
-        guests: room.Guest?.length || 2,
-        price: (booking.totalAmount || 0) / rgRooms.length,
-      }));
-    }
-
-    return [
-      {
-        roomType: 'Standard Room',
-        guests: 2,
-        price: booking.totalAmount || 0,
-      },
-    ];
-  }, [booking]);
 
   // Calculate nights
   const getNights = () => {

@@ -199,7 +199,7 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
     return (
       <div className="text-center py-12 bg-white rounded-lg">
         <div className="text-6xl mb-4">⚠️</div>
-        <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! Something went wrong</h3>
+        <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! No Booking details found</h3>
         <p className="text-gray-600 mb-6">{error}</p>
         <button
           onClick={() => window.location.reload()}
