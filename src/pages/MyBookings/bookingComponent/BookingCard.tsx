@@ -1,9 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
-import { validateBooking } from '@/api/flightService.api';
 
-
+interface BookingCardProps {
+  booking: any;
+  index: number;
+  onViewDetails: (booking: any) => void;
+  onCancelSuccess: (bookingId: string) => void;
+  onConfirmBooking: (booking: any) => void;
+  isCancellable?: boolean;
+}
 
 const getStatusColor = (status: any) => {
   const statusString = typeof status === 'string' ? status : '';
@@ -19,7 +25,14 @@ const getStatusColor = (status: any) => {
   return colors[statusString?.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };
 
-const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirmBooking }) => {
+const BookingCard = ({ 
+  booking, 
+  index, 
+  onViewDetails, 
+  onCancelSuccess, 
+  onConfirmBooking,
+  isCancellable = false 
+}: BookingCardProps) => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancellationData, setCancellationData] = useState(null);
   const [cancellationRemarks, setCancellationRemarks] = useState('');
@@ -56,9 +69,6 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
 
   const bookingStatus = typeof status === 'string' ? status.toLowerCase() : '';
 
-  const canShowCancelButton = ['initiated', 'confirmed', 'pending', 'success'].includes(
-    bookingStatus,
-  );
   const canShowConfirmButton = bookingStatus === 'on_hold';
 
   useEffect(() => {
@@ -92,14 +102,12 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
     try {
       const bookingId = booking?.bookingId || booking?.order?.bookingId;
       if (!bookingId) {
-
         alert('Booking ID not found');
         return;
       }
 
       await onConfirmBooking(booking);
     } catch (error: any) {
-
       const errorMessage =
         error?.response?.data?.message ||
         error?.message ||
@@ -120,7 +128,7 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
   };
 
   const formatBookingDate = (createdAt: string) => {
-    if (!createdAt) return 'N/A';
+    if (!createdAt) return '__';
     const date = new Date(createdAt);
     return date.toLocaleDateString('en-GB', {
       day: '2-digit',
@@ -139,15 +147,18 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
     });
   };
 
+  const formatDepartureDate = (departureDate: string) => {
+    if (!departureDate) return '__';
+    return departureDate;
+  };
+
   return (
     <>
       <tr className="hover:bg-gray-50 transition-colors duration-150 border-b border-gray-200">
-        {/* Column 1: Serial Number */}
         <td className="px-4 py-4 whitespace-nowrap">
           <span className="text-sm font-medium text-gray-700">{index || '-'}</span>
         </td>
 
-        {/* Column 2: Booking Date & Time */}
         <td className="px-4 py-4">
           <div className="flex flex-col">
             <span className="text-xs font-medium text-gray-700">
@@ -159,7 +170,12 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
           </div>
         </td>
 
-        {/* Column 3: Booking ID (PNR - Clickable) */}
+        <td className="px-4 py-4 whitespace-nowrap">
+          <span className="text-sm text-gray-700">
+            {formatDepartureDate(booking.departureDate)}
+          </span>
+        </td>
+
         <td className="px-4 py-4">
           <button
             onClick={handleBookingIdClick}
@@ -170,14 +186,12 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
           </button>
         </td>
 
-        {/* Column 4: Passengers (Count Only - No Names) */}
         <td className="px-4 py-4 whitespace-nowrap">
           <span className="text-sm text-gray-700">
             {travellerInfos?.length || 0} {travellerInfos?.length === 1 ? 'passenger' : 'passengers'}
           </span>
         </td>
 
-        {/* Column 5: Total Amount */}
         <td className="px-4 py-4 whitespace-nowrap">
           <span className="text-sm font-bold text-green-600">
             ₹ {totalAmount.toLocaleString('en-IN', {
@@ -187,7 +201,6 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
           </span>
         </td>
 
-        {/* Column 6: Status */}
         <td className="px-4 py-4 whitespace-nowrap">
           <span
             className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(status)}`}
@@ -196,7 +209,6 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
           </span>
         </td>
 
-        {/* Column 7: Actions - Kebab Menu */}
         <td className="px-4 py-4 whitespace-nowrap">
           <div className="relative" ref={dropdownRef}>
             <button
@@ -244,7 +256,7 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
                   </button>
                 )}
 
-                {canShowCancelButton && (
+                {isCancellable && (
                   <button
                     onClick={handleOpenCancelModal}
                     className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 transition-colors duration-150 flex items-center gap-3 border-t border-gray-100"

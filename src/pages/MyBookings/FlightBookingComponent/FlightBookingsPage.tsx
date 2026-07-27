@@ -153,6 +153,28 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
     setSelectedBooking(null);
   };
 
+  const isCancellable = (booking: any): boolean => {
+    if (!booking) return false;
+
+    const status = booking.status?.toUpperCase();
+    if (status === 'INITIATED' || status === 'CANCELLED' || status === 'CANCEL_REQUESTED') {
+      return false;
+    }
+
+    if (!booking.departureDate) return false;
+
+    const parts = booking.departureDate.split('/');
+    if (parts.length !== 3) return false;
+
+    const dateStr = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const departureDate = new Date(dateStr);
+    departureDate.setHours(0, 0, 0, 0);
+
+    return departureDate >= today;
+  };
+
   const getCounts = () => {
     return {
       all: pagination?.total || 0,
@@ -207,6 +229,9 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
                       Booking Date
                     </th>
                     <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Departure Date
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Booking ID
                     </th>
                     <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -232,6 +257,7 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
                       onViewDetails={handleViewDetails}
                       onCancelSuccess={handleCancelSuccess}
                       onConfirmBooking={handleConfirmBooking}
+                      isCancellable={isCancellable(booking)}
                     />
                   ))}
                 </tbody>
@@ -246,8 +272,8 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
                   onClick={() => handlePageChange(pagination.page - 1)}
                   disabled={!pagination.hasPrevPage}
                   className={`px-2 py-1 rounded text-xs transition-colors ${pagination.hasPrevPage
-                      ? 'text-gray-700 hover:bg-gray-100'
-                      : 'text-gray-400 cursor-not-allowed'
+                    ? 'text-gray-700 hover:bg-gray-100'
+                    : 'text-gray-400 cursor-not-allowed'
                     }`}
                 >
                   ‹
@@ -273,8 +299,8 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
                       key={i}
                       onClick={() => handlePageChange(pageNum)}
                       className={`px-2.5 py-1 rounded text-xs transition-colors ${isActive
-                          ? 'bg-blue-600 text-white'
-                          : 'text-gray-700 hover:bg-gray-100'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-gray-700 hover:bg-gray-100'
                         }`}
                     >
                       {pageNum}
@@ -286,8 +312,8 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
                   onClick={() => handlePageChange(pagination.page + 1)}
                   disabled={!pagination.hasNextPage}
                   className={`px-2 py-1 rounded text-xs transition-colors ${pagination.hasNextPage
-                      ? 'text-gray-700 hover:bg-gray-100'
-                      : 'text-gray-400 cursor-not-allowed'
+                    ? 'text-gray-700 hover:bg-gray-100'
+                    : 'text-gray-400 cursor-not-allowed'
                     }`}
                 >
                   ›
