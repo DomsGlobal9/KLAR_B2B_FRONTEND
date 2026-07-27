@@ -20,41 +20,42 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
   const [subTab, setSubTab] = useState('all');
   const [pagination, setPagination] = useState<any>(null);
 
-  useEffect(() => {
-    const abortController = new AbortController();
+  const fetchFlightBookings = async (page: number = 1, filter: string = 'all') => {
+    setLoading(true);
+    setError(null);
 
-    const fetchFlightBookings = async () => {
-      setLoading(true);
-      setError(null);
+    try {
+      const response = await getFlightBookings({
+        page,
+        limit: 10,
+        filter: filter as 'all' | 'upcoming' | 'past' | 'cancelled'
+      });
 
-      try {
-        const response = await getFlightBookings();
-        if (!abortController.signal.aborted) {
-          if (response.success === true) {
-            setBookings(response.data);
-            setPagination(response.pagination || null);
-          } else {
-            setError('Failed to fetch flight bookings');
-          }
-        }
-      } catch (err: any) {
-        if (!abortController.signal.aborted) {
-          setError(err.message || 'Failed to load flight bookings');
-          setBookings([]);
-        }
-      } finally {
-        if (!abortController.signal.aborted) {
-          setLoading(false);
-        }
+      if (response.success === true) {
+        setBookings(response.data);
+        setPagination(response.pagination);
+      } else {
+        setError('Failed to fetch flight bookings');
       }
-    };
+    } catch (err: any) {
+      setError(err.message || 'Failed to load flight bookings');
+      setBookings([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchFlightBookings();
+  useEffect(() => {
+    fetchFlightBookings(1, subTab);
+  }, [subTab]);
 
-    return () => {
-      abortController.abort();
-    };
-  }, []);
+  const handleTabChange = (tab: string) => {
+    setSubTab(tab);
+  };
+
+  const handlePageChange = (newPage: number) => {
+    fetchFlightBookings(newPage, subTab);
+  };
 
   const handleCancelSuccess = (cancelledBookingId: any) => {
     setBookings((prevBookings) =>
@@ -152,38 +153,15 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
     setSelectedBooking(null);
   };
 
-  const getFilteredBookings = () => {
-    const getStatus = (b: any) => {
-      const status = b?.order?.status || b?.status;
-      return typeof status === 'string' ? status.toLowerCase() : '';
-    };
-
-    switch (subTab) {
-      case 'all':
-        return bookings;
-      case 'confirmed':
-        return bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'completed');
-      case 'cancelled':
-        return bookings.filter(b => getStatus(b) === 'cancelled');
-      default:
-        return bookings;
-    }
-  };
-
   const getCounts = () => {
-    const getStatus = (b: any) => {
-      const status = b?.order?.status || b?.status;
-      return typeof status === 'string' ? status.toLowerCase() : '';
-    };
-
     return {
-      all: bookings.length || 0,
-      confirmed: bookings.filter(b => getStatus(b) === 'success' || getStatus(b) === 'completed').length || 0,
-      cancelled: bookings.filter(b => getStatus(b) === 'cancelled').length || 0,
+      all: pagination?.total || 0,
+      upcoming: 0,
+      past: 0,
+      cancelled: 0,
     };
   };
 
-  const filteredBookings = getFilteredBookings();
   const counts = getCounts();
 
   if (loading) {
@@ -202,7 +180,7 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
         <h3 className="text-xl font-semibold text-gray-900 mb-2">Oops! No Booking details found</h3>
         <p className="text-gray-600 mb-6">{error}</p>
         <button
-          onClick={() => window.location.reload()}
+          onClick={() => fetchFlightBookings(1, subTab)}
           className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
         >
           Try Again
@@ -213,82 +191,111 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
 
   return (
     <>
-      <FlightTabs subTab={subTab} onSubTabChange={setSubTab} counts={counts} />
+      <FlightTabs subTab={subTab} onSubTabChange={handleTabChange} counts={counts} />
 
-      {filteredBookings.length > 0 ? (
-        <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 w-full">
-          <div className="overflow-x-auto">
-            <table className="w-full table-auto divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    #
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Booking Date
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Booking ID
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Passengers
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Total Amount
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredBookings.map((booking, index) => (
-                  <BookingCard
-                    key={booking._id || booking.bookingId}
-                    booking={booking}
-                    index={index + 1}
-                    onViewDetails={handleViewDetails}
-                    onCancelSuccess={handleCancelSuccess}
-                    onConfirmBooking={handleConfirmBooking}
-                  />
-                ))}
-              </tbody>
-            </table>
+      {bookings.length > 0 ? (
+        <>
+          <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 w-full">
+            <div className="overflow-x-auto">
+              <table className="w-full table-auto divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      #
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Booking Date
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Booking ID
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Passengers
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Total Amount
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {bookings.map((booking, index) => (
+                    <BookingCard
+                      key={booking._id || booking.bookingId}
+                      booking={booking}
+                      index={index + 1 + ((pagination?.page || 1) - 1) * (pagination?.limit || 10)}
+                      onViewDetails={handleViewDetails}
+                      onCancelSuccess={handleCancelSuccess}
+                      onConfirmBooking={handleConfirmBooking}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {pagination && pagination.totalPages > 1 && (
-            <div className="mt-8 flex justify-center">
-              <nav className="flex items-center gap-2">
+            <div className="mt-4 flex justify-center">
+              <nav className="flex items-center gap-0.5">
                 <button
+                  onClick={() => handlePageChange(pagination.page - 1)}
                   disabled={!pagination.hasPrevPage}
-                  className={`px-3 py-2 rounded-lg border ${
-                    pagination.hasPrevPage
-                      ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                      : 'border-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
+                  className={`px-2 py-1 rounded text-xs transition-colors ${pagination.hasPrevPage
+                      ? 'text-gray-700 hover:bg-gray-100'
+                      : 'text-gray-400 cursor-not-allowed'
+                    }`}
                 >
-                  Previous
+                  ‹
                 </button>
-                <span className="px-4 py-2 bg-blue-600 text-white rounded-lg">
-                  {pagination.currentPage}
-                </span>
+
+                {[...Array(pagination.totalPages)].map((_, i) => {
+                  const pageNum = i + 1;
+                  const isActive = pagination.page === pageNum;
+                  const showPage =
+                    pageNum === 1 ||
+                    pageNum === pagination.totalPages ||
+                    Math.abs(pagination.page - pageNum) <= 1;
+
+                  if (!showPage) {
+                    if (i === 1 || i === pagination.totalPages - 2) {
+                      return <span key={i} className="px-1 text-gray-400 text-xs">…</span>;
+                    }
+                    return null;
+                  }
+
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`px-2.5 py-1 rounded text-xs transition-colors ${isActive
+                          ? 'bg-blue-600 text-white'
+                          : 'text-gray-700 hover:bg-gray-100'
+                        }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
                 <button
+                  onClick={() => handlePageChange(pagination.page + 1)}
                   disabled={!pagination.hasNextPage}
-                  className={`px-3 py-2 rounded-lg border ${
-                    pagination.hasNextPage
-                      ? 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                      : 'border-gray-200 text-gray-400 cursor-not-allowed'
-                  }`}
+                  className={`px-2 py-1 rounded text-xs transition-colors ${pagination.hasNextPage
+                      ? 'text-gray-700 hover:bg-gray-100'
+                      : 'text-gray-400 cursor-not-allowed'
+                    }`}
                 >
-                  Next
+                  ›
                 </button>
               </nav>
             </div>
           )}
-        </div>
+        </>
       ) : (
         <div className="text-center py-12 bg-white rounded-lg">
           <div className="text-6xl mb-4">✈️</div>
@@ -296,9 +303,11 @@ const FlightBookingsPage: React.FC<FlightBookingsPageProps> = () => {
           <p className="text-gray-600 mb-6">
             {subTab === 'all'
               ? "You don't have any flight bookings yet. Start planning your next trip!"
-              : subTab === 'confirmed'
-                ? "You don't have any confirmed flight bookings."
-                : "You don't have any cancelled flight bookings."}
+              : subTab === 'upcoming'
+                ? "You don't have any upcoming flight bookings."
+                : subTab === 'past'
+                  ? "You don't have any past flight bookings."
+                  : "You don't have any cancelled flight bookings."}
           </p>
           <button className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
             Search Flights

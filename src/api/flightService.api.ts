@@ -312,12 +312,28 @@ export const updateAndBook = async (payload: {
   }
 };
 
-export const getFlightBookings = async () => {
+export const getFlightBookings = async (params?: {
+  page?: number;
+  limit?: number;
+  filter?: 'all' | 'upcoming' | 'past' | 'cancelled';
+}) => {
   try {
-    const response = await apiClient.get('/book-local/my-bookings');
+    const queryParams = new URLSearchParams();
+
+    if (params?.page) {
+      queryParams.append('page', params.page.toString());
+    }
+    if (params?.limit) {
+      queryParams.append('limit', params.limit.toString());
+    }
+    if (params?.filter) {
+      queryParams.append('filter', params.filter);
+    }
+
+    const url = `/book-local/my-bookings${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    const response = await apiClient.get(url);
     return response.data;
   } catch (error: any) {
-    console.error('Booking validation failed:', error?.response || error);
     throw error;
   }
 };
