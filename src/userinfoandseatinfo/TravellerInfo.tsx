@@ -75,29 +75,6 @@ interface FlightSegment {
   priceDetails?: any;
 }
 
-const getAuthToken = (): string | null => {
-  try {
-    let token = localStorage.getItem('token') ||
-      sessionStorage.getItem('token') ||
-      localStorage.getItem('token_raw') ||
-      sessionStorage.getItem('token_raw');
-
-    if (!token) return null;
-
-    if (token.startsWith('{')) {
-      try {
-        const parsed = JSON.parse(token);
-        token = parsed.value || parsed.token || token;
-      } catch (e) {
-      }
-    }
-
-    return token || null;
-  } catch (error) {
-    return null;
-  }
-};
-
 const extractFromAlternativeStructure = (data: any, segmentIndex: number) => {
   try {
     const segments = data.segments || [];
@@ -1273,6 +1250,16 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     // Check if GST is mandatory for corporate/SME fares
     const isGstRequired = isGSTMandatory();
 
+    const getDepartureDate = (): string => {
+      if (flightSegments && flightSegments.length > 0) {
+        const firstSegment = flightSegments[0];
+        if (firstSegment?.departureDate) {
+          return firstSegment.departureDate;
+        }
+      }
+      return '';
+    };
+
     // If GST is mandatory, auto-show the GST section
     if (isGstRequired) {
       setShowGST(true);
@@ -1353,12 +1340,14 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
 
     const storedBookingId = sessionStorage.getItem('bookingId');
     const finalBookingId = storedBookingId || bookingId;
+    const departureDate = getDepartureDate();
 
     const payload = {
       bookingId: finalBookingId,
       email: email.trim().toLowerCase(),
       phone: `${countryCode}${mobileNumber.replace(/\s/g, '')}`,
       isHold: false,
+      departureDate: departureDate,
       travellers: travelers.map((traveler) => {
         const hasPassportData =
           traveler.passportNumber || traveler.passportIssueDate || traveler.passportExpiryDate;
@@ -1445,7 +1434,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     setIsLoading(true);
 
     try {
-      const token = getAuthToken();
       const bookingResponse = await initLocalBooking(payload as any);
 
       if (bookingResponse.success && bookingResponse.data.travellers) {
@@ -1487,12 +1475,6 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
     } catch (error: any) {
       if (error.response?.status === 401) {
-        alert('Your session has expired. Please login again.');
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
-        localStorage.removeItem('token_raw');
-        sessionStorage.removeItem('token_raw');
-
         navigate('/b2b', {
           state: {
             from: window.location.pathname,
@@ -1500,7 +1482,10 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
           },
         });
       } else {
-        alert('An error occurred while processing your request. Please try again.');
+        const errorMessage = error?.response?.data?.message ||
+          error?.message ||
+          'An error occurred while processing your request. Please try again.';
+        alert(errorMessage);
       }
     } finally {
       setIsLoading(false);
