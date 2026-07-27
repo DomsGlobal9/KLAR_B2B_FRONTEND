@@ -9,9 +9,9 @@ const VisaSelection = () => {
   const navigate = useNavigate();
 
   // ─── DEBUG LOG ──────────────────────────────────────────────────────────────
-  console.log('🔴🔴🔴 VisaSelection - Page is rendering!');
-  console.log('🔴 Current URL:', window.location.pathname);
-  console.log('🔴 Full URL:', window.location.href);
+
+
+
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] font-sans">

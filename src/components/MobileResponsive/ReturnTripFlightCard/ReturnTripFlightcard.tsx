@@ -77,7 +77,7 @@ const ReturnTripFlightcard: React.FC = () => {
             const departure = JSON.parse(selectedDepartureStr);
             setSelectedDeparture(departure);
           } catch (e) {
-            console.error('Error parsing departure:', e);
+
           }
         }
 
@@ -86,7 +86,7 @@ const ReturnTripFlightcard: React.FC = () => {
             const returnFlight = JSON.parse(selectedReturnStr);
             setSelectedReturn(returnFlight);
           } catch (e) {
-            console.error('Error parsing return:', e);
+
           }
         }
 
@@ -95,11 +95,11 @@ const ReturnTripFlightcard: React.FC = () => {
             const international = JSON.parse(selectedInternationalStr);
             setSelectedInternational(international);
           } catch (e) {
-            console.error('Error parsing international:', e);
+
           }
         }
       } catch (error) {
-        console.error('Error loading selected flights:', error);
+
       }
     };
 
@@ -224,7 +224,7 @@ const ReturnTripFlightcard: React.FC = () => {
           }));
         }
       } catch (error) {
-        console.error('Error loading flight data:', error);
+
       } finally {
         setIsLoading(false);
       }
@@ -261,7 +261,7 @@ const ReturnTripFlightcard: React.FC = () => {
       const sessionId = sessionStorage.getItem('roundFlightSessionId');
 
       if (!sessionId) {
-        console.error('No session ID found');
+
         setSelectingFlight(false);
         return;
       }
@@ -302,7 +302,7 @@ const ReturnTripFlightcard: React.FC = () => {
         alert('Failed to fetch fare details. Please try again.');
       }
     } catch (error) {
-      console.error('Error fetching fare:', error);
+
       alert('An error occurred while fetching fare details. Please try again.');
     } finally {
       setSelectingFlight(false);
@@ -318,7 +318,7 @@ const ReturnTripFlightcard: React.FC = () => {
       const sessionId = sessionStorage.getItem('roundFlightSessionId');
 
       if (!sessionId) {
-        console.error('No session ID found');
+
         setSelectingFlight(false);
         return;
       }
@@ -351,7 +351,7 @@ const ReturnTripFlightcard: React.FC = () => {
         alert('Failed to fetch fare details. Please try again.');
       }
     } catch (error) {
-      console.error('Error fetching fare:', error);
+
       alert('An error occurred while fetching fare details. Please try again.');
     } finally {
       setSelectingFlight(false);
@@ -374,7 +374,7 @@ const ReturnTripFlightcard: React.FC = () => {
                 priceIds = fareIdEntries.map((entry) => entry.fareId).filter(Boolean);
               }
             } catch (e) {
-              console.error('Error parsing fare IDs:', e);
+
             }
           }
 
@@ -388,7 +388,7 @@ const ReturnTripFlightcard: React.FC = () => {
                   priceIds.push(departureFare.fareId);
                 }
               } catch (e) {
-                console.error('Error parsing departure fare:', e);
+
               }
             }
 
@@ -400,7 +400,7 @@ const ReturnTripFlightcard: React.FC = () => {
                   priceIds.push(returnFare.fareId);
                 }
               } catch (e) {
-                console.error('Error parsing return fare:', e);
+
               }
             }
           }
@@ -419,7 +419,7 @@ const ReturnTripFlightcard: React.FC = () => {
           }
 
           if (priceIds.length === 0) {
-            console.error('No price IDs found');
+
             alert('Unable to find fare information. Please try again.');
             return;
           }
@@ -456,7 +456,7 @@ const ReturnTripFlightcard: React.FC = () => {
                     return response;
                   })
                   .catch((error) => {
-                    console.error('Error fetching seat details:', error);
+
                     return null;
                   }),
               );
@@ -472,7 +472,7 @@ const ReturnTripFlightcard: React.FC = () => {
                     return response;
                   })
                   .catch((error) => {
-                    console.error('Error fetching ancillary details:', error);
+
                     return null;
                   }),
               );
@@ -493,7 +493,7 @@ const ReturnTripFlightcard: React.FC = () => {
             alert('Failed to get review details. Please try again.');
           }
         } catch (error) {
-          console.error('Error in continue flow:', error);
+
           alert('An error occurred. Please try again.');
         } finally {
           setIsSubmitting(false);
@@ -517,7 +517,7 @@ const ReturnTripFlightcard: React.FC = () => {
                 priceIds = fareIdEntries.map((entry) => entry.fareId).filter(Boolean);
               }
             } catch (e) {
-              console.error('Error parsing fare IDs:', e);
+
             }
           }
 
@@ -531,7 +531,7 @@ const ReturnTripFlightcard: React.FC = () => {
                   priceIds.push(onwardFare.fareId);
                 }
               } catch (e) {
-                console.error('Error parsing onward fare:', e);
+
               }
             }
 
@@ -543,13 +543,13 @@ const ReturnTripFlightcard: React.FC = () => {
                   priceIds.push(returnFare.fareId);
                 }
               } catch (e) {
-                console.error('Error parsing return fare:', e);
+
               }
             }
           }
 
           if (priceIds.length === 0) {
-            console.error('No price IDs found for international flight');
+
             alert('Unable to find fare information. Please try again.');
             return;
           }
@@ -581,7 +581,7 @@ const ReturnTripFlightcard: React.FC = () => {
                     return response;
                   })
                   .catch((error) => {
-                    console.error('Error fetching seat details:', error);
+
                     return null;
                   }),
               );
@@ -597,7 +597,7 @@ const ReturnTripFlightcard: React.FC = () => {
                     return response;
                   })
                   .catch((error) => {
-                    console.error('Error fetching ancillary details:', error);
+
                     return null;
                   }),
               );
@@ -611,7 +611,7 @@ const ReturnTripFlightcard: React.FC = () => {
             alert('Failed to get review details. Please try again.');
           }
         } catch (error) {
-          console.error('Error in international continue flow:', error);
+
           alert('An error occurred. Please try again.');
         } finally {
           setIsSubmitting(false);

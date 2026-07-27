@@ -83,11 +83,11 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
       script.async = true;
       script.onload = () => {
-        console.log('Razorpay SDK loaded successfully');
+
         resolve();
       };
       script.onerror = () => {
-        console.error('Failed to load Razorpay SDK');
+
         reject(new Error('Failed to load payment gateway'));
       };
       document.body.appendChild(script);
@@ -168,7 +168,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
           description: `Wallet Top-up of ₹${amountValue}`,
           order_id: razorpayOrderId,
           handler: async (response: any) => {
-            console.log('Payment completed:', response);
+
 
             try {
               // Verify payment on backend
@@ -179,10 +179,10 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                 razorpaySignature: response.razorpay_signature,
               });
 
-              console.log('Verification result:', verifyResult);
+
 
               if (verifyResult?.success) {
-                console.log('Payment verified successfully!');
+
                 // Move to success step
                 setStep(6);
                 // Call parent callback if provided
@@ -190,12 +190,12 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
                   onProceed(amountValue);
                 }
               } else {
-                console.log('Payment verification failed:', verifyResult);
+
                 setPaymentError('Payment verification failed. Please contact support.');
                 setStep(7); // Show error step
               }
             } catch (error) {
-              console.error('Verification error:', error);
+
               setPaymentError('Could not verify payment status. Please contact support.');
               setStep(7);
             } finally {
@@ -217,7 +217,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
           },
           modal: {
             ondismiss: () => {
-              console.log('Payment cancelled by user');
+
               setPaymentError('Payment was cancelled');
               setStep(7);
               setIsProcessingPayment(false);
@@ -231,7 +231,7 @@ const AddFundsModal: React.FC<AddFundsModalProps> = ({ isOpen, onClose, onProcee
         throw new Error('Failed to create Razorpay order');
       }
     } catch (error: any) {
-      console.error('Payment processing failed:', error);
+
       let errorMessage = 'Unable to process payment. Please try again.';
       if (error.message?.includes('network') || error.message?.includes('fetch')) {
         errorMessage = 'Network connection issue. Please check your internet and try again.';

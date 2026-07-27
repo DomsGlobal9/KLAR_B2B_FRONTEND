@@ -18,7 +18,7 @@ export default function HotelsContent() {
       try {
         setRecentHotels(JSON.parse(stored));
       } catch (e) {
-        console.error('Failed to parse recent hotels', e);
+
       }
     }
   }, []);

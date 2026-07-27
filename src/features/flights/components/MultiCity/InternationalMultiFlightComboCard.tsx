@@ -302,7 +302,7 @@ export default function InternationalMultiFlightComboCard({
         onDeselect();
       }
     } catch (error: any) {
-      console.error('Error loading fare details:', error);
+
       setFareSelectionError('Flight not found, search another.');
       onDeselect();
     } finally {
@@ -361,7 +361,7 @@ export default function InternationalMultiFlightComboCard({
 
   const handleViewDetails = () => {
     // Handle flight details view
-    console.log('View flight details');
+
   };
 
   return (

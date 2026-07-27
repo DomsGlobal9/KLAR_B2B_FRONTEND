@@ -30,10 +30,10 @@ export const PublicRoute = ({ redirectTo = '/' }: PublicRouteProps) => {
     const urlParams = new URLSearchParams(location.search);
     const redirectParam = urlParams.get('redirect');
 
-    console.log('🔄 PublicRoute: Checking for redirect...');
-    console.log('📝 storedRedirect (session/local):', storedRedirect);
-    console.log('📝 redirectParam (URL):', redirectParam);
-    console.log('📍 current path:', location.pathname);
+
+
+
+
 
     // ✅ REMOVE the isLoginPage check - check for ANY valid redirect
     if (storedRedirect && 
@@ -41,7 +41,7 @@ export const PublicRoute = ({ redirectTo = '/' }: PublicRouteProps) => {
         storedRedirect !== '/login' &&
         storedRedirect !== '/' &&
         storedRedirect !== '/dashboard') {
-      console.log('🔄 PublicRoute: Redirecting to stored path:', storedRedirect);
+
       // Clear both storages
       sessionStorage.removeItem('redirectAfterLogin');
       localStorage.removeItem('redirectAfterLogin');
@@ -52,7 +52,7 @@ export const PublicRoute = ({ redirectTo = '/' }: PublicRouteProps) => {
     if (redirectParam && 
         redirectParam !== '/b2b' && 
         redirectParam !== '/login') {
-      console.log('🔄 PublicRoute: Redirecting to URL param:', redirectParam);
+
       sessionStorage.removeItem('redirectAfterLogin');
       localStorage.removeItem('redirectAfterLogin');
       return <Navigate to={redirectParam} replace />;
@@ -61,11 +61,11 @@ export const PublicRoute = ({ redirectTo = '/' }: PublicRouteProps) => {
     // Also check for pending traveller data (means user was on traveller info page)
     const pendingTravellerData = sessionStorage.getItem('pendingTravellerData');
     if (pendingTravellerData) {
-      console.log('🔄 PublicRoute: Found pending traveller data, redirecting to /traveller-info');
+
       return <Navigate to="/traveller-info" replace />;
     }
 
-    console.log('🔄 PublicRoute: No stored redirect, going to default:', redirectTo);
+
     return <Navigate to={redirectTo} replace />;
   }
 

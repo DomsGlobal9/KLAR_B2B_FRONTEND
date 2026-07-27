@@ -13,7 +13,7 @@ const flightsAPI = axios.create({
 let latestPayload: any = null;
 
 export const searchFlights = async (params: any) => {
-  console.log('Print inside API', params);
+
   latestPayload = params;
   const page = params.page || 1;
   const limit = params.limit || 10;
@@ -26,7 +26,7 @@ export const searchFlights = async (params: any) => {
 };
 
 export const MultiCitySearchFlights = async (params: any) => {
-  console.log('Print inside API', params);
+
   latestPayload = params;
   const page = params.page || 1;
   const limit = params.limit || 10;
@@ -50,7 +50,7 @@ export const getMultiCityNextPage = async (
     });
     return response.data;
   } catch (error) {
-    console.error('Error fetching next page:', error);
+
     throw error;
   }
 };
@@ -68,7 +68,7 @@ export const getMultiCityLegFlights = async (
     });
     return response.data;
   } catch (error) {
-    console.error('Error fetching leg flights:', error);
+
     throw error;
   }
 };
@@ -79,7 +79,7 @@ export const getMultiCityFlightBySegmentId = async (sessionId: string, segmentId
     const response = await flightsAPI.get(`/api/multi-city/flight/${sessionId}/${segmentId}`);
     return response.data;
   } catch (error) {
-    console.error('Error fetching flight by segment ID:', error);
+
     throw error;
   }
 };
@@ -90,7 +90,7 @@ export const clearMultiCitySession = async (sessionId: string) => {
     const response = await flightsAPI.delete(`/api/multi-city/session/${sessionId}`);
     return response.data;
   } catch (error) {
-    console.error('Error clearing session:', error);
+
     throw error;
   }
 };
@@ -122,7 +122,7 @@ export async function getFlightDetailsBySegmentId(segmentId: string) {
     const data = await response.json();
     return data;
   } catch (error: any) {
-    console.warn('Segment API failed, returning mock details:', error);
+
     return error;
   }
 }
@@ -150,7 +150,7 @@ export const getFareRule = async (fareRuleId: string) => {
     const data = await response.json();
     return data;
   } catch (error: any) {
-    console.warn('Fare rule API failed:', error);
+
     throw error;
   }
 };
@@ -225,10 +225,10 @@ export const getBookingDetails = async (
       headers: headers,
     });
 
-    console.log('booking details response we got', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to get booking details:', error);
+
     throw error;
   }
 };
@@ -241,10 +241,10 @@ export const checkPriceAvailability = async (priceIds: string[], searchId?: stri
     const payload: any = { priceIds };
     if (searchId) payload.searchId = searchId;
     const response = await flightsAPI.post('/api/flights/review', payload);
-    console.log('review api response we got', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Price availability check failed:', error);
+
     throw error;
   }
 };
@@ -255,10 +255,10 @@ export const checkPriceAvailability = async (priceIds: string[], searchId?: stri
 export const getSeatMap = async (bookingId: string) => {
   try {
     const response = await flightsAPI.post('/api/flights/seat', { bookingId });
-    console.log('seat map api response we got', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to fetch seat map:', error);
+
     throw error;
   }
 };
@@ -315,13 +315,13 @@ export const createInstantBooking = async (bookingData: {
       deliveryPhone: bookingData.deliveryPhone?.trim() || '+1234567890',
     };
 
-    console.log('Cleaned booking payload:', JSON.stringify(enrichedBookingData, null, 2));
+
 
     const response = await flightsAPI.post('/api/flights/booking/instant', enrichedBookingData);
-    console.log('instant booking response we got', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to create instant booking:', error);
+
     throw error;
   }
 };
@@ -340,10 +340,10 @@ export const getMyFlightBookings = async (token?: string, id?: string) => {
       headers: Object.keys(headers).length ? headers : undefined,
     });
 
-    console.log('My flight bookings response:', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to fetch flight bookings:', error);
+
     throw error;
   }
 };
@@ -354,10 +354,10 @@ export const getMyFlightBookings = async (token?: string, id?: string) => {
 export const getTripJackBooking = async (bookingId: string) => {
   try {
     const response = await flightsAPI.get(`/api/flights/my-booking/tripjack/${bookingId}`);
-    console.log('TripJack booking response:', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to fetch TripJack booking:', error);
+
     throw error;
   }
 };
@@ -382,7 +382,7 @@ export const getCancellationCharges = async (
   },
 ) => {
   try {
-    console.log('The cancellation data we get', JSON.stringify(cancellationData, null, 2));
+
     const response = await flightsAPI.post(
       `/api/flights/my-booking/tripjack/${bookingId}/cancellation/charges`,
       {
@@ -391,10 +391,10 @@ export const getCancellationCharges = async (
       },
     );
 
-    console.log('Cancellation charges response:', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to fetch cancellation charges:', error);
+
     throw error;
   }
 };
@@ -427,10 +427,10 @@ export const confirmCancellation = async (
       },
     );
 
-    console.log('Cancellation confirmation response:', response);
+
     return response.data;
   } catch (error: any) {
-    console.warn('Failed to confirm cancellation:', error);
+
     throw error;
   }
 };
@@ -525,14 +525,14 @@ export const searchOneWayFlights = async (params: {
   };
 }) => {
   try {
-    console.log('Search one-way flights payload:', params);
+
 
     const response = await flightsAPI.post('/api/search/oneway', params);
 
-    console.log('One-way search response:', response);
+
     return response.data;
   } catch (error: any) {
-    console.error('Error searching one-way flights:', error);
+
     throw error;
   }
 };

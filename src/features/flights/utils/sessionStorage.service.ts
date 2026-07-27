@@ -9,15 +9,15 @@ class SessionStorageService {
       // Remove existing key if present (optional but explicit)
       if (sessionStorage.getItem(key) !== null) {
         sessionStorage.removeItem(key);
-        console.log(`Removed existing key: ${key}`);
+
       }
 
       const serializedValue = JSON.stringify(value);
       sessionStorage.setItem(key, serializedValue);
 
-      console.log(`Stored key: ${key}`);
+
     } catch (error) {
-      console.error(`Error setting sessionStorage key "${key}":`, error);
+
     }
   }
 
@@ -32,7 +32,7 @@ class SessionStorageService {
       if (!item) return null;
       return JSON.parse(item) as T;
     } catch (error) {
-      console.error(`Error getting sessionStorage key "${key}":`, error);
+
       return null;
     }
   }
@@ -45,10 +45,10 @@ class SessionStorageService {
     try {
       if (sessionStorage.getItem(key) !== null) {
         sessionStorage.removeItem(key);
-        console.log(`Removed key: ${key}`);
+
       }
     } catch (error) {
-      console.error(`Error removing sessionStorage key "${key}":`, error);
+
     }
   }
 
@@ -58,9 +58,9 @@ class SessionStorageService {
   static clear(): void {
     try {
       sessionStorage.clear();
-      console.log('Cleared entire sessionStorage');
+
     } catch (error) {
-      console.error('Error clearing sessionStorage:', error);
+
     }
   }
 

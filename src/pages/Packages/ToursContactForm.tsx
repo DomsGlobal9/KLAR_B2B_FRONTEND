@@ -132,7 +132,7 @@ export default function ToursContactForm() {
         navigate('/tours-booking-failed');
       }
     } catch (error: any) {
-      console.error('Submit Error:', error);
+
       navigate('/tours-booking-failed');
     } finally {
       setIsSubmitting(false);

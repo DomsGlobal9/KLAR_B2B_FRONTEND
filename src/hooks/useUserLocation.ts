@@ -38,7 +38,7 @@ export const useUserLocation = (): LocationData => {
 
         setCity(foundCity);
       } catch (err) {
-        console.error('Error fetching city name from coordinates', err);
+
         setCity('Delhi'); // Fallback on API error
         setError('Failed to fetch city name');
       } finally {
@@ -47,7 +47,7 @@ export const useUserLocation = (): LocationData => {
     };
 
     const handleError = (err: GeolocationPositionError) => {
-      console.warn(`Geolocation error (${err.code}): ${err.message}`);
+
       setCity('Delhi'); // Fallback on permission denied/error
       setError(err.message);
       setLoading(false);

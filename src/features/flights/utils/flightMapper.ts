@@ -4,7 +4,7 @@ export function mapSegmentResponseToFlight(apiData: any): Flight {
   // Handle both { data: ... } and direct data object response
   const data = apiData.data || apiData;
 
-  console.log('mapSegmentResponseToFlight: extracted data:', data);
+
 
   if (!data) throw new Error('Invalid flight data: data is missing');
 
@@ -25,7 +25,7 @@ export function mapSegmentResponseToFlight(apiData: any): Flight {
 
   // Use fareOptions if available (from detailed segment API), otherwise fallback to tripInfo
   const fareOptions = data.fareOptions || data.tripInfo?.totalPriceList || [];
-  console.log('mapSegmentResponseToFlight: fareOptions found:', fareOptions?.length);
+
   const publishedFare = fareOptions[0]?.fd || data.tripInfo?.totalPriceList?.[0]?.fd;
   const adultFare = publishedFare?.ADULT?.fC?.TF || 0;
   const childFare = publishedFare?.CHILD?.fC?.TF || adultFare;

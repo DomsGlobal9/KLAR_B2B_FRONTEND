@@ -282,7 +282,7 @@ export default function OneWayFlightCard({
         setShowFareCard(true);
       }
     } catch (error) {
-      console.error('Error fetching fare details:', error);
+
       setSelectedFare(flight);
       setShowFareCard(true);
     } finally {

@@ -25,7 +25,7 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
   const [discount, setDiscount] = useState(0);
 
   useEffect(() => {
-    console.log('💰 PriceInformation component mounted');
+
     console.log('💰 Props received:', {
       baseFare,
       seatMealBaggage,
@@ -38,14 +38,14 @@ const PriceInformation: React.FC<PriceInformationProps> = ({
   }, []);
 
   const handleMarkupChange = (newMarkup: number) => {
-    console.log('💰 Markup changed:', newMarkup);
+
     setMarkup(newMarkup);
     // Store markup in session storage for use in payment page
     sessionStorage.setItem('markupPrice', JSON.stringify(newMarkup));
   };
 
   const handleDiscountChange = (newDiscount: number) => {
-    console.log('💰 Discount changed:', newDiscount);
+
     setDiscount(newDiscount);
   };
 

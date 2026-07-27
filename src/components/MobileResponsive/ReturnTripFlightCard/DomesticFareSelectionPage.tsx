@@ -105,9 +105,9 @@ const DomesticFareSelectionPage: React.FC = () => {
 
       // Save back to session storage
       sessionStorage.setItem('returnDomesticFareIds', JSON.stringify(fareIds));
-      console.log('Updated fare IDs:', fareIds);
+
     } catch (error) {
-      console.error('Error updating fare IDs in storage:', error);
+
     }
   };
 
@@ -187,7 +187,7 @@ const DomesticFareSelectionPage: React.FC = () => {
           }
         }
       } catch (error) {
-        console.error('Error loading fare data:', error);
+
       } finally {
         setLoading(false);
       }

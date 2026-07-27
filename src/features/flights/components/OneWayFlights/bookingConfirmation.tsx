@@ -72,7 +72,7 @@ export default function BookingConfirmation() {
           travellers: parsedData.travelers || [],
         });
       } catch (error) {
-        console.error('Error parsing booking data:', error);
+
       }
     }
 
@@ -80,7 +80,7 @@ export default function BookingConfirmation() {
       try {
         setBookingResponse(JSON.parse(storedBookingResponse));
       } catch (error) {
-        console.error('Error parsing booking response:', error);
+
       }
     }
 

@@ -760,7 +760,7 @@ export default function CommonSearchBarEnhanced({
       const validSegments = segments.filter((seg) => seg.from && seg.to && seg.date);
 
       if (validSegments.length === 0) {
-        console.error('No valid segments to search');
+
         return;
       }
 

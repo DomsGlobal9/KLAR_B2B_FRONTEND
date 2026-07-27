@@ -3250,7 +3250,7 @@ const MyBookingsPage = () => {
       try {
         const response = await getFlightBookings();
         if (!abortController.signal.aborted && mainTab === 'flight') {
-          console.log('The booking response', response);
+
 
           if (response.success === true) {
             setBookings(response.data);
@@ -3258,7 +3258,7 @@ const MyBookingsPage = () => {
         }
       } catch (err) {
         if (!abortController.signal.aborted && mainTab === 'flight') {
-          console.error('Error fetching flight bookings:', err);
+
           setBookings([]);
         }
       } finally {
@@ -3287,7 +3287,7 @@ const MyBookingsPage = () => {
         }
       } catch (err: any) {
         if (!abortController.signal.aborted && mainTab === 'hotel') {
-          console.error('Error fetching hotel bookings:', err);
+
           setError(err.message || 'Failed to load hotel bookings');
           setHotelBookings([]);
         }
@@ -3319,7 +3319,7 @@ const MyBookingsPage = () => {
         }
       } catch (err: any) {
         if (!abortController.signal.aborted && mainTab === 'cab') {
-          console.error('Error fetching cab bookings:', err);
+
           setError(err.message || 'Failed to load cab bookings');
           setCabBookings([]);
         }
@@ -3367,7 +3367,7 @@ const MyBookingsPage = () => {
       const bookingId = booking?.bookingId || booking?.order?.bookingId;
 
       if (!bookingId) {
-        console.error('Booking ID not found');
+
         alert('Booking ID not found');
         return;
       }
@@ -3388,7 +3388,7 @@ const MyBookingsPage = () => {
         alert(response.message || response.status?.message || 'Validation failed');
       }
     } catch (error) {
-      console.error('Validation failed:', error);
+
       alert(error?.response?.data?.message || 'Failed to validate booking');
     }
   };
@@ -3396,7 +3396,7 @@ const MyBookingsPage = () => {
   const handleFinalConfirmation = async (data: any) => {
     try {
       setShowConfirmationDetails(false);
-      console.log('Final confirmation data:', data);
+
 
       setBookings((prevBookings) =>
         prevBookings.map((booking: any) => {
@@ -3423,7 +3423,7 @@ const MyBookingsPage = () => {
 
       alert('Booking confirmed successfully!');
     } catch (error) {
-      console.error('Final confirmation failed:', error);
+
       alert('Failed to confirm booking');
     }
   };
@@ -3438,7 +3438,7 @@ const MyBookingsPage = () => {
         const detailedBooking = await getFlightBookingsByBookingId(bookingId);
         setSelectedBooking(detailedBooking.data);
       } catch (error) {
-        console.error('Error fetching booking details:', error);
+
         setIsModalOpen(false);
       }
     } else if (mainTab === 'hotel') {
@@ -3446,7 +3446,7 @@ const MyBookingsPage = () => {
         const detailedBooking = await getHotelBookingDetails(booking._id);
         setSelectedBooking(detailedBooking);
       } catch (error) {
-        console.error('Error fetching hotel details:', error);
+
         setIsModalOpen(false);
       }
     } else if (mainTab === 'cab') {
@@ -3519,7 +3519,7 @@ const MyBookingsPage = () => {
         alert('Hotel booking cancelled successfully!');
       }
     } catch (err: any) {
-      console.error('Error cancelling hotel:', err);
+
       alert(err.message || 'Failed to cancel hotel booking');
     } finally {
       setIsHotelCancelling(false);
@@ -3546,7 +3546,7 @@ const MyBookingsPage = () => {
         alert(res.description || 'Failed to confirm hold booking.');
       }
     } catch (err: any) {
-      console.error('Error confirming hold booking:', err);
+
       alert(err.message || 'Failed to confirm hold booking');
     } finally {
       setIsConfirmingHold(false);

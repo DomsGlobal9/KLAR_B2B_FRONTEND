@@ -54,14 +54,14 @@ export default function HotelAutocomplete({
             alert('Could not determine your city.');
           }
         } catch (error) {
-          console.error('Reverse geocoding error:', error);
+
           alert('Failed to get location');
         } finally {
           setIsLocating(false);
         }
       },
       (error) => {
-        console.error('Geolocation error:', error);
+
         alert('Location access denied or failed');
         setIsLocating(false);
       }

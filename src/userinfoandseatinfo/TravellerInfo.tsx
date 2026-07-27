@@ -157,15 +157,15 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
 
   // Helper function to check if GST is mandatory based on fare type
   const isGSTMandatory = (): boolean => {
-    console.log('🔍 isGSTMandatory called with fareIdentifierType:', fareIdentifierType);
+
 
     if (!fareIdentifierType) {
-      console.log('❌ fareIdentifierType is empty or undefined');
+
       return false;
     }
 
     const fareType = fareIdentifierType.toLowerCase();
-    console.log('📝 fareType (lowercase):', fareType);
+
 
     const isMandatory = fareType.includes('sme') ||
       fareType.includes('corporate') ||
@@ -173,7 +173,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       fareType === 'corporate' ||
       fareType === 'sme';
 
-    console.log('✅ isMandatory result:', isMandatory);
+
     return isMandatory;
   };
 

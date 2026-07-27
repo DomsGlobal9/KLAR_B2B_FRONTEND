@@ -142,7 +142,7 @@ const MultiCityFareRulesPage: React.FC = () => {
           setSelectedFare(JSON.parse(selectedFareStr));
         }
       } catch (error) {
-        console.error('Error loading data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -191,7 +191,7 @@ const MultiCityFareRulesPage: React.FC = () => {
         state: { fromFareRules: true, routeIndex },
       });
     } catch (error) {
-      console.error('Error updating route state:', error);
+
       navigate('/mobile-multicity-card', {
         state: { fromFareRules: true, routeIndex },
       });

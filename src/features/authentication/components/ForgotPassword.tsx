@@ -117,20 +117,20 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         mobile: mobile.trim().replace(/\s/g, ''), // Just remove spaces, don't add country code
       });
 
-      console.log('Full API Response:', response);
+
 
       if (response.success) {
         setStep('verify');
         setSuccess('OTP sent to your registered email address');
 
         if (response.otp) {
-          console.log('Test OTP:', response.otp);
+
         }
       } else {
         throw new Error(response.message || 'Failed to send OTP');
       }
     } catch (err: any) {
-      console.error('Full error object:', err);
+
 
       let errorMessage = 'Failed to send OTP. Please try again.';
 
@@ -177,7 +177,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         otp: otp.trim(),
       });
 
-      console.log('Verify OTP Response:', response);
+
 
       if (response.success && response.resetToken) {
         setResetToken(response.resetToken);
@@ -188,7 +188,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         throw new Error(response.message || 'Invalid OTP');
       }
     } catch (err: any) {
-      console.error('Verify OTP Error:', err);
+
 
       let errorMessage = 'Invalid OTP. Please try again.';
 
@@ -236,7 +236,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         confirmPassword,
       });
 
-      console.log('Reset Password Response:', response);
+
 
       if (response.success) {
         setSuccess('Password reset successful! Redirecting to login...');
@@ -247,7 +247,7 @@ export default function ForgotPassword({ onBackToLogin }: ForgotPasswordProps) {
         throw new Error(response.message || 'Failed to reset password');
       }
     } catch (err: any) {
-      console.error('Reset Password Error:', err);
+
 
       let errorMessage = 'Failed to reset password. Please try again.';
 

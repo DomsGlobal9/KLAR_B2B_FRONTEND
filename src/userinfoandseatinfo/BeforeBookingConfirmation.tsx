@@ -126,10 +126,10 @@ export default function BeforeBookingConfirmation({
 
       const payloadStr = sessionStorage.getItem('bookingPayload');
       if (payloadStr) {
-        console.log('Full booking payload:', JSON.parse(payloadStr));
+
       }
     } catch (error) {
-      console.error('Error fetching traveller details:', error);
+
     }
   }, []);
 
@@ -138,7 +138,7 @@ export default function BeforeBookingConfirmation({
       try {
 
         if (location.state) {
-          console.log('📍 Location state data:', location.state);
+
 
           if (location.state.bookingId) setBookingId(location.state.bookingId);
           if (location.state.totalAmount) setTotalPrice(location.state.totalAmount);
@@ -415,7 +415,7 @@ export default function BeforeBookingConfirmation({
           if (storedCount) setTravelerCount(JSON.parse(storedCount));
         }
       } catch (error) {
-        console.error('Error getting data from sessionStorage:', error);
+
       }
     };
 
@@ -457,7 +457,7 @@ export default function BeforeBookingConfirmation({
           ).length;
 
           if (adultCount > 0 || childCount > 0 || infantCount > 0) {
-            console.log('📊 Setting passenger count from travelerInfo:', { adultCount, childCount, infantCount });
+
             setPassengerCount({
               ADULT: adultCount || 1,
               CHILD: childCount || 0,
@@ -478,7 +478,7 @@ export default function BeforeBookingConfirmation({
           reviewData?.paxInfo ||
           {};
 
-        console.log('📊 Setting passenger count from paxInfo:', paxInfo);
+
 
         setPassengerCount({
           ADULT: paxInfo?.AdultFare || paxInfo?.ADULT || paxInfo?.adult || 1,
@@ -487,7 +487,7 @@ export default function BeforeBookingConfirmation({
         });
       }
     } catch (error) {
-      console.error('Error getting passenger count:', error);
+
     }
   }, [reviewData]);
 
@@ -550,7 +550,7 @@ export default function BeforeBookingConfirmation({
 
       return mealId;
     } catch (error) {
-      console.error('Error getting meal code:', error);
+
       return mealId;
     }
   };
@@ -604,7 +604,7 @@ export default function BeforeBookingConfirmation({
 
       return baggageId;
     } catch (error) {
-      console.error('Error getting baggage code:', error);
+
       return baggageId;
     }
   };
@@ -675,7 +675,7 @@ export default function BeforeBookingConfirmation({
         setBookingError(response.message || 'Booking failed. Please try again.');
       }
     } catch (error: any) {
-      console.error('Booking confirmation failed:', error);
+
       let errorMessage = 'Unable to complete your booking. Please try again.';
       if (error.message?.includes('network') || error.message?.includes('fetch')) {
         errorMessage = 'Network connection issue. Please check your internet and try again.';
@@ -763,7 +763,7 @@ export default function BeforeBookingConfirmation({
       });
     });
 
-    console.log('📋 Built travelers with codes:', JSON.stringify(travellers, null, 2));
+
     return travellers;
   };
 
@@ -862,7 +862,7 @@ export default function BeforeBookingConfirmation({
         total: Math.round(totalVal * 100) / 100,
       };
     } catch (error) {
-      console.error('Error calculating total:', error);
+
       return {
         baseFare: 0,
         seatTotal: 0,
@@ -887,7 +887,7 @@ export default function BeforeBookingConfirmation({
       }
       return null;
     } catch (error) {
-      console.error('Error getting flight info:', error);
+
       return null;
     }
   };

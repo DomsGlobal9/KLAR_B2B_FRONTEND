@@ -275,7 +275,7 @@ export default function FlightFilterSidebar({
         onError?.(response.message || 'Failed to apply filters');
       }
     } catch (error: any) {
-      console.error('Error applying filters:', error);
+
       onError?.(error.message || 'An error occurred while applying filters');
     } finally {
       setIsApplying(false);
@@ -317,7 +317,7 @@ export default function FlightFilterSidebar({
         onError?.('Failed to generate PDF: Empty response');
       }
     } catch (error: any) {
-      console.error('Error generating PDF:', error);
+
       onError?.(error.message || 'Failed to generate PDF');
     } finally {
       setIsPrinting(false);

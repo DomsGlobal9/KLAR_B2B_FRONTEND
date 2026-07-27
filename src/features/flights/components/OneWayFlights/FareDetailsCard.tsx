@@ -113,7 +113,7 @@ export default function FareDetailsCard({
 
       onClose();
     } catch (error: any) {
-      console.error('Error fetching fare rule:', error);
+
       const errorMsg = error?.message || 'Failed to fetch fare rules. Please try another fare.';
       setErrorBanner(errorMsg);
       setSelectedFareId(null);

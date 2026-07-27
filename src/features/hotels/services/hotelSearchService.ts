@@ -41,7 +41,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-console.log('🏨 Hotel Search API initialized with baseURL:', api.defaults.baseURL);
+
 
 let destinationsCache: { data: Destination[]; fetchedAt: number } | null = null;
 const DESTINATIONS_TTL_MS = 60 * 60 * 1000; // 60 minutes
@@ -67,7 +67,7 @@ export const searchDestinations = async (): Promise<Destination[]> => {
     destinationsCache = { data: mapped, fetchedAt: Date.now() };
     return destinationsCache.data;
   } catch (error) {
-    console.error('Error fetching destinations:', error);
+
     throw error;
   }
 };
@@ -87,7 +87,7 @@ export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
       const response = await api.get(HOTEL_API_ENDPOINTS.POPULAR_DESTINATIONS);
       return response.data.body || [];
     } catch (error) {
-      console.error('Error fetching popular destinations:', error);
+
       popularDestinationsPromise = null;
       return [];
     }
@@ -111,7 +111,7 @@ export const getPopularAreas = async (): Promise<Record<string, Array<{ name: st
       const response = await api.get(HOTEL_API_ENDPOINTS.POPULAR_AREAS);
       return response.data.body || {};
     } catch (error) {
-      console.error('Error fetching popular areas:', error);
+
       popularAreasPromise = null;
       return {};
     }
@@ -145,7 +145,7 @@ export const getHotelSuggestions = async (
     if (axios.isCancel(error)) {
       throw error;
     }
-    console.error('Error fetching hotel suggestions:', error);
+
     return [];
   }
 };
@@ -182,7 +182,7 @@ export const searchHotels = async (
     // IMPORTANT: Clear the singleton after success so re-searches and refreshes always go fresh.
     const paramKey = JSON.stringify(searchPayload);
     if (activeSearchPromise && activeSearchParams === paramKey) {
-      console.log('[searchHotels] Returning cached active promise for same params');
+
       return activeSearchPromise;
     }
 
@@ -300,14 +300,14 @@ export const searchHotels = async (
       } catch (error) {
         activeSearchPromise = null;
         activeSearchParams = null;
-        console.error('Error searching hotels:', error);
+
         throw error;
       }
     })();
 
     return activeSearchPromise;
   } catch (error) {
-    console.error('Error initiating hotel search:', error);
+
     throw error;
   }
 };
@@ -516,7 +516,7 @@ export const getHotelProducts = async (
     })),
     currency: 'INR',
   };
-  console.log('[getHotelProducts] Fetching pricing for propertyId:', propertyId);
+
 
   const maxRetries = 2;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -531,7 +531,7 @@ export const getHotelProducts = async (
       );
       // Retry only on 500/502/503/504 (transient upstream errors)
       if (attempt < maxRetries && status >= 500) {
-        console.log(`Retrying in 1s...`);
+
         await new Promise((r) => setTimeout(r, 1000));
         continue;
       }

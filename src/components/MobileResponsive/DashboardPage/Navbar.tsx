@@ -48,7 +48,7 @@ const Navbar: React.FC = () => {
       setIsLoggedIn(false);
       window.location.href = '/b2b';
     } catch (error) {
-      console.error('Logout failed:', error);
+
 
       dispatch(reduxLogout());
       localStorage.clear();

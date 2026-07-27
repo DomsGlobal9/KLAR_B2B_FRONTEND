@@ -35,27 +35,27 @@ export const logger = {
   info: (message: string, data?: any) => {
     if (isDev) {
       if (data) {
-        console.log(`[INFO] ${message}`, redactPII(JSON.parse(JSON.stringify(data))));
+
       } else {
-        console.log(`[INFO] ${message}`);
+
       }
     }
   },
   warn: (message: string, data?: any) => {
     if (isDev) {
       if (data) {
-        console.warn(`[WARN] ${message}`, redactPII(JSON.parse(JSON.stringify(data))));
+
       } else {
-        console.warn(`[WARN] ${message}`);
+
       }
     }
   },
   error: (message: string, data?: any) => {
     if (isDev) {
       if (data) {
-        console.error(`[ERROR] ${message}`, redactPII(JSON.parse(JSON.stringify(data))));
+
       } else {
-        console.error(`[ERROR] ${message}`);
+
       }
     }
   },

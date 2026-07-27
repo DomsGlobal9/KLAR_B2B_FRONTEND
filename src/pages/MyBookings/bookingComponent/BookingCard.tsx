@@ -3,7 +3,7 @@ import CancellationModal from '../CancellationModal';
 import CancellationChargesDisplayModal from '../CancellationChargesDisplayModal';
 import { validateBooking } from '@/api/flightService.api';
 
-console.log('validateBooking import:', validateBooking);
+
 
 const getStatusColor = (status: any) => {
   const statusString = typeof status === 'string' ? status : '';
@@ -92,14 +92,14 @@ const BookingCard = ({ booking, index, onViewDetails, onCancelSuccess, onConfirm
     try {
       const bookingId = booking?.bookingId || booking?.order?.bookingId;
       if (!bookingId) {
-        console.error('Booking ID not found', { booking });
+
         alert('Booking ID not found');
         return;
       }
 
       await onConfirmBooking(booking);
     } catch (error: any) {
-      console.error('Failed to validate booking:', error);
+
       const errorMessage =
         error?.response?.data?.message ||
         error?.message ||

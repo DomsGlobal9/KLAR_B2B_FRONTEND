@@ -63,7 +63,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
   const travelerCardRef = useRef<HTMLDivElement>(null);
   const travelerButtonRef = useRef<HTMLButtonElement>(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 640);
-  console.log('Initial isMobile:', isMobile, 'Window width:', window.innerWidth);
+
 
   useEffect(() => {
     const handleResize = () => {
@@ -279,7 +279,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         onFlightSearch(params);
       }
     } catch (error) {
-      console.error('Search error:', error);
+
     } finally {
       setTimeout(() => {
         setIsSearching(false);

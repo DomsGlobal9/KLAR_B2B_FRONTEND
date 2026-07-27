@@ -55,7 +55,7 @@ const searchAirports = async (query: string): Promise<Airport[]> => {
           iso2 = code;
         }
       } catch (e) {
-        console.warn('Country not found for:', a.country);
+
       }
 
       return {
@@ -159,7 +159,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     sessionStorage.setItem('visaCountry', selectedAirport.country);
     sessionStorage.setItem('selectedVisaType', selectedVisaType);
     
-    console.log('🔑 Inputs saved. Destination:', selectedAirport.country, '| Type:', selectedVisaType);
+
     
     navigate('/visa-plans', { 
       state: { 

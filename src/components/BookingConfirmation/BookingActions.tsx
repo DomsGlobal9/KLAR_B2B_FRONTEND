@@ -16,7 +16,7 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
     e.stopPropagation();
 
     if (!bookingId) {
-      console.error('❌ No booking ID available for voucher download');
+
       alert('Booking ID is required to download the voucher. Please try again.');
       return;
     }
@@ -25,7 +25,7 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
     setIsDownloading(true);
 
     try {
-      console.log('📥 Downloading voucher for booking ID:', bookingId);
+
 
       const response = await downloadFlightVoucher(bookingId);
 
@@ -44,9 +44,9 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      console.log('✅ Voucher downloaded successfully');
+
     } catch (error: any) {
-      console.error('❌ Voucher download failed:', error);
+
       alert(error?.response?.data?.message || 'Failed to download voucher. Please try again.');
     } finally {
       // Reset loading state
@@ -57,14 +57,14 @@ export default function BookingActions({ bookingId }: BookingActionsProps) {
   const handleViewAllBookings = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log('📋 View All Bookings button clicked - Navigating to bookings page...');
+
     navigate('/my-bookings');
   };
 
   const handleGoToDashboard = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    console.log('🏠 Go to Dashboard button clicked - Navigating to dashboard...');
+
     navigate('/dashboard');
   };
 

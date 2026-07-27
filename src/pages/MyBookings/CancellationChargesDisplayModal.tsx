@@ -77,9 +77,9 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
 
     try {
       if (cancellationPayload) {
-        console.log('Submitting cancellation with payload:', cancellationPayload);
+
         const response = await cancelSubmit(cancellationPayload);
-        console.log('Cancellation submit response:', response);
+
 
         if (response?.success === false || response?.status === false) {
           const errorMsg =
@@ -99,7 +99,7 @@ const CancellationChargesDisplayModal: React.FC<CancellationChargesDisplayModalP
         throw new Error('No cancellation payload or confirm handler provided');
       }
     } catch (err: any) {
-      console.error('Error during cancellation:', err);
+
       const errorMsg =
         err.response?.data?.message ||
         err.response?.data?.error ||

@@ -372,7 +372,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     if (storedFares && legFlights.size > 0 && !isInternationalFlight) {
       try {
         const parsedFares = JSON.parse(storedFares);
-        console.log('Loading stored fares into selected flights:', parsedFares);
+
 
         const newSelectedFlights = new Map<number, FlightOption>();
 
@@ -403,7 +403,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
         setSelectedFlights(newSelectedFlights);
       } catch (error) {
-        console.error('Error loading stored fares:', error);
+
       }
     }
   }, [legFlights, segments, isInternationalFlight]);
@@ -561,7 +561,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           setTotalFlights(0);
         }
       } catch (err) {
-        console.error('Error fetching flights:', err);
+
         setLegFlights(new Map());
         setTotalFlights(0);
       } finally {
@@ -574,7 +574,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
   useEffect(() => {
     if (isEditingSearch.current) {
-      console.log('Skipping sessionStorage load during edit search');
+
       return;
     }
 
@@ -584,7 +584,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const paramsString = sessionStorage.getItem('flightSearchParams');
 
     if (!paramsString) {
-      console.warn('No flightSearchParams found in sessionStorage');
+
       return;
     }
 
@@ -636,7 +636,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       }
 
       if (segmentsData.length === 0) {
-        console.error('No segments found in stored params');
+
         return;
       }
 
@@ -644,7 +644,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       const newSegmentsStr = JSON.stringify(segmentsData);
 
       if (currentSegmentsStr !== newSegmentsStr) {
-        console.log('Updating segments from sessionStorage:', segmentsData);
+
         setSegments(segmentsData);
       }
 
@@ -669,7 +669,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
 
       setSearchPayload(payload);
     } catch (error) {
-      console.error('Error parsing flightSearchParams:', error);
+
     }
   }, []);
 
@@ -681,7 +681,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
       );
 
       if (!isValid) {
-        console.error('Invalid search payload:', searchPayload);
+
         return;
       }
 
@@ -713,7 +713,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const sq = payload.searchQuery;
 
     if (!sq.routeInfos || sq.routeInfos.length === 0) {
-      console.error('No route information in search payload');
+
       return;
     }
 
@@ -728,7 +728,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     );
 
     if (hasEmptySegments) {
-      console.error('Some segments have missing data');
+
       return;
     }
 
@@ -804,7 +804,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           setModalFlight((prev: any) => (prev ? { ...prev, ...detailedFlight } : detailedFlight));
         }
       } catch (err) {
-        console.error('MultiCityFlight: Failed to fetch fare details', err);
+
       }
     }
   };
@@ -825,7 +825,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           setModalFlight(detailedFlight);
         }
       } catch (err) {
-        console.error('MultiCityFlight: Failed to fetch details', err);
+
       }
     }
   };
@@ -849,7 +849,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           }
         });
       } catch (e) {
-        console.error('Error parsing stored selections:', e);
+
       }
     }
 
@@ -860,7 +860,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const fareIds = getAllSelectedFareIds();
     if (fareIds.length > 0) {
       sessionStorage.setItem('selectedFareIds', JSON.stringify(fareIds));
-      console.log('Synced fare IDs to sessionStorage:', fareIds);
+
     }
   }, [selectedFlights, getAllSelectedFareIds]);
 
@@ -913,9 +913,9 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         if (storedFares) {
           try {
             storedSelectionsData = JSON.parse(storedFares);
-            console.log('Stored selections data:', storedSelectionsData);
+
           } catch (e) {
-            console.error('Error parsing stored fares:', e);
+
           }
         }
 
@@ -989,15 +989,15 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         sessionStorage.setItem('selectedFlight', JSON.stringify(bookingData));
 
         if (onBookNow) {
-          console.log('Calling onBookNow prop');
+
           onBookNow();
         } else {
-          console.log('Navigating directly to /traveller-info');
+
           navigate('/traveller-info');
         }
         return;
       } catch (error) {
-        console.error('Error parsing review details response:', error);
+
         alert('Something went wrong, please try again.');
         return;
       }
@@ -1017,7 +1017,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     const lastFlight = Array.from(selectedFlights.values())[selectedFlights.size - 1];
 
     if (!firstFlight || !lastFlight) {
-      console.error('Missing flight data');
+
       alert('Unable to proceed. Please select flights again.');
       return;
     }
@@ -1080,10 +1080,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
     sessionStorage.setItem('selectedFlight', JSON.stringify(bookingData));
 
     if (onBookNow) {
-      console.log('Calling onBookNow prop');
+
       onBookNow();
     } else {
-      console.log('Navigating directly to /traveller-info');
+
       navigate('/traveller-info');
     }
   };
@@ -1098,7 +1098,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
   };
 
   const handleFareRuleLoaded = (fareRuleData: any, flightType: string, fareId: string) => {
-    console.log('Fare rule loaded:', fareRuleData, flightType, fareId);
+
     if (flightType === 'departure') {
       sessionStorage.setItem('selectedDepartureFareId', fareId);
     }
@@ -1322,7 +1322,7 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                     setIsFilterLoading(loading);
                   }}
                   onError={(error) => {
-                    console.error('Filter error:', error);
+
                   }}
                   flightType="multicity"
                   availableAirlines={airlineStats}

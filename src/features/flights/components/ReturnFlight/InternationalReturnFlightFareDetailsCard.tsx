@@ -279,7 +279,7 @@ export default function InternationalReturnFlightFareDetailsCard({
         setErrorBanner('Fare rules not available for this option. Please try another fare.');
       }
     } catch (error) {
-      console.error('Error fetching fare rule:', error);
+
       setErrorBanner('Failed to fetch fare rules. Please try again.');
     } finally {
       setLoadingFareId(null);

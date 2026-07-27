@@ -198,7 +198,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
   // Search handler
   const handleSearchClick = async () => {
-    console.log('🔍 SearchForm - Current tripType from prop:', propTripType);
+
 
     if (isLoading) return;
 
@@ -270,15 +270,15 @@ const SearchForm: React.FC<SearchFormProps> = ({
         delete payload.searchModifiers.pft;
       }
 
-      console.log('📤 Sending payload to API:', payload);
-      console.log('🎯 Trip type for API call:', propTripType);
+
+
 
       let response;
       if (propTripType === 'round') {
-        console.log('🔵🔵🔵 Calling RETURN flight API');
+
         response = await searchReturnFlights(payload);
       } else if (propTripType === 'multi') {
-        console.log('🟣🟣🟣 Calling MULTI-CITY flight API');
+
         const multiCityPayload = {
           cabinClass: payload.cabinClass,
           paxInfo: payload.paxInfo,
@@ -290,11 +290,11 @@ const SearchForm: React.FC<SearchFormProps> = ({
         };
         response = await searchMultiCityFlights(multiCityPayload);
       } else {
-        console.log('🟢🟢🟢 Calling ONEWAY flight API');
+
         response = await searchOneWayFlights(payload);
       }
 
-      console.log('📥 API Response:', response);
+
 
       if (response.success === true) {
         const totalPassengers = passengers.adults + passengers.children + passengers.infants;
@@ -352,13 +352,13 @@ const SearchForm: React.FC<SearchFormProps> = ({
 
         // Navigate based on trip type
         if (propTripType === 'oneway') {
-          console.log('🟢 Navigating to mobile-oneway-card');
+
           navigate('/mobile-oneway-card');
         } else if (propTripType === 'round') {
-          console.log('🔵🔵🔵 Navigating to mobile-return-card');
+
           navigate('/mobile-return-card');
         } else if (propTripType === 'multi') {
-          console.log('🟣 Navigating to mobile-multicity-card');
+
           navigate('/mobile-multicity-card');
         }
       } else {
@@ -367,7 +367,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
         alert(errorMessage);
       }
     } catch (error: any) {
-      console.error('❌ Search error:', error);
+
       if (error?.code === 'NETWORK_ERROR') {
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {
@@ -463,7 +463,7 @@ const SearchForm: React.FC<SearchFormProps> = ({
           <button
             key={tab.id}
             onClick={() => {
-              console.log('🔄 Tab clicked:', tab.id);
+
               setTripType(tab.id as TripType);
             }}
             className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-2 ${propTripType === tab.id
