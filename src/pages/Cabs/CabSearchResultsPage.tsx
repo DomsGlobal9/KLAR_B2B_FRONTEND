@@ -149,6 +149,7 @@ export default function CabSearchResultsPage() {
           cancellationPolicy:
             q.policies?.cancellationPolicy?.[0]?.description || 'Cancellation policy applies',
           waitingTime: q.policies?.waitingTime || '',
+          fuelType: q.fuelType || '',
           rawQuote: q,
         };
       });
