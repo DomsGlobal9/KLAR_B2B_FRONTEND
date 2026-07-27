@@ -31,6 +31,7 @@ import CabVoucher from './printable/CabVoucher';
 import CancellationInvoice from './printable/CancellationInvoice';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import Footer2 from '@/components/Footer/Footer2';
+import FlightBookingsPage from './FlightBookingComponent/FlightBookingsPage';
 
 // ============================================
 // HOTEL TYPES & HELPER FUNCTIONS
@@ -3803,14 +3804,12 @@ const MyBookingsPage = () => {
             ))}
           </div>
 
-          {/* Sub Tabs - Only visible for non-insurance tabs */}
-          {mainTab !== 'insurance' && (
+          {/* Sub Tabs - Only visible for non-insurance and non-flight tabs */}
+          {mainTab !== 'insurance' && mainTab !== 'flight' && (
             <div className="mb-6">
               <div className="border-b border-gray-200 flex-1">
                 <div className="relative">
-                  {/* Gradient fade on mobile */}
                   <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"></div>
-
                   <nav className="flex space-x-3 sm:space-x-4 md:space-x-6 overflow-x-auto pb-2 scrollbar-hide">
                     {subTabs.map((tab) => (
                       <button
@@ -3873,50 +3872,9 @@ const MyBookingsPage = () => {
                 <>
                   {/* FLIGHT BOOKINGS - TABLE VIEW (FULL WIDTH) */}
                   {mainTab === 'flight' && (
-                    <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 w-full">
-                      <div className="overflow-x-auto">
-                        <table className="w-full table-auto divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                #
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Booking Date
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Booking ID
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Passengers
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Total Amount
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Status
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Actions
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                            {filteredBookings.map((booking, index) => (
-                              <BookingCard
-                                key={booking._id || booking.bookingId}
-                                booking={booking}
-                                index={index + 1}
-                                onViewDetails={handleViewDetails}
-                                onCancelSuccess={handleCancelSuccess}
-                                onConfirmBooking={handleConfirmBooking}
-                              />
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
+                    <FlightBookingsPage user={user} />
                   )}
+
 
                   {/* HOTEL BOOKINGS - GRID VIEW */}
                   {mainTab === 'hotel' && (
