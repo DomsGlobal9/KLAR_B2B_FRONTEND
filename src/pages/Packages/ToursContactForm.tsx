@@ -38,7 +38,7 @@ export default function ToursContactForm() {
     travelDate: '',
     numberOfTravellers: '',
     specialRequirements: '',
-    source: 'B2C', // Default portal source (B2C or B2B)
+    source: 'B2B', 
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
