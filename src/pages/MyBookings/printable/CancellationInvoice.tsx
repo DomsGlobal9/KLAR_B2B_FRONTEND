@@ -32,7 +32,7 @@ export const CancellationInvoice: React.FC<CancellationInvoiceProps> = ({ bookin
     ? formatDate(booking.updatedAt)
     : formatDate(new Date().toISOString());
   const confirmationNumber =
-    booking?.confirmationNumber || booking?.reservationId || booking?.bookingId || 'UNKNOWN';
+    booking?.klarBookingId || booking?.confirmationNumber || booking?.reservationId || booking?.bookingId || 'UNKNOWN';
 
   // Extract User Details
   const deliveryInfo =

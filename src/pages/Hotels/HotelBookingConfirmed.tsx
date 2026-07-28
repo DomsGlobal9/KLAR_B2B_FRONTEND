@@ -150,7 +150,7 @@ const HotelBookingConfirmed = () => {
               status: data.status || data.body?.booking?.status,
               bookingDetails: {
                 ConfirmationNumber:
-                  data.confirmationNumber || data.body?.booking?.confirmationNumber,
+                  data.klarBookingId || data.confirmationNumber || data.body?.booking?.confirmationNumber,
                 ReservationId:
                   data.reservationId ||
                   data.body?.booking?.reservationId ||
@@ -258,9 +258,9 @@ const HotelBookingConfirmed = () => {
 
   const bookingId =
     rgBooking?.confirmationNumber ||
-    bookingDetails?.ConfirmationNumber ||
+    bookingDetails?.klarBookingId || bookingDetails?.ConfirmationNumber ||
     bookingDetails?.bookingId ||
-    bookingData?.confirmationNumber ||
+    bookingData?.klarBookingId || bookingData?.confirmationNumber ||
     bookingData?.bookingId ||
     'Processing...';
 
@@ -377,7 +377,7 @@ const HotelBookingConfirmed = () => {
   const handleShareBooking = async () => {
     try {
       const text = `I've booked a stay at ${name} from ${formatDate(searchParams?.checkIn)} to ${formatDate(searchParams?.checkOut)}!`;
-      
+
       if (navigator.share) {
         await navigator.share({
           title: `Hotel Booking - ${name}`,
@@ -436,12 +436,12 @@ const HotelBookingConfirmed = () => {
         {/* TOP BANNER */}
         <div
           className={`rounded-2xl p-10 mb-6 text-center border shadow-sm ${isSuccess
-              ? 'bg-[#F0FDF4] border-green-100'
-              : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD' || bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING'
-                ? 'bg-yellow-50 border-yellow-100'
-                : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
-                  ? 'bg-red-50 border-red-100'
-                  : 'bg-blue-50 border-blue-100'
+            ? 'bg-[#F0FDF4] border-green-100'
+            : bookingStatus === 'HELD' || bookingStatus === 'ON_HOLD' || bookingStatus === 'MANUAL_REVIEW' || bookingStatus === 'PENDING'
+              ? 'bg-yellow-50 border-yellow-100'
+              : bookingStatus === 'FAILED' || bookingStatus === 'ABORTED'
+                ? 'bg-red-50 border-red-100'
+                : 'bg-blue-50 border-blue-100'
             }`}
         >
           {isSuccess ? (
@@ -493,10 +493,10 @@ const HotelBookingConfirmed = () => {
             <span>
               Booking ID: <span className="font-bold text-gray-900">{bookingId}</span>
             </span>
-            <span className="text-gray-300">|</span>
-            <span>
+
+            {/* <span>
               Supplier Reference: <span className="font-bold text-gray-900">{supplierRef}</span>
-            </span>
+            </span> */}
           </div>
         </div>
 

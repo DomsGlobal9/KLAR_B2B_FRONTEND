@@ -1,18 +1,30 @@
 import React from 'react';
 
-const getStatusColor = (status: any) => {
-  const statusString = typeof status === 'string' ? status : '';
-  const colors: Record<string, string> = {
-    confirmed: 'bg-green-100 text-green-800',
-    pending: 'bg-yellow-100 text-yellow-800',
-    completed: 'bg-blue-100 text-blue-800',
-    cancelled: 'bg-red-100 text-red-800',
-    success: 'bg-green-100 text-green-800',
-    initiated: 'bg-yellow-100 text-yellow-800',
-    payment_pending: 'bg-yellow-100 text-yellow-800',
-    supplier_pending: 'bg-orange-100 text-orange-800',
-  };
-  return colors[statusString?.toLowerCase()] || 'bg-gray-100 text-gray-800';
+// Covers every backend CabBookingStatus (INITIATED, PENDING, SUPPLIER_PENDING,
+// CONFIRMED, FAILED, CANCELLED, REFUNDED, MANUAL_REVIEW) plus legacy supplier
+// strings (success, completed, payment_pending) still present on old bookings.
+const cabStatusConfig: Record<string, { color: string; label: string }> = {
+  confirmed: { color: 'bg-green-100 text-green-800', label: 'Confirmed' },
+  success: { color: 'bg-green-100 text-green-800', label: 'Confirmed' },
+  completed: { color: 'bg-blue-100 text-blue-800', label: 'Completed' },
+  pending: { color: 'bg-yellow-100 text-yellow-800', label: 'Pending' },
+  initiated: { color: 'bg-yellow-100 text-yellow-800', label: 'Processing' },
+  payment_pending: { color: 'bg-yellow-100 text-yellow-800', label: 'Payment Pending' },
+  supplier_pending: { color: 'bg-orange-100 text-orange-800', label: 'Awaiting Confirmation' },
+  manual_review: { color: 'bg-orange-100 text-orange-800', label: 'Under Review' },
+  cancelled: { color: 'bg-red-100 text-red-800', label: 'Cancelled' },
+  refunded: { color: 'bg-red-100 text-red-800', label: 'Refunded' },
+  failed: { color: 'bg-gray-100 text-gray-800', label: 'Failed' },
+};
+
+const getCabStatus = (status: any) => {
+  const key = typeof status === 'string' ? status.toLowerCase() : '';
+  return (
+    cabStatusConfig[key] || {
+      color: 'bg-gray-100 text-gray-800',
+      label: typeof status === 'string' && status ? status : 'Unknown',
+    }
+  );
 };
 
 const getTypeIcon = () => '🚕';
@@ -67,9 +79,9 @@ const CabBookingCard = ({
         </div>
         <div className="absolute top-3 right-3">
           <span
-            className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getStatusColor(status)}`}
+            className={`inline-block px-2 py-1 rounded-full text-xs font-semibold shadow-sm ${getCabStatus(status).color}`}
           >
-            {status}
+            {getCabStatus(status).label}
           </span>
         </div>
       </div>
@@ -77,7 +89,7 @@ const CabBookingCard = ({
       <div className="p-4 flex-1 flex flex-col">
         <div className="mb-4">
           <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">{vehicleName}</h3>
-          <p className="text-xs text-gray-500">Booking ID: {booking?.bookingId || booking?.confirmationNumber || 'N/A'}</p>
+          <p className="text-xs text-gray-500">Booking ID: {booking?.klarBookingId || booking?.bookingId || booking?.confirmationNumber || 'N/A'}</p>
           <p className="text-xs text-gray-500 mt-1">Pickup: {journeyDate}</p>
           <div className="flex justify-between items-center mt-1">
             <p className="text-xs font-semibold text-green-600">

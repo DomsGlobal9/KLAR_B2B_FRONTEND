@@ -1360,7 +1360,7 @@ const HotelReviewBooking = () => {
           const bId =
             parsedData?.ReservationId ||
             parsedData?.bookingId ||
-            parsedData?.ConfirmationNumber ||
+            parsedData?.klarBookingId || parsedData?.ConfirmationNumber ||
             parsedData?.body?.booking?.confirmationNumber ||
             parsedData?.body?.booking?.reservationId ||
             parsedData?.body?.booking?.echotoken ||

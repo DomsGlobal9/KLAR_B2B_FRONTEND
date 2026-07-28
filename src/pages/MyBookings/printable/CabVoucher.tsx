@@ -33,7 +33,7 @@ export const CabVoucher: React.FC<CabVoucherProps> = ({ booking }) => {
   const journeyDate = journeyDateStr ? formatDate(journeyDateStr) : 'N/A';
 
   const bookingDate = booking?.createdAt ? formatDate(booking.createdAt) : 'N/A';
-  const confirmationNumber = booking?.confirmationNumber || booking?.bookingId || 'PENDING';
+  const confirmationNumber = booking?.klarBookingId || booking?.confirmationNumber || booking?.bookingId || 'PENDING';
 
   // Extract User Details
   const deliveryInfo =
