@@ -154,7 +154,7 @@ const FareSelectionPage: React.FC = () => {
           });
         }
       } catch (error) {
-        console.error('Error loading fare data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -173,7 +173,7 @@ const FareSelectionPage: React.FC = () => {
     // If multi-city, modify the header title
     if (isMulti) {
       // Optional: Log for debugging
-      console.log('Multi-city flow detected');
+
     }
   }, []);
 

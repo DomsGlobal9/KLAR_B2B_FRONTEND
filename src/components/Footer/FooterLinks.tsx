@@ -140,7 +140,7 @@ const FooterLinks = () => {
         return;
       }
     } catch (err) {
-      console.error('Failed to resolve hotel suggestions:', err);
+
     }
 
     // Fallback: general search by name

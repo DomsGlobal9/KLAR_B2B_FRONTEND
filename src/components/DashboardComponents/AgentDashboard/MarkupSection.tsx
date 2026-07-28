@@ -68,13 +68,13 @@ const MarkupSection: React.FC = () => {
         setMarkups(transformedMarkups);
         setExistingMarkupId(markupData._id);
 
-        console.log('✅ Fetched existing markups:', transformedMarkups);
+
       } else {
         setMarkups([]);
         setExistingMarkupId(null);
       }
     } catch (err) {
-      console.error('Error fetching markups:', err);
+
       setMarkups([]);
       setExistingMarkupId(null);
     } finally {
@@ -217,13 +217,13 @@ const MarkupSection: React.FC = () => {
         appliedTo: 'BASE_FARE',
       };
 
-      console.log('📤 Sending markup payload:', JSON.stringify(payload, null, 2));
+
 
       const response = await createMarkup(payload);
 
       if (response.data.success) {
         alert(`✅ Markup configuration saved successfully!\n\n${response.data.message}`);
-        console.log('✅ Markup creation response:', response.data);
+
 
         if (response.data.data?._id) {
           setExistingMarkupId(response.data.data._id);
@@ -237,7 +237,7 @@ const MarkupSection: React.FC = () => {
         throw new Error(response.data.message || 'Failed to save markups');
       }
     } catch (err: any) {
-      console.error('❌ Error saving markups:', err);
+
 
       if (err.response) {
         const errorMessage = err.response.data?.message || 'Server error occurred';

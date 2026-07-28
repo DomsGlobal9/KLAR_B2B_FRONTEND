@@ -38,7 +38,7 @@ const FareSummary: React.FC<FareSummaryProps> = ({
 
   const handleContinue = async () => {
     if (!fareId) {
-      console.error('No fareId provided');
+
       if (onContinue) onContinue();
       return;
     }
@@ -56,7 +56,7 @@ const FareSummary: React.FC<FareSummaryProps> = ({
         onContinue();
       }
     } catch (error) {
-      console.error('Error fetching fare rule:', error);
+
 
       setErrorMessage('Failed to fetch fare rules. Please try again.');
     } finally {

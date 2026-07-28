@@ -57,7 +57,7 @@ const RecommendedHotels: React.FC = () => {
             return;
           }
         } catch (e) {
-          console.error('Failed to parse cached hotels', e);
+
         }
       }
 
@@ -90,7 +90,7 @@ const RecommendedHotels: React.FC = () => {
           sessionStorage.setItem(`recommended_hotels_${city.toLowerCase()}`, JSON.stringify(mapped));
         }
       } catch (err) {
-        console.error('Failed to fetch recommended hotels', err);
+
       } finally {
         setLoading(false);
       }

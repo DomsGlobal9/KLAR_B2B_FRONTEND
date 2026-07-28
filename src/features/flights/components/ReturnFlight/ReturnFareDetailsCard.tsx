@@ -165,7 +165,7 @@ export default function ReturnFareDetailsCard({
         flowType: 'SEARCH',
         id: fareOption.fareId,
       });
-      console.log(JSON.stringify(response, null, 2));
+
 
       // Check if response is valid
       if (response?.fareRule && Object.keys(response.fareRule).length > 0) {
@@ -175,7 +175,7 @@ export default function ReturnFareDetailsCard({
         setErrorBanner('Fare rules not available for this option. Please try another fare.');
       }
     } catch (error) {
-      console.error('Error fetching fare rule:', error);
+
       setErrorBanner('Failed to fetch fare rules. Please try again.');
     } finally {
       setLoadingFareId(null);
@@ -196,11 +196,11 @@ export default function ReturnFareDetailsCard({
       if (flightType === 'departure') {
         sessionStorage.setItem('selectedDepartureFareId', selectedFareId);
         sessionStorage.setItem('selectedDepartureFareData', JSON.stringify(fareData));
-        console.log('✅ Departure fare ID stored from FareDetailsCard:', selectedFareId);
+
       } else {
         sessionStorage.setItem('selectedReturnFareId', selectedFareId);
         sessionStorage.setItem('selectedReturnFareData', JSON.stringify(fareData));
-        console.log('✅ Return fare ID stored from FareDetailsCard:', selectedFareId);
+
       }
 
       onConfirm(selectedFareId, selectedFareDetails);

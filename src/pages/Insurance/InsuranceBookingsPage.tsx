@@ -42,7 +42,7 @@ const InsuranceBookingsPage = () => {
         setBookings([]);
       }
     } catch (err) {
-      console.error('Error fetching insurance bookings:', err);
+
       setError(err.message || 'Failed to fetch insurance bookings');
       setBookings([]);
     } finally {
@@ -103,7 +103,7 @@ const InsuranceBookingsPage = () => {
       const mongoId = booking?._id;
 
       if (mongoId) {
-        console.log('Fetching detailed data using Mongo ID:', mongoId);
+
         const response = await getInsuranceBookingById(mongoId);
         // const detailedData = response?.data || response;
         const detailedData = response?.body || response?.data || response;
@@ -111,10 +111,10 @@ const InsuranceBookingsPage = () => {
           setSelectedBooking(detailedData);
         }
       } else {
-        console.warn('Mongo _id not found on booking object. Using existing data.');
+
       }
     } catch (error) {
-      console.error('Error fetching detailed booking:', error);
+
       // Fallback: the modal stays open with the 'booking' data passed from the card
     }
   };

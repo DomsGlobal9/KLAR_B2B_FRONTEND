@@ -259,7 +259,7 @@ export default function CabsContent() {
 
         let userId = activeUser?.id || activeUser?._id || activeUser?.userId;
 
-        console.log('[CabsContent] Fetching bookings for User ID:', userId);
+
 
         if (!userId) {
           setBookingError('Please log in to view your real bookings.');
@@ -268,13 +268,13 @@ export default function CabsContent() {
         }
 
         // Fetch Cab bookings
-        console.log('[CabsContent] Fetching cab bookings for User ID:', userId);
+
         const cabResponse = await getMyCabBookings(userId);
         if (cabResponse?.success && Array.isArray(cabResponse.data)) {
           setCabBookings(cabResponse.data);
         }
       } catch (err: any) {
-        console.error('[CabsContent] Error fetching bookings:', err);
+
         setBookingError('Failed to load bookings. ' + (err.message || ''));
       } finally {
         setIsLoadingBookings(false);

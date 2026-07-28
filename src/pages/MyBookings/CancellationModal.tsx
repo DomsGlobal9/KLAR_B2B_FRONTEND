@@ -57,7 +57,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
       const transformedData = transformBookingData(response);
       setBookingDetails(transformedData);
     } catch (err: any) {
-      console.error('Error fetching booking details:', err);
+
     } finally {
       setFetchingBooking(false);
     }
@@ -121,7 +121,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         trips: trips,
       };
     } catch (error) {
-      console.error('Error transforming booking data:', error);
+
       return null;
     }
   };
@@ -236,7 +236,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         trips: updatedTrips,
       };
 
-      console.log('Sending cancel charge payload:', cancellationPayload);
+
 
       const response = await cancelCharge(cancellationPayload);
       const responseData = response?.data || response;
@@ -284,7 +284,7 @@ const CancellationModal: React.FC<CancellationModalProps> = ({
         cancellationPayload: cancellationPayload,
       });
     } catch (err: any) {
-      console.error('Error in cancelCharge API call:', err);
+
 
       let errorMessage = 'Failed to fetch cancellation charges. Please try again.';
       let errorCode = null;

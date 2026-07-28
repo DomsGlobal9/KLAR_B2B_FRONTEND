@@ -30,3 +30,19 @@ dist-ssr
 .claude/
 # or, if you only want to ignore the launch file:
 # .claude/launch.json
+
+
+# Temporary build and debug files
+/build-log.txt
+/files_to_update.txt
+/HotelDetailPage_old.tsx
+/mybookings_broken.
+/tsc-errors.txt
+/typecheck_errors.txt
+/typecheck_results_2.txt
+/typecheck.txt
+/mybookings_broken.patch
+/puppeteer-test.js
+
+# Temporary Vite config files
+/vite.config.ts.*.mjs

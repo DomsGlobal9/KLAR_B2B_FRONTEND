@@ -15,7 +15,7 @@ const api = axios.create({
   timeout: 120000, // Increased to 120s for slow TripJack operations (e.g. cancellations/holds)
 });
 
-console.log('🏨 Hotel Booking API initialized with baseURL:', api.defaults.baseURL);
+
 
 // Attach auth token to every request via tokenStore (set by AuthContext on login/rehydration)
 api.interceptors.request.use(
@@ -133,16 +133,16 @@ const extractErrorMessage = (error): string => {
 export const getSpecialRequests = async () => {
   try {
     const requestId = generateRequestId();
-    console.log(`[${requestId}] Fetching special requests...`);
+
 
     const response = await api.get(BOOKING_API_ENDPOINTS.SPECIAL_REQUESTS);
 
-    console.log(`[${requestId}] Special requests fetched successfully:`, response.data);
+
     // API returns a direct array, but we also handle wrapped body just in case
     const data = response.data;
     return Array.isArray(data) ? data : data.body || [];
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -166,13 +166,13 @@ export const precheckBooking = async (bookingData: any, retries = 2): Promise<Pr
       BookReservation: bookingData,
     };
 
-    console.log(`[${requestId}] 🔍 PRECHECK - Sending request`);
+
 
     const response = await api.post(BOOKING_API_ENDPOINTS.PRECHECK, payload, {
       timeout: 30000, // 30 seconds for precheck
     });
 
-    console.log(`[${requestId}] ✅ PRECHECK SUCCESS: status=${response.data.status}`);
+
 
     return {
       status: response.data.status || 'success',
@@ -189,7 +189,7 @@ export const precheckBooking = async (bookingData: any, retries = 2): Promise<Pr
       await new Promise((r) => setTimeout(r, 1000));
       return precheckBooking(bookingData, retries - 1);
     }
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -213,13 +213,13 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
       BookReservation: bookingData,
     };
 
-    console.log(`[${requestId}] 📝 COMMIT - Sending request`);
+
 
     const response = await api.post(BOOKING_API_ENDPOINTS.COMMIT, payload, {
       timeout: 60000, // 60 seconds for commit (longer timeout)
     });
 
-    console.log(`[${requestId}] ✅ COMMIT SUCCESS: status=${response.data.status}`);
+
 
     return {
       status: response.data.status || 'success',
@@ -236,7 +236,7 @@ export const commitBooking = async (bookingData: any, retries = 2): Promise<Comm
       await new Promise((r) => setTimeout(r, 1000));
       return commitBooking(bookingData, retries - 1);
     }
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -259,13 +259,13 @@ export const commitUnifiedBooking = async (
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] 📝 UNIFIED COMMIT - Sending request`);
+
 
     const response = await api.post(BOOKING_API_ENDPOINTS.COMMIT, payload, {
       timeout: 60000, // 60 seconds for commit
     });
 
-    console.log(`[${requestId}] ✅ UNIFIED COMMIT SUCCESS: status=${response.data.status}`);
+
 
     return {
       status: response.data.status || 'success',
@@ -274,7 +274,7 @@ export const commitUnifiedBooking = async (
       message: response.data.message,
     };
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -294,17 +294,17 @@ export const confirmBooking = async (payload: { bookingId: string; paymentInfos?
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] 💳 CONFIRM - Sending request`);
+
 
     const response = await api.post(BOOKING_API_ENDPOINTS.CONFIRM, payload, {
       timeout: 120000, // 120s — TripJack confirm-book can be slow (payment processing)
     });
 
-    console.log(`[${requestId}] ✅ CONFIRM SUCCESS:`, JSON.stringify(response.data, null, 2));
+
 
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -328,14 +328,14 @@ export const getBookings = async (status?: string) => {
     if (status) params.status = status;
     params.clientType = 'B2B';
 
-    console.log(`[${requestId}] Fetching bookings...`, params);
+
 
     const response = await api.get(BOOKING_API_ENDPOINTS.LIST, { params });
 
-    console.log(`[${requestId}] Bookings fetched successfully:`, response.data);
+
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -355,14 +355,14 @@ export const cancelBooking = async (cancelData: any) => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Canceling booking:`, cancelData);
+
 
     const response = await api.post(BOOKING_API_ENDPOINTS.CANCEL, cancelData);
 
-    console.log(`[${requestId}] Booking canceled successfully:`, response.data);
+
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -382,15 +382,15 @@ export const getCancelCharges = async (bookingId: string) => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching cancellation charges for:`, bookingId);
+
     const response = await api.get(BOOKING_API_ENDPOINTS.CANCEL_CHARGES, {
       params: { bookingId },
     });
 
-    console.log(`[${requestId}] Cancellation charges fetched successfully:`, response.data);
+
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -410,18 +410,18 @@ export const getHotelBookings = async () => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching all bookings for B2B...`);
+
     const response = await api.get(BOOKING_API_ENDPOINTS.LIST, {
       params: { clientType: 'B2B' }
     });
 
-    console.log(`[${requestId}] Bookings fetched successfully:`, response.data);
+
     if (response.data.body === null || response.data.body === undefined) {
       throw new Error('API_NULL_BODY');
     }
     return response.data.body;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -441,13 +441,13 @@ export const getHotelBookingDetails = async (id: string) => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching booking details for:`, id);
+
     const response = await api.get(BOOKING_API_ENDPOINTS.DETAILS(id));
 
-    console.log(`[${requestId}] Booking details fetched successfully:`, response.data);
+
     return response.data.body;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -466,15 +466,15 @@ export const getModificationPolicy = async (confirmationNumber: string) => {
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching modification policy for:`, confirmationNumber);
+
     const response = await api.get(BOOKING_API_ENDPOINTS.AMEND_POLICY, {
       params: { confirmationNumber },
     });
 
-    console.log(`[${requestId}] Modification policy fetched successfully:`, response.data);
+
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -494,7 +494,7 @@ export const downloadBookingPdf = async (bookingId: string, type: 'Voucher' | 'G
   const requestId = generateRequestId();
 
   try {
-    console.log(`[${requestId}] Fetching PDF ${type} for booking:`, bookingId);
+
     
     const endpoint = type === 'Voucher' 
       ? BOOKING_API_ENDPOINTS.DOWNLOAD_VOUCHER(bookingId) 
@@ -505,10 +505,10 @@ export const downloadBookingPdf = async (bookingId: string, type: 'Voucher' | 'G
       timeout: 60000,
     });
 
-    console.log(`[${requestId}] PDF ${type} fetched successfully.`);
+
     return response.data;
   } catch (error: any) {
-    console.error('API Error:', error?.response?.data || error);
+
     
     // If the blob itself contains a JSON error message, we try to parse it
     if (error.response && error.response.data && error.response.data.type === 'application/json') {

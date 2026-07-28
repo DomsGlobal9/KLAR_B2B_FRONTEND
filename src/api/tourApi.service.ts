@@ -62,7 +62,7 @@ export const submitTourQuery = async (payload: ITourQueryPayload) => {
     const response = await tourApiClient.post('/query/submit', payload);
     return response.data;
   } catch (error: any) {
-    console.error('Submit Tour Query API failed:', error?.response || error);
+
     throw error;
   }
 };

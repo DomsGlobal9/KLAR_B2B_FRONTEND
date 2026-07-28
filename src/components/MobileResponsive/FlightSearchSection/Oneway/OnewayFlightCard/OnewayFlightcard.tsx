@@ -124,7 +124,7 @@ const OnewayFlightcard: React.FC = () => {
           }
 
           if (!flightData || flightData.length === 0) {
-            console.warn('No flight data found in response');
+
             setFlights([]);
             setLoading(false);
             return;
@@ -163,7 +163,7 @@ const OnewayFlightcard: React.FC = () => {
           setFlights(transformedFlights);
         }
       } catch (error) {
-        console.error('Error loading flight data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -255,14 +255,14 @@ const OnewayFlightcard: React.FC = () => {
       const sessionId = sessionStorage.getItem('onewayFlightSessionId');
 
       if (!sessionId) {
-        console.error('No session ID found');
+
         sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
         navigate('/mobile-oneway-fare-card');
         return;
       }
 
       if (!flight.flightKey) {
-        console.error('No flight key found');
+
         sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
         navigate('/mobile-oneway-fare-card');
         return;
@@ -278,7 +278,7 @@ const OnewayFlightcard: React.FC = () => {
 
       navigate('/mobile-oneway-fare-card');
     } catch (error) {
-      console.error('Error fetching fare details:', error);
+
       sessionStorage.setItem('selectedFlight', JSON.stringify(flight));
       navigate('/mobile-oneway-fare-card');
     } finally {

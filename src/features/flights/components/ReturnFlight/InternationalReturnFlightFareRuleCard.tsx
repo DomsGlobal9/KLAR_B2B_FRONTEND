@@ -172,7 +172,7 @@ export default function InternationalReturnFlightFareRuleCard({
 
       navigate('/booking/traveller-info');
     } catch (err: any) {
-      console.error('Error getting review details:', err);
+
       setError(
         err?.response?.data?.message || err?.message || 'Failed to confirm fare. Please try again.',
       );

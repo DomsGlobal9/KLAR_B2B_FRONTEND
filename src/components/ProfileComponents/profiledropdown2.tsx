@@ -41,7 +41,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps2) {
         }, 100);
       }
     } catch (error) {
-      console.error('Logout failed:', error);
+
       // Even if signOut fails, clear Redux state and reload
       dispatch(reduxLogout());
       window.location.reload();

@@ -35,7 +35,7 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
   const [cancellationPayload, setCancellationPayload] = useState(null);
 
   // Log the booking data for debugging
-  console.log('InsuranceBookingCard received:', booking);
+
 
   const travellers = booking?.travellers || [];
   const passengerNames = getPassengerNames(travellers);
@@ -43,7 +43,7 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
   const status = booking?.status || 'Unknown';
   const bookingStatus = typeof status === 'string' ? status.toLowerCase() : status;
   const bookingId = booking?.bookingId;
-  console.log('44 InsuranceBookingCard Booking ID:', bookingId);
+
 
   const canShowCancelButton = bookingStatus !== 'cancelled' && bookingStatus !== 'CANCELLED';
 
@@ -60,7 +60,7 @@ const InsuranceBookingCard = ({ booking, onViewDetails, onCancelSuccess }) => {
   };
 
   const handleViewDetailsClick = () => {
-    console.log('View Details clicked for booking:', booking);
+
     onViewDetails(booking);
   };
 

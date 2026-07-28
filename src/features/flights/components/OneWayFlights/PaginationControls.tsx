@@ -74,7 +74,7 @@ export default function PaginationControls({
               <button
                 key={pageNum}
                 onClick={() => {
-                  console.log('Clicked page:', pageNum);
+
                   onPageChange(pageNum);
                 }}
                 className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${

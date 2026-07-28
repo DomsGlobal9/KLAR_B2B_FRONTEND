@@ -136,7 +136,7 @@ const MultiCityFlightcard: React.FC = () => {
         sessionStorage.setItem('multiCityRouteStates', JSON.stringify(initialStates));
       }
     } catch (error) {
-      console.error('Error loading route states:', error);
+
     }
   };
 
@@ -181,7 +181,7 @@ const MultiCityFlightcard: React.FC = () => {
 
         loadRouteStates();
       } catch (error) {
-        console.error('Error loading data:', error);
+
       } finally {
         setIsLoading(false);
       }
@@ -240,13 +240,13 @@ const MultiCityFlightcard: React.FC = () => {
         return;
       }
 
-      console.log('Fare IDs to review:', fareIds);
+
 
       const response = await getReviewDetails({
         priceIds: fareIds,
       });
 
-      console.log('Review API response:', response);
+
 
       if (response.success) {
         sessionStorage.setItem('reviewData', JSON.stringify(response));
@@ -256,7 +256,7 @@ const MultiCityFlightcard: React.FC = () => {
         alert(response.message || 'Failed to get review details. Please try again.');
       }
     } catch (error) {
-      console.error('Error calling review API:', error);
+
       alert('An error occurred. Please try again.');
     } finally {
       setIsContinuing(false);
@@ -311,7 +311,7 @@ const MultiCityFlightcard: React.FC = () => {
         alert('Failed to fetch fare details. Please try again.');
       }
     } catch (error) {
-      console.error('Error fetching fare details:', error);
+
       alert('An error occurred. Please try again.');
     } finally {
       setSelectingFlight(null);
@@ -387,7 +387,7 @@ const MultiCityFlightcard: React.FC = () => {
         alert('Failed to fetch fare details. Please try again.');
       }
     } catch (error) {
-      console.error('Error fetching fare details:', error);
+
       alert('An error occurred. Please try again.');
     } finally {
       setSelectingFlight(null);

@@ -34,7 +34,7 @@ export const getVisaPlans = async () => {
     const response = await visaApiClient.get('/plans');
     return response.data;
   } catch (error: any) {
-    console.error('Fetch Visa Plans Error:', error?.response?.data || error.message);
+
     throw error;
   }
 };
@@ -50,7 +50,7 @@ export const submitVisaApplicationForm = async (payload: any) => {
     const response = await visaApiClient.post('/submit', payload);
     return response.data;
   } catch (error: any) {
-    console.error('Submit Visa Application Error:', error?.response?.data || error.message);
+
     throw error;
   }
 };

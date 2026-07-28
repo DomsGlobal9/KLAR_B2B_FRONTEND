@@ -70,7 +70,7 @@ const LoginPage = () => {
   };
 
   const handleContactSupport = () => {
-    console.log('Contacting support...');
+
     // navigate('/support');
   };
 

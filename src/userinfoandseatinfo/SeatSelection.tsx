@@ -147,7 +147,7 @@ export default function SeatSelection({
           setReviewData(parsedData);
         }
       } catch (error) {
-        console.error('Error parsing onewayReviewData:', error);
+
       }
     };
 
@@ -201,10 +201,10 @@ export default function SeatSelection({
         const response = await getUserWallet();
         if (response?.data?.success) {
           setWalletData(response.data.data);
-          console.log('Wallet Data:', response.data.data);
+
         }
       } catch (error) {
-        console.error('Failed to fetch wallet:', error);
+
       }
     };
 
@@ -224,34 +224,34 @@ export default function SeatSelection({
 
     setAvailableSegments((prev) => {
       if (prev.length === 0) {
-        console.log('Setting availableSegments from price data (fallback):', segmentIds);
+
         return segmentIds;
       }
-      console.log('Keeping existing availableSegments from seat map:', prev);
+
       return prev;
     });
   }, []);
 
   useEffect(() => {
     const storedTravelerInfo = sessionStorage.getItem('travelerInfo');
-    console.log('Raw storedTravelerInfo:', storedTravelerInfo);
+
 
     if (storedTravelerInfo) {
       try {
         const parsedInfo = JSON.parse(storedTravelerInfo);
-        console.log('Parsed traveler info structure:', parsedInfo);
+
         setTravelerInfo(parsedInfo);
 
         let totalTravelers = 0;
 
         if (parsedInfo.travelers && Array.isArray(parsedInfo.travelers)) {
           totalTravelers = parsedInfo.travelers.length;
-          console.log('Found travelers array, count:', totalTravelers);
+
         } else if (parsedInfo.passengers && Array.isArray(parsedInfo.passengers)) {
           totalTravelers = parsedInfo.passengers.filter(
             (p: any) => p.type === 'adult' || p.type === 'child' || p.age >= 2,
           ).length;
-          console.log('Found passengers array, count:', totalTravelers);
+
         } else if (
           parsedInfo.travelers &&
           typeof parsedInfo.travelers === 'object' &&
@@ -260,12 +260,12 @@ export default function SeatSelection({
           const adults = parseInt(parsedInfo.travelers.adults) || 0;
           const children = parseInt(parsedInfo.travelers.children) || 0;
           totalTravelers = adults + children;
-          console.log('Found travelers object with adults/children:', totalTravelers);
+
         } else if (('adults' in parsedInfo || 'children' in parsedInfo) && !parsedInfo.travelers) {
           const adults = parseInt(parsedInfo.adults) || 0;
           const children = parseInt(parsedInfo.children) || 0;
           totalTravelers = adults + children;
-          console.log('Found adults/children in root:', totalTravelers);
+
         } else {
           let adultCount = 0;
           let childCount = 0;
@@ -294,24 +294,24 @@ export default function SeatSelection({
 
         if (totalTravelers === 0 && Array.isArray(parsedInfo)) {
           totalTravelers = parsedInfo.length;
-          console.log('ParsedInfo is an array, length:', totalTravelers);
+
         }
 
         if (totalTravelers === 0) {
           totalTravelers = 1;
-          console.log('No traveler data found, defaulting to 1');
+
         }
 
-        console.log('Setting travelerCount to:', totalTravelers);
+
         setTravelerCount(totalTravelers);
         setMaxSelections(totalTravelers);
       } catch (error) {
-        console.error('Error parsing travelerInfo:', error);
+
         setTravelerCount(1);
         setMaxSelections(1);
       }
     } else {
-      console.log('No travelerInfo found in sessionStorage');
+
       setTravelerCount(1);
       setMaxSelections(1);
     }
@@ -323,22 +323,22 @@ export default function SeatSelection({
         const bookingId = sessionStorage.getItem('bookingId');
 
         if (!bookingId) {
-          console.warn('No booking ID found for seat map API');
+
           setSeatApiError(true);
           return;
         }
 
-        console.log('Calling seat map API for bookingId:', bookingId);
+
         const response = await getSeatDetails({ bookingId: bookingId });
 
         if (response && response.success === true && response.data?.tripSeatMap) {
           processSeatMapData(response);
         } else {
-          console.error('Seat map API returned error or no data');
+
           setSeatApiError(true);
         }
       } catch (error) {
-        console.error('Failed to fetch seat map:', error);
+
         setSeatApiError(true);
       }
     };
@@ -404,12 +404,12 @@ export default function SeatSelection({
   }, [travelerCount, availableSegments]);
 
   useEffect(() => {
-    console.log('=== SEAT MAP DEBUGGING ===');
-    console.log('1. seatMapData prop:', seatMapData);
-    console.log('2. seatMapData type:', typeof seatMapData);
+
+
+
 
     const stored = sessionStorage.getItem('seatMapResponse');
-    console.log('3. Stored in sessionStorage:', stored ? 'Yes' : 'No');
+
 
     if (stored) {
       const parsed = JSON.parse(stored);
@@ -496,20 +496,20 @@ export default function SeatSelection({
     const stored = sessionStorage.getItem('seatMapResponse');
     if (stored) {
       const parsed = JSON.parse(stored);
-      console.log('=== ACTUAL STORED SEAT MAP DATA ===');
-      console.log('Full stored object:', parsed);
-      console.log('Stored data property:', parsed.data);
-      console.log('Stored data type:', typeof parsed.data);
+
+
+
+
 
       if (parsed.data) {
-        console.log('Data keys:', Object.keys(parsed.data));
+
         if (parsed.data.tripSeatMap) {
-          console.log('Found tripSeatMap in data');
+
         } else if (parsed.data.seatMap) {
-          console.log('Found seatMap in data');
+
         } else {
-          console.log('Looking for any array or object that might contain seats');
-          console.log('First level of data:', parsed.data);
+
+
         }
       }
     }
@@ -559,8 +559,8 @@ export default function SeatSelection({
   }, [selectedSeatsPerTravelerPerSegment, currentSegmentId, allSegmentsSeatMaps]);
 
   useEffect(() => {
-    console.log('📊 Available segments in SeatSelectionComponent:', availableSegments);
-    console.log('📊 Number of segments:', availableSegments.length);
+
+
   }, [availableSegments]);
 
   const handleTimerExpiredRedirect = () => {
@@ -587,18 +587,18 @@ export default function SeatSelection({
   const loadMealsAndBaggage = async () => {
     try {
       const ancillarySessionId = sessionStorage.getItem('ancillarySessionId');
-      console.log('🔍 [Meals&Baggages] ancillarySessionId:', ancillarySessionId);
+
 
       if (!ancillarySessionId) {
-        console.warn('⚠️ No ancillarySessionId found - cannot fetch meals and baggage');
+
         setIsMealAvailable(false);
         setIsBaggageAvailable(false);
         return;
       }
 
-      console.log('📞 [Meals&Baggages] Calling API with ancillarySessionId:', ancillarySessionId);
+
       const response = await getMealsAndBaggages(ancillarySessionId);
-      console.log('✅ [Meals&Baggages] Full API Response:', JSON.stringify(response, null, 2));
+
 
       if (response && response.success === true && response.data) {
         const mealsMapLocal: { [segmentId: string]: any[] } = {};
@@ -607,10 +607,10 @@ export default function SeatSelection({
         const allSegmentIdsFromAPI: string[] = [];
 
         if (Array.isArray(response.data)) {
-          console.log(`📦 Processing ${response.data.length} itinerary/ies`);
+
 
           response.data.forEach((itinerary: any, itineraryIndex: number) => {
-            console.log(`  📍 Itinerary ${itineraryIndex + 1}:`, itinerary);
+
 
             let itinerarySegments = [];
 
@@ -621,7 +621,7 @@ export default function SeatSelection({
             }
 
             if (itinerarySegments.length === 0) {
-              console.warn(`  ⚠️ No segments found in itinerary ${itineraryIndex + 1}`);
+
               return;
             }
 
@@ -660,7 +660,7 @@ export default function SeatSelection({
                   isWCAG: meal.isWCAG || false,
                 }));
               } else {
-                console.log(`      🍽️ No meals found for segment ${segmentId}`);
+
               }
 
               if (segment.baggage && Array.isArray(segment.baggage) && segment.baggage.length > 0) {
@@ -676,12 +676,12 @@ export default function SeatSelection({
                     baggage.description || baggage.desc || baggage.name || 'Extra Baggage',
                 }));
               } else {
-                console.log(`      🧳 No baggage found for segment ${segmentId}`);
+
               }
             });
           });
         } else if (response.data.segments && Array.isArray(response.data.segments)) {
-          console.log('📦 Processing response.data.segments directly');
+
           response.data.segments.forEach((segment: any, idx: number) => {
             const segmentId = segment.segmentId || segment.id;
             if (segmentId) {
@@ -691,14 +691,14 @@ export default function SeatSelection({
             }
           });
         } else {
-          console.warn('⚠️ Unexpected response.data format:', response.data);
+
         }
 
         const uniqueSegmentIds = [...new Set(allSegmentIdsFromAPI)];
-        console.log('📊 FINAL EXTRACTED DATA:');
-        console.log('  - Unique segment IDs:', uniqueSegmentIds);
-        console.log('  - Segments with meals:', Object.keys(mealsMapLocal));
-        console.log('  - Segments with baggage:', Object.keys(baggageMapLocal));
+
+
+
+
 
         setMealsBySegment(mealsMapLocal);
         setBaggageBySegment(baggageMapLocal);
@@ -748,19 +748,19 @@ export default function SeatSelection({
         setIsMealAvailable(hasAnyMeals);
         setIsBaggageAvailable(hasAnyBaggage);
 
-        console.log('✅ Meals & Baggage loading complete!');
-        console.log('  - Total segments:', uniqueSegmentIds.length);
-        console.log('  - Segments with meals:', mealSegIds.length);
-        console.log('  - Segments with baggage:', baggageSegIds.length);
+
+
+
+
       } else {
-        console.warn('⚠️ Unexpected response structure from getMealsAndBaggages:', response);
+
         setIsMealAvailable(false);
         setIsBaggageAvailable(false);
         setMealOptions([]);
         setBaggageOptions([]);
       }
     } catch (error) {
-      console.error('❌ Failed to load meals and baggage:', error);
+
       setIsMealAvailable(false);
       setIsBaggageAvailable(false);
       setMealOptions([]);
@@ -769,7 +769,7 @@ export default function SeatSelection({
   };
 
   useEffect(() => {
-    console.log('🔄 [Meals&Baggages] useEffect triggered - selectedClass:', selectedClass);
+
     loadMealsAndBaggage();
   }, [selectedClass]);
 
@@ -785,7 +785,7 @@ export default function SeatSelection({
     const interval = setInterval(() => {
       const sid = sessionStorage.getItem('ancillarySessionId');
       if ((sid && !mealsBySegment) || Object.keys(mealsBySegment).length === 0) {
-        console.log('🔄 [Meals&Baggages] ancillarySessionId found via polling, loading...');
+
         loadMealsAndBaggage();
         clearInterval(interval);
       }
@@ -797,8 +797,8 @@ export default function SeatSelection({
   }, []);
 
   useEffect(() => {
-    console.log('📊 CURRENT SELECTED SEATS SUMMARY:');
-    console.log('Total seats in array:', selectedSeatPrices.length);
+
+
     selectedSeatPrices.forEach((seat, index) => {
       console.log(
         `  Seat ${index + 1}: ${seat.seatNumber} on segment ${seat.segmentId} - Price: ₹${seat.price} - Key: ${seat.uniqueKey}`,
@@ -814,20 +814,20 @@ export default function SeatSelection({
 
   const processSeatMapData = (apiResponse: any) => {
     try {
-      console.log('🔍 Processing seat map data from API:', apiResponse);
+
 
       setSeatApiError(false);
       sessionStorage.removeItem('seatMapError');
 
       if (!apiResponse) {
-        console.error('❌ No API response provided');
+
         setSeats([]);
         setSeatApiError(true);
         return;
       }
 
       if (apiResponse.success === false) {
-        console.error('❌ API returned success: false');
+
         setSeats([]);
         setSeatApiError(true);
         return;
@@ -837,22 +837,22 @@ export default function SeatSelection({
 
       if (apiResponse?.data?.tripSeatMap?.tripSeat) {
         tripSeatMapData = apiResponse.data.tripSeatMap.tripSeat;
-        console.log('✅ Found seat map in data.tripSeatMap.tripSeat');
+
       } else if (apiResponse?.tripSeatMap?.tripSeat) {
         tripSeatMapData = apiResponse.tripSeatMap.tripSeat;
-        console.log('✅ Found seat map in tripSeatMap.tripSeat');
+
       } else if (apiResponse?.tripSeat) {
         tripSeatMapData = apiResponse.tripSeat;
-        console.log('✅ Found seat map in tripSeat');
+
       } else if (apiResponse?.data?.data?.tripSeatMap?.tripSeat) {
         tripSeatMapData = apiResponse.data.data.tripSeatMap.tripSeat;
-        console.log('✅ Found seat map in data.data.tripSeatMap.tripSeat');
+
       }
 
-      console.log('📊 Seat map data after extraction:', tripSeatMapData);
+
 
       if (!tripSeatMapData || Object.keys(tripSeatMapData).length === 0) {
-        console.error('❌ No seat map data found in API response');
+
         setSeats([]);
         setSeatApiError(true);
         return;
@@ -868,16 +868,16 @@ export default function SeatSelection({
 
       seatMapSegmentIds.forEach((segmentId) => {
         const segmentData = tripSeatMapData[segmentId];
-        console.log(`📊 Processing segment ${segmentId}`);
+
 
         let sInfoArray = segmentData?.sInfo;
 
         if (!sInfoArray || !Array.isArray(sInfoArray)) {
-          console.warn(`⚠️ No sInfo array for segment ${segmentId}`);
+
           return;
         }
 
-        console.log(`📊 Segment ${segmentId} has ${sInfoArray.length} seats`);
+
 
         const mappedSeats: Seat[] = [];
 
@@ -920,24 +920,24 @@ export default function SeatSelection({
             return a.column.localeCompare(b.column);
           });
           allSeatMaps[segmentId] = sortedSeats;
-          console.log(`✅ Segment ${segmentId}: ${sortedSeats.length} seats processed`);
+
         } else {
-          console.warn(`⚠️ No valid seats found for segment ${segmentId}`);
+
         }
       });
 
       if (Object.keys(allSeatMaps).length === 0) {
-        console.error('❌ No seat maps were processed successfully');
+
         setSeats([]);
         setSeatApiError(true);
         return;
       }
 
-      console.log('🎯 Setting allSegmentsSeatMaps with keys:', Object.keys(allSeatMaps));
+
       setAllSegmentsSeatMaps(allSeatMaps);
 
       const segmentsFromSeatMap = Object.keys(allSeatMaps);
-      console.log('🎯 Setting availableSegments to ONLY seat map segments:', segmentsFromSeatMap);
+
       setAvailableSegments(segmentsFromSeatMap);
 
       sessionStorage.setItem('availableSegmentsFromSeatMap', JSON.stringify(segmentsFromSeatMap));
@@ -945,14 +945,14 @@ export default function SeatSelection({
 
       const firstSegmentWithSeatMap = segmentsFromSeatMap[0];
       if (firstSegmentWithSeatMap && allSeatMaps[firstSegmentWithSeatMap]) {
-        console.log(`🎯 Setting currentSegmentId to: ${firstSegmentWithSeatMap}`);
+
         setCurrentSegmentId(firstSegmentWithSeatMap);
         setSeats(allSeatMaps[firstSegmentWithSeatMap]);
       } else {
-        console.warn('⚠️ No valid first segment found to set as current');
+
       }
     } catch (error) {
-      console.error('❌ Failed to process seat map data:', error);
+
       setSeats([]);
       setSeatApiError(true);
     }
@@ -1009,7 +1009,7 @@ export default function SeatSelection({
 
   useEffect(() => {
     if (selectedSeatPrices.length > 0) {
-      console.log('=== CURRENT SEAT SELECTIONS ===');
+
       selectedSeatPrices.forEach((seat, index) => {
         console.log(`Seat ${index + 1}:`, {
           seatNumber: seat.seatId || seat.seatNumber,
@@ -1017,10 +1017,10 @@ export default function SeatSelection({
           price: seat.price,
         });
       });
-      console.log('Total seats selected:', selectedSeatPrices.length);
-      console.log('================================');
+
+
     } else {
-      console.log('No seats currently selected');
+
     }
   }, [selectedSeatPrices]);
 
@@ -1053,7 +1053,7 @@ export default function SeatSelection({
 
       return null;
     } catch (error) {
-      console.error('Error getting flight info:', error);
+
       return null;
     }
   };
@@ -1084,37 +1084,37 @@ export default function SeatSelection({
       const baggageBySegmentFromStorage = JSON.parse(
         sessionStorage.getItem('baggageBySegment') || '{}',
       );
-      console.log('=== MEALS BY SEGMENT STORED ===');
-      console.log(JSON.stringify(mealsBySegmentFromStorage, null, 2));
-      console.log('=== BAGGAGE BY SEGMENT STORED ===');
-      console.log(JSON.stringify(baggageBySegmentFromStorage, null, 2));
+
+
+
+
 
       const addonsTotal = seatTotal + mealResult.total + baggageResult.total;
 
-      console.log('🔍 DETAILED ADDONS BREAKDOWN:');
-      console.log('Seat Prices Array:', selectedSeatPrices);
+
+
       selectedSeatPrices.forEach((item) => {
-        console.log(`Seat ${item.seatId}: ${item.price}`);
+
       });
 
-      console.log('Meals Per Traveler Per Segment:', selectedMealsPerTravelerPerSegment);
+
       Object.entries(selectedMealsPerTravelerPerSegment).forEach(([tIdx, segments]) => {
         Object.entries(segments).forEach(([segId, meals]) => {
           Object.entries(meals).forEach(([mealId, qty]) => {
             if (qty > 0) {
-              console.log(`Traveler ${tIdx}, Segment ${segId}, Meal ${mealId}: Qty ${qty}`);
+
             }
           });
         });
       });
 
-      console.log('Baggage Per Traveler Per Segment:', selectedBaggagePerTravelerPerSegment);
 
-      console.log('=== ADD-ONS TOTAL ===');
-      console.log('Seat Total:', seatTotal);
-      console.log('Meal Total:', mealResult.total, `(${mealResult.itemCount} items)`);
-      console.log('Baggage Total:', baggageResult.total, `(${baggageResult.itemCount} items)`);
-      console.log('Total Add-ons:', addonsTotal);
+
+
+
+
+
+
 
       let originalTripjackPrice = 0;
 
@@ -1137,7 +1137,7 @@ export default function SeatSelection({
 
       const tripjackPriceWithAddons = originalTripjackPrice + addonsTotal;
 
-      console.log('🔍 DEBUGGING ORIGINAL PRICE SOURCES:');
+
       console.log(
         'priceData?.data?.totalPrice?.totalFare:',
         priceData?.data?.totalPrice?.totalFare,
@@ -1150,22 +1150,22 @@ export default function SeatSelection({
         'reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare:',
         reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare,
       );
-      console.log('Selected originalTripjackPrice:', originalTripjackPrice);
 
-      console.log('Original Tripjack Price (without addons):', originalTripjackPrice);
-      console.log('Tripjack Price WITH addons:', tripjackPriceWithAddons);
+
+
+
 
       let markupAmount = manualMarkup || 0;
 
       const roundedMarkup = Math.round(markupAmount * 100) / 100;
       const totalPriceValue = Math.round((tripjackPriceWithAddons + roundedMarkup) * 100) / 100;
 
-      console.log('=== AMOUNTS FOR BOOKING API ===');
-      console.log('Original Tripjack Price (no addons):', originalTripjackPrice);
-      console.log('Addons Total:', addonsTotal);
-      console.log('Tripjack Price (with addons):', tripjackPriceWithAddons);
-      console.log('Markup Amount:', roundedMarkup);
-      console.log('Final Total Price:', totalPriceValue);
+
+
+
+
+
+
 
       const travellersForUpdate = buildTravelersForUpdate(
         travelerInfo,
@@ -1262,7 +1262,7 @@ export default function SeatSelection({
         });
       }
     } catch (error: any) {
-      console.error('Booking failed:', error);
+
       let errorMessage = 'Unable to complete your booking. Please try again.';
       if (error.message?.includes('network') || error.message?.includes('fetch')) {
         errorMessage = 'Network connection issue. Please check your internet and try again.';
@@ -1337,7 +1337,7 @@ export default function SeatSelection({
               key: segmentId,
               code: seatId,
             });
-            console.log(`  - Seat: ${seatId} on segment ${segmentId}`);
+
           }
         });
       }
@@ -1392,7 +1392,7 @@ export default function SeatSelection({
               }
             }
           } catch (error) {
-            console.error('Error getting meal code:', error);
+
           }
 
           if (mealId.match(/^[A-Z]{3,4}$/)) {
@@ -1412,7 +1412,7 @@ export default function SeatSelection({
                   code: mealCode,
                 });
               }
-              console.log(`  - Meal: ${mealCode} (x${quantity}) on segment ${segmentId}`);
+
             }
           });
         });
@@ -1473,7 +1473,7 @@ export default function SeatSelection({
               }
             }
           } catch (error) {
-            console.error('Error getting baggage code:', error);
+
           }
 
           return baggageId;
@@ -1515,7 +1515,7 @@ export default function SeatSelection({
                   code: bagCode,
                 });
               }
-              console.log(`  - Baggage: ${bagCode} (x${quantity}) on segment ${segmentId}`);
+
               baggageAddedForJourney[journeyIndex] = true;
             }
           });
@@ -1560,7 +1560,7 @@ export default function SeatSelection({
 
       return 0;
     } catch (error) {
-      console.error('Error calculating total base fare:', error);
+
       return 0;
     }
   };
@@ -1607,7 +1607,7 @@ export default function SeatSelection({
               key: segmentId,
               code: seatId,
             });
-            console.log(`  - Seat: ${seatId} on segment ${segmentId}`);
+
           }
         });
       }
@@ -1661,7 +1661,7 @@ export default function SeatSelection({
               }
             }
           } catch (error) {
-            console.error('Error getting meal code:', error);
+
           }
 
           return mealId;
@@ -1677,7 +1677,7 @@ export default function SeatSelection({
                   code: mealCode,
                 });
               }
-              console.log(`  - Meal: ${mealCode} (x${quantity}) on segment ${segmentId}`);
+
             }
           });
         });
@@ -1723,7 +1723,7 @@ export default function SeatSelection({
               }
             }
           } catch (error) {
-            console.error('Error getting baggage code:', error);
+
           }
           return baggageId;
         };
@@ -1764,7 +1764,7 @@ export default function SeatSelection({
                   code: bagCode,
                 });
               }
-              console.log(`  - Baggage: ${bagCode} (x${quantity}) on segment ${segmentId}`);
+
               baggageAddedForJourney[journeyIndex] = true;
             }
           });
@@ -1843,7 +1843,7 @@ export default function SeatSelection({
       }
     }
 
-    console.log('Built travelers:', JSON.stringify(travelers, null, 2));
+
     return travelers;
   };
 

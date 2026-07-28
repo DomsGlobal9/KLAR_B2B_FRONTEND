@@ -138,7 +138,7 @@ export const UpdateRMModal: React.FC<UpdateRMModalProps> = ({ isOpen, onClose, o
         setApiError(response.data.message || 'Failed to update RM');
       }
     } catch (error: any) {
-      console.error('Update RM failed:', error);
+
       setApiError(
         error.response?.data?.message || error.message || 'Failed to update RM. Please try again.',
       );

@@ -314,12 +314,12 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       if (response.data?.sessionId) {
         sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
-        console.log('Stored sessionId from response.data:', response.data.sessionId);
+
       } else if (response.sessionId) {
         sessionStorage.setItem('onewayFlightSessionId', response.sessionId);
-        console.log('Stored sessionId from response:', response.sessionId);
+
       } else {
-        console.warn('No sessionId found in response:', response);
+
       }
 
       if (response.data?.sessionId) {
@@ -368,7 +368,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         setHasMore(false);
       }
     } catch (err: any) {
-      console.error('Error fetching flights:', err);
+
 
       if (err.code === 'NETWORK_ERROR') {
         error(
@@ -499,7 +499,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
   };
 
   const handleFilteredFlights = (filteredFlightsData: any) => {
-    console.log('Filtered flights data received:', filteredFlightsData);
+
 
     let flightsData = [];
 

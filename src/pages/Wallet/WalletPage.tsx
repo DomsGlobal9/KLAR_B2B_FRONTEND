@@ -61,7 +61,7 @@ const WalletPage: React.FC = () => {
 
       setIsAddFundsOpen(false);
     } catch (error) {
-      console.error('Failed to add funds via API:', error);
+
       alert('Failed to add funds. Please try again.');
     }
   };
@@ -94,7 +94,7 @@ const WalletPage: React.FC = () => {
       dispatch(fetchWalletData());
       dispatch(fetchTransactionHistory());
     } catch (error: any) {
-      console.error('Withdrawal failed:', error);
+
       // Ensure we're setting a string as the error
       const errorMessage =
         typeof error === 'string' ? error : error.message || 'Failed to process withdrawal';

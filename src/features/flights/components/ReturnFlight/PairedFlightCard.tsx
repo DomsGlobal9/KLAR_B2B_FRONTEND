@@ -152,10 +152,10 @@ export default function FlightCard({
                   const segmentId = flight.searchId?.toString().split(',')[0];
                   if (segmentId) {
                     const flightDetails = await getFlightDetailsBySegmentId(segmentId);
-                    console.log('Flight details fetched:', flightDetails);
+
                   }
                 } catch (error) {
-                  console.error('Error fetching flight details:', error);
+
                 }
 
                 // Call the onSelect function to update UI

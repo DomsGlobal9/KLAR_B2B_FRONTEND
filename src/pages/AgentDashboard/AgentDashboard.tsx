@@ -47,7 +47,7 @@ const AgentDashboard: React.FC = () => {
         dispatch(fetchTransactionHistory(3)).unwrap(),
       ]);
     } catch (error) {
-      console.error('Failed to fetch wallet balance:', error);
+
     } finally {
       setLoading(false);
     }
@@ -72,7 +72,7 @@ const AgentDashboard: React.FC = () => {
       // Close modal
       setIsAddFundsOpen(false);
     } catch (error) {
-      console.error('Failed to add funds via dashboard API:', error);
+
       alert('Failed to add funds. Please try again.');
     }
   };

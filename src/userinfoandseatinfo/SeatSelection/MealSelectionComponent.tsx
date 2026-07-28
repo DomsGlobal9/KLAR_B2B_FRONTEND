@@ -35,7 +35,7 @@ const extractMealsFromSegment = (segmentId: string): any[] => {
     }
     return [];
   } catch (error) {
-    console.error('Error extracting meals:', error);
+
     return [];
   }
 };

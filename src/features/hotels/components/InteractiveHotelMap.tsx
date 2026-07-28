@@ -209,7 +209,7 @@ export default function InteractiveHotelMap({
         if (status === window.google.maps.DirectionsStatus.OK && result) {
           setDirections(result);
         } else {
-          console.error(`Directions error: ${status}`);
+
           setDirections(null);
         }
       },

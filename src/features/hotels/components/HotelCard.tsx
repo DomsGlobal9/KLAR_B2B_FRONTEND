@@ -192,7 +192,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
     try {
       recentHotels = JSON.parse(localStorage.getItem('recentHotels') || '[]');
     } catch (e) {
-      console.error('Error parsing recentHotels:', e);
+
       localStorage.removeItem('recentHotels');
     }
 
@@ -215,7 +215,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
       const updated = [newEntry, ...filtered].slice(0, 10);
       localStorage.setItem('recentHotels', JSON.stringify(updated));
     } catch (e) {
-      console.error('Error in saveToRecent:', e);
+
     }
   };
 

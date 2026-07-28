@@ -61,7 +61,7 @@ const PackageBookingScreen: React.FC = () => {
     if (savedData) {
       try {
         const data = JSON.parse(savedData);
-        console.log('🔄 Restoring booking data after login:', data);
+
         
         // Restore all the data
         if (data.guests) setGuests(data.guests);
@@ -79,9 +79,9 @@ const PackageBookingScreen: React.FC = () => {
         sessionStorage.removeItem(REDIRECT_KEY);
         localStorage.removeItem(REDIRECT_KEY);
         
-        console.log('✅ Booking data restored successfully!');
+
       } catch (error) {
-        console.error('Error restoring booking data:', error);
+
       }
     }
   }, []);
@@ -121,11 +121,11 @@ const PackageBookingScreen: React.FC = () => {
     // ✅ Check if user is authenticated
     if (!isAuthenticated) {
       e.preventDefault();
-      console.log('🔴 User not authenticated - Redirecting to login');
+
       
       // ✅ Get the ACTUAL current URL with all parameters
       const currentUrl = location.pathname + location.search;
-      console.log('📍 Current URL:', currentUrl);
+
       
       // ✅ Save ALL booking data to sessionStorage
       const bookingData = {
@@ -140,13 +140,13 @@ const PackageBookingScreen: React.FC = () => {
         haveGst: haveGst
       };
       sessionStorage.setItem('packageBookingData', JSON.stringify(bookingData));
-      console.log('💾 Booking data saved:', bookingData);
+
       
       // ✅ STORE THE REDIRECT URL IN SESSIONSTORAGE WITH THE KEY
       // Key: 'redirectAfterLogin', Value: '/package/booking?packageId=123'
       sessionStorage.setItem(REDIRECT_KEY, currentUrl);
       localStorage.setItem(REDIRECT_KEY, currentUrl);
-      console.log('🔑 redirectAfterLogin saved to sessionStorage:', currentUrl);
+
       
       // ✅ Redirect to login page with URL parameter as backup
       window.location.href = `/b2b?redirect=${encodeURIComponent(currentUrl)}`;
@@ -154,7 +154,7 @@ const PackageBookingScreen: React.FC = () => {
     }
 
     // ✅ If authenticated, proceed with payment
-    console.log('✅ User authenticated - Proceeding to payment');
+
     // The Link will handle navigation
   };
 

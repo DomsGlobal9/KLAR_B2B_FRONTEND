@@ -200,7 +200,7 @@ export default function InternationalMultiFareDetailsCard({
     const fareId = fare.fareId || fare.FareIdentifierType || fare.id;
 
     if (!fareId) {
-      console.error('No fare ID found:', fare);
+
       setFareRuleError('Invalid fare selection. Please try again.');
       return;
     }
@@ -216,7 +216,7 @@ export default function InternationalMultiFareDetailsCard({
         id: fareId,
       });
 
-      console.log('The FARE RULE:\n', response);
+
 
       if (!response || (!response.fareRule && !response.data)) {
         throw new Error('No fare rule data received');
@@ -232,7 +232,7 @@ export default function InternationalMultiFareDetailsCard({
         setShowFareRuleCard(true);
       }
     } catch (error: any) {
-      console.error('Failed to fetch fare rule:', error);
+
       setFareRuleError(
         error?.response?.data?.message ||
           error?.message ||

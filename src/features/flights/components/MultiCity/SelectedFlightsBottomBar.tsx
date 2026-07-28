@@ -56,7 +56,7 @@ export default function SelectedFlightsBottomBar({
 
         setStoredSelections(Array.isArray(filteredSelections) ? filteredSelections : []);
       } catch (error) {
-        console.error('Error parsing stored fare data:', error);
+
         setStoredSelections([]);
       }
     } else {
@@ -197,30 +197,30 @@ export default function SelectedFlightsBottomBar({
         }
       });
 
-      console.log('Collected fare IDs for current segments:', fareIds);
-      console.log('Expected number of fare IDs:', segments.length);
-      console.log('Actual fare IDs count:', fareIds.length);
+
+
+
 
       if (fareIds.length !== segments.length) {
-        console.error(`Mismatch: Got ${fareIds.length} fare IDs but need ${segments.length}`);
+
         setErrorBanner(`Please ensure all ${segments.length} segments have selected flights.`);
         setIsBooking(false);
         return;
       }
 
       if (fareIds.length === 0) {
-        console.error('No fare IDs found');
+
         setErrorBanner('No flight selections found to book. Please select flights.');
         setIsBooking(false);
         return;
       }
 
-      console.log('Calling getReviewDetails with fareIds:', fareIds);
+
 
       // Call the new Review API
       const reviewResponse = await getReviewDetails({ priceIds: fareIds });
       if (reviewResponse.data.mappedData.status.success === false) {
-        console.log('ERROR: Not get review data');
+
         alert('ERROR: Not get review data');
         return;
       }
@@ -228,7 +228,7 @@ export default function SelectedFlightsBottomBar({
       const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
       keysToCheck.forEach((key) => {
         if (sessionStorage.getItem(key)) {
-          console.log(`Clearing existing ${key} from session storage`);
+
           sessionStorage.removeItem(key);
         }
       });
@@ -285,7 +285,7 @@ export default function SelectedFlightsBottomBar({
         // Do NOT call onBookNow() - stay on current page
       }
     } catch (error: any) {
-      console.error('Failed to get review details:', error);
+
 
       // Show error message based on error type
       let errorMessage = 'Something went wrong, please try again.';

@@ -109,7 +109,7 @@ export default function VisaPlans(): React.ReactElement {
 
         try {
           const apiResponse = await getVisaPlans();
-          console.log("Visa Plans API Response:", apiResponse);
+
           let plansList: VisaCard[] = [];
           if (apiResponse && apiResponse.success && Array.isArray(apiResponse.data)) {
             plansList = apiResponse.data;
@@ -121,7 +121,7 @@ export default function VisaPlans(): React.ReactElement {
 
           setVisaCards(plansList);
         } catch (error) {
-          console.error('Failed to resolve custom visa plans array via api endpoint, triggering fallbacks:', error);
+
           setVisaCards(generateDynamicPlans(cleanCountry));
         } finally {
           setLoading(false);
@@ -163,7 +163,7 @@ export default function VisaPlans(): React.ReactElement {
 
   const handleApplyNow = (card: VisaCard) => {
     const targetPlanId = card._id || card.id;
-    console.log('🔑 Selected Visa Plan ID:', targetPlanId);
+
     
     sessionStorage.setItem('redirectAfterLogin', '/visa/form');
     sessionStorage.setItem('selectedVisaPlanId', targetPlanId);

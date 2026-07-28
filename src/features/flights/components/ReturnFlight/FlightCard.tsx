@@ -173,9 +173,9 @@ interface DurationStopsProps {
 }
 
 const DurationStops = ({ duration, stopDetails }: DurationStopsProps) => {
-  console.log('🛑 DurationStops stopDetails:', stopDetails);
+
   const stopDisplay = getStopDisplay(stopDetails);
-  console.log('📝 Final stopDisplay:', stopDisplay);
+
 
   return (
     <div className="flex flex-col items-center w-full">

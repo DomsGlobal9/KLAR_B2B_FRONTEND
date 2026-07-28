@@ -73,11 +73,11 @@ const InsuranceCancellationChargesModal = ({
         type: 'INSURANCE_CANCELLATION',
       };
 
-      console.log('Submitting final confirmation to cancel API:', finalPayload);
+
 
       // 3. Call the /amendment/cancel API
       const response = await cancelInsuranceAmendment(finalPayload);
-      console.log('Final Cancellation response:', response);
+
 
       // Handle success based on your backend response structure
       if (response?.status === true || response?.success === true || response?.statusCode === 200) {
@@ -95,7 +95,7 @@ const InsuranceCancellationChargesModal = ({
         throw new Error(errorMsg);
       }
     } catch (err) {
-      console.error('Error during final cancellation execution:', err);
+
 
       const errorMsg =
         err.response?.data?.message ||

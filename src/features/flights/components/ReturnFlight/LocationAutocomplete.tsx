@@ -62,7 +62,7 @@ export default function LocationAutocomplete({
 
       setSuggestions(locations);
     } catch (error) {
-      console.error('Error fetching locations:', error);
+
       setSuggestions([]);
     } finally {
       setIsLoading(false);

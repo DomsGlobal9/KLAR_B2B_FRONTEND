@@ -21,24 +21,24 @@ const AuthContainer: React.FC = () => {
 
     switch (result.type) {
       case 'DASHBOARD':
-        console.log('Redirecting to dashboard...', result.user);
+
         const from = (location.state as any)?.from?.pathname || '/';
         const search = (location.state as any)?.from?.search || '';
         navigate(from + search, { replace: true });
         break;
 
       case 'VERIFICATION_PENDING':
-        console.log('Verification pending for:', result.email);
+
         break;
 
       case 'BLOCKED':
       case 'REJECTED':
       case 'TOO_MANY_ATTEMPTS':
-        console.log('Login failed:', result.reason);
+
         break;
 
       default:
-        console.log('Login state:', result);
+
     }
   };
 

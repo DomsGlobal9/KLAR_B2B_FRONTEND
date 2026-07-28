@@ -29,7 +29,7 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
       const tripjackAmount =
         data.booking?.tripjackPrice || data.booking?.tripjackPrice || data.price || 0;
 
-      console.log('Tripjack Amount (totalPrice):', tripjackAmount);
+
 
       if (!tripjackAmount || tripjackAmount === 0) {
         alert('Unable to find booking amount. Please contact support.');
@@ -42,9 +42,9 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
         amount: tripjackAmount,
       };
 
-      console.log('Confirm Booking Payload:', confirmPayload);
+
       const confirmResponse = await confirmBooking(confirmPayload);
-      console.log('Confirm Booking Response:', confirmResponse);
+
 
       // Check if confirm was successful - handle different response structures
       const isConfirmSuccess =
@@ -76,12 +76,12 @@ const HoldConfirmationDetailsModal: React.FC<HoldConfirmationDetailsModalProps> 
         alert(errorMsg);
       }
     } catch (error: any) {
-      console.error('Error confirming booking:', error);
+
 
       // Check if the API call was actually successful but response structure is different
       if (error?.response?.data?.status?.success === true) {
         // This might be a successful response that threw an error due to response structure
-        console.log('API call succeeded despite error object');
+
 
         const updatedBookingData = {
           ...data,

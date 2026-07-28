@@ -52,7 +52,7 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         return;
       }
     } else if (formData.tripType === 'round') {
-      console.log('################# THe Formdata for ROUND\n', formData);
+
       if (!formData.fromCode && !formData.from) {
         alert('Please select departure city');
         return;

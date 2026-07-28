@@ -83,7 +83,7 @@ export const CompanyList: React.FC = () => {
         setError('Failed to load companies');
       }
     } catch (error: any) {
-      console.error('Failed to load companies:', error);
+
       setError(error.response?.data?.message || 'Failed to load companies');
     } finally {
       setLoading(false);
@@ -115,7 +115,7 @@ export const CompanyList: React.FC = () => {
       setSelectedCompany(company);
       setIsDetailsModalOpen(true);
     } catch (error: any) {
-      console.error('Failed to fetch company details:', error);
+
       setError(error.response?.data?.message || 'Failed to fetch company details');
     }
 
@@ -149,7 +149,7 @@ export const CompanyList: React.FC = () => {
         setError(response.data.message || 'Failed to update status');
       }
     } catch (error: any) {
-      console.error('Failed to update status:', error);
+
       setError(error.response?.data?.message || 'Failed to update status');
     } finally {
       setUpdatingStatusId(null);

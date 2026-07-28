@@ -111,7 +111,7 @@ const SearchForm: React.FC = () => {
         navigate(searchUrl, { state: { triggerSearch: true } });
       }, 800);
     } catch (error) {
-      console.error('Search failed:', error);
+
       setSearching(false);
     }
   };

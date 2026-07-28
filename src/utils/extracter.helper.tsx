@@ -11,7 +11,7 @@ export const extractSeatPrice = (seatId: string, segmentId: string): number => {
       const seat = segmentData.sInfo.find((s: any) => s.seatNo === seatId);
       if (seat) {
         const price = seat.amount || 0;
-        console.log(`Seat ${seatId} on segment ${segmentId}: ₹${price}`);
+
         return price;
       }
     }
@@ -26,12 +26,12 @@ export const extractSeatPrice = (seatId: string, segmentId: string): number => {
       const seat = row.seats?.find((s: any) => s.seatNo === seatId);
       if (seat) {
         const price = seat.price || seat.amount || 0;
-        console.log(`Seat ${seatId} on segment ${segmentId}: ₹${price}`);
+
         return price;
       }
     }
   }
-  console.warn(`Seat ${seatId} on segment ${segmentId} not found, using 0`);
+
   return 0;
 };
 
@@ -46,7 +46,7 @@ export const extractMealPrice = (mealId: string, segmentId: string, priceData: a
     const index = parseInt(match[1]);
     if (segmentMeals[index]) {
       const price = segmentMeals[index].price || segmentMeals[index].amount || 0;
-      console.log(`Meal ${mealId} on segment ${segmentId} from mealsBySegment: ₹${price}`);
+
       return price;
     }
   }
@@ -64,13 +64,13 @@ export const extractMealPrice = (mealId: string, segmentId: string, priceData: a
       const idx = parseInt(match[1]);
       if (segmentMealsData[idx]) {
         const price = segmentMealsData[idx].amount || segmentMealsData[idx].price || 0;
-        console.log(`Meal ${mealId} on segment ${segmentId} from priceData: ₹${price}`);
+
         return price;
       }
     }
   }
 
-  console.warn(`Meal ${mealId} on segment ${segmentId} not found in any source, using 0`);
+
   return 0;
 };
 
@@ -89,7 +89,7 @@ export const extractBaggagePrice = (
     const index = parseInt(match[1]);
     if (segmentBaggage[index]) {
       const price = segmentBaggage[index].price || segmentBaggage[index].amount || 0;
-      console.log(`Baggage ${baggageId} on segment ${segmentId} from baggageBySegment: ₹${price}`);
+
       return price;
     }
   }
@@ -107,13 +107,13 @@ export const extractBaggagePrice = (
       const idx = parseInt(match[1]);
       if (segmentBaggageData[idx]) {
         const price = segmentBaggageData[idx].amount || segmentBaggageData[idx].price || 0;
-        console.log(`Baggage ${baggageId} on segment ${segmentId} from priceData: ₹${price}`);
+
         return price;
       }
     }
   }
 
-  console.warn(`Baggage ${baggageId} on segment ${segmentId} not found, using 0`);
+
   return 0;
 };
 
@@ -130,7 +130,7 @@ export const calculateTotalBaseFare = (priceData: any, reviewData?: any): number
       reviewData?.mappedData?.totalPriceInfo?.totalFareDetail?.FareComponents?.TotalFare || 0;
   }
 
-  console.log(`Total Base Fare: ₹${totalFare}`);
+
   return totalFare;
 };
 
@@ -146,7 +146,7 @@ export const calculateSeatTotal = (
   for (const seat of selectedSeatPrices) {
     total += seat.price || 0;
   }
-  console.log(`Seat Total from selectedSeatPrices: ₹${total}`);
+
   return total;
 };
 
@@ -171,15 +171,15 @@ export const calculateMealTotal = (
           const itemTotal = price * quantity;
           total += itemTotal;
           itemCount += quantity;
-          console.log(`  Added ${mealId}: ₹${price} x ${quantity} = ₹${itemTotal}`);
+
         } else {
-          console.warn(`  No price found for ${mealId}, skipping`);
+
         }
       });
     });
   });
 
-  console.log(`Meal Total: ₹${total} (${itemCount} items)`);
+
   return { total, itemCount };
 };
 
@@ -205,15 +205,15 @@ export const calculateBaggageTotal = (
             const itemTotal = price * quantity;
             total += itemTotal;
             itemCount += quantity;
-            console.log(`  Added ${baggageId}: ₹${price} x ${quantity} = ₹${itemTotal}`);
+
           } else {
-            console.warn(`  No price found for ${baggageId}, skipping`);
+
           }
         });
       },
     );
   });
 
-  console.log(`Baggage Total: ₹${total} (${itemCount} items)`);
+
   return { total, itemCount };
 };

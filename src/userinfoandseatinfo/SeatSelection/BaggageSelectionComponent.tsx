@@ -64,7 +64,7 @@ const getIncludedBaggageFromAPI = (segmentId: string): any[] => {
     }
     return [];
   } catch (error) {
-    console.error('Error extracting baggage:', error);
+
     return [];
   }
 };
@@ -110,7 +110,7 @@ const getAllBaggageOptions = (): { [segmentId: string]: any[] } => {
 
     return baggageBySegment;
   } catch (error) {
-    console.error('Error getting baggage options:', error);
+
     return {};
   }
 };

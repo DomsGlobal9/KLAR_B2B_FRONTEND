@@ -31,7 +31,7 @@ const TicketActions: React.FC<TicketActionsProps> = ({
 
     // Otherwise use the API
     if (!bookingId) {
-      console.error('❌ No booking ID provided for download');
+
       setDownloadError('Booking ID is required to download the voucher');
       return;
     }
@@ -39,7 +39,7 @@ const TicketActions: React.FC<TicketActionsProps> = ({
     try {
       setIsDownloading(true);
       setDownloadError(null);
-      console.log('📥 Downloading voucher for booking ID:', bookingId);
+
 
       const response = await downloadFlightVoucher(bookingId);
 
@@ -60,9 +60,9 @@ const TicketActions: React.FC<TicketActionsProps> = ({
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      console.log('✅ Voucher downloaded successfully');
+
     } catch (error: any) {
-      console.error('❌ Failed to download voucher:', error);
+
       setDownloadError(error?.message || 'Failed to download voucher. Please try again.');
     } finally {
       setIsDownloading(false);
@@ -76,7 +76,7 @@ const TicketActions: React.FC<TicketActionsProps> = ({
     } else {
 
       if (!bookingId) {
-        console.error('❌ No booking ID provided for email');
+
         return;
       }
       setShowEmailComingSoon(true);
@@ -99,7 +99,7 @@ const TicketActions: React.FC<TicketActionsProps> = ({
           text: `Here is my flight ticket. Booking ID: ${bookingId}`,
           url: window.location.href,
         }).catch((error) => {
-          console.log('Share cancelled or error:', error);
+
         });
       } else {
         // Fallback: copy to clipboard
@@ -119,7 +119,7 @@ const TicketActions: React.FC<TicketActionsProps> = ({
       onAddToCalendar();
     } else {
       // Default calendar functionality
-      console.log('📅 Add to calendar for booking:', bookingId);
+
       alert('Add to calendar feature coming soon!');
     }
   };

@@ -51,7 +51,7 @@ const InsuranceBookingDetailsModal = ({ booking, onClose, onCancelSuccess }) => 
   const [cancellationRemarks, setCancellationRemarks] = useState('');
   const [cancellationPayload, setCancellationPayload] = useState(null);
 
-  console.log('Modal received booking:', booking);
+
 
   if (!booking) {
     return (

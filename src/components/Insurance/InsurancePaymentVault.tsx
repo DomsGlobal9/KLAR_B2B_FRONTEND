@@ -146,7 +146,7 @@ const [reviewData, setReviewData] = useState<any>(() => {
         setWalletBalance(balance);
         setPaymentError(null);
       } catch (error: any) {
-        console.error("Wallet fetch error:", error);
+
         setWalletBalance(0);
         if (error.response?.status === 401) {
           setPaymentError("Session authorization failed. Please refresh your login status.");
@@ -212,7 +212,7 @@ const [reviewData, setReviewData] = useState<any>(() => {
         setPaymentError(response.message || 'Payment failed at provider.');
       }
     } catch (error: any) {
-      console.error('Payment error:', error);
+
       const msg =
         error.response?.data?.message || error.message || 'An error occurred during payment.';
       setPaymentError(msg);

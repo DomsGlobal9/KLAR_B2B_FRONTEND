@@ -40,9 +40,9 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
   };
 
   const handleMobileSearch = async (formData: any) => {
-    console.log('🔍 HomePage - Received formData:', formData);
-    console.log('🔍 HomePage - Trip type in formData:', formData.tripType);
-    console.log('🔍 HomePage - Current state tripType:', tripType);
+
+
+
 
     // Validation based on trip type
     if (formData.tripType === 'oneway') {
@@ -133,16 +133,16 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         delete payload.searchModifiers.pft;
       }
 
-      console.log('📤 Sending payload to API:', payload);
-      console.log('🎯 Trip type for API call:', formData.tripType);
+
+
 
       // Choose the appropriate API based on trip type
       let response;
       if (formData.tripType === 'round') {
-        console.log('🔵🔵🔵 Calling RETURN flight API');
+
         response = await searchReturnFlights(payload);
       } else if (formData.tripType === 'multi') {
-        console.log('🟣🟣🟣 Calling MULTI-CITY flight API');
+
         const multiCityPayload = {
           cabinClass: payload.cabinClass,
           paxInfo: payload.paxInfo,
@@ -154,11 +154,11 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         };
         response = await searchMultiCityFlights(multiCityPayload);
       } else {
-        console.log('🟢🟢🟢 Calling ONEWAY flight API');
+
         response = await searchOneWayFlights(payload);
       }
 
-      console.log('📥 API Response:', response);
+
 
       if (response.success === true) {
         const totalPassengers =
@@ -223,13 +223,13 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
 
         // Navigate based on trip type
         if (formData.tripType === 'oneway') {
-          console.log('🟢 Navigating to oneway-mobile');
+
           navigate('/mobile-oneway-card');
         } else if (formData.tripType === 'round') {
-          console.log('🔵🔵🔵 Navigating to mobile-return-card');
+
           navigate('/mobile-return-card');
         } else if (formData.tripType === 'multi') {
-          console.log('🟣 Navigating to multi-mobile');
+
           navigate('/flights/multi-mobile');
         }
       } else {
@@ -238,7 +238,7 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         alert(errorMessage);
       }
     } catch (error: any) {
-      console.error('❌ Search error:', error);
+
       if (error?.code === 'NETWORK_ERROR') {
         alert('Network error. Please check your internet connection.');
       } else if (error?.response?.status === 500) {

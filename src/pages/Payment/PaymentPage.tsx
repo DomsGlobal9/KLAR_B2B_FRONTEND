@@ -197,7 +197,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
         }
       }
     } catch (error) {
-      console.error('Error reading from sessionStorage:', error);
+
     }
     return defaultFlightDetails;
   };
@@ -219,7 +219,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
         }
       }
     } catch (error) {
-      console.error('Error reading price details:', error);
+
     }
     return defaultPriceDetails;
   };
@@ -235,7 +235,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
         };
       }
     } catch (error) {
-      console.error('Error reading contact details:', error);
+
     }
     return defaultUserDetails;
   };
@@ -247,7 +247,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
         return JSON.parse(travelers);
       }
     } catch (error) {
-      console.error('Error reading travelers info:', error);
+
     }
     return null;
   };
@@ -317,8 +317,8 @@ const PaymentPage: React.FC<PaymentPageProps> = ({
   };
 
   const handleSendPaymentLink = () => {
-    console.log('Sending payment link via:', sendMethod);
-    console.log('To:', sendMethod === 'whatsapp' ? phoneNumber : emailAddress);
+
+
     setShowPaymentLinkModal(false);
 
     setPaymentSuccess(true);

@@ -285,7 +285,7 @@ export default function FlightCard({
 
     const segmentId = flight.segmentId;
     if (!segmentId) {
-      console.error('No segment ID available for this flight');
+
       return;
     }
 
@@ -295,13 +295,13 @@ export default function FlightCard({
 
       const sessionId = sessionStorage.getItem('multiCitySessionId');
       if (!sessionId) {
-        console.error('No session ID found in sessionStorage');
+
         return;
       }
 
       const filterSegmentId = flight.segmentId?.split(',')[0] ?? '';
       if (!filterSegmentId) {
-        console.error('Segment ID not found');
+
         return;
       }
 
@@ -311,12 +311,12 @@ export default function FlightCard({
         flightKey: filterSegmentId,
       });
 
-      console.log('Multi-city fare details:', JSON.stringify(fareDetails, null, 2));
+
       setSelectedFareDetails(fareDetails);
       setShowFareDetailsModal(true);
       onSelect();
     } catch (error) {
-      console.error('Failed to fetch fare details:', error);
+
     } finally {
       setIsLoading(false);
     }

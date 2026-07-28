@@ -147,7 +147,7 @@ const MultiCityFareSelectionPage: React.FC = () => {
           }
         }
       } catch (error) {
-        console.error('Error loading fare data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -181,7 +181,7 @@ const MultiCityFareSelectionPage: React.FC = () => {
         setSelectedFareData(null);
       }
     } catch (error) {
-      console.error('Error fetching fare rules:', error);
+
       setErrorMessage('Failed to fetch fare rules. Please try again.');
       setSelectedFareId(null);
       setSelectedFareData(null);
@@ -215,7 +215,7 @@ const MultiCityFareSelectionPage: React.FC = () => {
           state: { routeIndex, fromFareSelection: true },
         });
       } catch (error) {
-        console.error('Error updating route state:', error);
+
       }
     }
   };

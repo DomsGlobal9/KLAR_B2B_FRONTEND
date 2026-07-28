@@ -13,7 +13,7 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
   const { bookingDetails: stateDetails, plan: statePlan } = location.state || {};
 
   const bookingDetails = localBookingData || stateDetails;
-  console.log('14 bookingDetails resolved structure:', bookingDetails);
+
 
   const queryParams = new URLSearchParams(location.search);
   const urlBid = queryParams.get('_id');
@@ -24,12 +24,12 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
         setIsLoading(true);
         try {
           const response = await getInsuranceBookingDetails(urlBid);
-          console.log('27 API Response payload:', response);
+
           if (response && response.body) {
             setLocalBookingData(response.body);
           }
         } catch (error) {
-          console.error('Failed to recover booking details over network:', error);
+
         } finally {
           setIsLoading(false);
         }

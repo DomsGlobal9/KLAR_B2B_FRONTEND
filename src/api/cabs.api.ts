@@ -18,12 +18,12 @@ setupInterceptors(cabsAPI);
  * Search for locations using strings
  */
 export const searchCabLocations = async (input: string) => {
-  console.log('CABS URL:', import.meta.env.VITE_BACKEND_CABS_URL);
+
   try {
     const response = await cabsAPI.post('/search/location', { input });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -44,7 +44,7 @@ export const getCabLatLong = async (placeId: string) => {
     const response = await cabsAPI.post('/search/lat-long', { placeId });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -62,12 +62,12 @@ export const getCabLatLong = async (placeId: string) => {
  */
 export const getCabQuotes = async (searchParams: any) => {
   try {
-    console.log('Fetching cab quotes with payload:', JSON.stringify(searchParams, null, 2));
+
     const response = await cabsAPI.post('/search/quotes', searchParams);
-    console.log('Cab quotes response:', response.data);
+
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -91,7 +91,7 @@ export const createCabBooking = async (bookingData: any) => {
     });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -114,7 +114,7 @@ export const getCabBookingDetails = async (bookingIds: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -137,7 +137,7 @@ export const getMyCabBookings = async (userId: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -160,7 +160,7 @@ export const getCabAmendmentCharges = async (bookingId: string) => {
     });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)
@@ -188,7 +188,7 @@ export const cancelCabBooking = async (
     });
     return response.data;
   } catch (error) {
-    console.error('API Error:', error?.response?.data || error);
+
     if (error?.response?.data?.errors && Array.isArray(error.response.data.errors)) {
       const fieldErrors = error.response.data.errors
         .map((e: any) => e.message || e.field + ': ' + e.error)

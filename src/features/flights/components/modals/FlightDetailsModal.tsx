@@ -29,7 +29,7 @@ export default function FlightDetailsModal({
 
   if (!isOpen || !flightDetails) return null;
 
-  console.log('Flight Details we are getting', flightDetails);
+
 
   const { data } = flightDetails;
   if (!data) return null;
