@@ -12,6 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import ToursAndPackagesFooter from './ToursAndPackagesFooter/ToursAndPackagesFooter';
 
 export const MobileToursAndPackagesSearchSection: React.FC = () => {
   const navigate = useNavigate();
@@ -333,7 +334,7 @@ export const MobileToursAndPackagesSearchSection: React.FC = () => {
           <span className="text-[10px] font-medium">Profile</span>
         </button>
       </div>
-
+        <ToursAndPackagesFooter/>
     </div>
   );
 };
