@@ -28,13 +28,15 @@ export default function ToursContactForm() {
     JSON.parse(sessionStorage.getItem('toursSearchParams') || '{}')?.destinationType ||
     'Domestic';
 
+  const initialDestinationName = searchParams.get('destinationName') || '';
+
   // Form State
   const [formData, setFormData] = useState({
     destinationType: initialDestinationType,
     fullName: '',
     contactNumber: '',
     email: '',
-    destinationName: '',
+    destinationName: initialDestinationName,
     travelDate: '',
     numberOfTravellers: '',
     specialRequirements: '',
@@ -49,9 +51,13 @@ export default function ToursContactForm() {
   // Sync state if search params change
   useEffect(() => {
     const typeFromUrl = searchParams.get('destinationType');
-    if (typeFromUrl) {
-      setFormData((prev) => ({ ...prev, destinationType: typeFromUrl }));
-    }
+    const nameFromUrl = searchParams.get('destinationName');
+
+    setFormData((prev) => ({
+      ...prev,
+      ...(typeFromUrl && { destinationType: typeFromUrl }),
+      ...(nameFromUrl && { destinationName: nameFromUrl }),
+    }));
   }, [searchParams]);
 
   const handleChange = (
