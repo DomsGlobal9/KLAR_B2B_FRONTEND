@@ -81,14 +81,14 @@ const BookingDetailsModal = ({
       const bookingId = booking?.bookingId;
       if (!bookingId) return;
 
-      console.log('Fetching full details for:', bookingId);
+
 
       const response = await getFlightBookingsByBookingIdFromTripjack(bookingId);
 
       setTripjackBookingData(response);
       setShowTripjackModal(true);
     } catch (error) {
-      console.error('Error fetching full booking details:', error);
+
     } finally {
       setLoadingDetails(false);
     }
@@ -121,16 +121,16 @@ const BookingDetailsModal = ({
 
     try {
       const bookingId = booking?.bookingId;
-      console.log('=== CANCELLATION DEBUG ===');
-      console.log('1. Booking ID:', bookingId);
+
+
 
       const itemInfos = booking?.itemInfos?.AIR || booking?.itemInfos;
       const tripInfos = itemInfos?.tripInfos || [];
       const travellers = booking?.travellers || [];
 
-      console.log('2. Item Infos:', itemInfos);
-      console.log('3. Trip Infos:', tripInfos);
-      console.log('4. Travellers:', travellers);
+
+
+
 
       const trips: { src: any; dest: any; departureDate: any; travellers: any; }[] = [];
       if (tripInfos.length > 0) {
@@ -167,12 +167,12 @@ const BookingDetailsModal = ({
       alert('Booking cancelled successfully!');
       onClose();
     } catch (error: any) {
-      console.error('=== CANCELLATION ERROR ===');
-      console.error('Full error object:', error);
-      console.error('Error response:', error.response);
-      console.error('Error data:', error.response?.data);
-      console.error('Error status:', error.response?.status);
-      console.error('Error message:', error.message);
+
+
+
+
+
+
 
       const errorMessage =
         error.response?.data?.message ||
@@ -343,7 +343,7 @@ const BookingDetailsModal = ({
                             document.body.removeChild(link);
                             window.URL.revokeObjectURL(url);
                           } catch (error) {
-                            console.error('Failed to download voucher:', error);
+
                             alert('Failed to download voucher. Please try again.');
                           }
                         }}

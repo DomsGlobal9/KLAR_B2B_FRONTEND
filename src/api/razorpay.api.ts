@@ -50,7 +50,7 @@ export const createRazorpayOrder = async (orderData: {
   platform?: string;
 }) => {
   try {
-    console.log('Creating Razorpay order with payload:', orderData);
+
 
     const payload = {
       ...orderData,
@@ -59,7 +59,7 @@ export const createRazorpayOrder = async (orderData: {
 
     const response = await razorpayAPI.post('/api/pay/razorpay/create-order', payload);
 
-    console.log('Create Razorpay order response:', response.data);
+
 
     if (response.data?.success && response.data?.data) {
       console.log('Razorpay order created successfully:', {
@@ -74,17 +74,17 @@ export const createRazorpayOrder = async (orderData: {
 
     return response.data as RazorpayOrderResponse;
   } catch (error: any) {
-    console.error('Failed to create Razorpay order:', error);
+
 
     if (error.response) {
-      console.error('Error response data:', error.response.data);
-      console.error('Error response status:', error.response.status);
+
+
       throw new Error(error.response.data?.message || 'Failed to create Razorpay order');
     } else if (error.request) {
-      console.error('No response received from server');
+
       throw new Error('Network error: Unable to connect to server');
     } else {
-      console.error('Error setting up request:', error.message);
+
       throw error;
     }
   }
@@ -98,25 +98,25 @@ export const verifyRazorpayPayment = async (verifyData: {
   platform?: string;
 }) => {
   try {
-    console.log('Verifying Razorpay payment:', verifyData);
+
 
     const response = await razorpayAPI.post('/api/pay/razorpay/verify-payment', verifyData);
 
-    console.log('Razorpay payment verification response:', response.data);
+
 
     return response.data as RazorpayVerifyResponse;
   } catch (error: any) {
-    console.error('Failed to verify Razorpay payment:', error);
+
 
     if (error.response) {
-      console.error('Error response data:', error.response.data);
-      console.error('Error response status:', error.response.status);
+
+
       throw new Error(error.response.data?.message || 'Failed to verify payment');
     } else if (error.request) {
-      console.error('No response received from server');
+
       throw new Error('Network error: Unable to connect to server');
     } else {
-      console.error('Error setting up request:', error.message);
+
       throw error;
     }
   }
@@ -124,15 +124,15 @@ export const verifyRazorpayPayment = async (verifyData: {
 
 export const getRazorpayOrder = async (orderId: string) => {
   try {
-    console.log('Fetching Razorpay order details:', orderId);
+
 
     const response = await razorpayAPI.get(`/api/pay/razorpay/order/${orderId}`);
 
-    console.log('Razorpay order details:', response.data);
+
 
     return response.data;
   } catch (error: any) {
-    console.error('Failed to fetch Razorpay order:', error);
+
 
     if (error.response) {
       throw new Error(error.response.data?.message || 'Failed to fetch order details');
@@ -146,15 +146,15 @@ export const getRazorpayOrder = async (orderId: string) => {
 
 export const syncRazorpayOrderStatus = async (orderId: string) => {
   try {
-    console.log('Syncing Razorpay order status:', orderId);
+
 
     const response = await razorpayAPI.post(`/api/pay/razorpay/sync-order/${orderId}`);
 
-    console.log('Sync order status response:', response.data);
+
 
     return response.data;
   } catch (error: any) {
-    console.error('Failed to sync Razorpay order status:', error);
+
 
     if (error.response) {
       throw new Error(error.response.data?.message || 'Failed to sync order status');
@@ -168,16 +168,16 @@ export const syncRazorpayOrderStatus = async (orderId: string) => {
 
 export const getRazorpayPaymentStatus = async (paymentId: string, platform?: string) => {
   try {
-    console.log('Fetching Razorpay payment status:', paymentId);
+
 
     const params = platform ? `?platform=${platform}` : '';
     const response = await razorpayAPI.get(`/api/pay/razorpay/payment-status/${paymentId}${params}`);
 
-    console.log('Payment status response:', response.data);
+
 
     return response.data;
   } catch (error: any) {
-    console.error('Failed to fetch payment status:', error);
+
 
     if (error.response) {
       throw new Error(error.response.data?.message || 'Failed to fetch payment status');
@@ -191,16 +191,16 @@ export const getRazorpayPaymentStatus = async (paymentId: string, platform?: str
 
 export const getRazorpayOrderDetails = async (razorpayOrderId: string, platform?: string) => {
   try {
-    console.log('Fetching Razorpay order details:', razorpayOrderId);
+
 
     const params = platform ? `?platform=${platform}` : '';
     const response = await razorpayAPI.get(`/api/pay/razorpay/razorpay-order/${razorpayOrderId}${params}`);
 
-    console.log('Razorpay order details response:', response.data);
+
 
     return response.data;
   } catch (error: any) {
-    console.error('Failed to fetch Razorpay order details:', error);
+
 
     if (error.response) {
       throw new Error(error.response.data?.message || 'Failed to fetch order details');
@@ -315,7 +315,7 @@ export const initiateRazorpayPayment = async (paymentData: {
       }
     });
   } catch (error: any) {
-    console.error('Razorpay payment initiation failed:', error);
+
     return {
       success: false,
       error: error.message || 'Failed to initiate Razorpay payment',

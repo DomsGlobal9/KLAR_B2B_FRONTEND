@@ -280,7 +280,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
         navigate('/insurance/search', { state: response });
       }
     } catch (error) {
-      console.error('Search failed:', error);
+
       alert('Search failed. Please try again.');
     } finally {
       setIsSubmitting(false);

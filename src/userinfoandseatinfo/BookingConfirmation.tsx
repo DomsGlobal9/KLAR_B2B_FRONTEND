@@ -37,14 +37,14 @@ export default function BookingConfirmation() {
   const currentStep = 5;
 
   useEffect(() => {
-    console.log('🔍 URL Search Params:', searchParams.toString());
-    console.log('🔍 Location State:', location.state);
-    console.log('🔍 Booking ID from URL:', searchParams.get('bookingId'));
-    console.log('🔍 Booking ID from state:', location.state?.bookingId);
-    console.log('🔍 Final Booking ID:', bookingId);
+
+
+
+
+
 
     if (!bookingId) {
-      console.error('❌ No booking ID found in URL or state');
+
       setError('No booking ID found. Please provide a valid booking ID.');
       setLoading(false);
       return;
@@ -52,7 +52,7 @@ export default function BookingConfirmation() {
 
     const fetchBookingData = async () => {
       try {
-        console.log('🚀 Fetching booking data for ID:', bookingId);
+
 
         // Call both APIs in parallel
         const [localBooking, tripjackBooking] = await Promise.all([
@@ -60,16 +60,16 @@ export default function BookingConfirmation() {
           getFlightBookingsByBookingIdFromTripjack(bookingId),
         ]);
 
-        console.log('✅ Local Booking Data:', localBooking);
-        console.log('✅ Tripjack Booking Data:', tripjackBooking);
+
+
 
         setBookingData(localBooking);
         setTripjackData(tripjackBooking);
         setLoading(false);
       } catch (err: any) {
-        console.error('❌ Error fetching booking data:', err);
-        console.error('❌ Error response:', err?.response);
-        console.error('❌ Error message:', err?.message);
+
+
+
         setError(err?.message || 'Failed to fetch booking details');
         setLoading(false);
       }
@@ -145,11 +145,11 @@ export default function BookingConfirmation() {
 
   // Build flight data for ALL segments
   // Build flight data for ALL segments
-  console.log('🔍 tripInfoArray:', tripInfoArray);
+
 
   const allFlightData = tripInfoArray.flatMap((trip: any, tripIndex: number) => {
     const segments = trip?.SegmentInformation || [];
-    console.log(`✈️ Trip ${tripIndex + 1} segments:`, segments);
+
 
     return segments.map((segment: any, segIndex: number) => {
       const flightData = {
@@ -173,12 +173,12 @@ export default function BookingConfirmation() {
         totalSegments: segments.length,
         airlineCode: segment?.FlightDetails?.AirlineInfo?.SSRCode || '',
       };
-      console.log(`📊 Flight data for segment ${segIndex + 1}:`, flightData);
+
       return flightData;
     });
   });
 
-  console.log('✅ All flight data:', allFlightData);
+
 
   // Build guest data for ALL travelers
   const allGuestData = travellerInfoArray.map((traveller: any, index: number) => ({

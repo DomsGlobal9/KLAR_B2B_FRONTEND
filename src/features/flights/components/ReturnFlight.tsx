@@ -394,7 +394,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         const isSortingApplied = true;
 
         let response;
-        console.log(`Calling API with sortBy: ${sortByField}, sortOrder: ${sortOrder}`);
+
 
         if (isSortingApplied) {
           response = await searchReturnFilterFlights(requestPayload, sortByField, sortOrder);
@@ -439,8 +439,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
               returnFlightsList = returnData.map(mapFlightData);
             }
 
-            console.log('Mapped Onward Flights:', onwardFlightsList.length);
-            console.log('Mapped Return Flights:', returnFlightsList.length);
+
+
 
             if (isLoadMore) {
               setOnwardFlights((prev) => [...prev, ...onwardFlightsList]);
@@ -481,7 +481,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           error(response?.message || 'No flights found for the selected route', 'Search Failed');
         }
       } catch (err) {
-        console.error('Error fetching flights:', err);
+
       } finally {
         setIsFetching(false);
         setIsLoadingMoreOnward(false);
@@ -492,7 +492,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   );
 
   const handleSortChange = (newSortBy: string) => {
-    console.log(`Sort changed to: ${newSortBy}, current order: ${sortOrder}`);
+
     setSortBy(newSortBy);
     if (lastSearchPayload) {
       setSelectedOnwardFlight(null);
@@ -504,7 +504,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   const handleSortOrderChange = (newSortOrder: 'asc' | 'desc') => {
-    console.log(`Sort order changed to: ${newSortOrder}, current sortBy: ${sortBy}`);
+
     setSortOrder(newSortOrder);
     if (lastSearchPayload) {
       setSelectedOnwardFlight(null);
@@ -516,7 +516,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   };
 
   const handleFilteredFlights = (filteredFlightsData: any) => {
-    console.log('Filtered flights data received:', filteredFlightsData);
+
 
     if (filteredFlightsData?.type === 'international' || filteredFlightsData?.data?.roundTrips) {
       const roundTripsData =
@@ -565,7 +565,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       onwardData = filteredFlightsData.onwardFlights || [];
       returnData = filteredFlightsData.returnFlights || [];
     } else {
-      console.error('Unexpected filter response structure:', filteredFlightsData);
+
       return;
     }
 
@@ -634,7 +634,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       },
     };
 
-    console.log('FINAL PAYLOAD:', payload);
+
     setLastSearchPayload(payload);
     fetchFlights(payload);
   }, []);
@@ -672,8 +672,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       let departurePriceId: string | null = sessionStorage.getItem('selectedDepartureFareId');
       let returnPriceId: string | null = sessionStorage.getItem('selectedReturnFareId');
 
-      console.log('Retrieved departure fare ID:', departurePriceId);
-      console.log('Retrieved return fare ID:', returnPriceId);
+
+
 
       if (
         !departurePriceId &&
@@ -708,7 +708,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         });
 
         if (reviewResponse.data.mappedData.status.success === false) {
-          console.log('ERROR: Not get review data');
+
           alert('ERROR: Not get review data');
           setIsBooking(false);
           return;
@@ -717,7 +717,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
         const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
         keysToCheck.forEach((key) => {
           if (sessionStorage.getItem(key)) {
-            console.log(`Clearing existing ${key} from session storage`);
+
             sessionStorage.removeItem(key);
           }
         });
@@ -771,7 +771,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           setSelectedReturnFlight(null);
         }
       } catch (err: unknown) {
-        console.error('Error getting review details:', err);
+
         alert('Unable to confirm flight details. Please try again.');
       } finally {
         setIsBooking(false);
@@ -957,7 +957,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                                 setModalFlight(response);
                                 setShowFlightDetailsModal(true);
                               } catch (error) {
-                                console.error('Error fetching flight details:', error);
+
                               }
                             }}
                             fromCode={fromLocation.code}
@@ -985,7 +985,7 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                                 setModalFlight(response);
                                 setShowFlightDetailsModal(true);
                               } catch (error) {
-                                console.error('Error fetching flight details:', error);
+
                               }
                             }}
                             fromCode={toLocation.code}

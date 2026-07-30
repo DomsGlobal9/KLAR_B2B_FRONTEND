@@ -111,7 +111,7 @@ export default function HotelSearchSection() {
 
       navigate(searchUrl, { state: { triggerSearch: true } });
     } catch (error) {
-      console.error('Search failed:', error);
+
       setSearching(false);
     }
   };

@@ -71,41 +71,41 @@ export default function Login({
 
   // Function to get redirect path after login
   const getRedirectPath = (): string => {
-    console.log('=== getRedirectPath called ===');
+
 
     // Check if it's mobile screen (width < 768px)
     const isMobile = window.innerWidth < 768;
-    console.log('7. Is mobile screen?', isMobile);
+
 
     // Check sessionStorage for redirect path
     const storedRedirect = sessionStorage.getItem('redirectAfterLogin');
-    console.log('1. Checking sessionStorage for redirectAfterLogin:', storedRedirect);
+
 
 
     if (storedRedirect && storedRedirect !== '/b2b' && storedRedirect !== '/login') {
-      console.log('2. Found valid redirect path in sessionStorage:', storedRedirect);
+
       return storedRedirect;
     }
 
     // Check location state
-    console.log('3. Checking location.state:', location.state);
+
     if (location.state && (location.state as any).from) {
       const from = (location.state as any).from;
-      console.log('4. Found from in location.state:', from);
+
       if (typeof from === 'string' && from !== '/b2b' && from !== '/login') {
-        console.log('5. Setting redirectAfterLogin in sessionStorage:', from);
+
         sessionStorage.setItem('redirectAfterLogin', from);
         return from;
       }
     }
 
     // Default redirect based on screen size
-    console.log('6. No valid redirect path found');
+
     if (isMobile) {
-      console.log('7. Mobile screen detected, redirecting to: /');
+
       return '/';
     } else {
-      console.log('7. Desktop screen detected, redirecting to: /dashboard');
+
       return '/dashboard';
     }
   };
@@ -113,10 +113,10 @@ export default function Login({
   // Handle successful login and redirect
   useEffect(() => {
     if (isSuccess && user && token) {
-      console.log('=== Login Success Effect Triggered ===');
-      console.log('Login successful - User:', user);
-      console.log('Login successful - Token:', token);
-      console.log('disableRedirect:', disableRedirect);
+
+
+
+
 
 
       // Sync token to localStorage for hotel/flight API interceptors
@@ -128,18 +128,18 @@ export default function Login({
 
       // Then redirect after a short delay (for better UX)
       if (!disableRedirect) {
-        console.log('Redirect timer started (1500ms delay)');
+
         const timer = setTimeout(() => {
           // Get the redirect path
           const redirectPath = getRedirectPath();
-          console.log('=== FINAL REDIRECT ===');
-          console.log('Redirecting to:', redirectPath);
-          console.log('Full redirect URL:', window.location.origin + redirectPath);
+
+
+
 
 
           // Clear the stored redirect to prevent unexpected redirects
           sessionStorage.removeItem('redirectAfterLogin');
-          console.log('Cleared redirectAfterLogin from sessionStorage');
+
 
 
           // Navigate to the original page or dashboard
@@ -148,7 +148,7 @@ export default function Login({
 
         setRedirectTimer(timer);
       } else {
-        console.log('Redirect disabled (disableRedirect=true)');
+
       }
     }
   }, [isSuccess, user, token, navigate, disableRedirect]);
@@ -161,7 +161,7 @@ export default function Login({
   }, [isError, message]);
 
   const handleUserStatus = (user: any) => {
-    console.log(user, 'user details');
+
 
     // Check if user needs to go through any specific flow before dashboard
     switch (user.status) {
@@ -225,7 +225,7 @@ export default function Login({
 
         // For development: Show OTP in console (remove in production)
         if (response.otp) {
-          console.log('Test OTP:', response.otp);
+
         }
 
         return true;
@@ -260,7 +260,7 @@ export default function Login({
         if (redirectTimer) {
           clearTimeout(redirectTimer);
         }
-        console.log('OTP verification successful');
+
         setIsVerifyingOtp(false);
         return true;
       } else {

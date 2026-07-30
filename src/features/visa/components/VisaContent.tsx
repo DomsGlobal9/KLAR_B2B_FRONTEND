@@ -56,7 +56,7 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
   }, []);
 
   const handleSearch = () => {
-    console.log('🔍 Search data:', searchData);
+
     if (onSearch) {
       onSearch(searchData);
     }
@@ -330,7 +330,7 @@ export default function VisaContent(): React.ReactElement {
   };
 
   const handleApplyNow = (visaType: string, country: string) => {
-    console.log('🔑 Applying for:', visaType, 'to', country);
+
     
     sessionStorage.setItem('redirectAfterLogin', '/visa/form');
     sessionStorage.setItem('selectedVisaType', visaType);
@@ -345,7 +345,7 @@ export default function VisaContent(): React.ReactElement {
   };
 
   const handleCategoryClick = (categoryId: string, visaType: string, title: string) => {
-    console.log('🔑 Category clicked:', title, '→', visaType);
+
     
     // ─── Set active category ───
     setActiveCategory(categoryId);
@@ -361,7 +361,7 @@ export default function VisaContent(): React.ReactElement {
   };
 
   const handlePlanMyJourney = () => {
-    console.log('🔑 Plan My Journey clicked');
+
     sessionStorage.setItem('redirectAfterLogin', '/visa/form');
     navigate('/visa/form', {
       state: {

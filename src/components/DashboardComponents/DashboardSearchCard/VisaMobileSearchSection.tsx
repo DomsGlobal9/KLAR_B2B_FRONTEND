@@ -71,7 +71,7 @@ const searchAirports = async (query: string): Promise<Airport[]> => {
           iso2 = code;
         }
       } catch (e) {
-        console.warn('Country not found for:', a.country);
+
       }
 
       return {

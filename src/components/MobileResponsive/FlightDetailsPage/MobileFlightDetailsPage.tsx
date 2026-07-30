@@ -276,7 +276,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
 
       return token || null;
     } catch (error) {
-      console.error('Error getting auth token:', error);
+
       return null;
     }
   };
@@ -557,13 +557,13 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
               try {
                 seatResponse = await getSeatDetails({ bookingId: bookingIdFromStorage });
               } catch (error) {
-                console.error('Seat API failed:', error);
+
               }
 
               try {
                 ancillaryResponse = await getMealsAndBaggages(sessionId);
               } catch (error) {
-                console.error('Ancillary API failed:', error);
+
               }
 
               setSeatData(seatResponse);
@@ -746,7 +746,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
                 setSeatList(seatMap);
               }
             } catch (error: any) {
-              console.error('Error calling APIs:', error);
+
               setApiError(error?.message || 'Failed to fetch ancillary data');
             } finally {
               setApiLoading(false);
@@ -754,7 +754,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
           }
         }
       } catch (error) {
-        console.error('Error loading review data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -767,7 +767,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     if (isAuthenticated && user) {
       const pendingData = sessionStorage.getItem('pendingMobileAncillaryData');
       if (pendingData) {
-        console.log('Restoring mobile ancillary data after login...');
+
         restoreStateAfterLogin();
         // Hide banner if user just logged in
         setShowLoginBanner(false);
@@ -875,7 +875,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
       }
       return false;
     } catch (error) {
-      console.error('Error restoring state after login:', error);
+
       return false;
     }
   };
@@ -1104,7 +1104,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         alert('Failed to initialize booking. Please try again.');
       }
     } catch (error: any) {
-      console.error('Error in handleContinue:', error);
+
 
       if (error.response?.status === 401) {
         alert('Your session has expired. Please login again.');

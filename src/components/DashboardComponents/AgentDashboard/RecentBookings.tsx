@@ -21,7 +21,7 @@ const RecentBookings: React.FC = () => {
     // };
 
     // fetchRecent();
-    console.log('recent booking');
+
   }, []);
 
   if (loading) {

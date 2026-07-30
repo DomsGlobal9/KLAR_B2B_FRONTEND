@@ -183,7 +183,7 @@ const PackagesPage = () => {
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{
-              backgroundImage: 'url("/public/images/tours_banner_image.jpg")',
+              backgroundImage: 'url("/images/tours_banner_image_1.jpg")',
             }}
           >
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-black/50 lg:from-black/50 lg:via-transparent lg:to-black/40"></div>

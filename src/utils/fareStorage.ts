@@ -25,7 +25,7 @@ export const getStoredFareIds = (): string[] => {
       return parsedFares.map((fare: StoredFareData) => fare.selectedFareId);
     }
   } catch (error) {
-    console.error('Error getting stored fare IDs:', error);
+
   }
   return [];
 };
@@ -36,7 +36,7 @@ export const getStoredFares = (): StoredFareData[] => {
     const stored = sessionStorage.getItem('selectedMultiCityFares');
     return stored ? JSON.parse(stored) : [];
   } catch (error) {
-    console.error('Error getting stored fares:', error);
+
     return [];
   }
 };

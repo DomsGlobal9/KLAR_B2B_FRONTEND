@@ -293,7 +293,7 @@ export const HotelFooter: React.FC = () => {
         return;
       }
     } catch (error) {
-      console.error('Error fetching hotel suggestion:', error);
+
     }
 
     // Final fallback

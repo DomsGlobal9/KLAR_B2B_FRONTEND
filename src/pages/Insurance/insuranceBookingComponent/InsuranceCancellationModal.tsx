@@ -37,7 +37,7 @@ const InsuranceCancellationModal = ({ booking, onClose, onProceed, isOpen }) => 
       // Auto-select all travellers
       setSelectedTravellers(travellers.map((_, idx) => `traveller_${idx}`));
     } catch (err) {
-      console.error('Error fetching booking details:', err);
+
     } finally {
       setFetchingBooking(false);
     }
@@ -94,7 +94,7 @@ const InsuranceCancellationModal = ({ booking, onClose, onProceed, isOpen }) => 
         travellerKeys: travellerKeys,
       };
 
-      console.log('Sending amendment raise request:', cancellationPayload);
+
 
       const response = await raiseInsuranceAmendment(cancellationPayload);
       const responseData = response?.data || response;
@@ -107,7 +107,7 @@ const InsuranceCancellationModal = ({ booking, onClose, onProceed, isOpen }) => 
         cancellationPayload: cancellationPayload,
       });
     } catch (err) {
-      console.error('Error raising amendment:', err);
+
 
       let errorMessage = 'Failed to fetch cancellation charges. Please try again.';
       if (err.response?.data?.message) {

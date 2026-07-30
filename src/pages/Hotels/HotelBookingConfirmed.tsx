@@ -389,7 +389,7 @@ const HotelBookingConfirmed = () => {
         );
       }
     } catch (err) {
-      console.error('Error sharing:', err);
+
     }
   };
 

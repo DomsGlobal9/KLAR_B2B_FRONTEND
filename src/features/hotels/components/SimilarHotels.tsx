@@ -113,7 +113,7 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
       }
       setHasLoaded(true);
     } catch (err) {
-      console.error('Error fetching similar hotels:', err);
+
     } finally {
       setIsLoading(false);
     }

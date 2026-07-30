@@ -202,7 +202,7 @@ export const saveRecentSearch = (search: {
     const updated = [search, ...filtered].slice(0, 5);
     localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated));
   } catch (e) {
-    console.error('Failed to save recent search:', e);
+
   }
 };
 
@@ -219,7 +219,7 @@ export const clearRecentSearches = () => {
   try {
     localStorage.removeItem(RECENT_SEARCHES_KEY);
   } catch (e) {
-    console.error('Failed to clear recent searches:', e);
+
   }
 };
 

@@ -241,7 +241,7 @@ export default function InternationalMultiFareRuleCard({
         priceIds: [selectedFareId],
       };
 
-      console.log('Calling review API with payload:', payload);
+
 
       const reviewResponse = await getReviewDetails(payload);
 
@@ -263,7 +263,7 @@ export default function InternationalMultiFareRuleCard({
 
       navigate('/booking/traveller-info');
     } catch (error: any) {
-      console.error('Failed to get review details:', error);
+
       setReviewError(
         error?.response?.data?.message ||
           error?.message ||

@@ -25,7 +25,7 @@ export const useMarkup = (serviceType: string = 'HOTELS') => {
           setMarkups(payload?.services || []);
         }
       } catch (error) {
-        console.error('Error fetching markups:', error);
+
       } finally {
         setIsLoading(false);
       }

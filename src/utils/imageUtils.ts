@@ -99,7 +99,7 @@ export const sortHotelImagesByDimensions = async (
     // A probe failure is not a reason to publish unverified URLs — but it is
     // also not a reason to blank a gallery that may be fine. Fall back to the
     // input and let the <img> error handlers catch individual failures.
-    console.error('Error sorting images by dimensions:', error);
+
     return urls;
   }
 };

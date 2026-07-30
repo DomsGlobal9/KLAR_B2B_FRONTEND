@@ -399,7 +399,7 @@ export async function searchOneWayFlights(params: FlightSearchParams): Promise<F
   // Check cache first
   const cached = getFromCache(cacheKey);
   if (cached) {
-    console.log('Using cached flight data');
+
     return cached;
   }
 
@@ -408,14 +408,14 @@ export async function searchOneWayFlights(params: FlightSearchParams): Promise<F
   // Try API if enabled
   if (API_CONFIG.useApi && API_CONFIG.baseUrl && API_CONFIG.apiKey) {
     try {
-      console.log('Fetching from flight API...');
+
       flights = await callFlightAPI('/api/flights/oneway', params);
     } catch (error) {
-      console.warn('Flight API call failed, using mock data:', error);
+
       flights = generateMockFlights(params);
     }
   } else {
-    console.log('Using mock flight data');
+
     flights = generateMockFlights(params);
   }
 
@@ -474,5 +474,5 @@ export async function searchMultiCityFlights(params: MultiCitySearchParams): Pro
 
 export function clearFlightCache(): void {
   cache.clear();
-  console.log('Flight cache cleared');
+
 }

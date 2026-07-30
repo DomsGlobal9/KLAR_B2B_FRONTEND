@@ -31,6 +31,7 @@ import CabVoucher from './printable/CabVoucher';
 import CancellationInvoice from './printable/CancellationInvoice';
 import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 import Footer2 from '@/components/Footer/Footer2';
+import FlightBookingsPage from './FlightBookingComponent/FlightBookingsPage';
 
 // ============================================
 // HOTEL TYPES & HELPER FUNCTIONS
@@ -336,7 +337,7 @@ const HotelBookingCard = ({
       const clean = t.trim();
       if (/^\d{1,2}:\d{2}$/.test(clean)) {
         const [h, m] = clean.split(':');
-        const hour = parseInt(h, 10);
+        const hour = parseInt(h as any, 10);
         return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
       }
       return clean;
@@ -344,29 +345,6 @@ const HotelBookingCard = ({
 
     return { in: formatTimeStr(inTime), out: formatTimeStr(outTime) };
   };
-  const times = getHotelTimes();
-
-  const isCancelDisabled = React.useMemo(() => {
-    if (booking.status !== 'CONFIRMED' && booking.status !== 'HELD') return true;
-    const now = new Date();
-    const checkInDate = new Date(booking.checkIn);
-
-    let hours = 0; // Default to midnight if no time is provided
-    let minutes = 0;
-    if (times.in) {
-      const clean = times.in.trim().toLowerCase();
-      const match = clean.match(/(\d{1,2}):(\d{2})/);
-      if (match) {
-        hours = parseInt(match[1], 10);
-        minutes = parseInt(match[2], 10);
-        if (clean.includes('pm') && hours < 12) hours += 12;
-        if (clean.includes('am') && hours === 12) hours = 0;
-      }
-    }
-
-    checkInDate.setHours(hours, minutes, 0, 0);
-    return now >= checkInDate;
-  }, [booking, times.in]);
 
   if (!roomCount || !paxCount) {
     const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
@@ -385,46 +363,6 @@ const HotelBookingCard = ({
       paxCount = 2;
     }
   }
-
-  // Extract rooms for dynamic card display
-  const displayRooms = React.useMemo(() => {
-    if (booking.rooms && booking.rooms.length > 0) {
-      return booking.rooms;
-    }
-
-    const tjRooms = (booking as any).tripJackRequest?.roomTravellerInfo;
-    const rgRooms =
-      booking.rateGainRequest?.BookReservation?.RoomSelection ||
-      booking.rateGainRequest?.RoomSelection;
-
-    if (tjRooms && Array.isArray(tjRooms)) {
-      return tjRooms.map((room: any) => ({
-        roomType:
-          (booking as any).tripJackRequest?.roomName ||
-          (booking as any).roomType ||
-          'Standard Room',
-        guests: room.travellerInfo?.length || 2,
-        price: (booking.totalAmount || 0) / tjRooms.length,
-      }));
-    } else if (rgRooms && Array.isArray(rgRooms)) {
-      return rgRooms.map((room: any) => ({
-        roomType:
-          booking.rateGainRequest?.BookReservation?.roomType ||
-          (booking as any).roomType ||
-          'Standard Room',
-        guests: room.Guest?.length || 2,
-        price: (booking.totalAmount || 0) / rgRooms.length,
-      }));
-    }
-
-    return [
-      {
-        roomType: 'Standard Room',
-        guests: 2,
-        price: booking.totalAmount || 0,
-      },
-    ];
-  }, [booking]);
 
   // Calculate nights
   const getNights = () => {
@@ -3352,7 +3290,7 @@ const MyBookingsPage = () => {
       try {
         const response = await getFlightBookings();
         if (!abortController.signal.aborted && mainTab === 'flight') {
-          console.log('The booking response', response);
+
 
           if (response.success === true) {
             setBookings(response.data);
@@ -3360,7 +3298,7 @@ const MyBookingsPage = () => {
         }
       } catch (err) {
         if (!abortController.signal.aborted && mainTab === 'flight') {
-          console.error('Error fetching flight bookings:', err);
+
           setBookings([]);
         }
       } finally {
@@ -3389,7 +3327,7 @@ const MyBookingsPage = () => {
         }
       } catch (err: any) {
         if (!abortController.signal.aborted && mainTab === 'hotel') {
-          console.error('Error fetching hotel bookings:', err);
+
           setError(err.message || 'Failed to load hotel bookings');
           setHotelBookings([]);
         }
@@ -3421,7 +3359,7 @@ const MyBookingsPage = () => {
         }
       } catch (err: any) {
         if (!abortController.signal.aborted && mainTab === 'cab') {
-          console.error('Error fetching cab bookings:', err);
+
           setError(err.message || 'Failed to load cab bookings');
           setCabBookings([]);
         }
@@ -3469,7 +3407,7 @@ const MyBookingsPage = () => {
       const bookingId = booking?.bookingId || booking?.order?.bookingId;
 
       if (!bookingId) {
-        console.error('Booking ID not found');
+
         alert('Booking ID not found');
         return;
       }
@@ -3490,7 +3428,7 @@ const MyBookingsPage = () => {
         alert(response.message || response.status?.message || 'Validation failed');
       }
     } catch (error) {
-      console.error('Validation failed:', error);
+
       alert(error?.response?.data?.message || 'Failed to validate booking');
     }
   };
@@ -3498,7 +3436,7 @@ const MyBookingsPage = () => {
   const handleFinalConfirmation = async (data: any) => {
     try {
       setShowConfirmationDetails(false);
-      console.log('Final confirmation data:', data);
+
 
       setBookings((prevBookings) =>
         prevBookings.map((booking: any) => {
@@ -3525,7 +3463,7 @@ const MyBookingsPage = () => {
 
       alert('Booking confirmed successfully!');
     } catch (error) {
-      console.error('Final confirmation failed:', error);
+
       alert('Failed to confirm booking');
     }
   };
@@ -3540,7 +3478,7 @@ const MyBookingsPage = () => {
         const detailedBooking = await getFlightBookingsByBookingId(bookingId);
         setSelectedBooking(detailedBooking.data);
       } catch (error) {
-        console.error('Error fetching booking details:', error);
+
         setIsModalOpen(false);
       }
     } else if (mainTab === 'hotel') {
@@ -3548,7 +3486,7 @@ const MyBookingsPage = () => {
         const detailedBooking = await getHotelBookingDetails(booking._id);
         setSelectedBooking(detailedBooking);
       } catch (error) {
-        console.error('Error fetching hotel details:', error);
+
         setIsModalOpen(false);
       }
     } else if (mainTab === 'cab') {
@@ -3621,7 +3559,7 @@ const MyBookingsPage = () => {
         alert('Hotel booking cancelled successfully!');
       }
     } catch (err: any) {
-      console.error('Error cancelling hotel:', err);
+
       alert(err.message || 'Failed to cancel hotel booking');
     } finally {
       setIsHotelCancelling(false);
@@ -3648,7 +3586,7 @@ const MyBookingsPage = () => {
         alert(res.description || 'Failed to confirm hold booking.');
       }
     } catch (err: any) {
-      console.error('Error confirming hold booking:', err);
+
       alert(err.message || 'Failed to confirm hold booking');
     } finally {
       setIsConfirmingHold(false);
@@ -3845,14 +3783,12 @@ const MyBookingsPage = () => {
             ))}
           </div>
 
-          {/* Sub Tabs - Only visible for non-insurance tabs */}
-          {mainTab !== 'insurance' && (
+          {/* Sub Tabs - Only visible for non-insurance and non-flight tabs */}
+          {mainTab !== 'insurance' && mainTab !== 'flight' && (
             <div className="mb-6">
               <div className="border-b border-gray-200 flex-1">
                 <div className="relative">
-                  {/* Gradient fade on mobile */}
                   <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden"></div>
-
                   <nav className="flex space-x-3 sm:space-x-4 md:space-x-6 overflow-x-auto pb-2 scrollbar-hide">
                     {subTabs.map((tab) => (
                       <button
@@ -3915,50 +3851,9 @@ const MyBookingsPage = () => {
                 <>
                   {/* FLIGHT BOOKINGS - TABLE VIEW (FULL WIDTH) */}
                   {mainTab === 'flight' && (
-                    <div className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 w-full">
-                      <div className="overflow-x-auto">
-                        <table className="w-full table-auto divide-y divide-gray-200">
-                          <thead className="bg-gray-50">
-                            <tr>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                #
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Booking Date
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Booking ID
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Passengers
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Total Amount
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Status
-                              </th>
-                              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Actions
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                            {filteredBookings.map((booking, index) => (
-                              <BookingCard
-                                key={booking._id || booking.bookingId}
-                                booking={booking}
-                                index={index + 1}
-                                onViewDetails={handleViewDetails}
-                                onCancelSuccess={handleCancelSuccess}
-                                onConfirmBooking={handleConfirmBooking}
-                              />
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
+                    <FlightBookingsPage user={user} />
                   )}
+
 
                   {/* HOTEL BOOKINGS - GRID VIEW */}
                   {mainTab === 'hotel' && (

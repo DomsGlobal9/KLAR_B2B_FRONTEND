@@ -157,7 +157,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
           }
         }
       } catch (error) {
-        console.error('Error loading data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -224,18 +224,18 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
       }
 
       if (priceIds.length === 0) {
-        console.error('No price IDs found');
+
         // Fallback: navigate with whatever data we have
         navigate('/mobile-ancillary-flight-details');
         return;
       }
 
-      console.log('Calling review API with priceIds:', priceIds);
+
       const response = await getReviewDetails({
         priceIds: priceIds,
       });
 
-      console.log('Review API response:', response);
+
 
       // Store review data in session storage
       sessionStorage.setItem('reviewData', JSON.stringify(response));
@@ -248,7 +248,7 @@ const MobileFareRulesPage: React.FC<FareRulesPageProps> = ({
         },
       });
     } catch (error) {
-      console.error('Error calling review API:', error);
+
       // Even if API fails, navigate to next page
       setErrorMessage('Flight not available.');
     } finally {

@@ -61,7 +61,7 @@ const CameraCapture: React.FC<CameraCaptureProps> = ({
         videoRef.current.play();
       }
     } catch (err) {
-      console.error('Error accessing camera:', err);
+
       setError('Unable to access camera. Please check permissions.');
     }
   };

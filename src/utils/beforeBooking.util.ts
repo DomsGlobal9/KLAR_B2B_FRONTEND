@@ -88,7 +88,7 @@ export const extractFlightDetailsFromOnewayReview = (
 
     return extractSegmentData(segmentInfo, data);
   } catch (error) {
-    console.error('Error extracting flight details from onewayReviewData:', error);
+
     return null;
   }
 };
@@ -301,7 +301,7 @@ const extractSegmentData = (segmentInfo: any, data: any) => {
       totalSegments: 1,
     };
   } catch (error) {
-    console.error('Error extracting segment data:', error);
+
     return null;
   }
 };
@@ -371,7 +371,7 @@ const extractFareData = (fare: any, data: any, tripIndex?: number, segmentIndex?
       totalSegments: 1,
     };
   } catch (error) {
-    console.error('Error extracting fare data:', error);
+
     return null;
   }
 };
@@ -422,7 +422,7 @@ const extractRouteData = (route: any, data: any) => {
       totalSegments: 1,
     };
   } catch (error) {
-    console.error('Error extracting route data:', error);
+
     return null;
   }
 };

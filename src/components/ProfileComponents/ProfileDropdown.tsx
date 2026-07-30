@@ -58,7 +58,7 @@ export default function ProfileDropdown({ onLogout }: ProfileDropdownProps) {
       // Force redirect to /b2b (not login)
       window.location.href = '/b2b';
     } catch (error) {
-      console.error('Logout failed:', error);
+
 
       // Even if error, clear everything
       dispatch(reduxLogout());

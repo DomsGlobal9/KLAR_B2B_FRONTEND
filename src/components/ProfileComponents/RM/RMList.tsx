@@ -83,7 +83,7 @@ export const RMList: React.FC = () => {
         setError('Failed to load RMs');
       }
     } catch (error: any) {
-      console.error('Failed to load RMs:', error);
+
       setError(error.response?.data?.message || 'Failed to load RMs');
     } finally {
       setLoading(false);
@@ -117,7 +117,7 @@ export const RMList: React.FC = () => {
         setError(response.data.message || 'Failed to fetch RM details');
       }
     } catch (error: any) {
-      console.error('Failed to fetch RM details:', error);
+
       setError(error.response?.data?.message || 'Failed to fetch RM details');
     }
 
@@ -151,7 +151,7 @@ export const RMList: React.FC = () => {
         setError(response.data.message || 'Failed to update status');
       }
     } catch (error: any) {
-      console.error('Failed to update status:', error);
+
       setError(error.response?.data?.message || 'Failed to update status');
     } finally {
       setUpdatingStatusId(null);

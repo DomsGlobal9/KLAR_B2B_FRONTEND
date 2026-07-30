@@ -89,7 +89,7 @@ const KlarTravellerDossier: React.FC = () => {
         sessionStorage.removeItem('pendingInsuranceData');
       }
     } catch (e) {
-      console.error('Failed to restore insurance session state:', e);
+
     }
     const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
     const reviewTravellers = planInfo?.iti || reviewData?.isq?.iti || [];
@@ -100,7 +100,7 @@ const KlarTravellerDossier: React.FC = () => {
         const cachedSearchData = sessionStorage.getItem('insurance_initial_travellers');
         if (cachedSearchData) searchedTravellers = JSON.parse(cachedSearchData);
       } catch (err) {
-        console.error('Failed to parse cached search details:', err);
+
       }
 
       const initialTravellers = reviewTravellers.map((rev: any, index: number) => {
@@ -364,7 +364,7 @@ const KlarTravellerDossier: React.FC = () => {
         },
       });
     } catch (error: any) {
-      console.log('KlarTravellerDossier Preparation error:', error);
+
       alert('Something went wrong during preparation.');
     } finally {
       setIsProcessing(false);

@@ -321,7 +321,7 @@ export default function InternationalReturnFlightComboCard({
         onDeselect();
       }
     } catch (error) {
-      console.error('Error fetching fare details:', error);
+
       setFareSelectionError('Unable to load fare options. Please try again.');
       onDeselect();
     } finally {
@@ -363,7 +363,7 @@ export default function InternationalReturnFlightComboCard({
 
   const handleViewDetails = () => {
     // Handle flight details view
-    console.log('View flight details');
+
   };
 
   const isFareSelected = !!selectedFareId;

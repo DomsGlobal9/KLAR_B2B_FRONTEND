@@ -65,7 +65,7 @@ export const FromLocation: React.FC<LocationInputProps> = ({
       const results = await searchAirports(query);
       setSuggestions(results);
     } catch (error) {
-      console.error('Error searching airports:', error);
+
       setSuggestions([]);
     } finally {
       setIsLoading(false);
@@ -220,7 +220,7 @@ export const ToLocation: React.FC<LocationInputProps> = ({
       const results = await searchAirports(query);
       setSuggestions(results);
     } catch (error) {
-      console.error('Error searching airports:', error);
+
       setSuggestions([]);
     } finally {
       setIsLoading(false);

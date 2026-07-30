@@ -117,7 +117,7 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
 
       const reviewData = await getReviewDetails(payload);
 
-      console.log('************ Review data we got\n', reviewData);
+
 
       if (reviewData && reviewData.success === false) {
         let errorMessage = reviewData.message || 'Failed to get review details';
@@ -141,7 +141,7 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
 
       // Validate response structure before proceeding
       if (!reviewData || !reviewData.data) {
-        console.error('Invalid response structure: Missing data');
+
         alert('Invalid response from server. Please try again.');
         setIsLoading(false);
         return;
@@ -157,7 +157,7 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
 
       // Check for mappedData
       if (!reviewData.data.mappedData) {
-        console.error('Missing mappedData in response');
+
         alert('Invalid response structure: Missing booking data');
         setIsLoading(false);
         return;
@@ -165,14 +165,14 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
 
       // Check for required data before proceeding
       if (!reviewData.data.mappedData.bookingId) {
-        console.error('Missing bookingId in response');
+
         alert('Unable to proceed: Booking ID not received');
         setIsLoading(false);
         return;
       }
 
       if (!reviewData.data.sessionId) {
-        console.error('Missing sessionId in response');
+
         alert('Unable to proceed: Session ID not received');
         setIsLoading(false);
         return;
@@ -182,7 +182,7 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
       const keysToCheck = ['bookingId', 'onewayReviewData', 'ancillarySessionId'];
       keysToCheck.forEach((key) => {
         if (sessionStorage.getItem(key)) {
-          console.log(`Clearing existing ${key} from session storage`);
+
           sessionStorage.removeItem(key);
         }
       });
@@ -202,7 +202,7 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
       const verifySessionId = sessionStorage.getItem('ancillarySessionId');
 
       if (!verifyBookingId || !verifySessionId) {
-        console.error('Failed to save data to session storage');
+
         alert('Failed to save booking information. Please try again.');
         setIsLoading(false);
         return;
@@ -228,7 +228,7 @@ export default function FareRulesPage({ onConfirm, isOpen = true, onClose }: Far
         replace: true, // Use replace to prevent going back to this page
       });
     } catch (error: any) {
-      console.error('Error calling review API:', error);
+
 
       let errorMessage = 'Failed to get review details. Please try again.';
       let errorDetails = '';

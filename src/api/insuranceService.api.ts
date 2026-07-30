@@ -29,7 +29,7 @@ export const searchInsurancePackages = async (payload) => {
     const response = await apiClient.post('/search', payload);
     return response.data;
   } catch (error) {
-    console.error('Server validation error:', error?.response?.data);
+
     throw error;
   }
 };
@@ -54,7 +54,7 @@ export const bookInsurancePlan = async (payload, config = {}) => {
     const response = await apiClient.post("/book", payload, config);
     return response.data;
   } catch (error) {
-    console.error('Booking Error:', error?.response?.data);
+
     throw error;
   }
 };
@@ -68,7 +68,7 @@ export const getInsuranceBookingDetails = async (bookingId) => {
     const response = await apiClient.get(`/bookings/${bookingId}`);
     return response.data;
   } catch (error) {
-    console.error('Booking Details Error:', error?.response?.data);
+
     throw error;
   }
 };
@@ -84,7 +84,7 @@ export const getInsuranceBookings = async () => {
     const response = await apiClient.get('/bookings');
     return response.data;
   } catch (error) {
-    console.error('Get Insurance Bookings Error:', error?.response?.data || error.message);
+
     throw error;
   }
 };
@@ -99,7 +99,7 @@ export const getInsuranceBookingById = async (id) => {
     const response = await apiClient.get(`/bookings/${id}`);
     return response.data;
   } catch (error) {
-    console.error('Get Insurance Booking By ID Error:', error?.response?.data || error.message);
+
     throw error;
   }
 };
@@ -116,7 +116,7 @@ export const raiseInsuranceAmendment = async (payload) => {
     const response = await apiClient.post('/amendment/raise', payload);
     return response.data;
   } catch (error) {
-    console.error('Raise Amendment Error:', error?.response?.data || error.message);
+
     throw error;
   }
 };
@@ -131,7 +131,7 @@ export const cancelInsuranceAmendment = async (payload) => {
     const response = await apiClient.post('/amendment/cancel', payload);
     return response.data;
   } catch (error) {
-    console.error('Cancel Amendment Error:', error?.response?.data || error.message);
+
     throw error;
   }
 };

@@ -317,7 +317,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
   }, [image, images, hotelMainImage]);
 
   useEffect(() => {
-    console.log(`🔍 [RoomCard: "${title}"] images count:`, allImages.length, 'URLs:', allImages);
+
   }, [title, allImages]);
 
   const maxImages = Math.min(allImages.length, 15);
@@ -552,7 +552,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
         );
       }
     } catch (err: any) {
-      console.error('Precheck Failed:', err);
+
       let errorMessage =
         err.response?.data?.description ||
         err.response?.data?.message ||
@@ -2108,7 +2108,7 @@ const HotelDetailPage: React.FC = () => {
         const updated = [newEntry, ...filtered].slice(0, 10);
         localStorage.setItem('recentHotels', JSON.stringify(updated));
       } catch (error) {
-        console.error('Error saving to recent hotels:', error);
+
       }
     }
   }, [hotelData, searchParams, id]);
@@ -2122,7 +2122,7 @@ const HotelDetailPage: React.FC = () => {
 
   const fetchRoomProducts = async () => {
     if (!hotelData?.propertyCode || !searchParams) {
-      console.log('Missing required data for fetching rooms (propertyCode or searchParams)');
+
       return;
     }
 
@@ -2159,7 +2159,7 @@ const HotelDetailPage: React.FC = () => {
         correlationId: hotelData?.correlationId || hotelData?.rawPayload?._correlationId,
       });
 
-      console.log('Room products response:', response);
+
 
       // Normalize response: handle both { body: { products } } and { body: { body: { products } } }
       const responseBody = response.body?.body ?? response.body;
@@ -2509,7 +2509,7 @@ const HotelDetailPage: React.FC = () => {
         seen.add(key);
         return true;
       });
-      console.log('Final flattened room products (deduped):', uniqueRooms);
+
 
       setRoomProducts(uniqueRooms);
 
@@ -2526,7 +2526,7 @@ const HotelDetailPage: React.FC = () => {
         setRoomProducts(sortedRooms);
       });
     } catch (error: any) {
-      console.error('Error fetching room products:', error);
+
       setRoomsError(error.message || 'Failed to fetch room products');
     } finally {
       setIsLoadingRooms(false);

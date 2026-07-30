@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await API.post('/user/auth/logout');
     } catch (error) {
-      console.error('Logout API call failed (continuing anyway):', error);
+
     } finally {
       clearAllAuthState();
       window.location.href = '/b2b';
@@ -77,14 +77,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
 
       if (res.data?.success && res.data?.data?.user) {
-        console.log('Session is valid');
+
       }
     } catch (error: any) {
       if (error.response?.status === 401) {
         dispatch(reduxLogout());
         navigate('/b2b');
       } else if (error.response?.status !== 401) {
-        console.error('Session check failed:', error);
+
       }
     } finally {
       hasCheckedSession.current = true;

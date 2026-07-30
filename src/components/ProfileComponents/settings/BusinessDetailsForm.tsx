@@ -23,7 +23,7 @@ const BusinessDetailsForm: React.FC = () => {
 
       if (response.data?.success && response.data?.data?.user) {
         const user = response.data.data.user as any;
-        console.log('User data:', user);
+
 
         setFormData({
           companyName: user.companyName || '',
@@ -34,7 +34,7 @@ const BusinessDetailsForm: React.FC = () => {
         setBusinessData(user);
       }
     } catch (error) {
-      console.error('Error fetching business details:', error);
+
     } finally {
       setIsLoading(false);
     }
@@ -64,13 +64,13 @@ const BusinessDetailsForm: React.FC = () => {
 
       if (response.data.success) {
         // Optional: Show success message
-        console.log('Address updated successfully');
+
 
         // Optional: Refetch business data to get latest
         await fetchBusinessData();
       }
     } catch (error) {
-      console.error('Error updating address:', error);
+
     } finally {
       setIsLoading(false);
     }

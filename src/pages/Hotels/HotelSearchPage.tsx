@@ -929,7 +929,7 @@ const HotelSearchPage = () => {
           );
         }
       } catch (error) {
-        console.error('Error parsing search params:', error);
+
       }
     }
 
@@ -941,7 +941,7 @@ const HotelSearchPage = () => {
         setInventoryCount(results.inventoryCount ?? results.hotels?.length ?? 0);
         setMeta(results.meta);
       } catch (error) {
-        console.error('Error parsing search results:', error);
+
       }
     }
 
@@ -1024,7 +1024,7 @@ const HotelSearchPage = () => {
       setMeta(response.meta);
       sessionStorage.setItem('hotelSearchResults', JSON.stringify(response));
     } catch (error) {
-      console.error('Initial search failed', error);
+
       setError(
         'Something went wrong while searching for hotels. Please check your internet connection or try again.',
       );
@@ -1114,8 +1114,8 @@ const HotelSearchPage = () => {
 
       const startTime = Date.now();
       if (page > 1) {
-        console.log(`[PAGINATION] 🚀 Infinite Scroll started for Page ${page}...`);
-        console.log(`[PAGINATION] 📦 Request Payload:`, JSON.stringify(apiParams, null, 2));
+
+
       }
 
       const response = await searchHotels(apiParams);
@@ -1137,7 +1137,7 @@ const HotelSearchPage = () => {
         setInventoryCount(response.inventoryCount ?? response.hotels.length);
         sessionStorage.setItem('hotelSearchResults', JSON.stringify({ ...response, hotels: hotelsWithBatch }));
       } else {
-        console.log(`[PAGINATION] ⏱️ Response received in ${duration}ms`);
+
 
         setAllHotels((prev) => {
           // Deduplicate based on id (frontend-mapped property)
@@ -1186,7 +1186,7 @@ const HotelSearchPage = () => {
         setMeta(response.meta);
       }
     } catch (error) {
-      console.error('Search failed', error);
+
       if (page === 1) {
         setError(
           'Something went wrong while searching for hotels. Please check your internet connection or try again.',
@@ -1240,7 +1240,7 @@ const HotelSearchPage = () => {
       const dateStr = new Date().toISOString().slice(0, 10);
       pdf.save(`Klar_Hotels_${dest}_Page${currentPage}_${dateStr}.pdf`);
     } catch (err: any) {
-      console.error('PDF generation failed:', err);
+
       alert('Failed to generate PDF: ' + (err?.message || 'Unknown error.'));
     } finally {
       setIsPdfGenerating(false);

@@ -190,7 +190,7 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
     }
 
     // TODO: Call your settlement API here
-    console.log('Settlement amount:', amount);
+
     // Example API call:
     // await settlementApi(companyId, amount);
 
@@ -308,7 +308,7 @@ export const UpdateCompanyModal: React.FC<UpdateCompanyModalProps> = ({
         setApiError(response.data.message || 'Failed to update company');
       }
     } catch (error: any) {
-      console.error('Update company failed:', error);
+
       setApiError(
         error.response?.data?.message ||
           error.message ||

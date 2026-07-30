@@ -404,7 +404,7 @@ const InsuranceSearchSection: React.FC = () => {
     try {
       const payload = buildIsqPayload();
       const response = await searchInsurancePackages(payload);
-      console.log('InsuranceSearchSection Insurance Search Response:', response);
+
       if (response) {
         // ⬇️ ADD THIS LINE: Caches the inputted traveler DOBs and ages to session memory
         sessionStorage.setItem('insurance_initial_travellers', JSON.stringify(formData.travellerDetails));
@@ -413,7 +413,7 @@ const InsuranceSearchSection: React.FC = () => {
       }
     }
     catch (error) {
-      console.error('Search failed:', error);
+
       alert('Search failed. Please check your data and try again.');
     } finally {
       setIsSubmitting(false);

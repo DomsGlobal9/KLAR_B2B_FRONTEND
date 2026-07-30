@@ -68,11 +68,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
 
   useEffect(() => {
     const loadData = () => {
-      console.log('📱 MobilePaymentPage - Loading data...');
+
 
       try {
         const storedBookingId = sessionStorage.getItem('bookingId');
-        console.log('📦 1. Booking ID from session:', storedBookingId);
+
         if (storedBookingId) setBookingId(storedBookingId);
 
         const travelerInfoStr = sessionStorage.getItem('travelerInfo');
@@ -104,7 +104,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           setSelectedBaggage(items.baggage || {});
           setSelectedMeals(items.meals || {});
           setSelectedSeats(items.seats || {});
-          console.log('💺 Selected Seats (nested):', items.seats || {});
+
         }
 
         const reviewDataStr = sessionStorage.getItem('reviewData');
@@ -126,7 +126,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
             detectedTripType = 'oneway';
           }
 
-          console.log('📊 Trip Type detected:', detectedTripType);
+
           setTripType(detectedTripType);
 
           const allSegments: any[] = [];
@@ -207,13 +207,13 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
               allSegments.push(segment);
 
               if (tripIndex === 0 && index === 0) {
-                console.log('✈️ First Flight Details extracted:', segment);
+
                 setFlightDetails(segment);
               }
             });
           });
 
-          console.log('✈️ All Flight Segments extracted:', allSegments);
+
           setFlightSegments(allSegments);
           setSegmentIds(segIds);
         }
@@ -230,13 +230,13 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           setTaxesFees(price.taxesFees || 0);
           setTotalFare(price.totalFare || 0);
           setTotalAmount(price.totalFare || 0);
-          console.log('💰 Price details set from priceInfo:', price);
+
         } else {
           const reviewDataStr2 = sessionStorage.getItem('reviewData');
           if (reviewDataStr2) {
             const reviewData = JSON.parse(reviewDataStr2);
             const totalPriceInfo = reviewData?.data?.mappedData?.totalPriceInfo;
-            console.log('💰 Price info from reviewData:', totalPriceInfo);
+
             if (totalPriceInfo) {
               const fareComponents = totalPriceInfo.totalFareDetail?.FareComponents;
               const additionalFare =
@@ -260,7 +260,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
                 managementFeeTax: managementFeeTax,
                 totalAdditionalFare: fareComponents?.TotalAdditionalFare || 0,
               };
-              console.log('💰 Calculated price from reviewData:', price);
+
               setPriceDetails(price);
               setBaseFare(baseFareVal);
               setTaxesFees(taxesFeesVal);
@@ -271,13 +271,13 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
         }
 
         const markupStr = sessionStorage.getItem('markupPrice');
-        console.log('📦 7. Markup Price from session:', markupStr);
+
         if (markupStr) {
           setMarkupPrice(JSON.parse(markupStr));
         }
 
         const holdStr = sessionStorage.getItem('holdBooking');
-        console.log('📦 8. Hold Booking from session:', holdStr);
+
         if (holdStr) {
           setHoldBooking(JSON.parse(holdStr));
         }
@@ -294,7 +294,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
               );
             }
           } catch (e) {
-            console.error('Error getting passenger keys:', e);
+
           }
         }
         if (passengerKeysList.length === 0) {
@@ -338,10 +338,10 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           }
         });
 
-        console.log('🧳 Total Add-ons calculated:', addonsTotalCalc);
+
         setAddonsTotal(addonsTotalCalc);
 
-        console.log('✅ MobilePaymentPage - Data loading complete');
+
         console.log('📊 Summary:', {
           bookingId,
           travelerInfo: !!travelerInfo,
@@ -359,7 +359,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           segmentIds: segIds,
         });
       } catch (error) {
-        console.error('❌ Error loading data:', error);
+
       } finally {
         setLoading(false);
       }
@@ -416,7 +416,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
       total: Math.round(grandTotal * 100) / 100,
     };
 
-    console.log('💰 calculateTotalAmount result:', result);
+
     return result;
   };
 
@@ -424,12 +424,12 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
     try {
       const mealCodeMapping = JSON.parse(sessionStorage.getItem('mealCodeMapping') || '{}');
       if (mealCodeMapping[mealCode]) {
-        console.log(`🍽️ Meal code mapping: ${mealCode} -> ${mealCodeMapping[mealCode]}`);
+
         return mealCodeMapping[mealCode];
       }
       return mealCode;
     } catch (error) {
-      console.error('Error getting meal code:', error);
+
       return mealCode;
     }
   };
@@ -445,30 +445,30 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
       }
       return baggageCode;
     } catch (error) {
-      console.error('Error getting baggage code:', error);
+
       return baggageCode;
     }
   };
 
   const handleConfirmBooking = async () => {
-    console.log('🔄 handleConfirmBooking - Starting booking process...');
+
     setIsLoading(true);
     setBookingError(null);
 
     try {
       const finalBookingId = bookingId || sessionStorage.getItem('bookingId') || '';
-      console.log('📌 Final Booking ID:', finalBookingId);
+
 
       let travelersList = [];
       let travellerIdsList = travellerIds;
 
       let travelerInfoStr = sessionStorage.getItem('travelerInfo');
-      console.log('📦 Traveler Info from session (raw):', travelerInfoStr);
+
 
       if (travelerInfoStr) {
         try {
           const info = JSON.parse(travelerInfoStr);
-          console.log('📦 Parsed traveler info:', info);
+
           if (info.travelers && Array.isArray(info.travelers)) {
             travelersList = info.travelers;
           } else if (Array.isArray(info)) {
@@ -477,22 +477,22 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
             travelersList = [info];
           }
         } catch (e) {
-          console.error('Error parsing traveler info:', e);
+
         }
       }
 
       if (travelersList.length === 0) {
         const bookingInitStr = sessionStorage.getItem('bookingInitResponse');
-        console.log('📦 Booking Init Response from session:', bookingInitStr);
+
         if (bookingInitStr) {
           try {
             const bookingInit = JSON.parse(bookingInitStr);
             if (bookingInit.data?.travellers && Array.isArray(bookingInit.data.travellers)) {
               travelersList = bookingInit.data.travellers;
-              console.log('👤 Travelers from booking init:', travelersList);
+
             }
           } catch (e) {
-            console.error('Error parsing booking init response:', e);
+
           }
         }
       }
@@ -505,10 +505,10 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
             const travelers = reviewData?.data?.mappedData?.TravelerInfo;
             if (travelers && Array.isArray(travelers)) {
               travelersList = travelers;
-              console.log('👤 Travelers from review data:', travelersList);
+
             }
           } catch (e) {
-            console.error('Error parsing review data:', e);
+
           }
         }
       }
@@ -520,11 +520,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
         }
       }
 
-      console.log('👤 Final Travelers List:', travelersList);
-      console.log('🆔 Traveller IDs:', travellerIdsList);
+
+
 
       const selectedItemsStr = sessionStorage.getItem('selectedItems');
-      console.log('📦 Selected Items from session:', selectedItemsStr);
+
       let baggageItems: { [key: string]: any } = {};
       let mealItems: { [key: string]: any } = {};
       let seatItems: SelectedSeatsMap = {};
@@ -535,11 +535,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           baggageItems = items.baggage || {};
           mealItems = items.meals || {};
           seatItems = items.seats || {};
-          console.log('🧳 Baggage Items:', baggageItems);
-          console.log('🍽️ Meal Items:', mealItems);
-          console.log('💺 Seat Items:', seatItems);
+
+
+
         } catch (e) {
-          console.error('Error parsing selected items:', e);
+
         }
       }
 
@@ -547,7 +547,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
 
       const travellers = travelersList.map((traveler: any, index: number) => {
         const passengerKey = `P${index + 1}`;
-        console.log(`👤 Processing passenger ${passengerKey}:`, traveler);
+
 
         const ssrSeatInfos: Array<{ key: string; code: string }> = [];
         const ssrMealInfos: Array<{ key: string; code: string }> = [];
@@ -556,11 +556,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
         const travellerId = traveler.travellerId || travellerIdsList[index] || '';
 
         const passengerSeats = seatItems[passengerKey] || seatItems[travellerId] || {};
-        console.log(`💺 Passenger ${passengerKey} seats:`, passengerSeats);
+
         for (const segId of segmentIds) {
           const selectedSeat = passengerSeats[segId];
           if (selectedSeat) {
-            console.log(`💺 Seat selected for ${passengerKey} in segment ${segId}:`, selectedSeat);
+
             ssrSeatInfos.push({
               key: selectedSeat.segmentId || segId,
               code: selectedSeat.code || '2A',
@@ -585,7 +585,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
 
         // ===== PROCESS BAGGAGE - LOOP THROUGH ALL SEGMENTS =====
         const passengerBaggage = baggageItems[passengerKey] || baggageItems[travellerId] || {};
-        console.log(`🧳 Passenger ${passengerKey} baggage:`, passengerBaggage);
+
 
         for (const segId of segmentIds) {
           const selectedBaggageItem = passengerBaggage[segId];
@@ -627,7 +627,7 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
         totalPrice: totalPrice,
       };
 
-      console.log(JSON.stringify(updatePayload, null, 2));
+
       console.log('📊 Breakdown:', {
         baseFare: totalAmountCalc.baseFare,
         taxesFees: totalAmountCalc.taxesFees,
@@ -640,16 +640,16 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
 
       const response = await updateAndBook(updatePayload as any);
 
-      console.log('📥 API Response:', JSON.stringify(response, null, 2));
+
 
       if (response.success) {
-        console.log('✅ Booking successful!');
+
         sessionStorage.setItem('bookingConfirmation', JSON.stringify(response));
         sessionStorage.setItem('bookingData', JSON.stringify(response.data || {}));
         sessionStorage.setItem('totalAmount', JSON.stringify(totalPrice));
 
         if (response.data?.bookingId) {
-          console.log('📌 New Booking ID:', response.data.bookingId);
+
           sessionStorage.setItem('bookingId', response.data.bookingId);
         }
 
@@ -659,11 +659,11 @@ const MobilePaymentPage: React.FC<MobilePaymentPageProps> = ({ onBack, onPay, on
           navigate('/mobile-confirmation');
         }
       } else {
-        console.error('❌ Booking failed:', response.message);
+
         setBookingError(response.message || 'Booking failed. Please try again.');
       }
     } catch (error: any) {
-      console.error('❌❌❌ Booking confirmation failed:', error);
+
       console.error('Error details:', {
         message: error.message,
         response: error.response?.data,

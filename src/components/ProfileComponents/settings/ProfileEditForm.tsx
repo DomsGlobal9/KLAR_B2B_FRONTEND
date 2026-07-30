@@ -57,7 +57,7 @@ const ProfileEditForm: React.FC = () => {
           setIsLoading(false);
         }
       } catch (error) {
-        console.error('Failed to fetch profile:', error);
+
         setMessage({ type: 'error', text: 'Failed to load profile details.' });
         setIsLoading(false);
       }
@@ -85,7 +85,7 @@ const ProfileEditForm: React.FC = () => {
         setMessage({ type: 'error', text: response.data?.message || 'Failed to update profile.' });
       }
     } catch (error: any) {
-      console.error('Update failed:', error);
+
       const errDetails = error.response?.data ? JSON.stringify(error.response.data) : error.message;
       alert(`Debug Error Info: ${errDetails}`);
       setMessage({

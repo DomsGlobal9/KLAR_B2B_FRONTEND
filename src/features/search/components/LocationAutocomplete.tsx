@@ -64,7 +64,7 @@ export default function LocationAutocomplete({
         setIsOpen(results.length > 0);
         setSelectedIndex(-1);
       } catch (error) {
-        console.error('Error searching airports:', error);
+
         setFilteredAirports([]);
       } finally {
         setIsLoading(false);

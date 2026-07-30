@@ -175,7 +175,7 @@ export default function CabSearchResultsPage() {
       setAvailablePax(Array.from(paxSet).sort((a, b) => a - b));
       setAvailableVehicleTypes(Array.from(vehicleTypeSet).sort());
     } catch (err: any) {
-      console.error('Failed to fetch cab quotes:', err);
+
       setError("We couldn't find any cabs for your selection. Please try another route or time.");
     } finally {
       setIsLoading(false);

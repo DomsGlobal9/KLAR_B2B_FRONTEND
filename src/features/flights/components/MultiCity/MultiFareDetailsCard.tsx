@@ -362,14 +362,14 @@ export default function MultiFareDetailsCard({
         flowType: flowType,
         id: fareId,
       });
-      console.log(JSON.stringify(response, null, 2));
+
 
       // Transform the backend response to match expected structure
       const transformedData = transformFareRuleResponse(response);
       setFareRuleData(transformedData);
       setShowFareRuleCard(true);
     } catch (error) {
-      console.error('Failed to fetch fare rule:', error);
+
       setFareRuleError('Failed to load fare rules. Please try again.');
     } finally {
       setIsLoadingFareRule(false);

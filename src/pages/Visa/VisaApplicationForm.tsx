@@ -46,7 +46,7 @@ const saveDraft = (data: any) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch (error) {
-    console.error('Error saving draft:', error);
+
   }
 };
 
@@ -55,7 +55,7 @@ const loadDraft = () => {
     const data = localStorage.getItem(STORAGE_KEY);
     return data ? JSON.parse(data) : null;
   } catch (error) {
-    console.error('Error loading draft:', error);
+
     return null;
   }
 };
@@ -64,7 +64,7 @@ const clearDraft = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch (error) {
-    console.error('Error clearing draft:', error);
+
   }
 };
 
@@ -1075,16 +1075,16 @@ const VisaApplicationForm = () => {
                               sessionStorage.getItem('visaCountry') ||
                               '';
   
-  console.log('📋 VisaApplicationForm loaded:');
-  console.log('📋 Destination from state:', destinationFromState);
-  console.log('📋 isAuthenticated:', isAuthenticated);
+
+
+
 
   // Redirect check - If user lands here but there's a redirect, go to it
   useEffect(() => {
     const redirectUrl = sessionStorage.getItem('redirectAfterLogin');
     
     if (redirectUrl && redirectUrl !== window.location.pathname) {
-      console.log('🔄 VisaApplicationForm: Found redirect, going to:', redirectUrl);
+
       sessionStorage.removeItem('redirectAfterLogin');
       navigate(redirectUrl);
     }
@@ -1095,7 +1095,7 @@ const VisaApplicationForm = () => {
     if (isAuthenticated) {
       const pendingRedirect = sessionStorage.getItem('redirectAfterLogin');
       if (pendingRedirect) {
-        console.log('✅ VisaApplicationForm - Pending redirect found, clearing...');
+
         sessionStorage.removeItem('redirectAfterLogin');
       }
     }
@@ -1124,7 +1124,7 @@ const VisaApplicationForm = () => {
     // Clear redirect key when form loads
     const pendingRedirect = sessionStorage.getItem('redirectAfterLogin');
     if (pendingRedirect) {
-      console.log('🗑️ Clearing pending redirect:', pendingRedirect);
+
       sessionStorage.removeItem('redirectAfterLogin');
     }
     
@@ -1224,7 +1224,7 @@ const VisaApplicationForm = () => {
 
 
     if (!isAuthenticated) {
-      console.log('🔴 User not authenticated - Redirecting to login');
+
       
       saveDraft({
         ...formData,
@@ -1235,7 +1235,7 @@ const VisaApplicationForm = () => {
       const currentPath = window.location.pathname;
       sessionStorage.setItem('redirectAfterLogin', currentPath);
       
-      console.log('🔑 Redirect URL saved to sessionStorage:', currentPath);
+
       
       navigate('/b2b', {
         state: {
@@ -1264,7 +1264,7 @@ const VisaApplicationForm = () => {
         alert(result?.message || 'Failed to submit application');
       }
     } catch (error: any) {
-      console.error('Submission processing error:', error);
+
       alert(error?.response?.data?.message || 'Server error encountered during submission');
     }
   };

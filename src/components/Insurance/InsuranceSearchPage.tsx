@@ -92,7 +92,7 @@ const InsuranceSearchPage: React.FC = () => {
         alert(response.message || 'Plan no longer available. Please refresh search.');
       }
     } catch (error: any) {
-      console.error('Review Error:', error);
+
       alert(error.response?.data?.message || 'Plan session expired. Please re-search.');
     } finally {
       setIsProcessing(false);

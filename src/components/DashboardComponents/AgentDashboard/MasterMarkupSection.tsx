@@ -50,7 +50,7 @@ const MasterMarkupSection: React.FC = () => {
         setMarkups([]);
       }
     } catch (err) {
-      console.error('Error fetching master markups:', err);
+
       setMarkups([]);
     } finally {
       setLoading(false);
@@ -170,7 +170,7 @@ const MasterMarkupSection: React.FC = () => {
       setIsEditing(false);
       setEditMarkups([]);
     } catch (err: any) {
-      console.error('❌ Error saving master markups:', err);
+
       if (err.response) {
         const errorMessage = err.response.data?.message || 'Server error occurred';
         alert(`❌ Failed to save markups: ${errorMessage}`);

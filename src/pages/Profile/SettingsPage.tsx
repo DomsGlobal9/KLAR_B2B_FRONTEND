@@ -29,10 +29,10 @@ const SettingsPage: React.FC = () => {
           const user = response.data.data.user;
           setUserProfile(user);
         } else {
-          console.log('No user data found in response');
+
         }
       } catch (error) {
-        console.error('Error fetching user profile:', error);
+
       } finally {
         setIsLoading(false);
       }

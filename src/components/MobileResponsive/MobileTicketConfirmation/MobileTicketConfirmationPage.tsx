@@ -38,15 +38,15 @@ const MobileTicketConfirmationPage: React.FC<MobileTicketConfirmationPageProps> 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    console.log('🔍 URL Search Params:', searchParams.toString());
-    console.log('🔍 Location State:', location.state);
-    console.log('🔍 Booking ID from URL:', searchParams.get('bookingId'));
-    console.log('🔍 Booking ID from state:', location.state?.bookingId);
-    console.log('🔍 Booking ID from sessionStorage:', sessionStorage.getItem('bookingId'));
-    console.log('🔍 Final Booking ID:', bookingId);
+
+
+
+
+
+
 
     if (!bookingId) {
-      console.error('❌ No booking ID found in URL, state, or sessionStorage');
+
       setError('No booking ID found. Please provide a valid booking ID.');
       setLoading(false);
       return;
@@ -54,7 +54,7 @@ const MobileTicketConfirmationPage: React.FC<MobileTicketConfirmationPageProps> 
 
     const fetchBookingData = async () => {
       try {
-        console.log('🚀 Fetching booking data for ID:', bookingId);
+
 
         // Call both APIs in parallel - exactly like BookingConfirmation
         const [localBooking, tripjackBooking] = await Promise.all([
@@ -62,16 +62,16 @@ const MobileTicketConfirmationPage: React.FC<MobileTicketConfirmationPageProps> 
           getFlightBookingsByBookingIdFromTripjack(bookingId),
         ]);
 
-        console.log('✅ Local Booking Data:', localBooking);
-        console.log('✅ Tripjack Booking Data:', tripjackBooking);
+
+
 
         setBookingData(localBooking);
         setTripjackData(tripjackBooking);
         setLoading(false);
       } catch (err: any) {
-        console.error('❌ Error fetching booking data:', err);
-        console.error('❌ Error response:', err?.response);
-        console.error('❌ Error message:', err?.message);
+
+
+
         setError(err?.message || 'Failed to fetch booking details');
         setLoading(false);
       }

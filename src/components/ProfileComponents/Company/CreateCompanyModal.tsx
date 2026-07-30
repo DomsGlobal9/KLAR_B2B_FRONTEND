@@ -203,7 +203,7 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
         setApiError(response.data.message || 'Failed to send OTP');
       }
     } catch (error: any) {
-      console.error('Send OTP failed:', error);
+
       setApiError(
         error.response?.data?.message || error.message || 'Failed to send OTP. Please try again.',
       );
@@ -272,7 +272,7 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
         setApiError(response.data.message || 'Failed to verify OTP and create company');
       }
     } catch (error: any) {
-      console.error('Verify OTP failed:', error);
+
       setApiError(
         error.response?.data?.message || error.message || 'Failed to verify OTP. Please try again.',
       );

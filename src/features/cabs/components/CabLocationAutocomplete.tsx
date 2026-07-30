@@ -71,7 +71,7 @@ export default function CabLocationAutocomplete({
         }));
         callback(options);
       } catch (error) {
-        console.error('[Autocomplete] Search error:', error);
+
         callback([]);
       } finally {
         setIsLoading(false);
@@ -121,11 +121,11 @@ export default function CabLocationAutocomplete({
           country: address?.country || '',
         });
       } else {
-        console.warn('[Autocomplete] Lat/Long resolution failed:', response);
+
         onChange(description);
       }
     } catch (error) {
-      console.error('[Autocomplete] Selection error:', error);
+
       onChange(description);
     } finally {
       setIsLoading(false);
@@ -151,7 +151,7 @@ export default function CabLocationAutocomplete({
             placeName = data.address.suburb || data.address.neighbourhood || data.address.city_district || data.name || data.address.city || 'Current Location';
           }
         } catch (error) {
-          console.error('Reverse geocoding failed:', error);
+
         }
         
         setIsLoading(false);
@@ -163,7 +163,7 @@ export default function CabLocationAutocomplete({
       },
       (error) => {
         setIsLoading(false);
-        console.error('Error getting location:', error);
+
         alert('Could not get your location. Please check your permissions.');
       }
     );

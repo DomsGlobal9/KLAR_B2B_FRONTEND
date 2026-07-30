@@ -61,7 +61,7 @@ export default function Dashboard({ onLogout, onFlightSearch }: DashboardProps) 
           onFlightSearch?.(params);
           sessionStorage.removeItem('pendingFlightSearch');
         } catch (error) {
-          console.error('Error recovering pending search:', error);
+
           sessionStorage.removeItem('pendingFlightSearch');
         }
       }
