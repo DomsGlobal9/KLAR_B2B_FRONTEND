@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import ToursAndPackagesFooter from './ToursAndPackagesFooter/ToursAndPackagesFooter';
+
 
 interface OfferCard {
   id: string;
@@ -404,6 +406,7 @@ export const ToursContent: React.FC = () => {
         </div>
 
       </div>
+      <ToursAndPackagesFooter />
     </div>
     </section>
   );

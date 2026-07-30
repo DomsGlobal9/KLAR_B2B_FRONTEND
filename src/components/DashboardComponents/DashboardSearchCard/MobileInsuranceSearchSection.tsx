@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import airportData from 'airport-codes/airports.json';
 import { searchInsurancePackages } from '@/api/insuranceService.api';
+import InsuranceFooter from '@/components/Insurance/InsuranceFooter/InsuranceFooter';
 
 import countries from 'i18n-iso-countries';
 import enLocale from 'i18n-iso-countries/langs/en.json';
@@ -712,7 +713,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
           <span className="text-[10px] font-semibold mt-0.5">Profile</span>
         </div>
       </div>
-
+        <InsuranceFooter />
     </div>
   );
 };
