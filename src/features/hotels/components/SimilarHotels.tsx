@@ -183,7 +183,7 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
   }
 
   return (
-    <div className="mb-20 SimilarPropertiesSection w-full max-w-[1214px] mx-auto">
+    <div className="mb-20 SimilarPropertiesSection w-full">
       <div className="mb-4">
         <h2
           className="font-bold text-[#3771D4]"
@@ -198,7 +198,7 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
         {showLeftArrow && (
           <button
             onClick={() => scroll('left')}
-            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white/90 hover:bg-white text-gray-800 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm border border-gray-100 transition-all hover:scale-105"
+            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white/90 hover:bg-white text-gray-800 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm border border-gray-100 transition-all hover:scale-105 md:hidden"
             aria-label="Scroll left"
           >
             <ChevronLeft size={20} />
@@ -209,7 +209,7 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
         {showRightArrow && (
           <button
             onClick={() => scroll('right')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white/90 hover:bg-white text-gray-800 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm border border-gray-100 transition-all hover:scale-105"
+            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 bg-white/90 hover:bg-white text-gray-800 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm border border-gray-100 transition-all hover:scale-105 md:hidden"
             aria-label="Scroll right"
           >
             <ChevronRight size={20} />
@@ -220,16 +220,15 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="w-full flex overflow-x-auto gap-6 pb-4 scroll-smooth no-scrollbar snap-x snap-mandatory"
+          className="w-full flex md:grid md:grid-cols-2 lg:grid-cols-4 overflow-x-auto md:overflow-x-visible gap-6 pb-4 scroll-smooth no-scrollbar snap-x snap-mandatory"
         >
           {isLoading
             ? // Skeleton Placeholders (4 cards)
               Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="shrink-0 overflow-hidden flex flex-col bg-white"
+                  className="shrink-0 md:shrink w-[292px] md:w-full overflow-hidden flex flex-col bg-white"
                   style={{
-                    width: '292px',
                     height: '371px',
                     borderRadius: '9.61px',
                     borderWidth: '0.46px',
@@ -275,9 +274,8 @@ export const SimilarHotels: React.FC<SimilarHotelsProps> = ({
                     <div
                       key={hotel.id}
                       onClick={() => handleCardClick(hotel)}
-                      className="snap-start shrink-0 overflow-hidden cursor-pointer hover:-translate-y-1 transition-all duration-300 flex flex-col group bg-white"
+                      className="snap-start shrink-0 md:shrink w-[292px] md:w-full overflow-hidden cursor-pointer hover:-translate-y-1 transition-all duration-300 flex flex-col group bg-white"
                       style={{
-                        width: '292px',
                         height: '371px',
                         borderRadius: '9.61px',
                         borderWidth: '0.46px',

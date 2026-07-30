@@ -3213,16 +3213,16 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="w-full h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300 -mx-6 sm:-mx-8 lg:-mx-12 px-6 sm:px-8 lg:px-12 w-[calc(100%+3rem)] sm:w-[calc(100%+4rem)] lg:w-[calc(100%+6rem)]">
+          <div className="w-full border-b border-gray-200 px-4 flex justify-start gap-8 items-end h-[48px] mb-8 mt-8 overflow-x-auto no-scrollbar sticky top-16 bg-white z-30 transition-all duration-300 -mx-6 sm:-mx-8 lg:-mx-12 px-6 sm:px-8 lg:px-12 w-[calc(100%+3rem)] sm:w-[calc(100%+4rem)] lg:w-[calc(100%+6rem)]">
             {['Description', 'Rooms', 'Location', 'Facilities', 'Policies'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => handleTabClick(tab)}
-                className={`h-[30px] flex items-center justify-center gap-[10px] p-[4px] border-b-2 transition-colors whitespace-nowrap ${activeTab === tab ? 'border-[#3771D4]' : 'border-transparent hover:border-gray-300'
+                className={`h-[48px] flex items-center justify-center p-[4px] border-b-2 transition-colors whitespace-nowrap -mb-[1px] ${activeTab === tab ? 'border-[#3771D4]' : 'border-transparent hover:border-gray-300'
                   }`}
               >
                 <span
-                  className={`text-[18px] font-semibold leading-[100%] tracking-normal ${activeTab === tab ? 'text-[#3771D4]' : 'text-gray-700'
+                  className={`text-[16px] md:text-[18px] font-semibold leading-[100%] tracking-normal ${activeTab === tab ? 'text-[#3771D4]' : 'text-gray-700'
                     }`}
                   style={{ fontFamily: 'Inter, sans-serif' }}
                 >
