@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { getCountryCities } from '@/features/hotels/services/hotelSearchService';
 
+/**
+ * Curated imagery, keyed by country then city. It is *only* a picture library:
+ * which cities appear comes from our inventory, so a country we never curated
+ * still renders a working grid, and a curated city we hold no hotels in no
+ * longer sends the traveller to an empty results page.
+ */
 const destinationData: Record<string, { name: string; image: string }[]> = {
   'Italy': [
     { name: 'Rome', image: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=800&q=80' },
@@ -69,20 +76,42 @@ const getDayAfterStr = (dateStr: string) => {
   return date.toISOString().split('T')[0];
 };
 
+const GENERIC_CITY_IMAGE =
+  'https://images.unsplash.com/photo-1496395031280-4201b0e022ca?auto=format&fit=crop&w=800&q=80';
+
 export default function CountryDestinationsPage() {
   const { country } = useParams<{ country: string }>();
   const navigate = useNavigate();
   const [cities, setCities] = useState<{ name: string; image: string }[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (country && destinationData[country]) {
-      setCities(destinationData[country]);
-    } else {
-      setCities([
-        { name: `Capital of ${country || 'Destination'}`, image: 'https://images.unsplash.com/photo-1496395031280-4201b0e022ca?auto=format&fit=crop&w=800&q=80' }
-      ]);
-    }
+    if (!country) return;
+
+    let cancelled = false;
+    const curated = destinationData[country] ?? [];
+
+    // Curated tiles paint first so the page is never empty, then the live list
+    // replaces them. Ordering is by inventory, so the busiest city leads.
+    setCities(curated);
+    setLoading(!curated.length);
+
+    getCountryCities(country, 12)
+      .then((live) => {
+        if (cancelled || !live.length) return;
+        const imageFor = (name: string) =>
+          curated.find((c) => c.name.toLowerCase() === name.toLowerCase())?.image ??
+          GENERIC_CITY_IMAGE;
+        setCities(live.map((c) => ({ name: c.name, image: imageFor(c.name) })));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [country]);
 
   const handleCityClick = (cityName: string) => {
@@ -112,7 +141,27 @@ export default function CountryDestinationsPage() {
 
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <h1
+          className="text-3xl font-bold text-gray-900 mb-2"
+          style={{ fontFamily: "'Playfair Display', serif" }}
+        >
+          Where to stay in {country}
+        </h1>
+        <p className="text-gray-500 mb-8">Pick a city to see available hotels.</p>
 
+        {loading && !cities.length && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-64 md:h-72 rounded bg-gray-200 animate-pulse" />
+            ))}
+          </div>
+        )}
+
+        {!loading && !cities.length && (
+          <p className="text-gray-500">
+            We don't have hotels in {country} yet. Try another destination.
+          </p>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {cities.map((city, index) => (

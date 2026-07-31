@@ -10,6 +10,14 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Check,
+  Sparkles,
+  Camera,
+  ThumbsUp,
+  Coffee,
+  Wifi,
+  Car,
+  Utensils,
 } from 'lucide-react';
 import { formatHotelImageUrl, calculateNights, encodeRoomsToUrl, NO_HOTEL_IMAGE } from '@/utils/hotelUtils';
 interface HotelCardProps {
@@ -101,6 +109,17 @@ const HotelCard: React.FC<HotelCardProps> = ({
 }) => {
   const navigate = useNavigate();
   const hasReviews = reviews > 0 || (reviewScore && reviewScore !== '0.0' && reviewScore !== '0');
+
+  // MMT-style review-score box colour, keyed to the same 0–10 bands as getReviewLabel.
+  const reviewScoreNum = parseFloat(reviewScore) || 0;
+  const reviewBoxColor =
+    reviewScoreNum >= 8
+      ? '#16a34a'
+      : reviewScoreNum >= 7
+        ? '#1e40af'
+        : reviewScoreNum >= 5
+          ? '#0891b2'
+          : '#d97706';
 
   // Calculate nights from session storage search params
   const searchParams = React.useMemo(() => {
@@ -269,9 +288,9 @@ const HotelCard: React.FC<HotelCardProps> = ({
   // Determine if cancellation is free or non-refundable
   // RateGain hotels don't provide cancellation policies at search time, so don't show static Non-Refundable
   const isNonRefundablePolicy =
-    (source !== 'RateGain' && source !== 'RG' && isRefundable === false) ||
+    isRefundable === false ||
     cancellationPolicy?.toUpperCase().includes('NFR') ||
-    (cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE') && source !== 'RateGain' && source !== 'RG');
+    cancellationPolicy?.toUpperCase().includes('NON-REFUNDABLE');
     
   const isRefundablePolicy = 
     isRefundable === true || 
@@ -288,6 +307,16 @@ const HotelCard: React.FC<HotelCardProps> = ({
 
   // Display BOTH meal plans/offer tags AND amenities so we always show rich dynamic content
   const tagsToDisplay = Array.from(new Set([...offerTags, ...(amenities || [])]));
+
+  // MMT-style attribute pills ("Couple Friendly" etc.) — hotel segments only,
+  // excluding the generic "hotel" segment which isn't a distinguishing trait.
+  const segmentPills = Array.from(
+    new Set(
+      hotelSegments.filter(
+        (seg) => typeof seg === 'string' && seg.trim() && seg.toLowerCase() !== 'hotel',
+      ),
+    ),
+  );
 
   const discountAmount =
     originalPrice && originalPrice > price
@@ -387,6 +416,14 @@ const HotelCard: React.FC<HotelCardProps> = ({
             Only {allotment} left!
           </div>
         )}
+
+        {/* Photo count badge — MMT style */}
+        {allImages.length > 0 && (
+          <div className="absolute bottom-3 right-3 bg-black/55 text-white text-[10.5px] font-semibold px-2 py-1 rounded-md flex items-center gap-1 z-20 backdrop-blur-[1px]">
+            <Camera size={11} />
+            {allImages.length} Photos
+          </div>
+        )}
       </div>
 
       {/* ── Main content column ── */}
@@ -440,71 +477,86 @@ const HotelCard: React.FC<HotelCardProps> = ({
           </div>
         )}
 
-        {/* Address */}
-        <div className="flex items-center gap-1.5 text-gray-500 text-[11px] md:text-[12.4px] mt-1 leading-tight min-w-0">
-          <MapPin size={11} className="text-[#1e1e6e] flex-shrink-0" />
-          <span className="truncate text-slate-600 font-normal">
-            {address?.split(',')[0] || city || ''}
-            {city ? `, ${city}` : ''}
-            {distance ? ` · ${distance}` : ''}
+        {/* Location — MMT blue "City | distance to landmark" */}
+        <div className="flex items-center gap-1.5 text-[12px] md:text-[13px] mt-1 leading-tight min-w-0">
+          <MapPin size={12} className="text-[#1e1e6e] flex-shrink-0" />
+          <span className="truncate min-w-0">
+            <span className="text-[#1e1e6e] font-semibold">
+              {address?.split(',')[0] || city || 'Location'}
+            </span>
+            {city && (address?.split(',')[0] || '') !== city && (
+              <span className="text-[#1e1e6e] font-semibold">, {city}</span>
+            )}
+            {distance && (
+              <span className="text-slate-500 font-normal"> | {distance}</span>
+            )}
           </span>
         </div>
 
-        {/* Cancellation Policy Badge */}
-        {(isRefundablePolicy || isNonRefundablePolicy) && (
-          <div className="flex mt-2 mb-0.5">
-            <span
-              className={`text-[13px] font-medium tracking-normal leading-[100%] flex items-center ${
-                isRefundablePolicy 
-                  ? 'text-green-700' 
-                  : 'text-red-700'
-              }`}
-              style={{ fontFamily: 'Inter, sans-serif' }}
-            >
-              {isRefundablePolicy ? 'Refundable' : 'Non-Refundable'}
-            </span>
-          </div>
-        )}
-
-        {/* Popular Facilities */}
-        {tagsToDisplay.length > 0 && (
-          <div className="mt-2.5">
-            <span className="text-[11px] font-bold text-gray-500 block mb-1">Popular Facilities:</span>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {tagsToDisplay.slice(0, 4).map((tag, i) => (
-                <span
-                  key={i}
-                  className="bg-[#FAFAFA] border border-gray-200 text-gray-700 text-[10.5px] font-semibold px-2 py-1 rounded shadow-sm flex items-center leading-none"
-                >
-                  {tag}
-                </span>
-              ))}
-              {tagsToDisplay.length > 4 && (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowDetailsModal(true);
-                  }}
-                  className="bg-[#FAFAFA] border border-blue-200 hover:border-blue-300 text-blue-600 hover:text-blue-700 hover:bg-blue-50 text-[10.5px] font-bold px-2 py-1 rounded shadow-sm flex items-center leading-none transition-colors"
-                >
-                  +{tagsToDisplay.length - 4} More
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Inclusions */}
-        {inclusions && inclusions.length > 0 && (
-          <div className="flex flex-col gap-1 mt-2.5">
-            {inclusions.slice(0, 3).map((inc, i) => (
-              <span key={i} className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                {inc}
+        {/* Attribute pills — MMT "Couple Friendly" style (from hotel segments) */}
+        {segmentPills.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {segmentPills.slice(0, 3).map((seg, i) => (
+              <span
+                key={i}
+                className="border border-gray-300 text-gray-700 text-[10.5px] font-semibold px-2 py-[3px] rounded-[4px] leading-none bg-white"
+              >
+                {seg}
               </span>
             ))}
           </div>
+        )}
+
+        {/* Benefit bullets — MMT green-check / dot / sparkle style */}
+        <div className="flex flex-col gap-1 mt-2.5">
+          {isRefundablePolicy && (
+            <span className="text-[12px] text-emerald-600 font-medium flex items-center gap-1.5 leading-tight">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+              {cancellationPolicy || 'Free Cancellation'}
+            </span>
+          )}
+          {isNonRefundablePolicy && (
+            <span className="text-[12px] text-red-600 font-medium flex items-center gap-1.5 leading-tight">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+              {cancellationPolicy || 'Non-Refundable'}
+            </span>
+          )}
+          {inclusions && inclusions.slice(0, 2).map((inc, i) => {
+            const text = inc.toLowerCase();
+            const getIcon = () => {
+              if (text.includes('breakfast')) return <Coffee size={12} className="text-amber-600 shrink-0" />;
+              if (text.includes('wifi') || text.includes('internet') || text.includes('wi-fi')) return <Wifi size={12} className="text-blue-500 shrink-0" />;
+              if (text.includes('parking')) return <Car size={12} className="text-slate-500 shrink-0" />;
+              if (text.includes('dinner') || text.includes('lunch') || text.includes('meal')) return <Utensils size={12} className="text-emerald-600 shrink-0" />;
+              return <ThumbsUp size={12} className="text-[#1e1e6e] shrink-0" />;
+            };
+            return (
+              <span key={i} className="text-[12px] text-gray-700 font-medium flex items-center gap-1.5 leading-tight">
+                {getIcon()}
+                {inc}
+              </span>
+            );
+          })}
+          {description && (
+            <span className="text-[12px] text-slate-600 font-normal flex items-start gap-1.5 mt-0.5 leading-snug">
+              <Sparkles size={12} className="text-amber-500 shrink-0 mt-0.5" />
+              <span className="line-clamp-2">{description}</span>
+            </span>
+          )}
+        </div>
+
+        {/* Popular facilities — compact link into the details modal */}
+        {tagsToDisplay.length > 0 && (
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowDetailsModal(true);
+            }}
+            className="mt-2 self-start text-[11.5px] font-bold text-blue-600 hover:text-blue-700 hover:underline transition-colors"
+          >
+            {tagsToDisplay.length} Facilities & Amenities
+          </button>
         )}
 
         {/* Spacer */}
@@ -512,34 +564,70 @@ const HotelCard: React.FC<HotelCardProps> = ({
       </div>
 
       {/* ── Right pricing column ── */}
-      <div className="flex-shrink-0 flex flex-col items-end px-3 pb-3 pt-1 md:p-4 md:pt-4 md:border-l border-[#1A1F4D33] md:w-[160px]">
-        {/* Review rating box - Removed per user request */}
+      <div className="flex-shrink-0 flex flex-col items-end px-3 pb-3 pt-1 md:p-4 md:pt-4 md:border-l border-[#1A1F4D33] md:w-[190px] md:min-w-[190px]">
+        {/* Review score box — MMT style. Gated on a real rating COUNT, not just a
+            score: supplier data ships a constant placeholder score with zero
+            ratings for most hotels, and showing it on every card reads as broken.
+            Only surface it when genuine ratings back it. */}
+        {reviews > 0 && (
+          <div className="hidden md:flex flex-col items-end w-full">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[12.5px] font-bold text-[#1e1e6e]">
+                {reviewLabel || getReviewLabel(reviewScore)}
+              </span>
+              <span
+                className="text-white text-[13px] font-bold px-1.5 py-0.5 rounded-[5px] leading-none"
+                style={{ backgroundColor: reviewBoxColor }}
+              >
+                {reviewScore}
+              </span>
+            </div>
+            <span className="text-[11px] text-gray-500 font-medium mt-0.5">
+              ({reviews.toLocaleString()} Ratings)
+            </span>
+          </div>
+        )}
 
         {/* Spacer */}
         <div className="hidden md:block flex-1" />
 
         {/* Pricing Block */}
         <div className="hidden md:flex flex-col items-end text-right w-full">
-          <span className="text-gray-500 font-bold text-[12.7px] tracking-tight mb-0.5">
-            {nights && nights > 0 ? 'Avg price per night' : 'Total stay price'}
-          </span>
-          <div className="flex items-baseline gap-1 justify-end flex-wrap">
-            {perNightOriginalPrice &&
-              perNightBasePrice &&
-              perNightOriginalPrice > perNightBasePrice && (
-                <span className="text-gray-400 text-[12px] line-through font-medium">
-                  ₹{perNightOriginalPrice.toLocaleString()}
-                </span>
-              )}
-            <span className="text-[23.8px] font-black text-gray-900 leading-none">
-              ₹{' '}
-              {perNightBasePrice != null
-                ? perNightBasePrice.toLocaleString()
-                : price.toLocaleString()}
+          {/* Deal pill */}
+          {displayDiscount && (
+            <span className="mb-1 border border-emerald-400 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full leading-none uppercase tracking-wide">
+              {displayDiscount.includes('%') ? `${displayDiscount} Off` : `${displayDiscount} Deal`}
             </span>
-          </div>
-
-          {/* Total stay price - Removed per user request */}
+          )}
+          {/* Strikethrough original */}
+          {perNightOriginalPrice &&
+            perNightBasePrice &&
+            perNightOriginalPrice > perNightBasePrice && (
+              <span className="text-gray-400 text-[13px] line-through font-medium">
+                ₹{perNightOriginalPrice.toLocaleString()}
+              </span>
+            )}
+          {/* Big per-night price */}
+          <span className="text-[26px] font-black text-gray-900 leading-none">
+            ₹
+            {perNightBasePrice != null
+              ? perNightBasePrice.toLocaleString()
+              : price.toLocaleString()}
+          </span>
+          {/* Taxes line */}
+          {perNightTaxAmount != null && perNightTaxAmount > 0 ? (
+            <span className="text-[11px] text-gray-500 font-medium mt-1">
+              + ₹{perNightTaxAmount.toLocaleString()} taxes &amp; fees
+            </span>
+          ) : (
+            <span className="text-[10px] text-green-600 font-bold uppercase mt-1">
+              Incl. taxes &amp; fees
+            </span>
+          )}
+          {/* Per Night label */}
+          <span className="text-[11px] text-gray-500 font-semibold mt-0.5">
+            {nights && nights > 0 ? 'Per Night' : 'Total stay'}
+          </span>
         </div>
 
         {/* Compare Deals */}
