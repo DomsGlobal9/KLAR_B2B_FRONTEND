@@ -2989,7 +2989,8 @@ const HotelDetailPage: React.FC = () => {
                     <img
                       src={sortedImages[0]}
                       alt="Main"
-                      loading="lazy"
+                      loading="eager"
+                      fetchPriority="high"
                       className="w-full h-full object-cover block"
                     />
                     {hotelData.offers && hotelData.offers.length > 0 && (
@@ -3049,24 +3050,30 @@ const HotelDetailPage: React.FC = () => {
                   {/* Slots 2 and 3 show a real second/third photo or stay empty.
                       They used to fall back to sortedImages[0], repeating the
                       hero and implying a gallery that isn't there. */}
-                  {sortedImages[1] && (
+                  {sortedImages[1] ? (
                     <img
                       src={sortedImages[1]}
                       alt=""
-                      loading="lazy"
+                      loading="eager"
+                      fetchPriority="high"
                       className="w-full h-full object-cover block"
                     />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }} />
                   )}
                 </div>
                 {/* Tertiary Image */}
                 <div className="flex-1 w-full rounded-[8.78px] overflow-hidden shadow-sm relative bg-gray-100">
-                  {sortedImages[2] && (
+                  {sortedImages[2] ? (
                     <img
                       src={sortedImages[2]}
                       alt=""
-                      loading="lazy"
+                      loading="eager"
+                      fetchPriority="high"
                       className="w-full h-full object-cover block"
                     />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }} />
                   )}
                   {imagesVerified && sortedImages.length > 3 && (
                     <div
@@ -3179,13 +3186,26 @@ const HotelDetailPage: React.FC = () => {
                     />
                   );
                 }
+                if (isLoadingRooms) {
+                  return (
+                    <div className="min-h-[220px] h-full bg-[#E9EBF8B2] rounded-[20px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex flex-col p-4 w-full">
+                      {/* Price Skeleton */}
+                      <div className="h-8 bg-gradient-to-r from-gray-300 via-gray-200 to-gray-300 w-1/3 rounded-[8px] mb-4" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                      {/* Inclusions Skeletons */}
+                      <div className="space-y-2 mb-6">
+                        <div className="h-4 bg-gradient-to-r from-gray-300 via-gray-200 to-gray-300 w-3/4 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                        <div className="h-4 bg-gradient-to-r from-gray-300 via-gray-200 to-gray-300 w-1/2 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                      </div>
+                      {/* Button Skeleton */}
+                      <div className="mt-auto h-12 bg-gradient-to-r from-gray-300 via-gray-200 to-gray-300 w-full rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                    </div>
+                  );
+                }
                 return (
                   <div className="min-h-[220px] h-full bg-[#E9EBF8B2] rounded-[20px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] flex items-center justify-center text-gray-400 italic text-sm p-4 font-sans">
-                    {isLoadingRooms
-                      ? 'Loading best room option...'
-                      : roomProducts.length === 0
-                        ? 'No rooms available for these dates.'
-                        : 'No rooms match this filter.'}
+                    {roomProducts.length === 0
+                      ? 'No rooms available for these dates.'
+                      : 'No rooms match this filter.'}
                   </div>
                 );
               })()}
@@ -3193,16 +3213,16 @@ const HotelDetailPage: React.FC = () => {
           </div>
 
           {/* Navigation Tabs */}
-          <div className="w-full h-[62px] border-[0.6px] border-black/40 rounded-[8px] px-4 flex justify-between items-center mb-8 mt-8 overflow-x-auto no-scrollbar gap-4 sticky top-16 bg-white z-30 shadow-sm transition-all duration-300 -mx-6 sm:-mx-8 lg:-mx-12 px-6 sm:px-8 lg:px-12 w-[calc(100%+3rem)] sm:w-[calc(100%+4rem)] lg:w-[calc(100%+6rem)]">
+          <div className="w-full border-b border-gray-200 px-4 flex justify-start gap-8 items-end h-[48px] mb-8 mt-8 overflow-x-auto no-scrollbar sticky top-16 bg-white z-30 transition-all duration-300 -mx-6 sm:-mx-8 lg:-mx-12 px-6 sm:px-8 lg:px-12 w-[calc(100%+3rem)] sm:w-[calc(100%+4rem)] lg:w-[calc(100%+6rem)]">
             {['Description', 'Rooms', 'Location', 'Facilities', 'Policies'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => handleTabClick(tab)}
-                className={`h-[30px] flex items-center justify-center gap-[10px] p-[4px] border-b-2 transition-colors whitespace-nowrap ${activeTab === tab ? 'border-[#3771D4]' : 'border-transparent hover:border-gray-300'
+                className={`h-[48px] flex items-center justify-center p-[4px] border-b-2 transition-colors whitespace-nowrap -mb-[1px] ${activeTab === tab ? 'border-[#3771D4]' : 'border-transparent hover:border-gray-300'
                   }`}
               >
                 <span
-                  className={`text-[18px] font-semibold leading-[100%] tracking-normal ${activeTab === tab ? 'text-[#3771D4]' : 'text-gray-700'
+                  className={`text-[16px] md:text-[18px] font-semibold leading-[100%] tracking-normal ${activeTab === tab ? 'text-[#3771D4]' : 'text-gray-700'
                     }`}
                   style={{ fontFamily: 'Inter, sans-serif' }}
                 >
@@ -3352,13 +3372,41 @@ const HotelDetailPage: React.FC = () => {
               return (
                 <>
                   {isLoadingRooms && (
-                    <div className="flex items-center justify-center py-20 bg-white rounded-xl shadow-sm border border-gray-100">
-                      <div className="text-center">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-400 text-sm font-bold uppercase tracking-widest">
-                          Loading Rooms...
-                        </p>
-                      </div>
+                    <div className="space-y-4 py-4 w-full">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="w-full bg-white rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.06)] border border-gray-100 flex flex-col md:flex-row overflow-hidden min-h-[220px] md:h-[220px]">
+                          {/* Left Column (Image) Skeleton */}
+                          <div className="w-full md:w-[28%] md:min-w-[260px] h-[200px] md:h-full bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                          {/* Middle Column (Content) Skeleton */}
+                          <div className="flex-1 p-4 md:p-5 md:pr-0 flex flex-col h-full border-b md:border-b-0 md:border-r border-gray-100 border-dashed justify-between">
+                            <div>
+                              {/* Title Skeleton */}
+                              <div className="h-6 w-3/4 md:w-1/2 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 rounded-[8px] mb-3" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                              {/* Amenities Skeleton */}
+                              <div className="flex gap-2 mb-4">
+                                <div className="h-5 w-20 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                                <div className="h-5 w-24 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                                <div className="hidden sm:block h-5 w-16 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                              </div>
+                            </div>
+                            <div>
+                              {/* Bottom left features skeleton */}
+                              <div className="h-4 w-4/5 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 rounded-[8px] mt-auto" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                            </div>
+                          </div>
+                          {/* Right Column (Price & Action) Skeleton */}
+                          <div className="w-full md:w-[22%] md:min-w-[200px] p-4 md:p-5 flex flex-col justify-end md:justify-center items-start md:items-end bg-[#F9FBFF]">
+                            <div className="w-full flex flex-row md:flex-col justify-between md:justify-center items-center md:items-end h-full mt-4 md:mt-0 gap-4 md:gap-2">
+                              {/* Price Skeleton */}
+                              <div className="h-7 w-24 md:w-32 bg-gradient-to-r from-gray-300 via-gray-200 to-gray-300 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                              {/* Taxes Skeleton */}
+                              <div className="h-3 w-16 md:w-20 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 rounded-[8px]" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                              {/* Button Skeleton */}
+                              <div className="h-10 w-28 md:w-full bg-gradient-to-r from-gray-300 via-gray-200 to-gray-300 rounded-[8px] md:mt-3" style={{ animation: 'shimmer 1.5s infinite', backgroundSize: '200% 100%' }}></div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
 

@@ -856,6 +856,15 @@ const HotelSearchPage = () => {
     const checkin = urlSearchParams.get('checkin');
     const checkout = urlSearchParams.get('checkout');
     const roomsStr = urlSearchParams.get('rooms');
+    const starFilterParam = urlSearchParams.get('starFilter');
+
+    // Pre-apply star rating filter from URL (e.g. from "5 Star Hotels in X" footer links)
+    if (starFilterParam) {
+      const stars = starFilterParam.split(',').map(Number).filter(n => !isNaN(n) && n > 0);
+      if (stars.length > 0) {
+        setActiveFilters(prev => ({ ...prev, starRatings: stars }));
+      }
+    }
 
     const searchKey = `${city}-${destCode}-${checkin}-${checkout}-${roomsStr}`;
 

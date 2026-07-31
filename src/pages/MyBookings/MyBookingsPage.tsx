@@ -48,6 +48,9 @@ interface HotelBooking {
   | 'PENDING'
   | 'FAILED'
   | 'HELD'
+  | 'PRECHECK_VALIDATED'
+  | 'PAYMENT_RESERVED'
+  | 'SUPPLIER_PENDING'
   | 'CANCELLATION_PENDING'
   | 'MANUAL_REVIEW';
   checkIn: string;
@@ -96,8 +99,13 @@ const getBadgeColor = (booking: HotelBooking) => {
   switch (booking.status) {
     case 'CONFIRMED': return '#22C55E';
     case 'CANCELLED': return '#EF4444';
+    case 'CANCELLATION_PENDING': return '#EF4444';
     case 'HELD': return '#F5A623';
     case 'PENDING': return '#F5A623';
+    case 'PRECHECK_VALIDATED': return '#F5A623';
+    case 'PAYMENT_RESERVED': return '#F5A623';
+    case 'SUPPLIER_PENDING': return '#F5A623';
+    case 'MANUAL_REVIEW': return '#F5A623';
     default: return '#888888';
   }
 };
@@ -122,6 +130,38 @@ const hotelStatusConfig: Record<string, { bg: string; text: string; dot: string;
   },
   HELD: { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500', label: 'On Hold' },
   FAILED: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400', label: 'Failed' },
+  // In-flight states between payment and supplier confirmation. Customers see
+  // "Processing"; the distinct keys keep the map exhaustive over BookingStatus.
+  PRECHECK_VALIDATED: {
+    bg: 'bg-yellow-50',
+    text: 'text-yellow-700',
+    dot: 'bg-yellow-500',
+    label: 'Processing',
+  },
+  PAYMENT_RESERVED: {
+    bg: 'bg-yellow-50',
+    text: 'text-yellow-700',
+    dot: 'bg-yellow-500',
+    label: 'Processing',
+  },
+  SUPPLIER_PENDING: {
+    bg: 'bg-orange-50',
+    text: 'text-orange-700',
+    dot: 'bg-orange-500',
+    label: 'Awaiting Confirmation',
+  },
+  MANUAL_REVIEW: {
+    bg: 'bg-orange-50',
+    text: 'text-orange-700',
+    dot: 'bg-orange-500',
+    label: 'Under Review',
+  },
+  CANCELLATION_PENDING: {
+    bg: 'bg-red-50',
+    text: 'text-red-700',
+    dot: 'bg-red-500',
+    label: 'Cancellation in Progress',
+  },
 };
 
 const getEffectiveHotelStatus = (booking: HotelBooking) => {
@@ -344,7 +384,7 @@ const HotelBookingCard = ({
   const hotelLocation = (booking as any).city || (booking as any).hotelAddress || (booking as any).hotelLocation || (booking as any).location || 'Location unavailable';
   // Hotel star rating from booking data (1-5)
   const starRating = (booking as any).starRating || (booking as any).rating || 4;
-  const refCode = booking.confirmationNumber || booking.reservationId || booking.propertyCode || 'N/A';
+  const refCode = booking.klarBookingId || booking.confirmationNumber || booking.reservationId || booking.propertyCode || 'N/A';
 
   return (
     <div className="w-full rounded-[12px] shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col h-full">
@@ -1103,7 +1143,7 @@ const HotelBookingDetailsModal = ({
                   textOverflow: 'ellipsis',
                 }}
               >
-                REF: {booking.confirmationNumber || booking.propertyCode || 'N/A'}
+                REF: {booking.klarBookingId || booking.confirmationNumber || booking.propertyCode || 'N/A'}
               </span>
             </div>
           </div>
@@ -1285,7 +1325,7 @@ const HotelBookingDetailsModal = ({
                         maxWidth: '206px',
                       }}
                     >
-                      {booking.confirmationNumber || booking.reservationId || '—'}
+                      {booking.klarBookingId || booking.confirmationNumber || booking.reservationId || '—'}
                     </span>
                   </div>
                 </div>
@@ -1396,7 +1436,7 @@ const HotelBookingDetailsModal = ({
                         maxWidth: '210px',
                       }}
                     >
-                      {booking.confirmationNumber || 'Pending'}
+                      {booking.klarBookingId || booking.confirmationNumber || 'Pending'}
                     </span>
                   </div>
 
@@ -3481,7 +3521,7 @@ const MyBookingsPage = () => {
     setIsHotelCancelling(true);
     try {
       const cancelData = {
-        ConfirmationNumber: selectedBooking.confirmationNumber,
+        ConfirmationNumber: selectedBooking.klarBookingId || selectedBooking.confirmationNumber,
         ReservationId: selectedBooking.reservationId,
       };
       const res: any = await cancelHotelBookingApi(cancelData);
@@ -3531,7 +3571,7 @@ const MyBookingsPage = () => {
     try {
       setIsConfirmingHold(true);
       const confirmData = {
-        bookingId: booking.confirmationNumber || booking.reservationId,
+        bookingId: booking.klarBookingId || booking.confirmationNumber || booking.reservationId,
         paymentInfos: [{ amount: booking.totalAmount }], // The exact netAmount is handled securely in the backend, but we provide this structure for TripJack
       };
 
@@ -3568,7 +3608,9 @@ const MyBookingsPage = () => {
         case 'confirmed':
           return cabBookings.filter(b => ['confirmed', 'success', 'completed'].includes(getStatus(b)));
         case 'cancelled':
-          return cabBookings.filter(b => getStatus(b) === 'cancelled');
+          // REFUNDED is the terminal state of a cancelled cab booking once the
+          // money lands, so it belongs in this tab too.
+          return cabBookings.filter(b => ['cancelled', 'refunded'].includes(getStatus(b)));
         case 'checkedout':
           return [];
         default:
@@ -3631,7 +3673,7 @@ const MyBookingsPage = () => {
       return {
         all: cabBookings.length || 0,
         confirmed: cabBookings.filter(b => ['confirmed', 'success', 'completed'].includes(getStatus(b))).length || 0,
-        cancelled: cabBookings.filter(b => getStatus(b) === 'cancelled').length || 0,
+        cancelled: cabBookings.filter(b => ['cancelled', 'refunded'].includes(getStatus(b))).length || 0,
         checkedout: 0,
       };
     }

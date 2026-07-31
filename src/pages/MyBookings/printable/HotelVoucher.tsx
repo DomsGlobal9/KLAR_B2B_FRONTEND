@@ -39,7 +39,7 @@ export const HotelVoucher: React.FC<HotelVoucherProps> = ({ booking }) => {
   const checkIn = booking?.checkIn ? formatDateOnly(booking.checkIn) : 'N/A';
   const checkOut = booking?.checkOut ? formatDateOnly(booking.checkOut) : 'N/A';
   const bookingDate = booking?.createdAt ? formatDate(booking.createdAt) : 'N/A';
-  const confirmationNumber = booking?.confirmationNumber || booking?.reservationId || 'PENDING';
+  const confirmationNumber = booking?.klarBookingId || booking?.confirmationNumber || booking?.reservationId || 'PENDING';
 
   // Extract User Details
   const deliveryInfo =

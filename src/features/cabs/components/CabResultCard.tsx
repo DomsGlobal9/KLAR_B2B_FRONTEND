@@ -18,6 +18,7 @@ interface CabResultCardProps {
     features: string[];
     cancellationPolicy: string;
     waitingTime?: string;
+    fuelType?: string;
   };
   onSelect: (cab: any) => void;
 }
@@ -59,9 +60,22 @@ export default function CabResultCard({ cab, onSelect }: CabResultCardProps) {
                 </p>
               </div>
               <div className="flex flex-row sm:flex-col items-center sm:items-end gap-2 flex-wrap">
-                <div className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-1 rounded-lg">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span className="text-[10px] font-bold uppercase">Safe Carrier</span>
+                <div className="flex items-center gap-2">
+                  {cab.fuelType && (
+                    <div className={`flex items-center gap-1 px-2 py-1 rounded-lg ${
+                      cab.fuelType.toUpperCase() === 'ELECTRIC' || cab.fuelType.toUpperCase() === 'EV' ? 'bg-blue-50 text-blue-700' :
+                      cab.fuelType.toUpperCase() === 'CNG' ? 'bg-green-50 text-green-700' :
+                      cab.fuelType.toUpperCase() === 'PETROL' ? 'bg-yellow-50 text-yellow-700' :
+                      cab.fuelType.toUpperCase() === 'DIESEL' ? 'bg-gray-100 text-gray-800' :
+                      'bg-gray-50 text-gray-600'
+                    }`}>
+                      <span className="text-[10px] font-bold uppercase">{cab.fuelType === 'ELECTRIC' ? 'EV' : cab.fuelType}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1 bg-green-50 text-green-700 px-2 py-1 rounded-lg">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-bold uppercase">Safe Carrier</span>
+                  </div>
                 </div>
                 {cab.waitingTime && (
                   <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">

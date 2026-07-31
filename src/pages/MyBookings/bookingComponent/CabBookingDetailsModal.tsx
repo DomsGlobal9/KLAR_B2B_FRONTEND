@@ -102,7 +102,7 @@ const CabBookingDetailsModal = ({ booking, onClose }: { booking: any; onClose: (
               Passenger: {passenger?.fullName || `${passenger?.firstName || ''} ${passenger?.lastName || ''}`.trim() || 'N/A'}
             </p>
             <p className="text-sm text-gray-500">
-              Booking ID: {booking?.bookingId || booking?.confirmationNumber || 'N/A'}
+              Booking ID: {booking?.klarBookingId || booking?.bookingId || booking?.confirmationNumber || 'N/A'}
             </p>
             <p className="text-sm text-gray-500">Booked on: {formattedPickupDate}</p>
             {cabDetails?.rideStatus && (
