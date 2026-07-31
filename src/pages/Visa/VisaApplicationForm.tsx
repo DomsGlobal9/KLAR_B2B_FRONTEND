@@ -1365,7 +1365,7 @@ const VisaApplicationForm = () => {
             </div>
 
             <button
-              onClick={() => navigate('/visa')}
+              onClick={() => navigate('/')}
               className="text-[#1F2A6B] font-bold py-2 px-4 hover:underline"
             >
               Submit Another Application
