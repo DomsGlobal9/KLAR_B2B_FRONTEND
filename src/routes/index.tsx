@@ -18,7 +18,6 @@ import ToursContactForm from '@/pages/Packages/ToursContactForm';
 import ToursBookingSuccess from '@/pages/Packages/ToursBookingSuccess';
 import ToursBookingFailed from '@/pages/Packages/ToursBookingFailed';
 
-
 // Import specific components
 import AuthContainer from '../features/authentication/AuthContainer';
 import FlightBookingConfirmation from '@/features/flights/components/OneWayFlights/bookingConfirmation';
@@ -55,6 +54,9 @@ import MobileInsuranceSearchSection from '@/components/DashboardComponents/Dashb
 import VisaPlans from '@/features/visa/components/VisaPlans';
 import VisaContent from '@/features/visa/components/VisaContent';
 import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
+import MobileCruiseSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileCruiseSearchSection';
+import MobileChartersSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileChartersSearchSection';
+import MobilePassportServiceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobilePassportServiceSearchSection';
 
 // Loading component
 const PageLoader = () => (
@@ -121,7 +123,7 @@ export const AppRouter = () => {
       <AuthProvider>
         <ScrollToTop />
         {/* <ErrorBoundary> */}
-          <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<PageLoader />}>
           <ResponsiveRedirect>
             <Routes>
               {/* Root redirect or Home */}
@@ -151,7 +153,6 @@ export const AppRouter = () => {
 
               <Route path={ROUTES.TRAVELLER_INFO} element={<BookingPage />} />
 
-
               {/* Public Routes - Auth Container handles both login and signup flows */}
               <Route element={<PublicRoute />}>
                 {/* <Route path={ROUTES.LOGIN} element={<AuthContainer />} /> */}
@@ -159,16 +160,13 @@ export const AppRouter = () => {
               </Route>
 
               {/* ✅ VISA ROUTES - PUBLIC (NO LOGIN REQUIRED) */}
-              <Route path='/visa-mobile-search' element={<VisaMobileSearchSection />} />
+              <Route path="/visa-mobile-search" element={<VisaMobileSearchSection />} />
               <Route path={ROUTES.VISA_SELECTION} element={<VisaPlans />} />
               <Route path={ROUTES.VISA_FORM} element={<VisaApplicationForm />} />
               <Route path="/visa-mobile-search" element={<VisaContent />} />
 
-            
-
               {/* Protected Routes - Require authentication */}
               <Route element={<ProtectedRoute />}>
-
                 {/* Booking Routes */}
                 <Route path={ROUTES.SEAT_SELECTION} element={<BookingPage />} />
                 <Route path={ROUTES.BEFORE_BOOKING} element={<BeforeBooking />} />
@@ -185,8 +183,8 @@ export const AppRouter = () => {
                 <Route path={ROUTES.AGENT_DASHBOARD} element={<AgentDashboard />} />
 
                 {/* Tour & Package Routes */}
-                <Route path="/tours-contact-form" element={<ToursContactForm/>} />
-                <Route path="/mobile/tours-search" element={<MobileToursSearchPage />}/>
+                <Route path="/tours-contact-form" element={<ToursContactForm />} />
+                <Route path="/mobile/tours-search" element={<MobileToursSearchPage />} />
                 <Route path="/tours-booking-success" element={<ToursBookingSuccess />} />
                 <Route path="/tours-booking-failed" element={<ToursBookingFailed />} />
                 {/* <Route path="/package/payment" element={<PackagePaymentScreen />} /> */}
@@ -198,7 +196,6 @@ export const AppRouter = () => {
                   path="/package/booking_cancellation"
                   element={<PackageBookingCancellationScreen />}
                 /> */}
-
 
                 {/* Cab Routes */}
                 <Route path={ROUTES.CAB_SEARCH} element={<CabSearchResultsPage />} />
@@ -228,7 +225,10 @@ export const AppRouter = () => {
               <Route path="/mobile-insurance-search" element={<MobileInsuranceSearchSection />} />
               <Route path="/insurance/search" element={<InsuranceSearchPage />} />
               <Route path="/insurance/dossier" element={<KlarTravellerDossier />} />
-              <Route path="/insurance/before-booking-confirmation" element={<InsuranceBeforeBookingConfirmation />}/>
+              <Route
+                path="/insurance/before-booking-confirmation"
+                element={<InsuranceBeforeBookingConfirmation />}
+              />
               <Route path="/insurance/payment" element={<InsurancePaymentVault />} />
               <Route
                 path="/insurance/confirmation"
@@ -259,11 +259,29 @@ export const AppRouter = () => {
               />
               <Route path={ROUTES.MOBILE_REVIEW} element={<MobilePaymentPage />} />
               <Route path={ROUTES.MOBILE_CONFIRMATION} element={<MobileTicketConfirmationPage />} />
-              <Route path={ROUTES.RETURN_FLIGHT_FARE_CARD} element={<DomesticFareSelectionPage />} />
-              <Route path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD} element={<DomesticFareRulesPage />} />
+              <Route
+                path={ROUTES.RETURN_FLIGHT_FARE_CARD}
+                element={<DomesticFareSelectionPage />}
+              />
+              <Route
+                path={ROUTES.RETURN_FLIGHT_FARE_RULE_CARD}
+                element={<DomesticFareRulesPage />}
+              />
               <Route path={ROUTES.MULTICITY_FARE_CARD} element={<MultiCityFareSelectionPage />} />
               <Route path={ROUTES.MULTICITY_FARE_RULES} element={<MultiCityFareRulesPage />} />
               <Route path={ROUTES.MOBILE_CAB_REVIEW} element={<CabMobilePage />} />
+
+              {/* Charters Routes  */}
+              <Route path="/mobile-charters-search" element={<MobileChartersSearchSection />} />
+
+              {/* Cruise Routes  */}
+              <Route path="/mobile-cruise-search" element={<MobileCruiseSearchSection />} />
+
+              {/* Passport Service Routes  */}
+              <Route
+                path="/mobile-passport-search"
+                element={<MobilePassportServiceSearchSection />}
+              />
 
               {/* Error Routes */}
               <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
