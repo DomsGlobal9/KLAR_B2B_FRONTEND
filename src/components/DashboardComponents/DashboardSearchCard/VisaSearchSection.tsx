@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Globe, Loader2, AlertCircle, ChevronDown, FileText } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import airportData from 'airport-codes/airports.json';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 // ─── ISO Country Setup ──────────────────────────────────────────────────────
 
@@ -11,67 +10,40 @@ countries.registerLocale(enLocale);
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-export interface Airport {
-  city: string;
-  code: string;
-  country: string;
-  countryIso: string;
+export interface CountryItem {
   name: string;
+  iso2: string;
 }
 
 const VISA_TYPES = [
   'Tourist Visa',
   'Business Visa',
   'Student Visa',
-  // 'Work Visa',
   'Dependent Visa',
-  'Transit Visa'
+  'Transit Visa',
+  'Family Visa',
 ];
 
-// ─── Airport Search Function ────────────────────────────────────────────────
+// ─── Country Search Function ────────────────────────────────────────────────
 
-const searchAirports = async (query: string): Promise<Airport[]> => {
+const searchCountries = (query: string): CountryItem[] => {
   if (!query) return [];
-  const lowerQuery = query.toLowerCase();
+  const lowerQuery = query.toLowerCase().trim();
 
-  const results = (airportData as any[])
-    .filter((a) => {
-      const cityName = (a.city || '').toLowerCase();
-      const airportName = (a.name || '').toLowerCase();
-      const iataCode = (a.iata || '').toLowerCase();
+  const allCountriesObj = countries.getNames('en', { select: 'official' });
+  const results: CountryItem[] = [];
 
-      return (
-        iataCode.includes(lowerQuery) ||
-        cityName.includes(lowerQuery) ||
-        borderCountryMatch(a.country, lowerQuery)
-      );
-    })
-    .slice(0, 10)
-    .map((a) => {
-      let iso2 = 'UN';
-      try {
-        const code = countries.getAlpha2Code(a.country, 'en');
-        if (code) {
-          iso2 = code;
-        }
-      } catch (e) {
-
-      }
-
-      return {
-        city: a.city || '',
-        code: a.iata || '',
-        country: a.country || '',
-        countryIso: iso2,
-        name: a.name || '',
-      };
-    });
+  for (const [code, name] of Object.entries(allCountriesObj)) {
+    if (name.toLowerCase().includes(lowerQuery) || code.toLowerCase() === lowerQuery) {
+      results.push({
+        name,
+        iso2: code,
+      });
+    }
+    if (results.length >= 10) break; // Limit suggestions list to top 10 matches
+  }
 
   return results;
-};
-
-const borderCountryMatch = (country: string, query: string): boolean => {
-  return (country || '').toLowerCase().includes(query);
 };
 
 // ─── Main Visa Search Section ────────────────────────────────────────────────
@@ -82,23 +54,33 @@ interface VisaSearchSectionProps {
 
 export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSectionProps) {
   const navigate = useNavigate();
-  
+  const [searchParams] = useSearchParams();
+
   // Search state parameters
   const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<Airport[]>([]);
+  const [suggestions, setSuggestions] = useState<CountryItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [selectedAirport, setSelectedAirport] = useState<Airport | null>(null);
-  
+  const [selectedCountry, setSelectedCountry] = useState<CountryItem | null>(null);
+
   // Visa type dropdown states
   const [selectedVisaType, setSelectedVisaType] = useState('');
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
-  
+
   // Validation errors
   const [error, setError] = useState('');
-  
+
   const wrapperRef = useRef<HTMLDivElement>(null);
   const typeDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Sync Visa Type from URL params (e.g. from VisaFooter clicks)
+  useEffect(() => {
+    const typeFromUrl = searchParams.get('type');
+    if (typeFromUrl && VISA_TYPES.includes(typeFromUrl)) {
+      setSelectedVisaType(typeFromUrl);
+      setError('');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -113,14 +95,14 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSearchChange = async (text: string) => {
+  const handleSearchChange = (text: string) => {
     setQuery(text);
-    setSelectedAirport(null); 
-    setError('');             
-    
-    if (text.length > 1) {
+    setSelectedCountry(null);
+    setError('');
+
+    if (text.trim().length > 0) {
       setLoading(true);
-      const data = await searchAirports(text);
+      const data = searchCountries(text);
       setSuggestions(data);
       setIsOpen(true);
       setLoading(false);
@@ -130,9 +112,9 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
     }
   };
 
-  const handleSelectCountry = (airport: Airport) => {
-    setQuery(`${airport.country} — ${airport.city} (${airport.code})`);
-    setSelectedAirport(airport);
+  const handleSelectCountry = (country: CountryItem) => {
+    setQuery(country.name);
+    setSelectedCountry(country);
     setError('');
     setIsOpen(false);
   };
@@ -144,61 +126,61 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
   };
 
   const handleSearchSubmit = () => {
-    if (!selectedAirport) {
-      setError('Please select a valid country or airport from the suggestions list.');
+    if (!selectedCountry) {
+      setError('Please select a valid destination country from the suggestions list.');
       return;
     }
     if (!selectedVisaType) {
       setError('Please select a valid Visa Type from the dropdown list.');
       return;
     }
-    
+
     const redirectUrl = '/visa-plans';
     sessionStorage.setItem('redirectAfterLogin', redirectUrl);
     sessionStorage.setItem('visaRedirectKey', redirectUrl);
-    sessionStorage.setItem('visaCountry', selectedAirport.country);
+    sessionStorage.setItem('visaCountry', selectedCountry.name);
     sessionStorage.setItem('selectedVisaType', selectedVisaType);
-    
 
-    
-    navigate('/visa-plans', { 
-      state: { 
-        destinationCountry: selectedAirport.country,
-        destinationCode: selectedAirport.countryIso,
-        destinationCity: selectedAirport.city,
-        destinationAirport: selectedAirport.code,
-        destinationAirportName: selectedAirport.name,
-        visaType: selectedVisaType
-      } 
+    console.log('🔑 Country selected:', selectedCountry.name, '| Type:', selectedVisaType);
+
+    navigate('/visa-plans', {
+      state: {
+        destinationCountry: selectedCountry.name,
+        destinationCode: selectedCountry.iso2,
+        visaType: selectedVisaType,
+      },
     });
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-3 sm:px-4">
+    <div id="visa-search-section" className="w-full max-w-4xl mx-auto px-3 sm:px-4">
       <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8 space-y-6">
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           
+          {/* DESTINATION COUNTRY INPUT */}
           <div className="relative" ref={wrapperRef}>
             <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">
-              Destination
+              Destination Country
             </label>
-            
+
             <div className="relative flex items-center">
               <div className="absolute left-4 text-gray-400">
                 <Globe className="w-5 h-5" />
               </div>
-              
+
               <input
                 type="text"
-                placeholder="visa required country"
+                placeholder="Where are you traveling to?"
                 value={query}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className={`w-full bg-[#F7F8FA] pl-12 pr-12 py-3.5 rounded-xl outline-none text-gray-800 border transition-all font-medium text-sm placeholder:text-gray-400 ${
-                  error && !selectedAirport ? 'border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/10' : 'border-gray-200 focus:border-[#1F2A6B] focus:ring-4 focus:ring-[#1F2A6B]/10'
+                  error && !selectedCountry
+                    ? 'border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                    : 'border-gray-200 focus:border-[#1F2A6B] focus:ring-4 focus:ring-[#1F2A6B]/10'
                 }`}
               />
-              
+
               {loading && (
                 <div className="absolute right-4">
                   <Loader2 className="text-gray-400 animate-spin" size={18} />
@@ -206,57 +188,59 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
               )}
             </div>
 
+            {/* COUNTRY SUGGESTIONS DROPDOWN */}
             {isOpen && suggestions.length > 0 && (
               <div className="absolute z-[999] w-full mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden max-h-[200px] overflow-y-auto">
-                {suggestions.map((airport) => (
+                {suggestions.map((country) => (
                   <div
-                    key={`${airport.code}-${airport.countryIso}`}
-                    onClick={() => handleSelectCountry(airport)}
+                    key={country.iso2}
+                    onClick={() => handleSelectCountry(country)}
                     className="px-5 py-3 hover:bg-blue-50/70 cursor-pointer border-b border-gray-100 last:border-0 flex items-center justify-between transition-colors"
                   >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="font-bold text-gray-900 text-sm">
-                          {airport.country}
-                        </span>
-                        <span className="text-xs text-gray-500">— {airport.city}</span>
-                      </div>
-                      <div className="text-xs text-gray-400 truncate">{airport.name}</div>
-                    </div>
+                    <span className="font-bold text-gray-900 text-sm">
+                      {country.name}
+                    </span>
                     <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded shrink-0">
-                      {airport.code}
+                      {country.iso2}
                     </span>
                   </div>
                 ))}
               </div>
             )}
 
-            {isOpen && suggestions.length === 0 && query.length > 1 && !loading && (
+            {isOpen && suggestions.length === 0 && query.trim().length > 0 && !loading && (
               <div className="absolute z-[999] w-full mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 p-4 text-center text-sm text-gray-500">
-                No regions or airports found matching "{query}".
+                No countries found matching "{query}".
               </div>
             )}
           </div>
 
+          {/* VISA TYPE DROPDOWN */}
           <div className="relative" ref={typeDropdownRef}>
             <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-2">
               Visa Type
             </label>
-            
+
             <button
               type="button"
               onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
               className={`w-full bg-[#F7F8FA] px-4 py-3.5 rounded-xl outline-none text-left flex items-center justify-between border transition-all text-sm font-medium ${
-                error && !selectedVisaType ? 'border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/10' : 'border-gray-200 focus:border-[#1F2A6B] focus:ring-4 focus:ring-[#1F2A6B]/10'
+                error && !selectedVisaType
+                  ? 'border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                  : 'border-gray-200 focus:border-[#1F2A6B] focus:ring-4 focus:ring-[#1F2A6B]/10'
               }`}
             >
               <div className="flex items-center gap-3">
                 <FileText className="w-5 h-5 text-gray-400 shrink-0" />
                 <span className={selectedVisaType ? 'text-gray-800' : 'text-gray-400'}>
-                  {selectedVisaType || 'Select visa layout type...'}
+                  {selectedVisaType || 'Select visa type...'}
                 </span>
               </div>
-              <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isTypeDropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
+                  isTypeDropdownOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
 
             {isTypeDropdownOpen && (
@@ -294,7 +278,7 @@ export default function VisaSearchSection({ activeTab = 'visas' }: VisaSearchSec
             <span>Check Requirements</span>
           </button>
         </div>
-        
+
       </div>
     </div>
   );
