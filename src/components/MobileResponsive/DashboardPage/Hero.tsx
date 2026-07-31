@@ -16,6 +16,12 @@ import JoinSection from './JoinSection';
 import BottomNav from './BottomNav';
 import { useNavigate } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
+import ChartersIcon from "/logo/charters_icon.png"
+import CharterWhiteIcon from "/logo/charters_white_icon.png"
+import CruiseIcon from "/logo/cruise_img.png"
+import CruiseWhiteIcon from "/logo/cruise_white_icon.png"
+import PassportIcon from "/logo/passport_icon.png"
+import PassportWhiteIcon from "/logo/passport_white_icon.png"
 
 const Hero: React.FC = () => {
   const navigate = useNavigate();
@@ -58,6 +64,24 @@ const Hero: React.FC = () => {
       iconHover: VisaLogo3,
       label: 'VISA', 
       path: '/visa-mobile-search' 
+    },
+    {
+      label: 'CHARTESRS',
+      path: '/mobile-charters-search',
+      icon: CharterWhiteIcon,
+      iconHover: ChartersIcon,
+    },
+    {
+      label: 'CRUISE',
+      path: '/mobile-cruise-search',
+      icon: CruiseWhiteIcon,
+      iconHover: CruiseIcon,
+    },
+    {
+      label: 'PASSPORT',
+      path: '/mobile-passport-search',
+      icon: PassportWhiteIcon,
+      iconHover: PassportIcon,
     },
   ];
 
