@@ -1,6 +1,5 @@
-// VisaContent.tsx - WITH MAINNAVBAR (Only shows on Visa page)
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Plane,
   Hotel,
@@ -10,9 +9,13 @@ import {
   MapPin,
   Calendar,
   ChevronDown,
-  ArrowLeft,
+  Clock,
+  CalendarDays,
+  Briefcase,
+  Users,
+  GraduationCap,
 } from 'lucide-react';
-import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import VisaFooter from '../VisaFooter/VisaFooter';
 
 // ─── SEARCH COMPONENT (Always Visible) ─────────────────────────────────────
 
@@ -56,20 +59,17 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
   }, []);
 
   const handleSearch = () => {
-
+    console.log('🔍 Search data:', searchData);
     if (onSearch) {
       onSearch(searchData);
     }
     
-    // ✅ Redirect to Visa Plans page
-    sessionStorage.setItem('redirectAfterLogin', '/visa/plans');
     sessionStorage.setItem('searchData', JSON.stringify(searchData));
-    sessionStorage.setItem('visaCountry', searchData.destination);
     
-    navigate('/visa/plans', {
+    navigate('/visa/form', {
       state: {
-        destinationCountry: searchData.destination || '',
         visaType: searchData.visaType || 'Tourist Visa',
+        destinationCountry: searchData.destination || '',
         searchData: searchData,
       },
     });
@@ -80,30 +80,8 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
     setShowVisaDropdown(false);
   };
 
-  const today = new Date().toISOString().split('T')[0];
-
-  const handleDepartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setSearchData(prev => ({ ...prev, travelDate: value }));
-    if (searchData.returnDate && value >= searchData.returnDate) {
-      setSearchData(prev => ({ ...prev, returnDate: '' }));
-    }
-  };
-
-  const handleReturnDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    if (searchData.travelDate && value > searchData.travelDate) {
-      setSearchData(prev => ({ ...prev, returnDate: value }));
-    } else if (!searchData.travelDate) {
-      setSearchData(prev => ({ ...prev, returnDate: value }));
-    } else {
-      alert('Return date must be after departure date');
-      setSearchData(prev => ({ ...prev, returnDate: '' }));
-    }
-  };
-
   return (
-    <div className={`bg-white rounded-2xl shadow-lg border border-gray-100 p-4 md:p-6 ${className}`}>
+    <div className={`bg-white rounded-2xl shadow-lg border border-gray-100 p-4 md:p-6 sm:hidden ${className}`}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* DESTINATION */}
         <div>
@@ -166,8 +144,7 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
             <input
               type="date"
               value={searchData.travelDate}
-              onChange={handleDepartDateChange}
-              min={today}
+              onChange={(e) => setSearchData(prev => ({ ...prev, travelDate: e.target.value }))}
               className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
             />
           </div>
@@ -184,8 +161,7 @@ const SearchComponent: React.FC<SearchComponentProps> = ({
               <input
                 type="date"
                 value={searchData.returnDate}
-                onChange={handleReturnDateChange}
-                min={searchData.travelDate || today}
+                onChange={(e) => setSearchData(prev => ({ ...prev, returnDate: e.target.value }))}
                 className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1F2A6B]/20 focus:border-[#1F2A6B]"
               />
             </div>
@@ -212,7 +188,6 @@ const popularDestinations = [
     processingTime: '7-15 Days',
     types: ['Tourist', 'Business'],
     visaType: 'Tourist Visa',
-    badgeColor: 'from-yellow-400 to-yellow-600',
   },
   {
     id: 'uk',
@@ -221,7 +196,6 @@ const popularDestinations = [
     processingTime: '7-15 Days',
     types: ['Tourist', 'Business'],
     visaType: 'Tourist Visa',
-    badgeColor: 'from-yellow-400 to-yellow-600',
   },
   {
     id: 'canada',
@@ -230,7 +204,6 @@ const popularDestinations = [
     processingTime: '7-15 Days',
     types: ['Tourist', 'Business'],
     visaType: 'Tourist Visa',
-    badgeColor: 'from-yellow-400 to-yellow-600',
   },
   {
     id: 'australia',
@@ -239,68 +212,63 @@ const popularDestinations = [
     processingTime: '7-15 Days',
     types: ['Tourist', 'Business'],
     visaType: 'Tourist Visa',
-    badgeColor: 'from-yellow-400 to-yellow-600',
   },
 ];
 
-// ─── VISA CATEGORIES ─────────────────────────────────────────────────────────
+// ─── VISA CATEGORIES DATA ───────────────────────────────────────────────────
 
-const visaCategories = [
+const visaCategoriesTop = [
   {
     id: 'tourist',
     title: 'Tourist Visa',
     subtitle: 'Leisure & Holidays',
-    icon: Plane,
+    icon: Users,
     visaType: 'Tourist Visa',
-    color: 'bg-blue-50 text-blue-600',
   },
   {
     id: 'business',
     title: 'Business Visa',
     subtitle: 'Business & Events',
-    icon: Shield,
+    icon: Briefcase,
     visaType: 'Business Visa',
-    color: 'bg-purple-50 text-purple-600',
   },
   {
     id: 'student',
     title: 'Student Visa',
     subtitle: 'Study Abroad',
-    icon: Package,
+    icon: GraduationCap,
     visaType: 'Student Visa',
-    color: 'bg-green-50 text-green-600',
   },
   {
     id: 'work',
     title: 'Work Visa',
     subtitle: 'Employment',
-    icon: Shield,
+    icon: Briefcase,
     visaType: 'Work Visa',
-    color: 'bg-orange-50 text-orange-600',
   },
+];
+
+const visaCategoriesBottom = [
   {
-    id: 'travel',
-    title: 'Travel Visa',
-    subtitle: 'Luxury Travel',
+    id: 'transit',
+    title: 'Transit Visa',
+    subtitle: 'Layover Travel',
     icon: Plane,
-    visaType: 'Tourist Visa',
-    color: 'bg-yellow-50 text-yellow-600',
+    visaType: 'Transit Visa',
   },
   {
     id: 'family',
     title: 'Family Visa',
     subtitle: 'Family Visit',
-    icon: Hotel,
+    icon: Users,
     visaType: 'Family/Group',
-    color: 'bg-pink-50 text-pink-600',
   },
   {
     id: 'longterm',
     title: 'Long-term Visa',
     subtitle: 'Extended Stay',
-    icon: Car,
+    icon: Calendar,
     visaType: 'Long-term Visa',
-    color: 'bg-indigo-50 text-indigo-600',
   },
 ];
 
@@ -308,34 +276,9 @@ const visaCategories = [
 
 export default function VisaContent(): React.ReactElement {
   const navigate = useNavigate();
-  const location = useLocation();
-  
-  // ─── State for active category ───
-  const [activeCategory, setActiveCategory] = useState<string>('tourist');
-
-  // Clear flight session data when Visa page loads
-  useEffect(() => {
-    sessionStorage.removeItem('flightSearchParams');
-    sessionStorage.removeItem('onewayFlightSessionId');
-    sessionStorage.removeItem('onewaysearchpayload');
-    sessionStorage.removeItem('cabSearchParams');
-  }, []);
-
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/');
-    }
-  };
 
   const handleApplyNow = (visaType: string, country: string) => {
-
-    
-    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
-    sessionStorage.setItem('selectedVisaType', visaType);
-    sessionStorage.setItem('selectedCountry', country);
-    
+    console.log('🔑 Applying for:', visaType, 'to', country);
     navigate('/visa/form', {
       state: {
         visaType: visaType,
@@ -344,15 +287,8 @@ export default function VisaContent(): React.ReactElement {
     });
   };
 
-  const handleCategoryClick = (categoryId: string, visaType: string, title: string) => {
-
-    
-    // ─── Set active category ───
-    setActiveCategory(categoryId);
-    
-    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
-    sessionStorage.setItem('selectedVisaType', visaType);
-    
+  const handleCategoryClick = (visaType: string, title: string) => {
+    console.log('🔑 Category clicked:', title, '→', visaType);
     navigate('/visa/form', {
       state: {
         visaType: visaType,
@@ -361,8 +297,7 @@ export default function VisaContent(): React.ReactElement {
   };
 
   const handlePlanMyJourney = () => {
-
-    sessionStorage.setItem('redirectAfterLogin', '/visa/form');
+    console.log('🔑 Plan My Journey clicked');
     navigate('/visa/form', {
       state: {
         visaType: 'Tourist Visa',
@@ -370,118 +305,88 @@ export default function VisaContent(): React.ReactElement {
     });
   };
 
-  // ✅ Check if we're on the Visa page
-  const isVisaPage = location.pathname === '/visa';
-
   return (
-    <>
-      {/* ─── MAIN NAVBAR - Only show on Visa page ─── */}
-      {isVisaPage && <MainNavbar activeService="visa" />}
-
-      {/* ─── MOBILE ONLY: HERO SECTION (Hidden on md and above) ─── */}
-      <div className="block md:hidden relative w-full overflow-hidden" style={{ height: '220px' }}>
-        <div 
-          className="absolute inset-0 w-full h-full bg-cover bg-center"
-          style={{
-            backgroundImage: `url('/images/visa_bg.jpeg')`,
-            backgroundColor: '#1a1a2e',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-          }}
-        ></div>
+    /* Outer full-width container */
+    <div className="w-full bg-gray-50 min-h-screen flex flex-col justify-between">
+      
+      {/* Inner centered container for main page content */}
+      <div className="max-w-7xl mx-auto px-4 py-8 w-full flex-1">
         
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-black/30"></div>
+        <SearchComponent />
         
-        <button
-          onClick={handleBack}
-          className="absolute top-4 left-4 z-20 p-2 rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-all"
-        >
-          <ArrowLeft className="w-5 h-5 text-white" />
-        </button>
-        
-        <div className="absolute inset-0 flex flex-col justify-center px-6">
-          <div className="text-white">
-            <p className="text-[10px] font-semibold text-white/70 tracking-[0.2em] uppercase mb-1">
-              VISA SERVICES
-            </p>
-            <h1 className="text-2xl font-bold text-white leading-tight">
-              Your journey begins
-            </h1>
-            <p className="text-sm text-white/80">
-              with the right visa.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ─── PAGE CONTENT ─── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 bg-gray-50 min-h-screen pt-20">
-        
-        {/* ─── SEARCH FORM - Mobile only (Hidden on md and above) ─── */}
-        <div className="block md:hidden mt-3">
-          <SearchComponent />
-        </div>
-        
-        {/* ─── VISA HEADING ─── */}
-        <div className="text-center mb-6 mt-6">
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-2">
+        {/* ─── HERO SECTION ─── */} 
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-3">
             <span className="text-[#1F2A6B]">VISA</span>
           </h1>
-          <div className="text-lg md:text-2xl lg:text-3xl font-bold text-gray-800 mb-1">
+          <div className="text-2xl md:text-3xl font-bold text-gray-800 mb-3">
             Extraordinary Journeys, <span className="text-[#1F2A6B]">Unforgettable Journeys.</span>
           </div>
           <p className="text-gray-500 text-sm md:text-base max-w-2xl mx-auto">
             Your journey starts with the <span className="font-semibold text-[#1F2A6B]">Right Visa</span>
           </p>
-          <div className="mt-3 inline-block bg-[#1F2A6B]/10 text-[#1F2A6B] px-4 py-1.5 rounded-full text-xs font-semibold">
+          <div className="mt-4 inline-block bg-[#1F2A6B]/10 text-[#1F2A6B] px-6 py-2 rounded-full text-sm font-semibold">
             VISAS AVAILABLE FOR ANY COUNTRY
           </div>
         </div>
 
         {/* ─── POPULAR VISA DESTINATIONS ─── */}
-        <div className="mb-8">
-          <h2 className="text-lg md:text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <span className="text-yellow-500 text-lg"></span>
-            POPULAR VISA DESTINATIONS
-          </h2>
+        <div className="mb-12">
+          <div className="flex items-center justify-center gap-2 mb-8 text-[#1a2355]">
+            <span className="text-yellow-500 text-lg">✨</span>
+            <h2 className="text-lg md:text-xl font-bold tracking-wider uppercase text-center">
+              POPULAR VISA DESTINATIONS
+            </h2>
+            <span className="text-yellow-500 text-lg">✨</span>
+          </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 2-column grid for tablet, laptop, and desktop views */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl mx-auto">
             {popularDestinations.map((dest) => (
               <div
                 key={dest.id}
-                className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300"
+                style={{
+                  background: 'linear-gradient(90deg, #1F262E 0%, rgba(30, 58, 138, 0.96) 100%)',
+                }}
+                className="text-white rounded-2xl overflow-hidden shadow-lg border border-gray-800 flex flex-col justify-between hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
               >
-                <div className="h-32 md:h-40 w-full bg-gray-200 relative overflow-hidden">
+                {/* Image Section */}
+                <div className="h-52 w-full bg-gray-800 overflow-hidden">
                   <img
                     src={dest.image}
                     alt={dest.country}
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
-                  <div className={`absolute top-2 left-2 bg-gradient-to-r ${dest.badgeColor} text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md`}>
-                    {dest.country}
-                  </div>
                 </div>
                 
-                <div className="p-3 md:p-4 space-y-2">
-                  <div className="flex items-center gap-2 text-xs md:text-sm text-gray-600">
-                    <span className="text-gray-400">📅</span>
-                    <span className="font-medium">Processing Time</span>
-                    <span className="text-[#1F2A6B] font-bold ml-auto">{dest.processingTime}</span>
+                {/* Content Section - Strict Left Alignment */}
+                <div className="p-6 flex-1 flex flex-col justify-between text-left">
+                  <div>
+                    <h3 className="font-bold text-xl mb-4 uppercase text-white tracking-wide text-left">
+                      {dest.country}
+                    </h3>
+                    
+                    <div className="space-y-2.5 text-xs text-gray-300 mb-6 text-left">
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-yellow-500 shrink-0" />
+                        <span className="text-gray-300">Processing Time</span>
+                      </div>
+                      <div className="flex items-center gap-2 pl-6">
+                        <CalendarDays className="w-4 h-4 text-yellow-500 shrink-0" />
+                        <span className="font-semibold text-white">{dest.processingTime}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="w-4 h-4 text-yellow-500 shrink-0" />
+                        <span className="font-medium text-gray-300">{dest.types.join(' - ')}</span>
+                      </div>
+                    </div>
                   </div>
                   
-                  <div className="flex items-center gap-2 text-xs md:text-sm text-gray-600">
-                    <span className="text-gray-400">🛒</span>
-                    <span className="font-medium">Types</span>
-                    <span className="text-gray-700 font-medium ml-auto">
-                      {dest.types.join(' - ')}
-                    </span>
-                  </div>
-                  
+                  {/* Action Button */}
                   <button
                     onClick={() => handleApplyNow(dest.visaType, dest.country)}
-                    className="w-full mt-1 bg-[#1F2A6B] hover:bg-[#162055] text-white text-xs md:text-sm font-semibold py-2 md:py-2.5 rounded-lg transition-colors duration-200"
+                    className="w-full bg-[#e5b842] hover:bg-[#d4a731] text-[#1a2355] text-xs font-bold py-3 rounded-xl transition-colors duration-200 uppercase tracking-wider"
                   >
                     Apply Now
                   </button>
@@ -492,56 +397,88 @@ export default function VisaContent(): React.ReactElement {
         </div>
 
         {/* ─── VISA CATEGORIES ─── */}
-        <div className="mb-8">
-          <div className="text-center">
-            <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-1 flex items-center justify-center gap-2">
-              <Shield className="w-4 h-4 md:w-5 md:h-5 text-[#1F2A6B]" />
-              VISA CATEGORIES
+        <div className="mb-16">
+          <div className="text-center mb-8">
+            <div className="flex items-center justify-center gap-2 mb-2 text-[#1F2A6B]">
+              <span className="text-yellow-500 text-sm">✨</span>
+              <span className="text-xs font-bold tracking-widest uppercase">
+                VISA CATEGORIES
+              </span>
+              <span className="text-yellow-500 text-sm">✨</span>
+            </div>
+            <h2 className="text-3xl font-extrabold text-gray-900 mb-2 font-serif">
+              Visa by Category
             </h2>
-            <p className="text-xs md:text-sm text-gray-500 mb-4">Visa by Category • Find the right visa for your travel purpose</p>
+            <p className="text-sm text-gray-500">
+              Find the right visa for your travel purpose
+            </p>
           </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3 md:gap-4 justify-items-center">
-            {visaCategories.map((category) => {
-              const Icon = category.icon;
-              const isActive = activeCategory === category.id;
-              return (
-                <div
-                  key={category.id}
-                  onClick={() => handleCategoryClick(category.id, category.visaType, category.title)}
-                  className={`w-full max-w-[180px] bg-white border-2 rounded-xl p-3 md:p-5 text-center cursor-pointer transition-all duration-200 active:scale-95 ${
-                    isActive 
-                      ? 'border-[#1F2A6B] shadow-md' 
-                      : 'border-gray-100 hover:border-[#1F2A6B] hover:shadow-md'
-                  }`}
-                >
-                  <div className={`w-10 h-10 md:w-12 md:h-12 rounded-full ${category.color} flex items-center justify-center mx-auto mb-2`}>
-                    <Icon className="w-4 h-4 md:w-5 md:h-5" />
+          <div className="max-w-5xl mx-auto space-y-4">
+            {/* Top Row: 4 Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              {visaCategoriesTop.map((category) => {
+                const Icon = category.icon;
+                return (
+                  <div
+                    key={category.id}
+                    onClick={() => handleCategoryClick(category.visaType, category.title)}
+                    className="group bg-white border border-gray-200 rounded-xl p-6 text-center cursor-pointer transition-all duration-300 hover:bg-[#1a2355] hover:border-[#1a2355] hover:shadow-xl flex flex-col items-center justify-center min-h-[140px]"
+                  >
+                    <Icon className="w-6 h-6 text-yellow-500 group-hover:text-white transition-colors duration-300 mb-3" />
+                    <h3 className="font-bold text-gray-900 text-sm group-hover:text-white transition-colors duration-300">
+                      {category.title}
+                    </h3>
+                    <p className="text-xs text-gray-500 group-hover:text-gray-300 transition-colors duration-300 mt-1">
+                      {category.subtitle}
+                    </p>
                   </div>
-                  <h3 className="font-semibold text-gray-900 text-xs md:text-sm">{category.title}</h3>
-                  <p className="text-[10px] md:text-xs text-gray-400 mt-0.5">{category.subtitle}</p>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            {/* Bottom Row: 3 Cards Centered */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+              {visaCategoriesBottom.map((category) => {
+                const Icon = category.icon;
+                return (
+                  <div
+                    key={category.id}
+                    onClick={() => handleCategoryClick(category.visaType, category.title)}
+                    className="group bg-white border border-gray-200 rounded-xl p-6 text-center cursor-pointer transition-all duration-300 hover:bg-[#1a2355] hover:border-[#1a2355] hover:shadow-xl flex flex-col items-center justify-center min-h-[140px]"
+                  >
+                    <Icon className="w-6 h-6 text-yellow-500 group-hover:text-white transition-colors duration-300 mb-3" />
+                    <h3 className="font-bold text-gray-900 text-sm group-hover:text-white transition-colors duration-300">
+                      {category.title}
+                    </h3>
+                    <p className="text-xs text-gray-500 group-hover:text-gray-300 transition-colors duration-300 mt-1">
+                      {category.subtitle}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
         {/* ─── PLAN MY JOURNEY ─── */}
-        <div className="rounded-2xl p-6 md:p-8 text-center" style={{ backgroundColor: '#E5E7EB' }}>
-          <h3 className="text-lg md:text-xl font-bold mb-2" style={{ color: '#1F262E' }}>Not sure where to go?</h3>
-          <p className="text-[#4B5563] text-xs md:text-sm mb-4">
+        <div className="bg-gradient-to-r from-[#1F2A6B] to-[#2A3B8A] rounded-2xl p-8 text-center text-white mb-12">
+          <h3 className="text-xl font-bold mb-2">Not sure where to go?</h3>
+          <p className="text-white/80 text-sm mb-6">
             Let our travel experts curate the perfect destination based on your preferences.
           </p>
           <button
             onClick={handlePlanMyJourney}
-            className="bg-white hover:bg-gray-100 font-semibold px-6 md:px-8 py-2 md:py-2.5 rounded-lg transition-colors duration-200 inline-flex items-center gap-2 text-sm md:text-base"
-            style={{ color: '#1F262E' }}
+            className="bg-white text-[#1F2A6B] hover:bg-gray-100 font-semibold px-8 py-2.5 rounded-lg transition-colors duration-200 inline-flex items-center gap-2"
           >
             Plan My Journey
             <span>→</span>
           </button>
         </div>
+
       </div>
-    </>
+
+      <VisaFooter />
+    </div>
   );
 }
