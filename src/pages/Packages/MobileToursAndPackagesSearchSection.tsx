@@ -303,7 +303,7 @@ export const MobileToursAndPackagesSearchSection: React.FC = () => {
                 onClick={() => handleSelect('Domestic')}
                 className="w-full bg-[#0E1E45] hover:bg-[#071129] active:scale-[0.98] text-white text-xs font-bold py-3 rounded-xl tracking-wide transition-all shadow-xs"
               >
-                Search Package
+                Continue Send Query
               </button>
             </div>
           </div>
