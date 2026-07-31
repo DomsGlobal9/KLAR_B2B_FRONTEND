@@ -1,10 +1,14 @@
-import { Plane, Building2, Palmtree, FileText, Shield, Car } from 'lucide-react';
+import { Plane, Building2, Palmtree, FileText, Shield, Car, Ship, PlaneLanding, BookUser } from 'lucide-react';
 import FlightSearchSection from './FlightSearchSection';
 import HotelSearchSection from './HotelSearchSection';
 import VisaSearchSection from './VisaSearchSection';
 import InsuranceSearchSection from './InsuranceSearchSection';
 import CabSearchSection from './CabSearchSection';
 import ToursAndPackagesSearchSection from './ToursAndPackagesSearchSection';
+import CruiseSearchSection from './CruiseSearchSection';
+import ChartersSearchSection from './ChartersSearchSection';
+import PassportServiceSearchSection from './PassportServiceSearchSection';
+
 
 interface DashboardSearchCardProps {
   activeTab: string;
@@ -19,6 +23,9 @@ const TABS = [
   { key: 'cabs', label: 'Cabs', icon: Car },
   { key: 'visa', label: 'Visa', icon: FileText },
   { key: 'insurance', label: 'Insurance', icon: Shield },
+  {key: 'cruise', label: "Cruise", icon: Ship},
+  {key: "charters", label: "Charters", icon: PlaneLanding},
+  {key: 'passport', label: "Passport",icon: BookUser}
 ];
 
 export default function DashboardSearchCard({
@@ -43,7 +50,7 @@ export default function DashboardSearchCard({
     >
       {/* Tab bar - Centered with items-center and reduced padding */}
       <div
-        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar bg-[#FAF5F5] border border-[#D4AF37] rounded-xl py-2 px-2 gap-3 md:gap-[60px]"
+        className="flex items-center overflow-x-auto no-scrollbar thin-scrollbar bg-[#FAF5F5] border border-[#D4AF37] rounded-xl py-2 px-2 gap-2 md:gap-3"
         style={{
           boxShadow: '0 4px 12px rgba(9, 7, 0, 0.2)',
           minHeight: '60px',
@@ -82,6 +89,9 @@ export default function DashboardSearchCard({
         {activeTab === 'tours' && <ToursAndPackagesSearchSection onToursSearch={undefined} />}
         {activeTab === 'visa' && <VisaSearchSection />}
         {activeTab === 'insurance' && <InsuranceSearchSection />}
+        {activeTab === 'cruise' && <CruiseSearchSection />}
+        {activeTab === 'charters' && <ChartersSearchSection />}
+        {activeTab === 'passport' && <PassportServiceSearchSection />}
       </div>
     </div>
   );
