@@ -156,7 +156,7 @@ const MobileTravellerInfo: React.FC<MobileTravellerInfoProps> = ({
   const validateNameInput = (value: string, field: string): string => {
     let cleaned = value.replace(/[^a-zA-Z.\s]/g, '');
     cleaned = cleaned.replace(/\s+/g, ' ');
-    cleaned = cleaned.trim();
+    cleaned = cleaned.replace(/^\s+/, '');
     if (field === 'lastName') cleaned = cleaned.replace(/\s/g, '');
     return cleaned.toUpperCase();
   };

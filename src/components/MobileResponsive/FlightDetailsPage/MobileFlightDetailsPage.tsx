@@ -467,19 +467,19 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
             const seatsObj: SelectedSeatsMap = {};
             for (let i = 0; i < totalCount; i++) {
               const passengerKey = `P${i + 1}`;
-              baggageObj[passengerKey] = {};
+              const passengerBaggage: { [segmentId: string]: SelectedItem | null } = {};
+              const passengerMeals: { [segmentId: string]: SelectedItem | null } = {};
+              const passengerSeats: { [segmentId: string]: SelectedSeatItem | null } = {};
+
               segmentIdsArray.forEach((segId) => {
-                baggageObj[passengerKey][segId] = null;
-              });
-              mealsObj[passengerKey] = {};
-              segmentIdsArray.forEach((segId) => {
-                mealsObj[passengerKey][segId] = null;
+                passengerBaggage[segId] = null;
+                passengerMeals[segId] = null;
+                passengerSeats[segId] = null;
               });
 
-              seatsObj[passengerKey] = {};
-              segmentIdsArray.forEach((segId) => {
-                seatsObj[passengerKey][segId] = null;
-              });
+              baggageObj[passengerKey] = passengerBaggage;
+              mealsObj[passengerKey] = passengerMeals;
+              seatsObj[passengerKey] = passengerSeats;
             }
             setSelectedBaggage(baggageObj);
             setSelectedMeals(mealsObj);
@@ -1002,7 +1002,7 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         return {
           title: traveler.title,
           paxType: traveler.type,
-          firstName: traveler.firstName.trim().replace(/\s+/g, ' '),
+          firstName: traveler.firstName.trim(),
           lastName: traveler.lastName.trim(),
           dob: traveler.dateOfBirth,
           ...(hasPassportData && {

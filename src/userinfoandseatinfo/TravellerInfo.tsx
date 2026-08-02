@@ -237,7 +237,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const validateNameInput = (value: string, field: string): string => {
     let cleaned = value.replace(/[^a-zA-Z.\s]/g, '');
     cleaned = cleaned.replace(/\s+/g, ' ');
-    cleaned = cleaned.trim();
+    cleaned = cleaned.replace(/^\s+/, '');
     if (field === 'lastName') cleaned = cleaned.replace(/\s/g, '');
     return cleaned;
   };
@@ -1355,7 +1355,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         return {
           title: traveler.title,
           paxType: traveler.type,
-          firstName: traveler.firstName.trim().replace(/\s+/g, ' '),
+          firstName: traveler.firstName.trim(),
           lastName: traveler.lastName.trim(),
           dob: traveler.dateOfBirth,
           ...(hasPassportData && {
