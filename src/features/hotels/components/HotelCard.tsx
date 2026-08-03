@@ -139,7 +139,13 @@ const HotelCard: React.FC<HotelCardProps> = ({
   // Use basePrice (net room cost without taxes) as the prominent per-night number,
   // exactly like MMT which shows base rate and adds taxes separately.
   const effectiveBasePrice = basePrice ?? price; // fall back to total if no breakdown
-  const effectiveTaxAmount = taxAmount ?? 0;
+  // `taxAmount` is unreliable at search level: TripJack's listing returns
+  // pricing.taxes = 0 while its totalPrice still carries taxes + management fees
+  // (mf/mft) on top of basePrice. Trusting taxAmount alone therefore hid the
+  // difference entirely and advertised a per-night price below what's charged.
+  // The gap between the payable total and the base is the truthful add-on.
+  const priceGap = Math.max(0, Math.round((price ?? 0) - effectiveBasePrice));
+  const effectiveTaxAmount = Math.max(taxAmount ?? 0, priceGap);
   const effectiveTaxesIncluded = taxesIncluded ?? effectiveTaxAmount === 0;
 
   const perNightBasePrice = React.useMemo(() => {
@@ -285,8 +291,11 @@ const HotelCard: React.FC<HotelCardProps> = ({
     });
   };
 
-  // Determine if cancellation is free or non-refundable
-  // RateGain hotels don't provide cancellation policies at search time, so don't show static Non-Refundable
+  // Determine if cancellation is free or non-refundable.
+  // Neither supplier reliably returns a cancellation policy at SEARCH time, so the
+  // backend sends isRefundable/cancellationPolicy as undefined when it has no signal
+  // (rather than defaulting to false). Both branches then stay false and no badge
+  // renders — the real policy surfaces on the detail page, which has rate-level data.
   const isNonRefundablePolicy =
     isRefundable === false ||
     cancellationPolicy?.toUpperCase().includes('NFR') ||
@@ -441,15 +450,15 @@ const HotelCard: React.FC<HotelCardProps> = ({
           {/* Mobile Only: Price next to label */}
           <div className="md:hidden flex flex-col items-end flex-shrink-0 pt-0.5">
             <span className="text-[17px] font-black text-gray-900 leading-none">
-              ₹{' '}
+              ₹
               {perNightBasePrice != null
-                ? perNightBasePrice.toLocaleString()
-                : price.toLocaleString()}
+                ? perNightBasePrice.toLocaleString('en-IN')
+                : price.toLocaleString('en-IN')}
             </span>
             {perNightBasePrice != null ? (
               perNightTaxAmount != null && perNightTaxAmount > 0 ? (
                 <span className="text-[9px] text-gray-500 font-medium whitespace-nowrap">
-                  +₹{perNightTaxAmount} tax/night
+                  +₹{perNightTaxAmount.toLocaleString('en-IN')} tax/night
                 </span>
               ) : (
                 <span className="text-[8px] text-green-600 font-bold uppercase whitespace-nowrap">
@@ -583,7 +592,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
               </span>
             </div>
             <span className="text-[11px] text-gray-500 font-medium mt-0.5">
-              ({reviews.toLocaleString()} Ratings)
+              ({reviews.toLocaleString('en-IN')} Ratings)
             </span>
           </div>
         )}
@@ -604,20 +613,20 @@ const HotelCard: React.FC<HotelCardProps> = ({
             perNightBasePrice &&
             perNightOriginalPrice > perNightBasePrice && (
               <span className="text-gray-400 text-[13px] line-through font-medium">
-                ₹{perNightOriginalPrice.toLocaleString()}
+                ₹{perNightOriginalPrice.toLocaleString('en-IN')}
               </span>
             )}
           {/* Big per-night price */}
           <span className="text-[26px] font-black text-gray-900 leading-none">
             ₹
             {perNightBasePrice != null
-              ? perNightBasePrice.toLocaleString()
-              : price.toLocaleString()}
+              ? perNightBasePrice.toLocaleString('en-IN')
+              : price.toLocaleString('en-IN')}
           </span>
           {/* Taxes line */}
           {perNightTaxAmount != null && perNightTaxAmount > 0 ? (
             <span className="text-[11px] text-gray-500 font-medium mt-1">
-              + ₹{perNightTaxAmount.toLocaleString()} taxes &amp; fees
+              + ₹{perNightTaxAmount.toLocaleString('en-IN')} taxes &amp; fees
             </span>
           ) : (
             <span className="text-[10px] text-green-600 font-bold uppercase mt-1">
@@ -637,7 +646,7 @@ const HotelCard: React.FC<HotelCardProps> = ({
               {altDeal.source === 'RG' ? 'RG' : 'TJ'} Alt Deal
             </span>
             <span className="text-[12px] font-black text-indigo-700">
-              ₹{Math.round(altDeal.price / (nights || 1)).toLocaleString()}/n
+              ₹{Math.round(altDeal.price / (nights || 1)).toLocaleString('en-IN')}/n
             </span>
           </div>
         )}

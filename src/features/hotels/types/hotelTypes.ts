@@ -116,6 +116,9 @@ export interface Hotel {
   allotment?: number;
   source?: 'RG' | 'TJ';
   isRefundable?: boolean;
+  /** Display-ready label from the backend, e.g. "Free cancellation till 06 Jul".
+   *  Undefined when no supplier signal was available at search time. */
+  refundableLabel?: string;
   onHoldAllowed?: boolean;
   mealBasis?: string;
   hotelSegment?: string;

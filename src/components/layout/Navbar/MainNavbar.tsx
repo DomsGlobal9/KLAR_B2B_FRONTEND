@@ -6,9 +6,10 @@ import { User, Plane, Hotel, FileText, Shield, Calendar, Car } from 'lucide-reac
 
 interface MainNavbarProps {
   activeService?: 'flights' | 'hotels' | 'visa' | 'insurance' | 'holiday' | 'cabs';
+  isRelative?: boolean;
 }
 
-const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) => {
+const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights', isRelative = false }) => {
   // const location = useLocation();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -30,17 +31,17 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
   }, [showProfileDropdown]);
 
   const navItems = [
-    { id: 'flights', name: 'Flights', path: '/dashboard', icon: Plane },
-    { id: 'hotels', name: 'Hotels', path: '/dashboard', icon: Hotel },
-    { id: 'visa', name: 'Visa', path: '/dashboard', icon: FileText },
-    { id: 'insurance', name: 'Insurance', path: '/dashboard', icon: Shield },
-    { id: 'holiday', name: 'Holiday', path: '/dashboard', icon: Calendar },
-    { id: 'cabs', name: 'Cabs', path: '/dashboard', icon: Car },
+    { id: 'flights', name: 'Flights', path: '/dashboard?tab=flights', icon: Plane },
+    { id: 'hotels', name: 'Hotels', path: '/dashboard?tab=hotels', icon: Hotel },
+    { id: 'visa', name: 'Visa', path: '/dashboard?tab=visa', icon: FileText },
+    { id: 'insurance', name: 'Insurance', path: '/dashboard?tab=insurance', icon: Shield },
+    { id: 'holiday', name: 'Holiday', path: '/dashboard?tab=tours', icon: Calendar },
+    { id: 'cabs', name: 'Cabs', path: '/dashboard?tab=cabs', icon: Car },
   ];
 
   return (
     <nav
-      className={`fixed top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300`}
+      className={`${isRelative ? 'relative' : 'fixed'} top-0 left-0 w-full bg-white p-3 z-50 flex justify-center pointer-events-none transition-transform duration-300`}
     >
       <div
         className="flex items-center pointer-events-auto bg-white/90 backdrop-blur-md px-2 sm:px-4 lg:px-6"
@@ -70,11 +71,10 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                 <Link
                   key={item.id}
                   to={item.path}
-                  className={`flex items-center gap-1 lg:gap-2 px-3 lg:px-6 py-2 lg:py-3 rounded-full transition-all duration-500 font-semibold group whitespace-nowrap ${
-                    active
-                      ? 'text-white shadow-lg scale-105'
-                      : 'text-gray-500 hover:text-[#1A1F4D] hover:bg-[#1A1F4D]/10'
-                  }`}
+                  className={`flex items-center gap-1 lg:gap-2 px-3 lg:px-6 py-2 lg:py-3 rounded-full transition-all duration-500 font-semibold group whitespace-nowrap ${active
+                    ? 'text-white shadow-lg scale-105'
+                    : 'text-gray-500 hover:text-[#1A1F4D] hover:bg-[#1A1F4D]/10'
+                    }`}
                   style={{
                     backgroundColor: active ? '#1A1F4D' : 'transparent',
                     fontSize: 'clamp(0.7rem, 1vw, 0.9rem)',
@@ -82,9 +82,8 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
                 >
                   <Icon
                     size={16}
-                    className={`transition-colors duration-500 ${
-                      active ? 'text-white' : 'text-gray-500 group-hover:text-[#1A1F4D]'
-                    }`}
+                    className={`transition-colors duration-500 ${active ? 'text-white' : 'text-gray-500 group-hover:text-[#1A1F4D]'
+                      }`}
                   />
                   <span className="tracking-wide hidden sm:inline">{item.name}</span>
                 </Link>
@@ -121,9 +120,8 @@ const MainNavbar: React.FC<MainNavbarProps> = ({ activeService = 'flights' }) =>
               <Link
                 key={item.id}
                 to={item.path}
-                className={`flex flex-col items-center justify-center flex-shrink-0 px-2 h-full rounded-2xl transition-all duration-300 ${
-                  active ? 'text-white scale-110' : 'text-gray-400 hover:text-[#1A1F4D]'
-                }`}
+                className={`flex flex-col items-center justify-center flex-shrink-0 px-2 h-full rounded-2xl transition-all duration-300 ${active ? 'text-white scale-110' : 'text-gray-400 hover:text-[#1A1F4D]'
+                  }`}
                 style={{
                   backgroundColor: active ? '#1A1F4D' : 'transparent',
                   minWidth: '50px',

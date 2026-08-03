@@ -123,8 +123,19 @@ const HotelList = ({
   // on every parent render and can fire again off a stale `isIntersecting`.
   const onPageChangeRef = useRef(onPageChange);
 
-  const [renderedCount, setRenderedCount] = useState(15);
-  const renderedCountRef = useRef(15);
+  const CHUNK = 15;
+  const LOAD_MARGIN_PX = 1000; // keep in sync with the observer's rootMargin
+
+  const [renderedCount, setRenderedCount] = useState(CHUNK);
+
+  // The live sentinel node, so we can re-test its geometry directly instead of
+  // waiting for the observer to report another crossing (see `step` below).
+  const sentinelNodeRef = useRef<HTMLDivElement | null>(null);
+
+  // Monotonic "do one step" token. The load effect depends on ONLY this, which
+  // is what stops the runaway described below.
+  const [loadTick, setLoadTick] = useState(0);
+  const requestStep = useCallback(() => setLoadTick((t) => t + 1), []);
 
   useEffect(() => {
     onPageChangeRef.current = onPageChange;
@@ -132,8 +143,7 @@ const HotelList = ({
 
   // Reset rendered count when hotels array completely changes (new search)
   useEffect(() => {
-    setRenderedCount(15);
-    renderedCountRef.current = 15;
+    setRenderedCount(CHUNK);
     lastRequestedPageRef.current = 1;
   }, [hotels?.[0]?.id]);
 
@@ -141,6 +151,7 @@ const HotelList = ({
 
   const lastHotelElementRef = useCallback(
     (node: HTMLDivElement) => {
+      sentinelNodeRef.current = node;
       if (isLoading) return;
       if (observer.current) observer.current.disconnect();
 
@@ -149,7 +160,7 @@ const HotelList = ({
           setIsIntersecting(entries[0]!.isIntersecting);
         },
         {
-          rootMargin: '1000px', // Load next chunk when within 1000px of the bottom (like MMT)
+          rootMargin: `${LOAD_MARGIN_PX}px`, // Load next chunk when within 1000px of the bottom (like MMT)
         },
       );
 
@@ -158,17 +169,57 @@ const HotelList = ({
     [isLoading],
   );
 
-  useEffect(() => {
-    if (!isIntersecting || isFetchingMore || !hotels) return;
+  /** Is the sentinel within the load margin *right now*, per live geometry? */
+  const sentinelInView = useCallback(() => {
+    const node = sentinelNodeRef.current;
+    if (!node) return false;
+    const rect = node.getBoundingClientRect();
+    return rect.top <= window.innerHeight + LOAD_MARGIN_PX;
+  }, []);
 
-    // 1. If we have more hotels in memory that aren't rendered yet, render them
+  // An intersection turning true is one reason to take a step.
+  useEffect(() => {
+    if (isIntersecting) requestStep();
+  }, [isIntersecting, requestStep]);
+
+  // So is finishing a fetch, or the list growing: the sentinel may still be in
+  // view with no *new* observer crossing coming, which is how pagination used to
+  // stall with the spinner on screen.
+  useEffect(() => {
+    if (isFetchingMore) return;
+    const raf = requestAnimationFrame(() => {
+      if (sentinelInView()) requestStep();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isFetchingMore, hotels?.length, sentinelInView, requestStep]);
+
+  // ── ONE step per tick ──────────────────────────────────────────────────────
+  //
+  // This effect previously listed `renderedCount` in its deps AND called
+  // `setRenderedCount` in its body, while `isIntersecting` stayed true for the
+  // whole synchronous React cycle (IntersectionObserver callbacks are async, so
+  // the observer cannot report "no longer in view" until after the commit). Each
+  // +15 therefore re-ran the effect, which added another +15, until the loop
+  // exhausted the array — every hotel in memory rendered in one shot and the
+  // chunking never actually happened.
+  //
+  // Now the effect depends on `loadTick` alone, so it can only run once per
+  // token. It then schedules the *next* token after paint, and only if the
+  // sentinel is genuinely still within the load margin. That kills the runaway
+  // without reintroducing a stall: continuation is driven by real geometry
+  // rather than by waiting for another observer crossing that may never come.
+  useEffect(() => {
+    if (loadTick === 0 || isFetchingMore || !hotels) return;
+
     if (renderedCount < hotels.length) {
-      const nextCount = renderedCount + 15;
-      setRenderedCount(nextCount);
-      renderedCountRef.current = nextCount;
+      setRenderedCount((c) => Math.min(c + CHUNK, hotels.length));
+      const raf = requestAnimationFrame(() => {
+        if (sentinelInView()) requestStep();
+      });
+      return () => cancelAnimationFrame(raf);
     }
-    // 2. Otherwise ask for another page — but only if a supplier actually has one.
-    else if (hasMore) {
+
+    if (hasMore) {
       // Fire each page at most once, keyed on page number. The previous 1s
       // wall-clock debounce *skipped* (and never rescheduled) a page wanted
       // within 1s of the last fetch; once pages started returning from cache in
@@ -181,7 +232,8 @@ const HotelList = ({
         onPageChangeRef.current?.(nextPage);
       }
     }
-  }, [isIntersecting, hotels?.length, hasMore, currentPage, renderedCount, isFetchingMore]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadTick]);
 
   if (isLoading && currentPage === 1) {
     return (

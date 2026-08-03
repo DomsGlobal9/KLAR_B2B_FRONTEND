@@ -311,11 +311,16 @@ export const searchHotels = async (
             currency,
             source: hotel.source,
             isRefundable: hotel.isRefundable,
+            refundableLabel: hotel.refundableLabel,
             onHoldAllowed: hotel.onHoldAllowed ?? false,
             mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
+            // The backend already derives a display-ready label (deriveRefundable)
+            // and deliberately omits it when no supplier signal exists. Prefer it,
+            // and leave the policy NULL when unknown — the old
+            // `isRefundable ? ... : 'Non-Refundable'` fallback turned "no data"
+            // into a false "Non-Refundable" on every search card.
             cancellationPolicy:
-              getCancellationPolicyString(hotel) ??
-              (hotel.isRefundable ? 'Free Cancellation' : 'Non-Refundable'),
+              hotel.refundableLabel ?? getCancellationPolicyString(hotel) ?? null,
             longitude:
               typeof hotel.longitude === 'string' ? parseFloat(hotel.longitude) : hotel.longitude,
             latitude:

@@ -396,7 +396,6 @@ const HotelBookingConfirmed = () => {
   if (isLoading)
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center">
           <div className="w-12 h-12 border-4 border-[#2c3e91] border-t-transparent rounded-full animate-spin"></div>
         </div>
@@ -406,7 +405,6 @@ const HotelBookingConfirmed = () => {
   if (error || (!location.state && !bookingData?.bookingDetails))
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        <MainNavbar activeService="hotels" />
         <div className="flex-grow flex items-center justify-center p-4">
           <div className="text-center max-w-sm w-full bg-white p-8 rounded-2xl shadow-sm">
             <FaInfoCircle className="text-red-500 text-5xl mx-auto mb-4" />
@@ -430,7 +428,6 @@ const HotelBookingConfirmed = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-28 md:pb-12">
-      <MainNavbar activeService="hotels" />
 
       <div className="max-w-6xl mx-auto px-4 mt-6">
         {/* TOP BANNER */}
