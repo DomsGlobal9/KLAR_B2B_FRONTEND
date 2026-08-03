@@ -190,6 +190,8 @@ const HotelValidationPanel: React.FC<ValidationPanelProps> = ({
   return null;
 };
 
+const MAX_ROOM_IMAGES = 5;
+
 const RoomCard: React.FC<RoomCardProps> = ({
   title,
   price,
@@ -320,7 +322,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
   }, [title, allImages]);
 
-  const maxImages = Math.min(allImages.length, 15);
+  const maxImages = Math.min(allImages.length, MAX_ROOM_IMAGES);
 
   useEffect(() => {
     if (!isHovered || maxImages <= 1) return;
@@ -820,12 +822,12 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
     return (
       <div
-        className={`bg-white rounded-[8px] border border-[#E5E7EB] shadow-[0px_1px_4px_0px_rgba(0,0,0,0.08)] w-full overflow-hidden transition-all duration-300 hover:shadow-md flex flex-col lg:flex-row ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
+        className={`bg-white rounded-[8px] border border-[#E5E7EB] shadow-[0px_1px_4px_0px_rgba(0,0,0,0.08)] w-full lg:h-[220px] overflow-hidden transition-all duration-300 hover:shadow-md flex flex-col lg:flex-row ${isSelected ? 'ring-2 ring-blue-600' : ''}`}
       >
         {/* ── LEFT: Image carousel ── */}
         {allImages.length > 0 && (
           <div
-            className="relative overflow-hidden bg-[#D9D9D9] group/room shrink-0 w-full h-[220px] sm:h-[260px] md:h-[280px] lg:w-[404px] lg:h-auto lg:min-h-[270px]"
+            className="relative overflow-hidden bg-[#D9D9D9] group/room shrink-0 w-full h-[220px] sm:h-[260px] md:h-[280px] lg:w-[280px] lg:h-full"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
           >
@@ -834,7 +836,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
               onScroll={handleScroll}
               className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
             >
-              {allImages.slice(0, 5).map((imgUrl, idx) => (
+              {allImages.slice(0, MAX_ROOM_IMAGES).map((imgUrl, idx) => (
                 <img
                   key={idx}
                   src={formatHotelImageUrl(imgUrl)}
@@ -856,7 +858,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
             )}
             {allImages.length > 1 && (
               <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
-                {allImages.slice(0, 5).map((_, idx) => (
+                {allImages.slice(0, MAX_ROOM_IMAGES).map((_, idx) => (
                   <div key={idx} className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/50'}`} />
                 ))}
               </div>

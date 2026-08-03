@@ -791,6 +791,7 @@ const HotelSearchPage = () => {
   ];
 
   const [sortBy, setSortBy] = useState<string>('price_asc');
+  const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
   // View mode: list vs map
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
@@ -1950,93 +1951,33 @@ const HotelSearchPage = () => {
                           <FaMapMarkedAlt size={11} /> Map
                         </button>
                       </div>
+                      {/* Sort By Dropdown */}
+                      <div className="relative">
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          className="appearance-none w-[219px] h-[37px] border border-[#D4D4D4] rounded-[6px] px-[10px] pr-8 text-xs font-semibold text-gray-700 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          style={{
+                            fontFamily: 'Inter, sans-serif'
+                          }}
+                        >
+                          {SORT_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              Sort By : {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                          <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                          </svg>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {/* MMT-style Sort Tabs + Search Bar */}
-                {!isLoading && (
-                  <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 lg:gap-3 w-full min-w-0">
-                    {/* Sort Tabs */}
-                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm w-full lg:w-auto max-w-full min-w-0">
-                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
-                        <FaChevronRight className="rotate-180 w-2.5 h-2.5" />
-                      </button>
-                      <div className="flex overflow-x-auto no-scrollbar w-full min-w-0">
-                        {SORT_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => setSortBy(opt.id)}
-                            className={`px-4 py-2 text-[12px] font-semibold whitespace-nowrap border-r border-gray-100 transition-colors flex-shrink-0 ${sortBy === opt.id
-                                ? 'text-[#008cff] border-b-2 border-b-[#008cff] bg-blue-50'
-                                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                              }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
-                        <FaChevronRight className="w-2.5 h-2.5" />
-                      </button>
-                    </div>
 
-                    {/* Search bar */}
-                    <div className="relative flex-grow w-full lg:max-w-xs shrink-0">
-                      <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 w-3.5 h-3.5" />
-                      <input
-                        type="text"
-                        value={searchText}
-                        onChange={(e) => {
-                          setSearchText(e.target.value);
-                          setShowSuggestions(true);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            handleSearchSubmit(searchText);
-                          }
-                        }}
-                        onFocus={() => setShowSuggestions(true)}
-                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                        placeholder="Search for"
-                        className="w-full pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
-                        style={{ fontFamily: 'Inter, sans-serif' }}
-                      />
-                      {searchText && (
-                        <button
-                          onClick={() => {
-                            setSearchText('');
-                            handleSearchSubmit('');
-                          }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 z-10 p-1"
-                        >
-                          <FaTimes size={10} />
-                        </button>
-                      )}
-                      {showSuggestions && searchSuggestions.length > 0 && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
-                          {searchSuggestions.map((hotel) => (
-                            <div
-                              key={hotel.id}
-                              className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 truncate"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                const r = encodeRoomsToUrl(searchParams?.rooms || []);
-                                navigate(
-                                  `/hotels/${hotel.id}?city=${encodeURIComponent(searchParams?.location || '')}&checkin=${searchParams?.checkIn || ''}&checkout=${searchParams?.checkOut || ''}&rooms=${r}`,
-                                  { state: { hotel, searchParams } }
-                                );
-                                setShowSuggestions(false);
-                              }}
-                            >
-                              {hotel.name}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {error && (
@@ -2063,30 +2004,7 @@ const HotelSearchPage = () => {
                 </div>
               )}
 
-              {/* Tax & Fee Disclaimer - Only show once data is ready */}
-              {!isLoading && (
-                <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl mb-6 flex items-center gap-3 shadow-sm animate-in fade-in duration-500">
-                  <div className="bg-blue-600 p-1 rounded-full shrink-0">
-                    <svg
-                      className="w-3 h-3 text-white"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={3}
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <p className="text-[11px] text-blue-900 font-semibold leading-relaxed">
-                    Important: The rates displayed are exclusive of taxes and service fees. The
-                    final inclusive price will be calculated and shown on the Booking Review page.
-                  </p>
-                </div>
-              )}
+
 
               {/* Map View */}
               {viewMode === 'map' && !isLoading && (

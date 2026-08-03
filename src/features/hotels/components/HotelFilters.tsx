@@ -823,7 +823,7 @@ const HotelFilters = ({
                   <span
                     className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
                   >
-                    {opt.label} <span className="text-gray-400 font-normal ml-1">({count})</span>
+                    {opt.label}
                   </span>
                 </label>
               );
@@ -879,8 +879,7 @@ const HotelFilters = ({
                 <span
                   className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
                 >
-                  {bucket.label}{' '}
-                  <span className="text-gray-400 font-normal ml-1">({bucket.count})</span>
+                  {bucket.label}
                 </span>
               </label>
             );
@@ -936,7 +935,6 @@ const HotelFilters = ({
                     title={loc.name}
                   >
                     {loc.name}
-                    <span className="text-gray-400 font-normal ml-1">({loc.count})</span>
                   </span>
                 </label>
               );
@@ -1011,7 +1009,6 @@ const HotelFilters = ({
                   {[...Array(star)].map((_, i) => (
                     <FaStar key={i} className="text-amber-400 w-3 h-3" />
                   ))}
-                  <span className="text-gray-400 font-normal ml-1">({starRatingCounts[star]})</span>
                 </span>
               </label>
             );
@@ -1071,10 +1068,7 @@ const HotelFilters = ({
                     <span
                       className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
                     >
-                      {type}{' '}
-                      <span className="text-gray-400 font-normal">
-                        ({propertyTypeCounts[type]})
-                      </span>
+                      {type}
                     </span>
                   </label>
                 );
@@ -1152,8 +1146,7 @@ const HotelFilters = ({
                     <span
                       className={`text-[14px] transition-colors truncate pr-2 ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
                     >
-                      {opt.name}{' '}
-                      <span className="text-gray-400 font-normal ml-1">({opt.count})</span>
+                      {opt.name}
                     </span>
                   </label>
                 );
@@ -1215,8 +1208,7 @@ const HotelFilters = ({
                 <span
                   className={`text-[14px] transition-colors ${checked ? 'text-gray-900 font-medium' : 'text-gray-700'}`}
                 >
-                  {meal}{' '}
-                  <span className="text-gray-400 font-normal">({mealTypeCounts[meal] || 0})</span>
+                  {meal}
                 </span>
               </label>
             );
