@@ -57,6 +57,7 @@ import ExploreOffersPage from '@/components/MobileResponsive/ExploreOffersPage';
 import MobileCruiseSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileCruiseSearchSection';
 import MobileChartersSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobileChartersSearchSection';
 import MobilePassportServiceSearchSection from '@/components/DashboardComponents/DashboardSearchCard/MobilePassportServiceSearchSection';
+import MobileCruiseSearch from '@/features/cruise/MobileCruiseSearch';
 
 // Loading component
 const PageLoader = () => (
@@ -275,7 +276,7 @@ export const AppRouter = () => {
               <Route path="/mobile-charters-search" element={<MobileChartersSearchSection />} />
 
               {/* Cruise Routes  */}
-              <Route path="/mobile-cruise-search" element={<MobileCruiseSearchSection />} />
+              <Route path="/mobile-cruise-search" element={<MobileCruiseSearch/>} />
 
               {/* Passport Service Routes  */}
               <Route
