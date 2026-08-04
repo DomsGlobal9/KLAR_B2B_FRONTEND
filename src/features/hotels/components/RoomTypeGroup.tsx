@@ -467,6 +467,8 @@ export interface RoomTypeGroupProps {
  * / price) stack in a scrollable list on the right — instead of repeating a full card
  * per rate option.
  */
+const MAX_ROOM_IMAGES = 8;
+
 export const RoomTypeGroup: React.FC<RoomTypeGroupProps> = ({
   roomTypeName,
   options,
@@ -497,7 +499,7 @@ export const RoomTypeGroup: React.FC<RoomTypeGroupProps> = ({
   const [isHovered, setIsHovered] = useState(false);
   const [showAmenities, setShowAmenities] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const maxImages = Math.min(images.length, 8);
+  const maxImages = Math.min(images.length, MAX_ROOM_IMAGES);
 
   useEffect(() => {
     if (!isHovered || maxImages <= 1) return;

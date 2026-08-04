@@ -773,6 +773,12 @@ const HotelSearchPage = () => {
 
   // Track only the LATEST batch of hotels fetched (page-specific, not cumulative)
   const [currentBatchHotels, setCurrentBatchHotels] = useState<Hotel[]>([]);
+  // The PDF template is rasterised into ONE canvas by html2canvas and then
+  // sliced across A3 pages. Chrome caps canvas height at ~32,767px, and each
+  // row is ~200px, so an uncapped export of a long result list silently
+  // produces a blank document. 40 rows ≈ 8,000px — comfortably inside the limit
+  // with room for the header, and the template states when it has capped.
+  const PDF_MAX_ROWS = 40;
   const [isPdfGenerating, setIsPdfGenerating] = useState(false);
   const pdfTemplateRef = useRef<HTMLDivElement>(null);
 
@@ -785,6 +791,7 @@ const HotelSearchPage = () => {
   ];
 
   const [sortBy, setSortBy] = useState<string>('price_asc');
+  const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
   // View mode: list vs map
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
@@ -902,7 +909,7 @@ const HotelSearchPage = () => {
           ) {
             paramsMatch = true;
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (!paramsMatch) {
@@ -986,7 +993,7 @@ const HotelSearchPage = () => {
           if (storedParams.location !== params.location) {
             setSelectedLocations([]);
           }
-        } catch (e) {}
+        } catch (e) { }
       } else {
         resetFilters();
       }
@@ -1076,7 +1083,7 @@ const HotelSearchPage = () => {
           if (storedParams.location !== searchParams.location) {
             setSelectedLocations([]);
           }
-        } catch (e) {}
+        } catch (e) { }
       }
       setUrlSearchParams(
         {
@@ -1171,7 +1178,7 @@ const HotelSearchPage = () => {
             const uniqueForStorage = batchHotels.filter((h: any) => !existingIds.has(h.id));
             parsed.hotels = [...parsed.hotels, ...uniqueForStorage];
             sessionStorage.setItem('hotelSearchResults', JSON.stringify(parsed));
-          } catch (e) {}
+          } catch (e) { }
         }
       }
 
@@ -1237,8 +1244,12 @@ const HotelSearchPage = () => {
       }
 
       const dest = searchParams?.location?.replace(/\s+/g, '_') || 'Results';
-      const dateStr = new Date().toISOString().slice(0, 10);
-      pdf.save(`Klar_Hotels_${dest}_Page${currentPage}_${dateStr}.pdf`);
+      // Local date, not UTC — `toISOString()` names the file with yesterday's
+      // date for anyone exporting before 05:30 IST. And the file is no longer
+      // "page N" of anything; it's the result list.
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      pdf.save(`Klar_Hotels_${dest}_${dateStr}.pdf`);
     } catch (err: any) {
 
       alert('Failed to generate PDF: ' + (err?.message || 'Unknown error.'));
@@ -1349,7 +1360,7 @@ const HotelSearchPage = () => {
 
           // 4. Meal types
           if (activeFilters.mealTypes.length > 0) {
-            const hotelMealTypes = (hotel as any).mealBasis ? [ (hotel as any).mealBasis ] : ((hotel as any).hotelBoards || []);
+            const hotelMealTypes = (hotel as any).mealBasis ? [(hotel as any).mealBasis] : ((hotel as any).hotelBoards || []);
             if (hotelMealTypes.length === 0) return false;
 
             const hasMatch = hotelMealTypes.some((t: string) => activeFilters.mealTypes.includes(t));
@@ -1426,7 +1437,6 @@ const HotelSearchPage = () => {
   const filteredHotels = useMemo(() => {
     const filtered = filterHotelsList();
 
-    // Sort
     return [...filtered].sort((a, b) => {
       // 1. Keep pagination batches in order (newest chunk at the bottom)
       const batchA = (a as any).fetchBatch || 0;
@@ -1466,14 +1476,13 @@ const HotelSearchPage = () => {
 
   return (
     <>
-      <MainNavbar activeService="hotels" />
       {isLoading && currentPage === 1 && (
         <SearchLoader location={searchParams?.location || 'Selected Location'} />
       )}
 
-      <div className="w-full min-h-screen bg-gray-50 flex flex-col pt-[54px] pb-[120px] md:pb-0">
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col pb-[120px] md:pb-0">
         {/* Mobile Compact Header */}
-        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-[54px] z-[70] shadow-md">
+        <div className="lg:hidden bg-[#1e1e6e] text-white px-4 py-3 flex justify-between items-center sticky top-0 z-[70] shadow-md">
           <div className="flex flex-col truncate pr-4 justify-center">
             <span className="font-bold text-[15px] leading-tight truncate">
               {searchParams?.location || 'Selected Location'}
@@ -1481,16 +1490,16 @@ const HotelSearchPage = () => {
             <span className="text-[11px] text-[#c4c7eb] truncate mt-0.5">
               {searchParams?.checkIn
                 ? new Date(searchParams.checkIn).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                  })
+                  day: 'numeric',
+                  month: 'short',
+                })
                 : 'In'}{' '}
               -{' '}
               {searchParams?.checkOut
                 ? new Date(searchParams.checkOut).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                  })
+                  day: 'numeric',
+                  month: 'short',
+                })
                 : 'Out'}{' '}
               •{' '}
               {searchParams?.rooms?.reduce(
@@ -1510,7 +1519,7 @@ const HotelSearchPage = () => {
 
         {/* Search Header - Hidden on mobile unless opened */}
         <div
-          className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white pt-0 pb-3 sticky top-[114px] lg:top-[54px] z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}
+          className={`${isMobileSearchOpen ? 'block' : 'hidden'} lg:block bg-white pt-0 pb-3 sticky top-[60px] lg:top-0 z-[60] shadow-md border-b border-gray-200 px-4 md:px-8 xl:px-12`}
         >
           <div
             className="w-full mx-auto flex flex-col lg:flex-row items-stretch justify-between gap-3 lg:gap-3 bg-white border border-gray-200 rounded-[12px] p-3 shadow-sm"
@@ -1551,7 +1560,7 @@ const HotelSearchPage = () => {
                       } else {
                         input.focus();
                       }
-                    } catch (err) {}
+                    } catch (err) { }
                   }
                 }}
                 className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
@@ -1617,7 +1626,7 @@ const HotelSearchPage = () => {
                       } else {
                         input.focus();
                       }
-                    } catch (err) {}
+                    } catch (err) { }
                   }
                 }}
                 className="group relative flex-1 w-full bg-gray-50 border border-gray-200 hover:border-[#272E7C]/60 focus-within:border-[#272E7C] focus-within:bg-white rounded-[8px] px-3 py-2 flex flex-col justify-between transition-all duration-150 cursor-pointer overflow-visible"
@@ -1925,113 +1934,50 @@ const HotelSearchPage = () => {
                       <div className="flex border border-gray-200 rounded-md overflow-hidden shrink-0">
                         <button
                           onClick={() => setViewMode('list')}
-                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
-                            viewMode === 'list'
+                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${viewMode === 'list'
                               ? 'bg-[#1e1e6e] text-white'
                               : 'bg-white text-gray-600 hover:bg-gray-50'
-                          }`}
+                            }`}
                         >
                           <FaList size={11} /> List
                         </button>
                         <button
                           onClick={() => setViewMode('map')}
-                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${
-                            viewMode === 'map'
+                          className={`px-3 py-1.5 text-xs font-semibold flex items-center gap-1 transition-colors ${viewMode === 'map'
                               ? 'bg-[#1e1e6e] text-white'
                               : 'bg-white text-gray-600 hover:bg-gray-50'
-                          }`}
+                            }`}
                         >
                           <FaMapMarkedAlt size={11} /> Map
                         </button>
+                      </div>
+                      {/* Sort By Dropdown */}
+                      <div className="relative">
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          className="appearance-none w-[219px] h-[37px] border border-[#D4D4D4] rounded-[6px] px-[10px] pr-8 text-xs font-semibold text-gray-700 bg-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+                          style={{
+                            fontFamily: 'Inter, sans-serif'
+                          }}
+                        >
+                          {SORT_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              Sort By : {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                          <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                          </svg>
+                        </div>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* MMT-style Sort Tabs + Search Bar */}
-                {!isLoading && (
-                  <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 lg:gap-3 w-full min-w-0">
-                    {/* Sort Tabs */}
-                    <div className="flex items-center gap-0 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm w-full lg:w-auto max-w-full min-w-0">
-                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-r border-gray-200 flex-shrink-0">
-                        <FaChevronRight className="rotate-180 w-2.5 h-2.5" />
-                      </button>
-                      <div className="flex overflow-x-auto no-scrollbar w-full min-w-0">
-                        {SORT_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.id}
-                            onClick={() => setSortBy(opt.id)}
-                            className={`px-4 py-2 text-[12px] font-semibold whitespace-nowrap border-r border-gray-100 transition-colors flex-shrink-0 ${
-                              sortBy === opt.id
-                                ? 'text-[#008cff] border-b-2 border-b-[#008cff] bg-blue-50'
-                                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                      <button className="hidden sm:block px-2 py-2 text-gray-400 hover:text-gray-600 border-l border-gray-200 flex-shrink-0">
-                        <FaChevronRight className="w-2.5 h-2.5" />
-                      </button>
-                    </div>
 
-                    {/* Search bar */}
-                    <div className="relative flex-grow w-full lg:max-w-xs shrink-0">
-                      <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-400 w-3.5 h-3.5" />
-                      <input
-                        type="text"
-                        value={searchText}
-                        onChange={(e) => {
-                          setSearchText(e.target.value);
-                          setShowSuggestions(true);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            handleSearchSubmit(searchText);
-                          }
-                        }}
-                        onFocus={() => setShowSuggestions(true)}
-                        onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                        placeholder="Search for"
-                        className="w-full pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 shadow-sm"
-                        style={{ fontFamily: 'Inter, sans-serif' }}
-                      />
-                      {searchText && (
-                        <button
-                          onClick={() => {
-                            setSearchText('');
-                            handleSearchSubmit('');
-                          }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 z-10 p-1"
-                        >
-                          <FaTimes size={10} />
-                        </button>
-                      )}
-                      {showSuggestions && searchSuggestions.length > 0 && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-60 overflow-y-auto">
-                          {searchSuggestions.map((hotel) => (
-                            <div
-                              key={hotel.id}
-                              className="px-4 py-2 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 truncate"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                const r = encodeRoomsToUrl(searchParams?.rooms || []);
-                                navigate(
-                                  `/hotels/${hotel.id}?city=${encodeURIComponent(searchParams?.location || '')}&checkin=${searchParams?.checkIn || ''}&checkout=${searchParams?.checkOut || ''}&rooms=${r}`,
-                                  { state: { hotel, searchParams } }
-                                );
-                                setShowSuggestions(false);
-                              }}
-                            >
-                              {hotel.name}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {error && (
@@ -2058,30 +2004,7 @@ const HotelSearchPage = () => {
                 </div>
               )}
 
-              {/* Tax & Fee Disclaimer - Only show once data is ready */}
-              {!isLoading && (
-                <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl mb-6 flex items-center gap-3 shadow-sm animate-in fade-in duration-500">
-                  <div className="bg-blue-600 p-1 rounded-full shrink-0">
-                    <svg
-                      className="w-3 h-3 text-white"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={3}
-                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                  </div>
-                  <p className="text-[11px] text-blue-900 font-semibold leading-relaxed">
-                    Important: The rates displayed are exclusive of taxes and service fees. The
-                    final inclusive price will be calculated and shown on the Booking Review page.
-                  </p>
-                </div>
-              )}
+
 
               {/* Map View */}
               {viewMode === 'map' && !isLoading && (
@@ -2119,10 +2042,17 @@ const HotelSearchPage = () => {
       </div>
 
       {/* Hidden PDF Template - rendered off-screen for capture */}
-      {allHotels.length > 0 && searchParams && (
+      {filteredHotels.length > 0 && searchParams && (
         <SearchResultsPdfTemplate
           ref={pdfTemplateRef}
-          hotels={(currentBatchHotels.length > 0 ? currentBatchHotels : allHotels).map((h) => ({
+          // Was `currentBatchHotels` — the LAST page fetched, not the results.
+          // After scrolling to page 6 the export contained 30 arbitrary hotels
+          // from that final batch (all one supplier, since batches aren't
+          // interleaved), labelled as if they were the search results. Export
+          // what the user is actually looking at: the filtered, sorted list,
+          // capped so the single-canvas rasteriser stays under the browser's
+          // ~32,767px height limit.
+          hotels={filteredHotels.slice(0, PDF_MAX_ROWS).map((h) => ({
             name: h.name,
             city: h.city || '',
             address: h.address || '',
@@ -2145,6 +2075,7 @@ const HotelSearchPage = () => {
             rooms: searchParams.rooms,
           }}
           pageNo={currentPage}
+          totalCount={filteredHotels.length}
           generatedAt={new Date().toLocaleString('en-IN', {
             dateStyle: 'medium',
             timeStyle: 'short',

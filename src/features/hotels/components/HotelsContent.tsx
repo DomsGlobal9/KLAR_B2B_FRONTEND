@@ -2,15 +2,77 @@ import { useEffect, useState, useRef } from 'react';
 import { Star, Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatHotelImageUrl, encodeRoomsToUrl } from '@/utils/hotelUtils';
+import { getCountryCities } from '@/features/hotels/services/hotelSearchService';
 import Footer from '@/components/layout/Footer';
 import RecommendedHotels from '@/components/RecommendedHotels/RecommendedHotels';
 import { HotelFooter } from './HotelFooter';
 import WhyTravelWithKlar from '../../flights/components/WhyTravelWithKlar';
 
+/**
+ * Imagery for the "Trending in India" row, plus the row we fall back to before
+ * the live list lands (or if the catalogue is cold). Which cities actually
+ * render, and in what order, comes from our inventory — so every tile leads to
+ * a results page with hotels on it.
+ */
+const TRENDING_FALLBACK = [
+  {
+    name: 'Goa',
+    label: 'Top beach destination',
+    image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    name: 'Lonavala',
+    label: 'Trending this weekend',
+    image: 'https://images.pexels.com/photos/733100/pexels-photo-733100.jpeg?auto=compress&cs=tinysrgb&w=800',
+  },
+  { name: 'Ooty', label: 'Popular for couples', image: '/ooaty.avif' },
+  { name: 'Darjeeling', label: 'Top mountain escape', image: '/darjleeing.avif' },
+  {
+    name: 'Jaipur',
+    label: 'Heritage & Culture',
+    image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=800&q=80',
+  },
+  { name: 'Manali', label: 'Adventure getaway', image: '/manali.avif' },
+];
+
+const TRENDING_GENERIC_IMAGE =
+  'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=800&q=80';
+
+interface TrendingTile {
+  name: string;
+  label: string;
+  image: string;
+  hotelCount?: number;
+}
+
 export default function HotelsContent() {
   const navigate = useNavigate();
   const [recentHotels, setRecentHotels] = useState<any[]>([]);
+  const [trending, setTrending] = useState<TrendingTile[]>(TRENDING_FALLBACK);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCountryCities('India', 6).then((cities) => {
+      if (cancelled || !cities.length) return;
+      setTrending(
+        cities.map((c) => {
+          const curated = TRENDING_FALLBACK.find(
+            (t) => t.name.toLowerCase() === c.name.toLowerCase(),
+          );
+          return {
+            name: c.name,
+            label: curated?.label ?? 'Popular right now',
+            image: curated?.image ?? TRENDING_GENERIC_IMAGE,
+            hotelCount: c.hotelCount,
+          };
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const stored = localStorage.getItem('recentHotels');
@@ -365,39 +427,7 @@ export default function HotelsContent() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                name: 'Lonavala',
-                label: 'Trending this weekend',
-                image:
-                  'https://images.pexels.com/photos/733100/pexels-photo-733100.jpeg?auto=compress&cs=tinysrgb&w=800',
-              },
-              {
-                name: 'Ooty',
-                label: 'Popular for couples',
-                image: '/ooaty.avif',
-              },
-              {
-                name: 'Darjeeling',
-                label: 'Top mountain escape',
-                image: '/darjleeing.avif',
-              },
-              {
-                name: 'Goa',
-                label: 'Top beach destination',
-                image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80',
-              },
-              {
-                name: 'Jaipur',
-                label: 'Heritage & Culture',
-                image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=800&q=80',
-              },
-              {
-                name: 'Manali',
-                label: 'Adventure getaway',
-                image: '/manali.avif',
-              },
-            ].map((destination, index) => (
+            {trending.map((destination, index) => (
               <div
                 key={index}
                 onClick={() => handlePopularDestinationClick(destination.name)}
@@ -417,7 +447,10 @@ export default function HotelsContent() {
                 <div className="absolute bottom-0 left-0 right-0 p-5">
                   <h3 className="font-bold text-white text-3xl mb-1">{destination.name}</h3>
                   <p className="text-white/80 text-sm flex items-center gap-1">
-                    <Heart size={14} className="fill-current" /> Highly loved destination
+                    <Heart size={14} className="fill-current" />
+                    {destination.hotelCount
+                      ? `${destination.hotelCount.toLocaleString('en-IN')} properties`
+                      : 'Highly loved destination'}
                   </p>
                 </div>
               </div>

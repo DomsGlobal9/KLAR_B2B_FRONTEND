@@ -28,8 +28,17 @@ interface HotelRow {
 interface SearchResultsPdfTemplateProps {
   hotels: HotelRow[];
   searchInfo: SearchInfo;
-  pageNo: number;
+  /** @deprecated Scroll position, not document identity. No longer rendered. */
+  pageNo?: number;
   generatedAt?: string;
+  /**
+   * How many results the user is actually looking at, before the export cap.
+   * The whole template is rasterised into ONE canvas and then sliced across A3
+   * pages, and browsers cap canvas height (~32,767px in Chrome), so a 100-row
+   * export would silently produce a blank PDF. We therefore render the top
+   * `hotels.length` rows and state honestly how many matched.
+   */
+  totalCount?: number;
 }
 
 const formatDate = (dateString: string) => {
@@ -38,24 +47,33 @@ const formatDate = (dateString: string) => {
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+/** One pill shape for every badge, so the row reads as a set rather than a pile. */
+const badgeStyle = (bg: string, fg: string, border: string): React.CSSProperties => ({
+  display: 'inline-block',
+  background: bg,
+  color: fg,
+  border: `1px solid ${border}`,
+  fontSize: '9px',
+  fontWeight: 700,
+  padding: '2px 8px',
+  borderRadius: '20px',
+  letterSpacing: '0.3px',
+  textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
+});
+
 const SourceBadge: React.FC<{ source?: string }> = ({ source }) => {
   if (!source) return null;
   const isTJ = source === 'TJ';
   return (
+    // marginTop was baked in here; now that this sits in a flex badge row it
+    // would push the source pill out of line with its neighbours.
     <span
-      style={{
-        display: 'inline-block',
-        marginTop: '6px',
-        background: isTJ ? '#eff6ff' : '#f0fdf4',
-        color: isTJ ? '#2563eb' : '#16a34a',
-        border: `1px solid ${isTJ ? '#bfdbfe' : '#bbf7d0'}`,
-        fontSize: '9px',
-        fontWeight: 700,
-        padding: '2px 8px',
-        borderRadius: '20px',
-        letterSpacing: '0.3px',
-        textTransform: 'uppercase',
-      }}
+      style={badgeStyle(
+        isTJ ? '#eff6ff' : '#f0fdf4',
+        isTJ ? '#2563eb' : '#16a34a',
+        isTJ ? '#bfdbfe' : '#bbf7d0',
+      )}
     >
       {isTJ ? 'TripJack' : source === 'RG' ? 'RateGain' : source}
     </span>
@@ -65,7 +83,10 @@ const SourceBadge: React.FC<{ source?: string }> = ({ source }) => {
 export const SearchResultsPdfTemplate = React.forwardRef<
   HTMLDivElement,
   SearchResultsPdfTemplateProps
->(({ hotels, searchInfo, pageNo, generatedAt }, ref) => {
+>(({ hotels, searchInfo, generatedAt, totalCount }, ref) => {
+  const shown = hotels.length;
+  const matched = Math.max(totalCount ?? shown, shown);
+  const isCapped = matched > shown;
   const nights =
     searchInfo.checkIn && searchInfo.checkOut
       ? Math.ceil(
@@ -167,6 +188,9 @@ export const SearchResultsPdfTemplate = React.forwardRef<
               textAlign: 'right',
             }}
           >
+            {/* Was "RESULTS PAGE #6" — an internal scroll position that meant
+                nothing to the recipient, and which contradicted the list when
+                the export covered more than that page. Lead with the count. */}
             <div
               style={{
                 color: '#94a3b8',
@@ -176,13 +200,13 @@ export const SearchResultsPdfTemplate = React.forwardRef<
                 letterSpacing: '1px',
               }}
             >
-              RESULTS PAGE
+              PROPERTIES
             </div>
             <div style={{ color: '#ffffff', fontSize: '32px', fontWeight: 800, lineHeight: 1.1 }}>
-              #{pageNo}
+              {shown}
             </div>
             <div style={{ color: '#cbd5e1', fontSize: '11px', marginTop: '2px', fontWeight: 500 }}>
-              {hotels.length} options listed
+              {isCapped ? `top ${shown} of ${matched} matches` : 'all matching options'}
             </div>
           </div>
         </div>
@@ -195,7 +219,13 @@ export const SearchResultsPdfTemplate = React.forwardRef<
               border: '1px solid #e2e8f0',
               borderRadius: '16px',
               padding: '20px 24px',
-              display: 'flex',
+              // Was flex with `marginLeft:auto` on the GENERATED block: six
+              // nowrap/ellipsis cells competing for space meant the destination
+              // truncated on long city names while GENERATED pushed the row wide.
+              // A fixed grid gives every cell a declared share and keeps the
+              // dividers on a predictable rhythm.
+              display: 'grid',
+              gridTemplateColumns: '2.4fr 1.1fr 1.1fr 0.6fr 0.6fr 0.7fr 1.2fr',
               alignItems: 'center',
               boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)',
             }}
@@ -211,8 +241,8 @@ export const SearchResultsPdfTemplate = React.forwardRef<
               <React.Fragment key={idx}>
                 <div
                   style={{
-                    flex: item.wide ? '2.5' : '1',
                     padding: '0 16px',
+                    minWidth: 0, // let the ellipsis actually engage inside a grid cell
                     borderRight: idx < arr.length - 1 ? '1px solid #e2e8f0' : 'none',
                   }}
                 >
@@ -243,9 +273,7 @@ export const SearchResultsPdfTemplate = React.forwardRef<
                 </div>
               </React.Fragment>
             ))}
-            <div
-              style={{ marginLeft: 'auto', paddingLeft: '16px', textAlign: 'right', flexShrink: 0 }}
-            >
+            <div style={{ paddingLeft: '16px', textAlign: 'right', minWidth: 0 }}>
               <div
                 style={{
                   fontSize: '9px',
@@ -316,7 +344,7 @@ export const SearchResultsPdfTemplate = React.forwardRef<
               fontWeight: 700,
             }}
           >
-            {hotels.length} Options
+            {isCapped ? `Top ${shown} of ${matched}` : `${shown} Options`}
           </div>
         </div>
 
@@ -326,6 +354,16 @@ export const SearchResultsPdfTemplate = React.forwardRef<
           {hotels.map((hotel, idx) => {
             const totalPrice = hotel.price || 0;
             const starStr = hotel.starRating > 0 ? '★'.repeat(hotel.starRating) : '';
+            // Mirror the on-screen card exactly: the headline number is the
+            // per-night BASE rate, with taxes/fees called out separately. The
+            // PDF previously led with total-stay only, so a recipient comparing
+            // it against the website saw two different numbers for one hotel.
+            // `taxAmount` is unreliable at search level (TripJack reports 0
+            // while its total still carries taxes + mf/mft), so trust the gap.
+            const base = hotel.basePrice || totalPrice;
+            const taxTotal = Math.max(hotel.taxAmount || 0, Math.round(totalPrice - base));
+            const perNight = nights > 0 ? Math.round(base / nights) : Math.round(base);
+            const taxPerNight = nights > 0 ? Math.round(taxTotal / nights) : Math.round(taxTotal);
 
             return (
               <div
@@ -419,35 +457,97 @@ export const SearchResultsPdfTemplate = React.forwardRef<
                          <span style={{ color: '#ef4444', fontSize: '14px' }}>📍</span>
                          {hotel.city || hotel.address || '—'}
                       </div>
-                      <SourceBadge source={hotel.source} />
-                    </div>
-                    
-                    {/* Price */}
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      {/* Badge row. `mealBasis`, `isRefundable` and `allotment`
+                          were all passed into this template and then never
+                          rendered — the recipient lost the board basis and the
+                          cancellation terms, which are the two things an agent
+                          is actually comparing on. */}
                       <div
                         style={{
-                          fontSize: '22px',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: '6px',
+                          marginTop: '6px',
+                        }}
+                      >
+                        <SourceBadge source={hotel.source} />
+                        {hotel.mealBasis && (
+                          <span style={badgeStyle('#f5f3ff', '#6d28d9', '#ddd6fe')}>
+                            {hotel.mealBasis}
+                          </span>
+                        )}
+                        {hotel.isRefundable === true && (
+                          <span style={badgeStyle('#f0fdf4', '#15803d', '#bbf7d0')}>
+                            Refundable
+                          </span>
+                        )}
+                        {hotel.isRefundable === false && (
+                          <span style={badgeStyle('#fef2f2', '#b91c1c', '#fecaca')}>
+                            Non-Refundable
+                          </span>
+                        )}
+                        {typeof hotel.allotment === 'number' && hotel.allotment > 0 && (
+                          <span style={badgeStyle('#fffbeb', '#b45309', '#fde68a')}>
+                            {hotel.allotment} left
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Price — fixed width so every figure in the document lines
+                        up on the same right edge instead of drifting with the
+                        length of the number. */}
+                    <div
+                      style={{
+                        width: '190px',
+                        flexShrink: 0,
+                        textAlign: 'right',
+                        borderLeft: '1px solid #e2e8f0',
+                        paddingLeft: '18px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '24px',
                           fontWeight: 800,
                           color: '#1e1b4b',
                           letterSpacing: '-0.3px',
+                          lineHeight: 1.1,
                         }}
                       >
-                        ₹{Math.round(totalPrice).toLocaleString('en-IN')}
+                        ₹{perNight.toLocaleString('en-IN')}
                       </div>
                       <div
                         style={{
                           fontSize: '10px',
                           color: '#6366f1',
-                          fontWeight: 600,
+                          fontWeight: 700,
                           marginTop: '2px',
                           textTransform: 'uppercase',
                           letterSpacing: '0.5px',
                         }}
                       >
-                        {stayLabel}
+                        Per Night
                       </div>
-                      <div style={{ fontSize: '9px', color: '#94a3b8', marginTop: '2px' }}>
-                        (incl. taxes &amp; fees)
+                      {taxPerNight > 0 && (
+                        <div style={{ fontSize: '10px', color: '#64748b', marginTop: '3px' }}>
+                          + ₹{taxPerNight.toLocaleString('en-IN')} taxes/night
+                        </div>
+                      )}
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          paddingTop: '8px',
+                          borderTop: '1px dashed #e2e8f0',
+                        }}
+                      >
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a' }}>
+                          ₹{Math.round(totalPrice).toLocaleString('en-IN')}
+                        </div>
+                        <div style={{ fontSize: '9px', color: '#94a3b8', marginTop: '1px' }}>
+                          {stayLabel} · incl. taxes
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -492,7 +592,9 @@ export const SearchResultsPdfTemplate = React.forwardRef<
             © {new Date().getFullYear()} KLAR TRAVEL — CONFIDENTIAL B2B DOCUMENT
           </div>
           <div style={{ color: '#cbd5e1', fontSize: '10px', fontWeight: 700 }}>
-            PAGE {pageNo} &nbsp;|&nbsp; {hotels.length} PROPERTIES LISTED
+            {isCapped
+              ? `TOP ${shown} OF ${matched} MATCHING PROPERTIES`
+              : `${shown} PROPERTIES LISTED`}
           </div>
         </div>
       </div>

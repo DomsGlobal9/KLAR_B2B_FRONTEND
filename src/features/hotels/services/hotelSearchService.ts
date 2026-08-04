@@ -96,6 +96,73 @@ export const getPopularDestinations = async (): Promise<HotelSuggestion[]> => {
   return popularDestinationsPromise;
 };
 
+export interface CountryCity {
+  name: string;
+  country: string;
+  hotelCount: number;
+}
+
+/**
+ * Cities of a country ranked by the inventory we actually hold there.
+ *
+ * Landing-page tiles are built from this rather than from a hand-written list,
+ * so a tile can never send the traveller to a destination with no hotels. One
+ * request per country per page load, deduped here and cached for an hour by the
+ * response headers; callers keep a curated fallback for a cold catalogue.
+ */
+const countryCitiesPromises = new Map<string, Promise<CountryCity[]>>();
+
+export const getCountryCities = async (
+  country: string,
+  limit = 12,
+): Promise<CountryCity[]> => {
+  const key = `${country.toLowerCase()}::${limit}`;
+  const existing = countryCitiesPromises.get(key);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const response = await api.get(HOTEL_API_ENDPOINTS.COUNTRY_CITIES, {
+        params: { country, limit },
+      });
+      return (response.data.body || []) as CountryCity[];
+    } catch (error) {
+      console.error('Error fetching country cities:', error);
+      countryCitiesPromises.delete(key);
+      return [];
+    }
+  })();
+
+  countryCitiesPromises.set(key, promise);
+  return promise;
+};
+
+/**
+ * Instant "explore" browse — reads straight from the locally synced hotel
+ * catalogue, no dates, no live supplier calls. Prices only appear once the user
+ * picks dates on the detail page.
+ */
+export const getStaticHotels = async (
+  city: string,
+  propertyType?: string,
+  page = 1,
+): Promise<{ hotels: any[]; hasMore: boolean; inventoryCount: number }> => {
+  try {
+    const response = await api.get(HOTEL_API_ENDPOINTS.STATIC, {
+      params: { city, propertyType, page },
+    });
+    const body = response.data.body || {};
+    return {
+      hotels: body.hotels || [],
+      hasMore: body.hasMore ?? false,
+      inventoryCount: body.inventoryCount ?? body.hotels?.length ?? 0,
+    };
+  } catch (error) {
+    console.error('Error fetching static hotels:', error);
+    return { hotels: [], hasMore: false, inventoryCount: 0 };
+  }
+};
+
 let popularAreasPromise: Promise<Record<string, Array<{ name: string; description: string; tag?: 'POPULAR' | 'TRENDING' }>>> | null = null;
 
 /**
@@ -244,11 +311,16 @@ export const searchHotels = async (
             currency,
             source: hotel.source,
             isRefundable: hotel.isRefundable,
+            refundableLabel: hotel.refundableLabel,
             onHoldAllowed: hotel.onHoldAllowed ?? false,
             mealBasis: hotel.mealBasis || (hotel.hotelBoard?.length ? hotel.hotelBoard[0] : ''),
+            // The backend already derives a display-ready label (deriveRefundable)
+            // and deliberately omits it when no supplier signal exists. Prefer it,
+            // and leave the policy NULL when unknown — the old
+            // `isRefundable ? ... : 'Non-Refundable'` fallback turned "no data"
+            // into a false "Non-Refundable" on every search card.
             cancellationPolicy:
-              getCancellationPolicyString(hotel) ??
-              (hotel.isRefundable ? 'Free Cancellation' : 'Non-Refundable'),
+              hotel.refundableLabel ?? getCancellationPolicyString(hotel) ?? null,
             longitude:
               typeof hotel.longitude === 'string' ? parseFloat(hotel.longitude) : hotel.longitude,
             latitude:
@@ -264,7 +336,7 @@ export const searchHotels = async (
             discount: null,
             features: [hotel.mealBasis].filter(Boolean),
             badges: [],
-            description: hotel.description || '',
+            description: hotel.description || hotel.accMultiDesc || hotel.accTypeDesc || '',
             allotment: hotel.allotment,
             hotelSegment: hotel.hotelSegment || hotel.accTypeDesc || hotel.accMultiDesc || 'Hotel',
             hotelSegments: [hotel.hotelSegment || hotel.accTypeDesc || 'Hotel'].filter(Boolean),
