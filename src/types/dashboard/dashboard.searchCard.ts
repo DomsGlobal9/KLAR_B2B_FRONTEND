@@ -46,9 +46,9 @@ export const validateTravelerCounts = (details: TravelerDetails) => {
   if (details.total > MAX_TRAVELERS) {
     return { isValid: false, error: `Total travelers cannot exceed ${MAX_TRAVELERS}` };
   }
-  if (details.children > details.adults) {
-    return { isValid: false, error: 'Number of children cannot exceed number of adults' };
-  }
+  // if (details.children > details.adults) {
+  //   return { isValid: false, error: 'Number of children cannot exceed number of adults' };
+  // }
   if (details.infants > details.adults) {
     return { isValid: false, error: 'Number of infants cannot exceed number of adults' };
   }

@@ -435,8 +435,8 @@ export const PassengerClassField = ({
       return false;
     }
 
-    if (newPax.CHILD > newPax.ADULT || newPax.INFANT > newPax.ADULT) {
-      setError('Child or infant count cannot exceed adult count');
+    if (newPax.INFANT > newPax.ADULT) {
+      setError('Infants cannot exceed adults');
       return false;
     }
 
@@ -447,11 +447,16 @@ export const PassengerClassField = ({
   const handlePaxChange = (type: string, operation: 'increment' | 'decrement') => {
     if (disabled) return;
 
+    const currentValue = paxInfo[type as keyof typeof paxInfo];
+    const newValue = operation === 'increment' ? currentValue + 1 : Math.max(0, currentValue - 1);
+
+    if (operation === 'decrement' && newValue === 0 && type === 'ADULT') {
+      return;
+    }
+
     const newPax = {
       ...paxInfo,
-      [type]: operation === 'increment'
-        ? paxInfo[type as keyof typeof paxInfo] + 1
-        : Math.max(0, paxInfo[type as keyof typeof paxInfo] - 1),
+      [type]: newValue,
     };
 
     if (validatePax(newPax)) {
@@ -507,39 +512,51 @@ export const PassengerClassField = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-3 sm:space-y-4">
-              {['ADULT', 'CHILD', 'INFANT'].map((type) => (
-                <div key={type} className="flex justify-between items-center">
-                  <div>
-                    <div className="font-medium text-xs sm:text-sm">{type}</div>
-                    <div className="text-[10px] sm:text-xs text-gray-500">
-                      {type === 'ADULT'
-                        ? '12+ years'
-                        : type === 'CHILD'
-                          ? '2-12 years'
-                          : 'Under 2 years'}
+              {['ADULT', 'CHILD', 'INFANT'].map((type) => {
+                const maxValue = type === 'ADULT' 
+                  ? 9 - paxInfo.CHILD - paxInfo.INFANT
+                  : type === 'CHILD'
+                    ? 9 - paxInfo.ADULT - paxInfo.INFANT
+                    : Math.min(paxInfo.ADULT, 9 - paxInfo.ADULT - paxInfo.CHILD);
+                
+                return (
+                  <div key={type} className="flex justify-between items-center">
+                    <div>
+                      <div className="font-medium text-xs sm:text-sm">{type}</div>
+                      <div className="text-[10px] sm:text-xs text-gray-500">
+                        {type === 'ADULT'
+                          ? '12+ years'
+                          : type === 'CHILD'
+                            ? '2-12 years'
+                            : 'Under 2 years'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handlePaxChange(type, 'decrement')}
+                        disabled={type === 'ADULT' ? paxInfo.ADULT <= 1 : paxInfo[type as keyof typeof paxInfo] <= 0}
+                        className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50 ${(type === 'ADULT' ? paxInfo.ADULT <= 1 : paxInfo[type as keyof typeof paxInfo] <= 0) ? 'opacity-50 cursor-not-allowed' : ''
+                          }`}
+                      >
+                        <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                      </button>
+                      <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">
+                        {paxInfo[type as keyof typeof paxInfo]}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handlePaxChange(type, 'increment')}
+                        disabled={paxInfo[type as keyof typeof paxInfo] >= maxValue}
+                        className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50 ${paxInfo[type as keyof typeof paxInfo] >= maxValue ? 'opacity-50 cursor-not-allowed' : ''
+                          }`}
+                      >
+                        <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handlePaxChange(type, 'decrement')}
-                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
-                    >
-                      <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    </button>
-                    <span className="w-5 sm:w-6 text-center text-xs sm:text-sm">
-                      {paxInfo[type as keyof typeof paxInfo]}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handlePaxChange(type, 'increment')}
-                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border flex items-center justify-center hover:bg-gray-50"
-                    >
-                      <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {error && (
@@ -696,13 +713,37 @@ export default function CommonSearchBarEnhanced({
   };
 
   useEffect(() => {
-    if (initialParams?.tripType === 'multicity' && initialParams?.segments) {
-      const validSegments = initialParams.segments.map((seg: any) => ({
-        from: seg.from || '',
-        to: seg.to || '',
-        date: seg.date || '',
-      }));
-      setSegments(validSegments);
+    if (initialParams) {
+      if (initialParams.from !== undefined) {
+        setFrom(initialParams.from);
+      }
+      if (initialParams.to !== undefined) {
+        setTo(initialParams.to);
+      }
+      if (initialParams.departureDate !== undefined) {
+        setDepartureDate(initialParams.departureDate);
+      }
+      if (initialParams.returnDate !== undefined) {
+        setReturnDate(initialParams.returnDate);
+      }
+      if (initialParams.paxInfo) {
+        setPaxInfo({
+          ADULT: initialParams.paxInfo.ADULT || 1,
+          CHILD: initialParams.paxInfo.CHILD || 0,
+          INFANT: initialParams.paxInfo.INFANT || 0,
+        });
+      }
+      if (initialParams.cabinClass) {
+        setCabinClass(initialParams.cabinClass);
+      }
+      if (initialParams.tripType === 'multicity' && initialParams.segments) {
+        const validSegments = initialParams.segments.map((seg: any) => ({
+          from: seg.from || '',
+          to: seg.to || '',
+          date: seg.date || '',
+        }));
+        setSegments(validSegments);
+      }
     }
   }, [initialParams]);
 
@@ -760,7 +801,7 @@ export default function CommonSearchBarEnhanced({
       const validSegments = segments.filter((seg) => seg.from && seg.to && seg.date);
 
       if (validSegments.length === 0) {
-
+        console.error('No valid segments to search');
         return;
       }
 

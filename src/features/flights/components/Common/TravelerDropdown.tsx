@@ -51,11 +51,10 @@ export default function TravelerDropdown({
           <div className="flex items-center gap-3">
             <button
               onClick={onRemoveAdult}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-                adults > minAdults
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults > minAdults
                   ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
                   : 'border-gray-200 text-gray-300 cursor-not-allowed'
-              }`}
+                }`}
               disabled={adults <= minAdults}
             >
               <Minus className="w-4 h-4" />
@@ -63,11 +62,10 @@ export default function TravelerDropdown({
             <span className="w-8 text-center font-medium">{adults}</span>
             <button
               onClick={onAddAdult}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-                adults + children + infants < maxTravelers
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < maxTravelers
                   ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
                   : 'border-gray-200 text-gray-300 cursor-not-allowed'
-              }`}
+                }`}
               disabled={adults + children + infants >= maxTravelers}
             >
               <Plus className="w-4 h-4" />
@@ -84,11 +82,10 @@ export default function TravelerDropdown({
           <div className="flex items-center gap-3">
             <button
               onClick={onRemoveChild}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-                children > 0
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${children > 0
                   ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
                   : 'border-gray-200 text-gray-300 cursor-not-allowed'
-              }`}
+                }`}
               disabled={children <= 0}
             >
               <Minus className="w-4 h-4" />
@@ -96,12 +93,11 @@ export default function TravelerDropdown({
             <span className="w-8 text-center font-medium">{children}</span>
             <button
               onClick={onAddChild}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-                adults + children + infants < maxTravelers && children < adults
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < maxTravelers
                   ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
                   : 'border-gray-200 text-gray-300 cursor-not-allowed'
-              }`}
-              disabled={adults + children + infants >= maxTravelers || children >= adults}
+                }`}
+              disabled={adults + children + infants >= maxTravelers}
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -117,11 +113,10 @@ export default function TravelerDropdown({
           <div className="flex items-center gap-3">
             <button
               onClick={onRemoveInfant}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-                infants > 0
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${infants > 0
                   ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
                   : 'border-gray-200 text-gray-300 cursor-not-allowed'
-              }`}
+                }`}
               disabled={infants <= 0}
             >
               <Minus className="w-4 h-4" />
@@ -129,11 +124,10 @@ export default function TravelerDropdown({
             <span className="w-8 text-center font-medium">{infants}</span>
             <button
               onClick={onAddInfant}
-              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${
-                adults + children + infants < maxTravelers && infants < adults
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors ${adults + children + infants < maxTravelers && infants < adults
                   ? 'border-gray-300 hover:bg-gray-100 text-gray-700'
                   : 'border-gray-200 text-gray-300 cursor-not-allowed'
-              }`}
+                }`}
               disabled={adults + children + infants >= maxTravelers || infants >= adults}
             >
               <Plus className="w-4 h-4" />
@@ -145,9 +139,9 @@ export default function TravelerDropdown({
         {adults + children + infants >= maxTravelers && (
           <p className="text-sm text-red-600">Maximum {maxTravelers} travelers allowed</p>
         )}
-        {(children > adults || infants > adults) && (
+        {infants > adults && (
           <p className="text-sm text-red-600">
-            Children and infants cannot exceed number of adults
+            Infants cannot exceed number of adults
           </p>
         )}
 

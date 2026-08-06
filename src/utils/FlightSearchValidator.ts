@@ -168,12 +168,12 @@ export class FlightSearchValidator {
       errors.push({ field: 'travelers', message: 'At least 1 adult is required' });
     }
 
-    if (children > adults) {
-      errors.push({
-        field: 'travelers',
-        message: 'Number of children cannot exceed number of adults',
-      });
-    }
+    // if (children > adults) {
+    //   errors.push({
+    //     field: 'travelers',
+    //     message: 'Number of children cannot exceed number of adults',
+    //   });
+    // }
 
     if (infants > adults) {
       errors.push({
