@@ -184,7 +184,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
     destinationCode: '',
     startDate: todayStr,
     endDate: '',
-    travellerDetails: [{ dob: '', age: '22' }],
+    travellerDetails: [{ dob: '', age: '' }],
     region: 'Worldwide',
     duration: '30 Days',
     coverageDuration: '180',
@@ -218,7 +218,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
     let newDetails = [...formData.travellerDetails];
     if (count > newDetails.length) {
       for (let i = newDetails.length; i < count; i++) {
-        newDetails.push({ dob: '', age: '22' });
+        newDetails.push({ dob: '', age: '' });
       }
     } else {
       newDetails = newDetails.slice(0, count);

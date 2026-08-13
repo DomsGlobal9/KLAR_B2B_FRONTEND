@@ -81,7 +81,7 @@ export const FooterSeoLinks: React.FC = () => {
 
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(nextWeekStr);
-  const [travellers, setTravellers] = useState<Traveller[]>([{ dob: '', age: '22' }]);
+  const [travellers, setTravellers] = useState<Traveller[]>([{ dob: '', age: '' }]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -110,7 +110,7 @@ export const FooterSeoLinks: React.FC = () => {
     let updated = [...travellers];
     if (count > updated.length) {
       for (let i = updated.length; i < count; i++) {
-        updated.push({ dob: '', age: '22' });
+        updated.push({ dob: '', age: '' });
       }
     } else {
       updated = updated.slice(0, count);

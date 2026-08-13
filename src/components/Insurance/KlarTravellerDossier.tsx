@@ -12,7 +12,7 @@ import enLocale from 'i18n-iso-countries/langs/en.json';
 countries.registerLocale(enLocale);
 
 const calculateAgeAtEntry = (dob: string, startDate: string) => {
-  if (!dob) return 22;
+  if (!dob) return 0;
   const birthDate = new Date(dob);
   const policyStart = new Date(startDate);
   let age = policyStart.getFullYear() - birthDate.getFullYear();
@@ -128,7 +128,7 @@ const KlarTravellerDossier: React.FC = () => {
           mobile: '',
           email: '',
           passportFile: null,
-          age: rev.age || searchedTravellers[index]?.age || '22',
+          age: rev.age || searchedTravellers[index]?.age || '',
         };
       });
       setTravellers(initialTravellers);
@@ -471,7 +471,7 @@ const KlarTravellerDossier: React.FC = () => {
                   traveller.dob,
                   reviewData?.isq?.sd || new Date().toISOString(),
                 )
-                : (traveller as any).age || '22';
+                : (traveller as any).age || '';
 
               return (
                 <div
@@ -886,7 +886,7 @@ const KlarTravellerDossier: React.FC = () => {
                           travellers[idx].dob,
                           reviewData?.isq?.sd || new Date().toISOString(),
                         )
-                        : revTraveller?.age || '22';
+                        : revTraveller?.age || '';
 
                       const singlePassengerPrice =
                         revTraveller?.fd?.ifc?.TF ||

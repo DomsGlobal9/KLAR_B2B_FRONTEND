@@ -194,7 +194,7 @@ const InsuranceSearchPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [coverageDuration, setCoverageDuration] = useState('180');
-  const [travellerDetails, setTravellerDetails] = useState<TravellerDetail[]>([{ dob: '', age: '22' }]);
+  const [travellerDetails, setTravellerDetails] = useState<TravellerDetail[]>([{ dob: '', age: '' }]);
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -267,12 +267,12 @@ const InsuranceSearchPage: React.FC = () => {
       if (initialTravellers.length === 0 && isq.iti && Array.isArray(isq.iti)) {
         initialTravellers = isq.iti.map((t: any) => ({
           dob: '',
-          age: String(t.age || '22'),
+          age: t.age ? String(t.age) : '',
         }));
       }
 
       if (initialTravellers.length === 0) {
-        initialTravellers = [{ dob: '', age: '22' }];
+        initialTravellers = [{ dob: '', age: '' }];
       }
       setTravellerDetails(initialTravellers);
     }
@@ -285,7 +285,7 @@ const InsuranceSearchPage: React.FC = () => {
     let newDetails = [...travellerDetails];
     if (count > newDetails.length) {
       for (let i = newDetails.length; i < count; i++) {
-        newDetails.push({ dob: '', age: '22' });
+        newDetails.push({ dob: '', age: '' });
       }
     } else {
       newDetails = newDetails.slice(0, count);
@@ -684,7 +684,7 @@ const InsuranceSearchPage: React.FC = () => {
                           type="number"
                           min="18"
                           max="99"
-                          value={travellerDetails[0]?.age || '22'}
+                          value={travellerDetails[0]?.age || ''}
                           onChange={(e) => updateTravellerAge(0, e.target.value)}
                           className="w-full bg-gray-50 border border-gray-300 rounded py-1.5 px-2 text-xs font-bold text-gray-800 text-center outline-none focus:border-[#1D2B6B]"
                         />

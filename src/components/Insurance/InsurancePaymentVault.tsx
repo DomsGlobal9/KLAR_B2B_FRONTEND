@@ -167,6 +167,12 @@ const [reviewData, setReviewData] = useState<any>(() => {
       return;
     }
 
+    const payloadAmount = Number(bookingPayload.paymentInfos?.[0]?.amount);
+    if (payloadAmount && Math.abs(payloadAmount - amount) > 0.01) {
+      setPaymentError("Payment amount mismatch. Please re-select plan and try again.");
+      return;
+    }
+
     if (walletBalance !== null && walletBalance < amount) {
       setPaymentError('Insufficient wallet balance.');
       return;

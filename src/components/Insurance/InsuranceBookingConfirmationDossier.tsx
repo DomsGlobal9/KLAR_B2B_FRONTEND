@@ -252,7 +252,7 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
                         {t.fn || t.firstName} {t.ln || t.lastName}
                       </p>
                       <p className="text-[10px] text-gray-400 font-medium uppercase">
-                        {t.gen === 'M' || t.gender === 'Male' ? 'M' : 'F'} , {t.age || '22'}{' '}
+                        {t.gen === 'M' || t.gender === 'Male' ? 'M' : 'F'}{t.age ? ` , ${t.age}` : ''}{' '}
                         <span className="mx-1">|</span>{' '}
                         {t.pnum || t.passportNumber || 'XXXXXX XXXXXX'}
                       </p>

@@ -268,7 +268,7 @@ const InsuranceSearchSection: React.FC = () => {
     destinationCode: '',
     startDate: todayStr,
     endDate: '',
-    travellerDetails: [{ dob: '', age: '22' }],
+    travellerDetails: [{ dob: '', age: '' }],
     region: 'Worldwide',
     duration: '30 Days',
     coverageDuration: '180',
@@ -303,7 +303,7 @@ const InsuranceSearchSection: React.FC = () => {
     let newDetails = [...formData.travellerDetails];
     if (validCount > newDetails.length) {
       for (let i = newDetails.length; i < validCount; i++) {
-        newDetails.push({ dob: '', age: '22' });
+        newDetails.push({ dob: '', age: '' });
       }
     } else {
       newDetails = newDetails.slice(0, validCount);
@@ -978,7 +978,7 @@ const TravellerSelector: React.FC<{
             <div className="flex flex-col">
               <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Age</span>
               <select
-                value={travellerDetails[0]?.age || '22'}
+                value={travellerDetails[0]?.age || ''}
                 onChange={(e) => onUpdateTraveller(0, 'age', e.target.value)}
                 className="bg-white border border-gray-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#2c3e50] outline-none focus:border-[#1D2B6B] cursor-pointer"
               >
@@ -1165,7 +1165,7 @@ const TravellerSelector: React.FC<{
               Age
             </label>
             <select
-              value={travellerDetails[0]?.age || '22'}
+              value={travellerDetails[0]?.age || ''}
               onChange={(e) => onUpdateTraveller(0, 'age', e.target.value)}
               className="w-full bg-white border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#1D2B6B] font-semibold text-gray-800 cursor-pointer"
             >
