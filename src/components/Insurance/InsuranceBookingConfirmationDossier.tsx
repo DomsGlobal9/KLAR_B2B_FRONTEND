@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Shield, CreditCard, ChevronDown } from 'lucide-react';
 import { getInsuranceBookingDetails } from '@/api/insuranceService.api';
+import { getInsuranceAgentCommission, getInsuranceFareTotal } from '@/utils/insuranceUtils';
 import InsuranceNavbar from './InsuranceNavbar';
 
 const InsuranceBookingConfirmationDossier: React.FC = () => {
@@ -102,6 +103,16 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
   const fareInfo = fareDataFromTraveller || {};
   const baseFare = fareInfo?.SP || totalAmount;
   const taxes = fareInfo?.SPGST || 0;
+
+  // Agent earnings per TripSafe v6.0: NF = TF - AC + ACTDS. `AC` is the commission as-is
+  // (BXP/BXPGST are supplier costs inside BF/TF and are never netted off it).
+  const agentCommission = getInsuranceAgentCommission(insuranceInfo, startDate, endDate);
+  const commissionTDS = getInsuranceFareTotal(insuranceInfo, 'ACTDS', startDate, endDate);
+  const netPrice =
+    getInsuranceFareTotal(insuranceInfo, 'NF', startDate, endDate) ||
+    totalAmount - agentCommission + commissionTDS;
+  const formatAmount = (value: number) =>
+    value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
   const formatDate = (dateStr: string) => {
     if (!dateStr || dateStr === 'N/A') return 'N/A';
@@ -312,13 +323,13 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
                     <div>
                       <span className="text-xs font-bold text-gray-700 uppercase block">Total</span>
                       <span className="text-[9px] text-gray-400 font-medium block lowercase">
-                        TripSafe Earnings: -₹151
+                        TripSafe Earnings: -₹{formatAmount(agentCommission)}
                       </span>
                       <span className="text-[9px] text-gray-400 font-medium block lowercase">
-                        Tds: +₹33
+                        Tds: +₹{formatAmount(commissionTDS)}
                       </span>
                       <span className="text-[9px] text-gray-400 font-medium block lowercase">
-                        Net Price: ₹33
+                        Net Price: ₹{formatAmount(netPrice)}
                       </span>
                     </div>
                     <span className="text-xl font-black text-[#2044A5]">

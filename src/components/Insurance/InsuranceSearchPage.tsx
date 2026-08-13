@@ -4,7 +4,7 @@ import { ChevronLeft, Loader2, AlertCircle } from 'lucide-react';
 import InsuranceNavbar from './InsuranceNavbar';
 import { reviewInsurancePlan } from '@/api/insuranceService.api';
 
-import { getInsurancePlanPrice } from '@/utils/insuranceUtils';
+import { getInsuranceAgentCommission, getInsurancePlanPrice } from '@/utils/insuranceUtils';
 
 interface InsurancePlan {
   id: string;
@@ -14,7 +14,7 @@ interface InsurancePlan {
   assistance: string;
   travelCoverAmount: string;
   price: number;
-  earnPoints: number;
+  agentCommission: number;
   benefits: string[];
   totalBenefitsCount: number;
   provider: string;
@@ -52,7 +52,7 @@ const InsuranceSearchPage: React.FC = () => {
               assistance: '24/7 Assistance',
               travelCoverAmount: plan.pn || '$50,000',
               price: calculatedPrice,
-              earnPoints: Math.floor(calculatedPrice * 0.05),
+              agentCommission: getInsuranceAgentCommission(plan, isq?.sd, isq?.ed),
               provider: plan.ip === 'ABHI' ? 'Aditya Birla Health Insurance' : plan.ip,
               totalBenefitsCount: plan.pbft?.length || 0,
               benefits: plan.pbft?.map((b: any) => b.name) || [],
@@ -195,9 +195,9 @@ const InsuranceSearchPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex items-center gap-4 mt-1 sm:mt-0">
-                  {plan.earnPoints > 0 && (
+                  {plan.agentCommission > 0 && (
                     <span className="bg-[#E7FFE3] text-[#59595C] px-2.5 py-1 rounded-md text-[11px] font-semibold border border-green-200/50">
-                      Earn {plan.earnPoints}*
+                      Earn ₹{plan.agentCommission.toLocaleString('en-IN', { maximumFractionDigits: 2 })}*
                     </span>
                   )}
                   <span className="text-base font-bold text-[#1A1F4D]">
