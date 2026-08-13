@@ -372,7 +372,13 @@ const InsuranceSearchSection: React.FC = () => {
       isc: {
         iri: [{ rkey: formData.destinationCode || 'US', rt: 'COUNTRY' }],
       },
-      iti: formData.travellerDetails.map((t) => ({ age: parseInt(t.age || '22') })),
+      iti: formData.travellerDetails.map((t) => {
+        const parsedAge = parseInt(t.age, 10);
+        if (isNaN(parsedAge) || parsedAge <= 0) {
+          throw new Error('Please enter Date of Birth or Age for all travellers.');
+        }
+        return { age: parsedAge };
+      }),
     };
 
     if (activeTab !== 'Students') {

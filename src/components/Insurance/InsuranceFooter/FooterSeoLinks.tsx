@@ -178,7 +178,13 @@ export const FooterSeoLinks: React.FC = () => {
         isc: {
           iri: [{ rkey: selectedDestination.destinationCode || 'US', rt: 'COUNTRY' }],
         },
-        iti: travellers.map((t) => ({ age: parseInt(t.age || '22') })),
+        iti: travellers.map((t) => {
+          const ageVal = parseInt(t.age, 10);
+          if (isNaN(ageVal) || ageVal <= 0) {
+            throw new Error('Please enter Date of Birth or Age for all travellers.');
+          }
+          return { age: ageVal };
+        }),
       },
     };
 

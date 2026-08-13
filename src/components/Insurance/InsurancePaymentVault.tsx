@@ -172,8 +172,13 @@ const [reviewData, setReviewData] = useState<any>(() => {
       return;
     }
 
+    if (isProcessing) return;
+
     setIsProcessing(true);
     setPaymentError(null);
+
+    let debitSuccess = false;
+    const debitRefId = bookingPayload.bookingId || `INS-${Date.now()}`;
 
     try {
       const token = getFreshToken();
@@ -183,18 +188,52 @@ const [reviewData, setReviewData] = useState<any>(() => {
       const debitResponse = await API.post('/user/wallet/debit', {
         amount: amount,
         referenceType: 'INSURANCE',
-        referenceId: bookingPayload.bookingId || `INS-${Date.now()}`,
+        referenceId: debitRefId,
         description: `Insurance Payment: ${selectedPlan?.name || 'Policy'}`
       }, config);
 
       if (!debitResponse.data?.success) {
         throw new Error(debitResponse.data?.message || 'Wallet deduction failed.');
       }
+
+      debitSuccess = true;
       
       // 2. Call TripJack Booking API with fresh headers
-      const response = await bookInsurancePlan(bookingPayload,config);
+      let response;
+      try {
+        response = await bookInsurancePlan(bookingPayload, config);
+      } catch (bookingError: any) {
+        console.error('Insurance booking API call threw error:', bookingError);
+        
+        // Attempt automatic reversal/refund to wallet
+        try {
+          const refundResponse = await API.post('/user/wallet/credit', {
+            amount: amount,
+            type: 'REFUND',
+            paymentMethod: 'WALLET_REFUND',
+            referenceType: 'INSURANCE_REFUND',
+            referenceId: debitRefId,
+            description: `Refund for failed Insurance Booking: ${selectedPlan?.name || 'Policy'}`
+          }, config);
+
+          if (refundResponse.data?.success) {
+            setPaymentError(
+              `Insurance booking failed. Your wallet payment of ₹${amount.toLocaleString()} has been automatically refunded to your wallet balance.`
+            );
+          } else {
+            setPaymentError(
+              `Insurance booking failed. If your wallet was debited, please contact support with reference ${debitRefId} for immediate assistance.`
+            );
+          }
+        } catch (refundErr) {
+          setPaymentError(
+            `Insurance booking failed. If your wallet was debited, please contact support with reference ${debitRefId} for immediate assistance.`
+          );
+        }
+        return;
+      }
       
-      if (response.status || response.statusCode === 200) {
+      if (response && (response.status || response.statusCode === 200)) {
         const bid = response.recordId;
         
         sessionStorage.removeItem('insurance_payment_bookingPayload');
@@ -209,13 +248,40 @@ const [reviewData, setReviewData] = useState<any>(() => {
           },
         });
       } else {
-        setPaymentError(response.message || 'Payment failed at provider.');
+        const failMsg = response?.message || 'Payment failed at provider.';
+        
+        // Attempt automatic reversal/refund to wallet
+        try {
+          const refundResponse = await API.post('/user/wallet/credit', {
+            amount: amount,
+            type: 'REFUND',
+            paymentMethod: 'WALLET_REFUND',
+            referenceType: 'INSURANCE_REFUND',
+            referenceId: debitRefId,
+            description: `Refund for failed Insurance Booking: ${selectedPlan?.name || 'Policy'}`
+          }, config);
+
+          if (refundResponse.data?.success) {
+            setPaymentError(
+              `Insurance booking failed (${failMsg}). Your wallet payment of ₹${amount.toLocaleString()} has been automatically refunded.`
+            );
+          } else {
+            setPaymentError(
+              `Insurance booking failed (${failMsg}). Please contact support with reference ${debitRefId}.`
+            );
+          }
+        } catch (refundErr) {
+          setPaymentError(
+            `Insurance booking failed (${failMsg}). Please contact support with reference ${debitRefId}.`
+          );
+        }
       }
     } catch (error: any) {
-
-      const msg =
-        error.response?.data?.message || error.message || 'An error occurred during payment.';
-      setPaymentError(msg);
+      if (!debitSuccess) {
+        const msg =
+          error.response?.data?.message || error.message || 'An error occurred during payment.';
+        setPaymentError(msg);
+      }
     } finally {
       setIsProcessing(false);
     }

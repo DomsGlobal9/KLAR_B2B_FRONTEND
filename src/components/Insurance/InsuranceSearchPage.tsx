@@ -319,6 +319,14 @@ const InsuranceSearchPage: React.FC = () => {
       return;
     }
 
+    // Validate that all travellers have valid age/DOB
+    const missingAge = travellerDetails.some((t) => !t.age && !t.dob);
+    if (missingAge) {
+      setSearchError('Please select Date of Birth or Age for all travellers.');
+      setIsSearching(false);
+      return;
+    }
+
     setSearchError(null);
     setIsSearching(true);
 
@@ -330,7 +338,13 @@ const InsuranceSearchPage: React.FC = () => {
       isc: {
         iri: [{ rkey: destinationCode || 'AE', rt: 'COUNTRY' }],
       },
-      iti: travellerDetails.map((t) => ({ age: parseInt(t.age || '22') })),
+      iti: travellerDetails.map((t) => {
+        const parsedAge = parseInt(t.age, 10);
+        if (isNaN(parsedAge) || parsedAge <= 0) {
+          throw new Error('Please enter Date of Birth or Age for all travellers.');
+        }
+        return { age: parsedAge };
+      }),
     };
 
     if (activeTab !== 'Students') {
