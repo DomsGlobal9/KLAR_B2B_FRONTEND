@@ -4,6 +4,8 @@ import { ChevronLeft, Loader2, AlertCircle } from 'lucide-react';
 import InsuranceNavbar from './InsuranceNavbar';
 import { reviewInsurancePlan } from '@/api/insuranceService.api';
 
+import { getInsurancePlanPrice } from '@/utils/insuranceUtils';
+
 interface InsurancePlan {
   id: string;
   plid: string;
@@ -29,7 +31,8 @@ const InsuranceSearchPage: React.FC = () => {
 
   useEffect(() => {
     const apiResponse = location.state;
-    const pliData = apiResponse?.body?.isr?.iinfo?.pli;
+    const isq = apiResponse?.body?.isq || apiResponse?.isq;
+    const pliData = apiResponse?.body?.isr?.iinfo?.pli || apiResponse?.isr?.iinfo?.pli;
 
     if (pliData && Array.isArray(pliData)) {
       const allFormattedPlans: InsurancePlan[] = [];
@@ -39,6 +42,8 @@ const InsuranceSearchPage: React.FC = () => {
 
         if (pliItem.pi && Array.isArray(pliItem.pi)) {
           pliItem.pi.forEach((plan: any) => {
+            const calculatedPrice = getInsurancePlanPrice(plan, isq?.sd, isq?.ed);
+
             allFormattedPlans.push({
               id: plan.pid,
               plid: packageListId,
@@ -46,8 +51,8 @@ const InsuranceSearchPage: React.FC = () => {
               tier: (plan.pi || 'SILVER').toUpperCase(),
               assistance: '24/7 Assistance',
               travelCoverAmount: plan.pn || '$50,000',
-              price: plan.ptf || 0,
-              earnPoints: Math.floor((plan.ptf || 0) * 0.05),
+              price: calculatedPrice,
+              earnPoints: Math.floor(calculatedPrice * 0.05),
               provider: plan.ip === 'ABHI' ? 'Aditya Birla Health Insurance' : plan.ip,
               totalBenefitsCount: plan.pbft?.length || 0,
               benefits: plan.pbft?.map((b: any) => b.name) || [],

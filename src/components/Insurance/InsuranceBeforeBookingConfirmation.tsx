@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck, User, Mail, Phone, Clock, AlertTriangle, CheckCircle2, Calendar, MapPin } from 'lucide-react';
 import InsuranceNavbar from './InsuranceNavbar';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
+import { getInsurancePlanPrice } from '@/utils/insuranceUtils';
 
 import countries from 'i18n-iso-countries';
 import enLocale from 'i18n-iso-countries/langs/en.json';
@@ -106,9 +107,10 @@ export default function InsuranceBeforeBookingConfirmation() {
   const premiumComponents = activePlanInfo?.tfd?.ifc || activePlanInfo?.iti?.[0]?.fd?.ifc || {};
   const supplierPremium = premiumComponents?.SP || 0;
   const gstPremium = premiumComponents?.SPGST || 0;
-  const totalPassengerPremium = premiumComponents?.TF || amount || selectedPlan?.price || 0;
-  
-  const absoluteTotalAmount = bodyContext?.iinfo?.pli?.[0]?.pi?.[0]?.ptf || (totalPassengerPremium * (rawTravellers.length || 1));
+
+  const calculatedFromPfd = getInsurancePlanPrice(activePlanInfo, queryContext?.sd, queryContext?.ed);
+  const absoluteTotalAmount = amount || (calculatedFromPfd > 0 ? calculatedFromPfd : null) || (selectedPlan?.price ? selectedPlan.price * (rawTravellers.length || 1) : 0);
+  const totalPassengerPremium = premiumComponents?.TF || (absoluteTotalAmount / (rawTravellers.length || 1));
 
   const backendBenefitsList = activePlanInfo?.pbft || [];
 

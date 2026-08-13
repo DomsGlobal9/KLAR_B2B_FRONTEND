@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { ChevronLeft, Trash2, Upload, Plus, FileText, Loader2, ArrowLeft } from 'lucide-react';
 import { bookInsurancePlan } from '@/api/insuranceService.api';
+import { getInsurancePlanPrice } from '@/utils/insuranceUtils';
 import InsuranceNavbar from './InsuranceNavbar';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 
@@ -287,8 +288,8 @@ const KlarTravellerDossier: React.FC = () => {
 
     setIsProcessing(true);
 
-    const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0];
-    const plid = reviewData?.iinfo?.pli?.[0]?.plid;
+    const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0] || reviewData?.body?.iinfo?.pli?.[0]?.pi?.[0];
+    const plid = reviewData?.iinfo?.pli?.[0]?.plid || reviewData?.body?.iinfo?.pli?.[0]?.plid;
     const reviewTravellers = planInfo?.iti || [];
     let totalAmountFromReview = 0;
 
@@ -297,7 +298,11 @@ const KlarTravellerDossier: React.FC = () => {
       totalAmountFromReview += fare;
     });
 
-    const finalAmount = totalAmountFromReview || planInfo?.ptf || 0;
+    const sd = reviewData?.isq?.sd || reviewData?.body?.isq?.sd;
+    const ed = reviewData?.isq?.ed || reviewData?.body?.isq?.ed;
+    const calculatedPlanPrice = getInsurancePlanPrice(planInfo, sd, ed);
+
+    const finalAmount = totalAmountFromReview || calculatedPlanPrice || selectedPlan?.price || 0;
 
     if (travellers.length !== reviewTravellers.length) {
       alert(`Amount Mismatch: This plan was reviewed for ${reviewTravellers.length} traveller(s).`);
@@ -959,7 +964,19 @@ const KlarTravellerDossier: React.FC = () => {
                 <div className="flex justify-between items-center bg-[#F8FAFC] px-3 py-3 rounded-lg border border-gray-200/60 mt-2">
                   <span className="text-xs font-bold text-gray-700">Total</span>
                   <span className="text-sm font-black text-slate-900">
-                    ₹{((selectedPlan?.price || 0) * (travellers.length || 1)).toLocaleString()}
+                    ₹{(() => {
+                      const planInfo = reviewData?.iinfo?.pli?.[0]?.pi?.[0] || reviewData?.body?.iinfo?.pli?.[0]?.pi?.[0];
+                      const reviewTravellers = planInfo?.iti || [];
+                      let totalAmountFromReview = 0;
+                      reviewTravellers.forEach((t: any) => {
+                        totalAmountFromReview += (t?.fd?.ifc?.TF || t?.fd?.ifc?.SP || 0);
+                      });
+                      const sd = reviewData?.isq?.sd || reviewData?.body?.isq?.sd;
+                      const ed = reviewData?.isq?.ed || reviewData?.body?.isq?.ed;
+                      const calculatedPlanPrice = getInsurancePlanPrice(planInfo, sd, ed);
+                      const finalTotal = totalAmountFromReview || calculatedPlanPrice || (selectedPlan?.price ? selectedPlan.price * (travellers.length || 1) : 0);
+                      return finalTotal.toLocaleString();
+                    })()}
                   </span>
                 </div>
               </div>
