@@ -299,15 +299,23 @@ const InsuranceSearchSection: React.FC = () => {
   };
 
   const handleTravellerCountChange = (count: number) => {
+    const validCount = Math.max(1, Math.min(10, count));
     let newDetails = [...formData.travellerDetails];
-    if (count > newDetails.length) {
-      for (let i = newDetails.length; i < count; i++) {
+    if (validCount > newDetails.length) {
+      for (let i = newDetails.length; i < validCount; i++) {
         newDetails.push({ dob: '', age: '22' });
       }
     } else {
-      newDetails = newDetails.slice(0, count);
+      newDetails = newDetails.slice(0, validCount);
     }
     setFormData((prev) => ({ ...prev, travellerDetails: newDetails }));
+
+    // Automatically open popover when count >= 2, close popover when count === 1
+    if (validCount === 1) {
+      setShowTravellerDropdown(false);
+    } else {
+      setShowTravellerDropdown(true);
+    }
   };
 
   const updateTraveller = (index: number, field: keyof Traveller, value: string) => {
@@ -317,7 +325,6 @@ const InsuranceSearchSection: React.FC = () => {
       if (value) {
         const calculatedAge = parseInt(calculateAge(value, formData.startDate) || '0');
 
-        // Prevent selecting a DOB that results in an age under 18
         if (calculatedAge < 18) {
           setErrors((prev) => ({ ...prev, travellers: 'Travellers must be 18 years or older.' }));
           return;
@@ -334,11 +341,10 @@ const InsuranceSearchSection: React.FC = () => {
     if (field === 'age') {
       if (value) {
         const ageNum = parseInt(value);
-        if (ageNum < 18) return; 
+        if (ageNum < 18) return;
 
         newDetails[index].age = value;
 
-        // Calculate precise approximate DOB using the selected age and travel start date reference
         const refDate = formData.startDate ? new Date(formData.startDate) : new Date();
         const birthYear = refDate.getFullYear() - ageNum;
 
@@ -387,10 +393,12 @@ const InsuranceSearchSection: React.FC = () => {
       localErrors.endDate = 'Please select an end date.';
     }
 
-    const hasEmptyDob = formData.travellerDetails.some((t) => !t.dob);
+    const hasEmptyDob = formData.travellerDetails.some((t) => !t.dob && !t.age);
     if (hasEmptyDob) {
-      localErrors.travellers = 'Please enter the Date of Birth for all travellers.';
-      setShowTravellerDropdown(true);
+      localErrors.travellers = 'Please select Date of Birth or Age.';
+      if (formData.travellerDetails.length > 1) {
+        setShowTravellerDropdown(true);
+      }
     }
 
     if (Object.keys(localErrors).length > 0) {
@@ -400,20 +408,15 @@ const InsuranceSearchSection: React.FC = () => {
 
     setIsSubmitting(true);
 
-    // 
     try {
       const payload = buildIsqPayload();
       const response = await searchInsurancePackages(payload);
 
       if (response) {
-        // ⬇️ ADD THIS LINE: Caches the inputted traveler DOBs and ages to session memory
         sessionStorage.setItem('insurance_initial_travellers', JSON.stringify(formData.travellerDetails));
-        
         navigate('/insurance/search', { state: response });
       }
-    }
-    catch (error) {
-
+    } catch (error) {
       alert('Search failed. Please check your data and try again.');
     } finally {
       setIsSubmitting(false);
@@ -477,7 +480,7 @@ const InsuranceSearchSection: React.FC = () => {
               showDropdown={showTravellerDropdown}
               setShowDropdown={setShowTravellerDropdown}
               error={errors.travellers}
-              label="Travellers"
+              label="Traveller"
             />
           </div>
         );
@@ -520,7 +523,7 @@ const InsuranceSearchSection: React.FC = () => {
               showDropdown={showTravellerDropdown}
               setShowDropdown={setShowTravellerDropdown}
               error={errors.travellers}
-              label="No. of Students"
+              label="Student"
             />
           </div>
         );
@@ -552,7 +555,7 @@ const InsuranceSearchSection: React.FC = () => {
               showDropdown={showTravellerDropdown}
               setShowDropdown={setShowTravellerDropdown}
               error={errors.travellers}
-              label={activeTab === 'Group' ? 'No. of Members' : 'No. of Travelers'}
+              label={activeTab === 'Group' ? 'Member' : 'Traveller'}
             />
           </div>
         );
@@ -561,6 +564,8 @@ const InsuranceSearchSection: React.FC = () => {
 
   // Desktop Responsive Form Fields
   const renderDesktopForm = () => {
+    const isSingle = formData.travellerDetails.length === 1;
+
     switch (activeTab) {
       case 'Annual Multi Trip':
         return (
@@ -619,7 +624,7 @@ const InsuranceSearchSection: React.FC = () => {
                 </span>
               )}
             </div>
-            <div className="px-4 h-[55px] flex flex-col justify-center col-span-2 md:col-span-2 lg:col-span-1 text-left relative">
+            <div className="px-4 h-[55px] flex flex-col justify-center text-left relative">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Travellers</span>
               <TravellerSelector
                 travellerDetails={formData.travellerDetails}
@@ -628,7 +633,7 @@ const InsuranceSearchSection: React.FC = () => {
                 showDropdown={showTravellerDropdown}
                 setShowDropdown={setShowTravellerDropdown}
                 error={errors.travellers}
-                label="Travellers"
+                label="Traveller"
                 isDesktopInline={true}
               />
             </div>
@@ -683,7 +688,7 @@ const InsuranceSearchSection: React.FC = () => {
                 showDropdown={showTravellerDropdown}
                 setShowDropdown={setShowTravellerDropdown}
                 error={errors.travellers}
-                label="Students"
+                label="Student"
                 isDesktopInline={true}
               />
             </div>
@@ -692,7 +697,7 @@ const InsuranceSearchSection: React.FC = () => {
 
       default:
         return (
-          <div className="w-full grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 h-full items-center gap-y-4 md:gap-y-0 py-2 md:py-0">
+          <div className={`w-full grid grid-cols-2 md:grid-cols-2 ${isSingle ? 'lg:grid-cols-[1fr_1fr_1fr_1.6fr]' : 'lg:grid-cols-4'} h-full items-center gap-y-4 md:gap-y-0 py-2 md:py-0`}>
             <div className="px-4 border-r border-[#e5d9c5] h-[55px] flex flex-col justify-center text-left">
               <span className="text-[12px] text-gray-400 font-medium mb-0.5">Destination</span>
               <AirportAutocomplete
@@ -732,10 +737,7 @@ const InsuranceSearchSection: React.FC = () => {
                 </span>
               )}
             </div>
-            <div className="px-4 h-[55px] flex flex-col justify-center text-left relative">
-              <span className="text-[12px] text-gray-400 font-medium mb-0.5">
-                {activeTab === 'Group' ? 'Members' : 'Travellers'}
-              </span>
+            <div className="px-4 min-h-[55px] flex flex-col justify-center text-left relative">
               <TravellerSelector
                 travellerDetails={formData.travellerDetails}
                 onTravellerCountChange={handleTravellerCountChange}
@@ -743,7 +745,7 @@ const InsuranceSearchSection: React.FC = () => {
                 showDropdown={showTravellerDropdown}
                 setShowDropdown={setShowTravellerDropdown}
                 error={errors.travellers}
-                label={activeTab === 'Group' ? 'Members' : 'Travellers'}
+                label={activeTab === 'Group' ? 'Member' : 'Traveller'}
                 isDesktopInline={true}
               />
             </div>
@@ -905,7 +907,7 @@ const TravellerSelector: React.FC<{
   showDropdown,
   setShowDropdown,
   error,
-  label = 'Travellers',
+  label = 'Traveller',
   isDesktopInline = false,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -931,14 +933,84 @@ const TravellerSelector: React.FC<{
     }
   };
 
+  const isSingle = travellerDetails.length === 1;
+
+  // --- DESKTOP INLINE VIEW ---
   if (isDesktopInline) {
+    if (isSingle) {
+      // CASE 1: ONE TRAVELLER - INLINE VIEW IN MAIN FORM (NO POPUP/DROPDOWN)
+      return (
+        <div ref={wrapperRef} className="w-full flex flex-col justify-center text-left py-0.5">
+          <div className="flex items-center justify-between gap-1 mb-1">
+            <span className="text-[12px] text-gray-400 font-medium">Travellers</span>
+            <div className="flex items-center gap-1.5 border rounded-md px-1.5 py-0.5 bg-gray-50 border-gray-200">
+              <span className="text-[11px] font-bold text-gray-700">1</span>
+              <button
+                type="button"
+                onClick={() => onTravellerCountChange(2)}
+                className="text-blue-600 hover:text-blue-800 font-black text-xs px-0.5 leading-none transition-colors"
+                title="Add Traveller"
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="flex flex-col">
+              <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Date of Birth</span>
+              <input
+                type="date"
+                value={travellerDetails[0]?.dob || ''}
+                max={maxDobStr}
+                onChange={(e) => onUpdateTraveller(0, 'dob', e.target.value)}
+                className={`bg-white border rounded-lg px-2 py-1 text-[11px] font-medium text-[#2c3e50] outline-none focus:border-[#1D2B6B] w-[115px] ${
+                  error && !travellerDetails[0]?.dob ? 'border-red-400' : 'border-gray-200'
+                }`}
+              />
+            </div>
+            <span className="text-[9px] font-bold text-gray-400 uppercase mt-3 select-none">OR</span>
+            <div className="flex flex-col">
+              <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Age</span>
+              <select
+                value={travellerDetails[0]?.age || '22'}
+                onChange={(e) => onUpdateTraveller(0, 'age', e.target.value)}
+                className="bg-white border border-gray-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#2c3e50] outline-none focus:border-[#1D2B6B] cursor-pointer"
+              >
+                <option value="">Age</option>
+                {[...Array(83)].map((_, i) => {
+                  const ageOption = i + 18;
+                  return (
+                    <option key={ageOption} value={ageOption}>
+                      {ageOption} yrs
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          </div>
+          {error && (
+            <span className="text-[10px] text-red-500 font-medium mt-0.5">{error}</span>
+          )}
+        </div>
+      );
+    }
+
+    // CASE 2: MULTIPLE TRAVELLERS (COUNT >= 2) - CLICK OPENS POPOVER
     return (
       <div ref={wrapperRef} className="w-full relative">
+        <span className="text-[12px] text-gray-400 font-medium mb-0.5 block">Travellers</span>
         <div
           onClick={() => setShowDropdown(!showDropdown)}
-          className={`text-[16px] font-semibold text-[#2c3e50] cursor-pointer select-none truncate ${error ? 'text-red-500 border-b-2 border-dashed border-red-500 pb-0.5' : ''}`}
+          className={`text-[15px] font-semibold text-[#2c3e50] cursor-pointer select-none truncate flex items-center justify-between ${
+            error ? 'text-red-500 border-b-2 border-dashed border-red-500 pb-0.5' : ''
+          }`}
         >
-          {travellerDetails.length} {label}
+          <span>
+            {travellerDetails.length} {label}s
+          </span>
+          <span className="text-[10px] font-bold text-blue-600 uppercase bg-blue-50 px-1.5 py-0.5 rounded">
+            Edit ages ▼
+          </span>
         </div>
         {error && (
           <span className="absolute bottom-[-16px] left-0 text-[10px] text-red-500 font-medium whitespace-nowrap">
@@ -950,17 +1022,18 @@ const TravellerSelector: React.FC<{
           <div
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
-            className="absolute z-[300] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-[-20px] top-[45px] w-[290px] sm:w-[350px] md:w-[420px] bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 sm:p-5 text-left animate-in slide-in-from-top-2 duration-200"
+            className="absolute z-[300] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:right-[-20px] top-[45px] w-[280px] sm:w-[320px] md:w-[380px] bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 sm:p-5 text-left animate-in slide-in-from-top-2 duration-200"
           >
-            <div className="flex justify-between items-center mb-4">
-              <span className="font-bold text-gray-800 text-sm sm:text-md flex items-center gap-1.5">
-                <Users size={18} /> Select {label}
+            {/* Header with counter */}
+            <div className="flex justify-between items-center mb-3">
+              <span className="font-bold text-gray-800 text-sm flex items-center gap-1.5">
+                <Users size={18} /> Select {label}s
               </span>
               <div className="flex items-center gap-3 border rounded-xl px-2.5 py-1 bg-gray-50">
                 <button
                   type="button"
-                  onClick={() => onTravellerCountChange(Math.max(1, travellerDetails.length - 1))}
-                  className="text-gray-500 hover:text-red-600"
+                  onClick={() => onTravellerCountChange(travellerDetails.length - 1)}
+                  className="text-gray-500 hover:text-red-600 p-0.5 font-bold"
                 >
                   <Minus size={16} />
                 </button>
@@ -970,7 +1043,7 @@ const TravellerSelector: React.FC<{
                 <button
                   type="button"
                   onClick={() => onTravellerCountChange(travellerDetails.length + 1)}
-                  className="text-gray-500 hover:text-blue-600"
+                  className="text-gray-500 hover:text-blue-600 p-0.5 font-bold"
                 >
                   <Plus size={16} />
                 </button>
@@ -987,10 +1060,12 @@ const TravellerSelector: React.FC<{
               {travellerDetails.map((traveller, index) => (
                 <div
                   key={index}
-                  className={`p-3 border rounded-xl bg-white shadow-sm space-y-2 ${error && !traveller.dob ? 'border-red-200 bg-red-50/20' : 'border-gray-100'}`}
+                  className={`p-3 border rounded-xl bg-white shadow-sm space-y-2 ${
+                    error && !traveller.dob ? 'border-red-200 bg-red-50/20' : 'border-gray-100'
+                  }`}
                 >
-                  <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wide">
-                    {label.endsWith('s') ? label.slice(0, -1) : label} {index + 1}
+                  <p className="text-[10px] font-bold text-[#1D2B6B] uppercase tracking-wide">
+                    {label} {index + 1}
                   </p>
                   <div className="flex flex-col gap-1">
                     <label className="text-[11px] font-medium text-gray-500">Date of Birth</label>
@@ -1000,17 +1075,19 @@ const TravellerSelector: React.FC<{
                         value={traveller.dob}
                         max={maxDobStr}
                         onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
-                        className={`w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500 ${error && !traveller.dob ? 'border-red-400' : ''}`}
+                        className={`w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-[#1D2B6B] ${
+                          error && !traveller.dob ? 'border-red-400' : ''
+                        }`}
                       />
                       <span className="text-[9px] font-bold text-gray-400">OR</span>
                       <select
                         value={traveller.age}
                         onChange={(e) => onUpdateTraveller(index, 'age', e.target.value)}
-                        className="w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-blue-500"
+                        className="w-full bg-gray-50 border rounded-lg p-1.5 text-xs outline-none focus:border-[#1D2B6B]"
                       >
                         <option value="">Age</option>
                         {[...Array(83)].map((_, i) => {
-                          const ageOption = i + 18; 
+                          const ageOption = i + 18;
                           return (
                             <option key={ageOption} value={ageOption}>
                               {ageOption} yrs
@@ -1029,11 +1106,11 @@ const TravellerSelector: React.FC<{
               ))}
             </div>
 
-            <div className="mt-4 flex justify-end">
+            <div className="mt-3 flex justify-end border-t border-gray-100 pt-2">
               <button
                 type="button"
                 onClick={() => setShowDropdown(false)}
-                className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700"
+                className="bg-[#1D2B6B] text-white px-5 py-1.5 rounded-xl text-xs font-bold hover:bg-[#152052] transition-colors"
               >
                 Done
               </button>
@@ -1044,16 +1121,77 @@ const TravellerSelector: React.FC<{
     );
   }
 
+  // --- MOBILE VIEW ---
+  if (isSingle) {
+    // CASE 1: MOBILE SINGLE TRAVELLER - INLINE FIELD (NO POPUP)
+    return (
+      <div ref={wrapperRef} className="w-full text-left space-y-2 bg-[#F3F5F7] p-3.5 rounded-2xl border border-gray-100">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users className="text-[#1D2B6B]" size={18} />
+            <span className="font-bold text-gray-800 text-sm">1 {label}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onTravellerCountChange(2)}
+            className="text-xs font-extrabold text-blue-600 bg-white border border-blue-200 px-2.5 py-1 rounded-xl shadow-2xs hover:bg-blue-50"
+          >
+            + Add Traveller
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 pt-1">
+          <div className="flex-1">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
+              Date of Birth
+            </label>
+            <input
+              type="date"
+              value={travellerDetails[0]?.dob || ''}
+              max={maxDobStr}
+              onChange={(e) => onUpdateTraveller(0, 'dob', e.target.value)}
+              className="w-full bg-white border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#1D2B6B]"
+            />
+          </div>
+          <span className="text-[10px] font-bold text-gray-400 uppercase mt-4 select-none">OR</span>
+          <div className="w-28">
+            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
+              Age
+            </label>
+            <select
+              value={travellerDetails[0]?.age || '22'}
+              onChange={(e) => onUpdateTraveller(0, 'age', e.target.value)}
+              className="w-full bg-white border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#1D2B6B] font-semibold text-gray-800 cursor-pointer"
+            >
+              <option value="">Age</option>
+              {[...Array(83)].map((_, i) => {
+                const ageOption = i + 18;
+                return (
+                  <option key={ageOption} value={ageOption}>
+                    {ageOption} yrs
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // CASE 2: MOBILE MULTI TRAVELLER - DROPDOWN POPOVER
   return (
     <div ref={wrapperRef} className="relative w-full text-left flex flex-col">
       <div
         onClick={() => setShowDropdown(!showDropdown)}
-        className={`w-full bg-[#F3F5F7] p-4 rounded-2xl flex items-center justify-between cursor-pointer border-2 transition-all ${error ? 'border-red-500' : 'border-transparent hover:border-blue-400'}`}
+        className={`w-full bg-[#F3F5F7] p-4 rounded-2xl flex items-center justify-between cursor-pointer border-2 transition-all ${
+          error ? 'border-red-500' : 'border-transparent hover:border-blue-400'
+        }`}
       >
         <div className="flex items-center gap-3">
           <Users className={error ? 'text-red-400' : 'text-gray-400'} size={20} />
           <span className={`font-medium ${error ? 'text-red-600' : 'text-gray-700'}`}>
-            {travellerDetails.length} {label}
+            {travellerDetails.length} {label}s
           </span>
         </div>
         <Search size={18} className={error ? 'text-red-400' : 'text-gray-400'} />
@@ -1064,44 +1202,46 @@ const TravellerSelector: React.FC<{
         <div
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          className="absolute z-[150] left-0 right-0 mt-2 w-full bg-white rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-6 animate-in slide-in-from-top-2 duration-200"
+          className="absolute z-[150] left-0 right-0 mt-2 w-full bg-white rounded-3xl shadow-2xl border border-gray-100 p-4 sm:p-5 animate-in slide-in-from-top-2 duration-200"
           style={{ maxWidth: 'calc(100vw - 32px)' }}
         >
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-y-3 mb-5 border-b pb-3 border-gray-100">
-            <span className="font-bold text-gray-800 text-base sm:text-lg flex items-center gap-2">
-              <Users size={20} /> Select {label}
+          <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-100">
+            <span className="font-bold text-gray-800 text-base flex items-center gap-2">
+              <Users size={18} /> Select {label}s
             </span>
-            <div className="flex items-center gap-4 border rounded-xl px-3 py-1.5 bg-gray-50 self-stretch sm:self-auto justify-between sm:justify-start">
+            <div className="flex items-center gap-3 border rounded-xl px-3 py-1 bg-gray-50">
               <button
                 type="button"
-                onClick={() => onTravellerCountChange(Math.max(1, travellerDetails.length - 1))}
-                className="text-gray-500 hover:text-red-600 transition-colors p-1"
+                onClick={() => onTravellerCountChange(travellerDetails.length - 1)}
+                className="text-gray-500 hover:text-red-600 transition-colors p-1 font-bold"
               >
-                <Minus size={18} />
+                <Minus size={16} />
               </button>
-              <span className="font-bold w-6 text-center text-sm select-none">
+              <span className="font-bold w-5 text-center text-sm select-none">
                 {travellerDetails.length}
               </span>
               <button
                 type="button"
                 onClick={() => onTravellerCountChange(travellerDetails.length + 1)}
-                className="text-gray-500 hover:text-blue-600 transition-colors p-1"
+                className="text-gray-500 hover:text-blue-600 transition-colors p-1 font-bold"
               >
-                <Plus size={18} />
+                <Plus size={16} />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 max-h-[260px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 gap-3 max-h-[240px] overflow-y-auto pr-1">
             {travellerDetails.map((traveller, index) => (
               <div
                 key={index}
-                className={`space-y-3 p-3 border rounded-xl bg-white shadow-sm ${error && !traveller.dob ? 'border-red-200 bg-red-50/20' : 'border-gray-100'}`}
+                className={`space-y-2 p-3 border rounded-xl bg-white shadow-sm ${
+                  error && !traveller.dob ? 'border-red-200 bg-red-50/20' : 'border-gray-100'
+                }`}
               >
-                <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wide">
-                  {label.endsWith('s') ? label.slice(0, -1) : label} {index + 1}
+                <p className="text-[11px] font-bold text-[#1D2B6B] uppercase tracking-wide">
+                  {label} {index + 1}
                 </p>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
                   <div className="w-full flex flex-col gap-1">
                     <label className="text-[11px] font-medium text-gray-500">Date of Birth</label>
                     <input
@@ -1109,17 +1249,19 @@ const TravellerSelector: React.FC<{
                       value={traveller.dob}
                       max={maxDobStr}
                       onChange={(e) => onUpdateTraveller(index, 'dob', e.target.value)}
-                      className={`w-full bg-gray-50 border rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 ${error && !traveller.dob ? 'border-red-400' : ''}`}
+                      className={`w-full bg-gray-50 border rounded-xl p-2 text-xs outline-none focus:border-[#1D2B6B] ${
+                        error && !traveller.dob ? 'border-red-400' : ''
+                      }`}
                     />
                   </div>
-                  <div className="text-center text-[10px] font-bold text-gray-400 select-none uppercase tracking-wider py-0.5">
+                  <div className="text-center text-[10px] font-bold text-gray-400 select-none uppercase tracking-wider">
                     OR
                   </div>
                   <div className="w-full">
                     <select
                       value={traveller.age}
                       onChange={(e) => onUpdateTraveller(index, 'age', e.target.value)}
-                      className="w-full bg-gray-50 border rounded-xl p-2.5 text-xs outline-none focus:border-blue-500 bg-white"
+                      className="w-full bg-gray-50 border rounded-xl p-2 text-xs outline-none focus:border-[#1D2B6B] bg-white"
                     >
                       <option value="">Select Age</option>
                       {[...Array(83)].map((_, i) => {
@@ -1142,11 +1284,11 @@ const TravellerSelector: React.FC<{
             ))}
 
             <div
-              className="border-2 border-dashed border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center hover:bg-blue-50 transition-colors cursor-pointer group mt-1"
+              className="border-2 border-dashed border-gray-200 rounded-2xl p-3 flex flex-col items-center justify-center text-center hover:bg-blue-50 transition-colors cursor-pointer group mt-1"
               onClick={() => document.getElementById('passport-upload-input-mobile')?.click()}
             >
-              <div className="bg-gray-100 p-2.5 rounded-full text-gray-500 group-hover:bg-blue-600 group-hover:text-white transition-all mb-2">
-                <Upload size={18} />
+              <div className="bg-gray-100 p-2 rounded-full text-gray-500 group-hover:bg-[#1D2B6B] group-hover:text-white transition-all mb-1">
+                <Upload size={16} />
               </div>
               <p className="text-xs font-bold text-gray-700">Upload passports?</p>
               <p className="text-[10px] text-gray-400">Auto-fill traveller data</p>
@@ -1160,11 +1302,11 @@ const TravellerSelector: React.FC<{
             </div>
           </div>
 
-          <div className="mt-5 flex justify-end border-t pt-3 border-gray-50">
+          <div className="mt-4 flex justify-end border-t pt-2.5 border-gray-100">
             <button
               type="button"
               onClick={() => setShowDropdown(false)}
-              className="w-full sm:w-auto bg-blue-600 text-white px-8 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-700 transition-all shadow-md"
+              className="w-full sm:w-auto bg-[#1D2B6B] text-white px-7 py-2 rounded-xl font-bold text-xs hover:bg-[#152052] transition-all shadow-md"
             >
               Done
             </button>

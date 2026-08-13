@@ -248,13 +248,13 @@ const KlarTravellerDossier: React.FC = () => {
         hasValidationError = true;
       }
       const passportRegex = /^[A-Z][0-9]{7}$/;
-  if (!t.passportNumber) {
-    nextErrors[`${t.id}-passportNumber`] = 'Passport number is required.';
-    hasValidationError = true;
-  } else if (!passportRegex.test(t.passportNumber)) {
-    nextErrors[`${t.id}-passportNumber`] = 'Invalid passport format. Must be 1 capital letter followed by 7 digits (e.g., Z1234567).';
-    hasValidationError = true;
-  }
+      if (!t.passportNumber) {
+        nextErrors[`${t.id}-passportNumber`] = 'Passport number is required.';
+        hasValidationError = true;
+      } else if (!passportRegex.test(t.passportNumber)) {
+        nextErrors[`${t.id}-passportNumber`] = 'Invalid passport format. Must be 1 capital letter followed by 7 digits (e.g., Z1234567).';
+        hasValidationError = true;
+      }
       if (!t.nomineeName) {
         nextErrors[`${t.id}-nomineeName`] = 'Nominee name is required.';
         hasValidationError = true;
@@ -349,8 +349,8 @@ const KlarTravellerDossier: React.FC = () => {
         },
       ],
       deliveryInfo: {
-        emails: [travellers[0].email.trim()],
-        contacts: [travellers[0].mobile.trim()],
+        emails: [travellers[0]?.email.trim()],
+        contacts: [travellers[0]?.mobile.trim()],
       },
     };
 
@@ -468,9 +468,9 @@ const KlarTravellerDossier: React.FC = () => {
             {travellers.map((traveller, index) => {
               const currentAge = traveller.dob
                 ? calculateAgeAtEntry(
-                    traveller.dob,
-                    reviewData?.isq?.sd || new Date().toISOString(),
-                  )
+                  traveller.dob,
+                  reviewData?.isq?.sd || new Date().toISOString(),
+                )
                 : (traveller as any).age || '22';
 
               return (
@@ -883,9 +883,9 @@ const KlarTravellerDossier: React.FC = () => {
                     (revTraveller: any, idx: number) => {
                       const structuralAge = travellers[idx]?.dob
                         ? calculateAgeAtEntry(
-                            travellers[idx].dob,
-                            reviewData?.isq?.sd || new Date().toISOString(),
-                          )
+                          travellers[idx].dob,
+                          reviewData?.isq?.sd || new Date().toISOString(),
+                        )
                         : revTraveller?.age || '22';
 
                       const singlePassengerPrice =
@@ -992,11 +992,10 @@ const KlarTravellerDossier: React.FC = () => {
               <button
                 disabled={isProcessing || !isAuthenticated} // 🔸 Add !isAuthenticated check here
                 onClick={handleFinalSubmit}
-                className={`w-1/2 text-white py-3 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-sm transition ${
-                  !isAuthenticated
+                className={`w-1/2 text-white py-3 rounded font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-sm transition ${!isAuthenticated
                     ? 'bg-gray-350 cursor-not-allowed opacity-50 bg-slate-400'
                     : 'bg-[#1D2B6B] hover:bg-[#152052]'
-                }`}
+                  }`}
               >
                 {isProcessing ? <Loader2 className="animate-spin" size={14} /> : 'Continue'}
               </button>
