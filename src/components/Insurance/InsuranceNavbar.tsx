@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   FileText,
 } from 'lucide-react';
+import ProfileDropdown from '@/components/ProfileComponents/ProfileDropdown';
 
 interface InsuranceNavbarProps {
   currentTab?: string;
@@ -24,8 +25,10 @@ interface TabItem {
 const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insurance' }) => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
 
   const navContainerRef = useRef<HTMLDivElement>(null);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
 
   const tabs: TabItem[] = [
     { name: 'Flights', icon: Plane },
@@ -45,13 +48,20 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
       ) {
         setIsMobileMenuOpen(false);
       }
+      if (
+        showProfileDropdown &&
+        profileDropdownRef.current &&
+        !profileDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowProfileDropdown(false);
+      }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, showProfileDropdown]);
 
   return (
     <header
@@ -101,11 +111,19 @@ const InsuranceNavbar: React.FC<InsuranceNavbarProps> = ({ currentTab = 'Insuran
 
         {/* Account Status Pill bar */}
         <div className="flex items-center gap-3">
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors cursor-pointer">
-            <Menu size={16} className="text-gray-500" />
-            <div className="h-6 w-6 rounded-full bg-[#0B153D] flex items-center justify-center">
-              <User size={13} className="text-white" />
-            </div>
+          <div className="relative flex items-center" ref={profileDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border border-gray-200 bg-white shadow-sm hover:bg-gray-50 transition-colors cursor-pointer"
+            >
+              <Menu size={16} className="text-gray-500" />
+              <div className="h-6 w-6 rounded-full bg-[#0B153D] flex items-center justify-center">
+                <User size={13} className="text-white" />
+              </div>
+            </button>
+
+            {showProfileDropdown && <ProfileDropdown />}
           </div>
 
           {/* Mobile Hamburger Trigger */}
