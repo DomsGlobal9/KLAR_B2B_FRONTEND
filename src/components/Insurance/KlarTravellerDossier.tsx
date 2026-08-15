@@ -894,12 +894,12 @@ const KlarTravellerDossier: React.FC = () => {
                 <div className="pt-1 space-y-4">
                   {(reviewData?.iinfo?.pli?.[0]?.pi?.[0]?.iti || reviewData?.isq?.iti || [{}]).map(
                     (revTraveller: any, idx: number) => {
-                      const structuralAge = travellers[idx]?.dob
+                      const structuralAge = (travellers[idx] as any)?.age || revTraveller?.age || (travellers[idx]?.dob
                         ? calculateAgeAtEntry(
                           travellers[idx].dob,
                           reviewData?.isq?.sd || new Date().toISOString(),
                         )
-                        : revTraveller?.age || '';
+                        : '');
 
                       const singlePassengerPrice =
                         revTraveller?.fd?.ifc?.TF ||
