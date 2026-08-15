@@ -217,7 +217,7 @@ const InsuranceSearchPage: React.FC = () => {
   const [travellerDetails, setTravellerDetails] = useState<TravellerDetail[]>([{ dob: '', age: '' }]);
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   const parseApiResponse = (apiResponse: any, currentIsq: any) => {
     const isq = apiResponse?.body?.isq || apiResponse?.isq || currentIsq;
@@ -318,13 +318,16 @@ const InsuranceSearchPage: React.FC = () => {
     const ageNum = parseInt(ageVal || '0');
     if (ageNum < 18 && ageVal !== '') return;
 
-    newDetails[index].age = ageVal;
+    const traveller = newDetails[index];
+    if (!traveller) return;
+
+    traveller.age = ageVal;
     if (ageVal) {
       const refDate = startDate ? new Date(startDate) : new Date();
       const birthYear = refDate.getFullYear() - ageNum;
       const month = String(refDate.getMonth() + 1).padStart(2, '0');
       const day = String(refDate.getDate()).padStart(2, '0');
-      newDetails[index].dob = `${birthYear}-${month}-${day}`;
+      traveller.dob = `${birthYear}-${month}-${day}`;
     }
     setTravellerDetails(newDetails);
   };
