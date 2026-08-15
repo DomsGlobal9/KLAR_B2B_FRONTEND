@@ -34,6 +34,23 @@ export const searchInsurancePackages = async (payload) => {
   }
 };
 
+/**
+ * Search countries from countries.csv via insurance service backend
+ * GET /countries/search?q=query
+ */
+export const searchCountries = async (query: string) => {
+  try {
+    const response = await apiClient.get('/countries/search', {
+      params: { q: query },
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error searching countries:', error);
+    throw error;
+  }
+};
+
+
 export const reviewInsurancePlan = async (payload) => {
   try {
     const response = await apiClient.post('/review', payload);

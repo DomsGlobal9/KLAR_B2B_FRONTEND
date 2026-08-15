@@ -14,7 +14,7 @@ import {
   Upload,
 } from 'lucide-react';
 import airportData from 'airport-codes/airports.json';
-import { searchInsurancePackages } from '@/api/insuranceService.api';
+import { searchInsurancePackages, searchCountries } from '@/api/insuranceService.api';
 
 // --- ISO Country Setup ---
 import countries from 'i18n-iso-countries';
@@ -53,6 +53,25 @@ interface FormErrors {
   endDate?: string;
   travellers?: string;
 }
+
+const fetchCountrySuggestions = async (query: string): Promise<Airport[]> => {
+  if (!query || query.trim().length < 2) return [];
+  try {
+    const res = await searchCountries(query.trim());
+    if (res && res.status && Array.isArray(res.data) && res.data.length > 0) {
+      return res.data.map((c: any) => ({
+        city: c.name,
+        code: c.code,
+        country: c.name,
+        countryIso: c.code,
+        name: c.keywords || c.name,
+      }));
+    }
+  } catch (error) {
+    console.error('Failed to fetch country search from API:', error);
+  }
+  return searchAirports(query);
+};
 
 const searchAirports = async (query: string): Promise<Airport[]> => {
   if (!query) return [];
@@ -112,16 +131,18 @@ const AirportAutocomplete: React.FC<{
 
   const handleSearch = async (text: string) => {
     setQuery(text);
-    if (text.length > 1) {
+    if (text.trim().length >= 2) {
       setLoading(true);
-      const data = await searchAirports(text);
+      const data = await fetchCountrySuggestions(text);
       setSuggestions(data);
       setIsOpen(true);
       setLoading(false);
     } else {
+      setSuggestions([]);
       setIsOpen(false);
     }
   };
+
 
   if (isDesktopInline) {
     return (

@@ -24,7 +24,7 @@ import {
   Check,
 } from 'lucide-react';
 import InsuranceNavbar from './InsuranceNavbar';
-import { reviewInsurancePlan, searchInsurancePackages } from '@/api/insuranceService.api';
+import { reviewInsurancePlan, searchInsurancePackages, searchCountries } from '@/api/insuranceService.api';
 import {
   getInsuranceAgentCommission,
   getInsurancePlanPrice,
@@ -81,9 +81,27 @@ const AirportAutocomplete: React.FC<{
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleSearch = (text: string) => {
+  const handleSearch = async (text: string) => {
     setQuery(text);
-    if (text.length > 1) {
+    if (text.trim().length >= 2) {
+      try {
+        const res = await searchCountries(text.trim());
+        if (res && res.status && Array.isArray(res.data) && res.data.length > 0) {
+          const results = res.data.map((c: any) => ({
+            city: c.name,
+            code: c.code,
+            iata: c.code,
+            country: c.name,
+            name: c.keywords || c.name,
+          }));
+          setSuggestions(results);
+          setIsOpen(true);
+          return;
+        }
+      } catch (err) {
+        console.error('Error fetching country search:', err);
+      }
+
       const lowerQuery = text.toLowerCase();
       const results = (airportData as any[])
         .filter((a) => {
@@ -112,9 +130,11 @@ const AirportAutocomplete: React.FC<{
       setSuggestions(results);
       setIsOpen(true);
     } else {
+      setSuggestions([]);
       setIsOpen(false);
     }
   };
+
 
   return (
     <div ref={wrapperRef} className="relative w-full">
