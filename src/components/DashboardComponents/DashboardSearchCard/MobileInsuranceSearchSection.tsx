@@ -88,10 +88,12 @@ const searchAirports = async (query: string): Promise<Airport[]> => {
       const cityName = (a.city || '').toLowerCase();
       const airportName = (a.name || '').toLowerCase();
       const iataCode = (a.iata || '').toLowerCase();
+      const countryName = (a.country || '').toLowerCase();
       return (
         iataCode.includes(lowerQuery) ||
         cityName.includes(lowerQuery) ||
-        airportName.includes(lowerQuery)
+        airportName.includes(lowerQuery) ||
+        countryName.includes(lowerQuery)
       );
     })
     .slice(0, 15)
