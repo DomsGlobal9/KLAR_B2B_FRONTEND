@@ -13,8 +13,21 @@ countries.registerLocale(enLocale);
 
 const calculateAgeAtEntry = (dob: string, startDate: string) => {
   if (!dob) return 0;
+  const parts = dob.split('-');
+  if (parts.length === 3) {
+    const bYear = parseInt(parts[0], 10);
+    const bMonth = parseInt(parts[1], 10) - 1;
+    const bDay = parseInt(parts[2], 10);
+    const policyStart = startDate ? new Date(startDate) : new Date();
+    let age = policyStart.getFullYear() - bYear;
+    const m = policyStart.getMonth() - bMonth;
+    if (m < 0 || (m === 0 && policyStart.getDate() < bDay)) {
+      age--;
+    }
+    return age >= 0 ? age : 0;
+  }
   const birthDate = new Date(dob);
-  const policyStart = new Date(startDate);
+  const policyStart = startDate ? new Date(startDate) : new Date();
   let age = policyStart.getFullYear() - birthDate.getFullYear();
   const m = policyStart.getMonth() - birthDate.getMonth();
   if (m < 0 || (m === 0 && policyStart.getDate() < birthDate.getDate())) {
@@ -466,12 +479,12 @@ const KlarTravellerDossier: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
             {travellers.map((traveller, index) => {
-              const currentAge = traveller.dob
+              const currentAge = (traveller as any).age || (traveller.dob
                 ? calculateAgeAtEntry(
                   traveller.dob,
                   reviewData?.isq?.sd || new Date().toISOString(),
                 )
-                : (traveller as any).age || '';
+                : '');
 
               return (
                 <div
