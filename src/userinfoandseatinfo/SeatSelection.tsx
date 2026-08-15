@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ArmchairIcon as SeatIcon,
   Package,
   Utensils,
 } from 'lucide-react';
+import {
+  resolveFlightBookingRequirements,
+  findMissingMandatorySeats,
+} from '@/utils/flightBookingRequirements';
 
 import { useNavigate } from 'react-router-dom';
 import SeatSelectionComponent from './SeatSelection/SeatSelectionComponent';
@@ -1058,7 +1062,67 @@ export default function SeatSelection({
     }
   };
 
+  /**
+   * IndiGo Upfront seat mandate, resolved from the Review `ism` flag.
+   *
+   * TripJack rejects an Upfront booking that has no seat for every adult and
+   * child (error 8038). Blocking here means the customer is told while they
+   * are still on the seat map, rather than after a failed booking attempt.
+   */
+  const bookingRequirements = useMemo(
+    () => resolveFlightBookingRequirements(reviewData),
+    [reviewData],
+  );
+
+  /** Pax type per traveller index, in the same order the seat grid uses. */
+  const travellerPaxTypes = useMemo<string[]>(() => {
+    const list =
+      travelerInfo?.travellers ||
+      travelerInfo?.travelers ||
+      [];
+    if (Array.isArray(list) && list.length) {
+      return list.map((t: any) => String(t?.paxType || t?.type || 'ADULT').toUpperCase());
+    }
+    // Fall back to treating everyone as an adult: the seat grid only ever
+    // renders seat-eligible travellers, so this over- rather than
+    // under-enforces, which is the safe direction.
+    return Array.from({ length: travelerCount }, () => 'ADULT');
+  }, [travelerInfo, travelerCount]);
+
+  const missingMandatorySeats = useMemo(
+    () =>
+      findMissingMandatorySeats(
+        bookingRequirements,
+        travellerPaxTypes,
+        selectedSeatsPerTravelerPerSegment,
+      ),
+    [bookingRequirements, travellerPaxTypes, selectedSeatsPerTravelerPerSegment],
+  );
+
+  const isSeatMandatory = bookingRequirements.seat.mandatory;
+  const hasUnseatedTravellers = missingMandatorySeats.length > 0;
+
+  const travellerLabel = (index: number) => {
+    const list = travelerInfo?.travellers || travelerInfo?.travelers || [];
+    const t = Array.isArray(list) ? list[index] : null;
+    const name = [t?.firstName, t?.lastName].filter(Boolean).join(' ').trim();
+    return name || `Traveller ${index + 1}`;
+  };
+
   const handleContinue = async () => {
+    // Upfront fares: refuse to proceed until every adult/child holds a seat on
+    // every mandated segment. The backend enforces this too — this is the
+    // early, specific signal.
+    if (isSeatMandatory && hasUnseatedTravellers) {
+      const names = missingMandatorySeats
+        .map(({ travellerIndex }) => travellerLabel(travellerIndex))
+        .join(', ');
+      setBookingError(
+        `Seat selection is mandatory for this fare. Please select a seat for ${names} on every flight segment before continuing.`,
+      );
+      return;
+    }
+
     setIsProcessing(true);
     setBookingError(null);
 
@@ -1941,6 +2005,40 @@ export default function SeatSelection({
                 Meal
               </button>
             </div>
+
+            {/*
+              IndiGo Upfront fares mandate a seat for every adult and child.
+              Surfacing it here — rather than letting the booking fail at
+              TripJack with error 8038 — is the whole point of the `ism` flag.
+            */}
+            {isSeatMandatory && (
+              <div
+                className={`mb-4 p-4 rounded-md border-l-4 ${hasUnseatedTravellers
+                  ? 'bg-orange-50 border-orange-500'
+                  : 'bg-green-50 border-green-500'
+                  }`}
+              >
+                {hasUnseatedTravellers ? (
+                  <>
+                    <p className="text-sm font-medium text-orange-800">
+                      ⚠️ Seat selection is mandatory for this fare
+                    </p>
+                    <p className="text-xs text-orange-700 mt-1">
+                      Every adult and child needs a seat on each flight segment. Still to
+                      choose:{' '}
+                      {missingMandatorySeats
+                        .map(({ travellerIndex }) => travellerLabel(travellerIndex))
+                        .join(', ')}
+                      .
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm font-medium text-green-800">
+                    ✓ All required seats selected for this fare.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="bg-white rounded-lg shadow-sm p-6">
               {activeSubTab === 'seat' && (

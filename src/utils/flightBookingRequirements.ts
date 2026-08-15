@@ -42,7 +42,19 @@ export interface FlightBookingRequirements {
     applicable: boolean;
   };
   seat: {
+    /** Seat selection is offered for this itinerary (conditions.isa). */
     applicable: boolean;
+    /**
+     * Seat selection is *mandatory* — IndiGo Upfront fare. Distinct from
+     * `applicable`: that says seats can be chosen, this says they must be.
+     * Driven by the per-trip `ism` flag, not by `conditions`.
+     */
+    mandatory: boolean;
+    /**
+     * Segment ids belonging to trips flagged `ism: true`. Every adult and
+     * child needs a seat on each; infants are exempt.
+     */
+    mandatorySegmentIds: string[];
   };
   hold: {
     allowed: boolean;
@@ -57,9 +69,39 @@ export const NO_REQUIREMENTS: FlightBookingRequirements = {
   emergencyContact: { required: false },
   documentId: { applicable: false, mandatory: false },
   pan: { applicable: false },
-  seat: { applicable: false },
+  seat: { applicable: false, mandatory: false, mandatorySegmentIds: [] },
   hold: { allowed: false },
 };
+
+/** Pax types that must hold a seat on an Upfront segment. Infants are exempt. */
+export const SEAT_MANDATE_PAX_TYPES = ['ADULT', 'CHILD'];
+
+/**
+ * Segment ids on trips where seat selection is mandatory (IndiGo Upfront).
+ *
+ * `ism` arrives per trip (`tripInfos[].ism`, mapped to `TripInformation[].ism`),
+ * so the mandate covers every segment of that trip. Trips without the flag are
+ * untouched — the rule applies only to Upfront fares.
+ */
+export function mandatorySeatSegmentIds(reviewData: any): string[] {
+  const root =
+    reviewData?.mappedData ||
+    reviewData?.data?.mappedData ||
+    reviewData?.data ||
+    reviewData;
+  const trips = root?.TripInformation || root?.tripInfos || [];
+  const ids: string[] = [];
+
+  for (const trip of trips) {
+    if (!flag(trip?.ism)) continue;
+    for (const seg of trip?.SegmentInformation || trip?.sI || []) {
+      const id = seg?.SegmentID ?? seg?.id;
+      if (id !== undefined && id !== null) ids.push(String(id));
+    }
+  }
+
+  return Array.from(new Set(ids));
+}
 
 function flag(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
@@ -96,8 +138,17 @@ function findServerRequirements(reviewData: any): any {
 export function resolveFlightBookingRequirements(
   reviewData: any,
 ): FlightBookingRequirements {
+  // `ism` always comes from the review body itself, so it is resolved the same
+  // way whether or not the backend supplied a requirements object.
+  const mandatorySegmentIds = mandatorySeatSegmentIds(reviewData);
+
   const fromServer = findServerRequirements(reviewData);
   if (fromServer?.passport && fromServer?.gst) {
+    const serverSegmentIds: string[] = Array.isArray(fromServer.seat?.mandatorySegmentIds)
+      ? fromServer.seat.mandatorySegmentIds.map(String)
+      : [];
+    const seatSegmentIds = serverSegmentIds.length ? serverSegmentIds : mandatorySegmentIds;
+
     return {
       passport: {
         required: flag(fromServer.passport.required),
@@ -119,7 +170,11 @@ export function resolveFlightBookingRequirements(
         mandatory: flag(fromServer.documentId?.mandatory),
       },
       pan: { applicable: flag(fromServer.pan?.applicable) },
-      seat: { applicable: flag(fromServer.seat?.applicable) },
+      seat: {
+        applicable: flag(fromServer.seat?.applicable),
+        mandatory: seatSegmentIds.length > 0,
+        mandatorySegmentIds: seatSegmentIds,
+      },
       hold: { allowed: flag(fromServer.hold?.allowed) },
     };
   }
@@ -155,9 +210,46 @@ export function resolveFlightBookingRequirements(
       mandatory: flag(dc.idm),
     },
     pan: { applicable: flag(c.ipa) },
-    seat: { applicable: flag(c.isa) },
+    seat: {
+      applicable: flag(c.isa),
+      mandatory: mandatorySegmentIds.length > 0,
+      mandatorySegmentIds,
+    },
     hold: { allowed: flag(c.isBA) },
   };
+}
+
+/**
+ * Which travellers still need a seat, given the current selection.
+ *
+ * `selectedSeatsPerTravelerPerSegment` is the shape SeatSelection already
+ * keeps: { [travellerIndex]: { [segmentId]: seatCode } }.
+ *
+ * Returns one entry per traveller who is short a seat, so the UI can name the
+ * traveller and the segment rather than showing a bare "seats required".
+ */
+export function findMissingMandatorySeats(
+  requirements: FlightBookingRequirements,
+  paxTypes: string[],
+  selectedSeatsPerTravelerPerSegment: { [travelerIndex: number]: { [segmentId: string]: string } },
+): Array<{ travellerIndex: number; missingSegmentIds: string[] }> {
+  const mandatory = requirements.seat.mandatorySegmentIds;
+  if (!mandatory.length) return [];
+
+  const missing: Array<{ travellerIndex: number; missingSegmentIds: string[] }> = [];
+
+  paxTypes.forEach((paxType, travellerIndex) => {
+    if (!SEAT_MANDATE_PAX_TYPES.includes(String(paxType).toUpperCase())) return;
+
+    const seats = selectedSeatsPerTravelerPerSegment?.[travellerIndex] || {};
+    const missingSegmentIds = mandatory.filter((segmentId) => !seats[segmentId]);
+
+    if (missingSegmentIds.length) {
+      missing.push({ travellerIndex, missingSegmentIds });
+    }
+  });
+
+  return missing;
 }
 
 /** Whether DOB is required for a given passenger type. */
