@@ -12,6 +12,12 @@ interface EmergencyContactFormProps {
   setEmergencyContact: (contact: EmergencyContact) => void;
   nameErrors: { [key: string]: string };
   setNameErrors: React.Dispatch<React.SetStateAction<{ [key: string]: string }>>;
+  /**
+   * Whether TripJack requires emergency contact details for this fare
+   * (Review condition `iecr`). Defaults to false so the fields read as
+   * optional unless the Review says otherwise.
+   */
+  isRequired?: boolean;
 }
 
 export default function EmergencyContactForm({
@@ -19,6 +25,7 @@ export default function EmergencyContactForm({
   setEmergencyContact,
   nameErrors,
   setNameErrors,
+  isRequired = false,
 }: EmergencyContactFormProps) {
   const updateEmergencyField = (field: keyof EmergencyContact, value: string) => {
     setEmergencyContact({ ...emergencyContact, [field]: value });
@@ -40,11 +47,14 @@ export default function EmergencyContactForm({
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="bg-gray-100 text-gray-700 px-4 sm:px-6 py-2 sm:py-3 font-medium text-xs sm:text-sm">
         Emergency Contact
+        {!isRequired && (
+          <span className="ml-2 font-normal text-gray-500">(optional for this fare)</span>
+        )}
       </div>
       <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Contact Name <span className="text-red-500">*</span></label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Contact Name {isRequired && <span className="text-red-500">*</span>}</label>
             <input
               type="text"
               value={emergencyContact.name}
@@ -59,7 +69,7 @@ export default function EmergencyContactForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Email <span className="text-red-500">*</span></label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Email {isRequired && <span className="text-red-500">*</span>}</label>
             <input
               type="email"
               value={emergencyContact.email}
@@ -89,7 +99,7 @@ export default function EmergencyContactForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number <span className="text-red-500">*</span></label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Phone Number {isRequired && <span className="text-red-500">*</span>}</label>
             <div className="flex gap-2">
               {/* Country Code Dropdown */}
               <select
