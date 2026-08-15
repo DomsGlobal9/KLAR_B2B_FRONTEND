@@ -527,7 +527,7 @@ const InsuranceSearchPage: React.FC = () => {
   const modalBenefitsList = getFilteredModalBenefits();
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] pb-24 font-sans antialiased text-[#1A2B3D]">
+    <div className="min-h-screen bg-[#F5F7FA] pb-44 sm:pb-28 font-sans antialiased text-[#1A2B3D]">
       <InsuranceNavbar />
 
       {/* --- BOOKING PROGRESS STEPPER (KLAR+ Brand Palette) --- */}
