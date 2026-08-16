@@ -9,6 +9,10 @@ import MobileTravellerInfo, { validateEmergencyContact } from './MobileTraveller
 import SeatLogo from '/logo/Seat.png';
 import MobilePriceInformation from './MobilePriceInformation';
 import { getSeatDetails, getMealsAndBaggages, initLocalBooking } from '@/api/flightService.api';
+import {
+  resolveFlightBookingRequirements,
+  findMissingMandatorySeats,
+} from '@/utils/flightBookingRequirements';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 import BottomNav from '../DashboardPage/BottomNav';
 
@@ -880,6 +884,48 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
     }
   };
 
+  /**
+   * IndiGo Upfront mandatory seat selection.
+   *
+   * Returns an error message when the Review flags this trip `ism: true` and
+   * any adult or child is missing a seat on a mandated segment; null when the
+   * mandate does not apply or is satisfied. Infants are exempt — they travel
+   * on a lap.
+   *
+   * Seats here are keyed `P1`, `P2`… with a seat object per segment, so they
+   * are converted to the {travellerIndex: {segmentId: code}} shape the shared
+   * resolver expects rather than duplicating the rule.
+   */
+  const getMissingUpfrontSeatMessage = (): string | null => {
+    const requirements = resolveFlightBookingRequirements(reviewData);
+    if (!requirements.seat.mandatory) return null;
+
+    const seatsByTravellerIndex: { [index: number]: { [segmentId: string]: string } } = {};
+    travelers.forEach((_traveler, index) => {
+      const passengerSeats = selectedSeats[`P${index + 1}`] || {};
+      const perSegment: { [segmentId: string]: string } = {};
+      Object.entries(passengerSeats).forEach(([segmentId, seat]: [string, any]) => {
+        const code = seat?.code ?? seat;
+        if (code) perSegment[segmentId] = String(code);
+      });
+      seatsByTravellerIndex[index] = perSegment;
+    });
+
+    const paxTypes = travelers.map((t) => String(t?.type || 'ADULT').toUpperCase());
+    const missing = findMissingMandatorySeats(requirements, paxTypes, seatsByTravellerIndex);
+    if (!missing.length) return null;
+
+    const names = missing
+      .map(({ travellerIndex }) => {
+        const t = travelers[travellerIndex];
+        const name = [t?.firstName, t?.lastName].filter(Boolean).join(' ').trim();
+        return name || `Traveller ${travellerIndex + 1}`;
+      })
+      .join(', ');
+
+    return `Seat selection is mandatory for this fare. Please select a seat for ${names} on every flight segment before continuing.`;
+  };
+
   const handleContinue = async () => {
     if (isSubmitting) return;
 
@@ -964,6 +1010,17 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         newErrors['gst_name'] = 'Registered name is required for GST';
         hasErrors = true;
       }
+    }
+
+    // ===== INDIGO UPFRONT: SEAT SELECTION IS MANDATORY =====
+    // TripJack rejects an Upfront booking that has no seat for every adult and
+    // child (error 8038). Reported here, with the rest of the validation, so
+    // the customer is told while they can still act on it rather than after
+    // the booking attempt fails.
+    const upfrontSeatError = getMissingUpfrontSeatMessage();
+    if (upfrontSeatError) {
+      newErrors['upfront_seat'] = upfrontSeatError;
+      hasErrors = true;
     }
 
     if (hasErrors) {
@@ -1626,6 +1683,15 @@ const MobileAncillaryDetailsPage: React.FC<FlightDetailsPageProps> = ({ onBack }
         </SectionCard>
 
         <MobilePriceInformation priceInfo={priceInfo} />
+
+        {/* IndiGo Upfront: seat selection is mandatory for this fare. */}
+        {nameErrors['upfront_seat'] && (
+          <div className="mt-3 sm:mt-4 p-3 rounded-md border-l-4 bg-orange-50 border-orange-500">
+            <p className="text-xs sm:text-sm text-orange-800">
+              {nameErrors['upfront_seat']}
+            </p>
+          </div>
+        )}
 
         <button
           onClick={handleContinue}
