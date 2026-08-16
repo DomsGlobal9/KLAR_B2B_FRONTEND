@@ -81,7 +81,7 @@ export const FooterSeoLinks: React.FC = () => {
 
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(nextWeekStr);
-  const [travellers, setTravellers] = useState<Traveller[]>([{ dob: '', age: '' }]);
+  const [travellers, setTravellers] = useState<Traveller[]>([{ dob: '2001-01-01', age: '25' }]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -110,7 +110,7 @@ export const FooterSeoLinks: React.FC = () => {
     let updated = [...travellers];
     if (count > updated.length) {
       for (let i = updated.length; i < count; i++) {
-        updated.push({ dob: '', age: '' });
+        updated.push({ dob: '2001-01-01', age: '25' });
       }
     } else {
       updated = updated.slice(0, count);
@@ -161,13 +161,26 @@ export const FooterSeoLinks: React.FC = () => {
   const handleQuickSearch = async () => {
     if (!selectedDestination) return;
 
-    const hasEmptyDob = travellers.some((t) => !t.dob);
-    if (hasEmptyDob) {
-      setErrorMsg('Please select or enter the Date of Birth for all travellers.');
+    const invalidTraveller = travellers.some((t) => !t.dob && !t.age);
+    if (invalidTraveller) {
+      setErrorMsg('Please select Date of Birth or Age for all travellers.');
       return;
     }
 
     setLoading(true);
+    setErrorMsg(null);
+
+    const formattedIti = travellers.map((t) => {
+      let ageVal = parseInt(t.age, 10);
+      if (isNaN(ageVal) || ageVal <= 0) {
+        if (t.dob) {
+          ageVal = parseInt(calculateAge(t.dob, startDate) || '25', 10);
+        } else {
+          ageVal = 25;
+        }
+      }
+      return { age: ageVal };
+    });
 
     const payload = {
       isq: {
@@ -176,15 +189,9 @@ export const FooterSeoLinks: React.FC = () => {
         cd: '180',
         ict: 'International',
         isc: {
-          iri: [{ rkey: selectedDestination.destinationCode || 'US', rt: 'COUNTRY' }],
+          iri: [{ rkey: selectedDestination.destinationCode || 'AE', rt: 'COUNTRY' }],
         },
-        iti: travellers.map((t) => {
-          const ageVal = parseInt(t.age, 10);
-          if (isNaN(ageVal) || ageVal <= 0) {
-            throw new Error('Please enter Date of Birth or Age for all travellers.');
-          }
-          return { age: ageVal };
-        }),
+        iti: formattedIti,
       },
     };
 
@@ -192,9 +199,9 @@ export const FooterSeoLinks: React.FC = () => {
       const response = await searchInsurancePackages(payload);
       sessionStorage.setItem('insurance_initial_travellers', JSON.stringify(travellers));
       navigate('/insurance/search', { state: response });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to search plans:', err);
-      alert('Failed to search plans. Please check your data and try again.');
+      setErrorMsg(err?.response?.data?.message || err?.message || 'Failed to search plans. Please try again.');
     } finally {
       setLoading(false);
       setSelectedDestination(null);

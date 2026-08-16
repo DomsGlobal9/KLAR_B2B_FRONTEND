@@ -88,10 +88,12 @@ const searchAirports = async (query: string): Promise<Airport[]> => {
       const cityName = (a.city || '').toLowerCase();
       const airportName = (a.name || '').toLowerCase();
       const iataCode = (a.iata || '').toLowerCase();
+      const countryName = (a.country || '').toLowerCase();
       return (
         iataCode.includes(lowerQuery) ||
         cityName.includes(lowerQuery) ||
-        airportName.includes(lowerQuery)
+        airportName.includes(lowerQuery) ||
+        countryName.includes(lowerQuery)
       );
     })
     .slice(0, 15)
@@ -319,7 +321,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 flex flex-col font-sans max-w-md mx-auto overflow-x-hidden pb-20">
+    <div className="w-full min-h-screen bg-gray-50 flex flex-col font-sans max-w-md mx-auto overflow-x-hidden pb-28">
       
       {/* Hero Banner Section */}
       <div 
@@ -645,79 +647,9 @@ const MobileInsuranceSearchSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Suggested Insurance Matrix Cards */}
-      <div className="mt-8 px-4 text-center">
-        <h3 className="text-sm font-bold text-gray-800 tracking-wide">Recommended Plans</h3>
-        <div className="w-12 h-0.5 bg-amber-500 mx-auto mt-1.5 mb-5 rounded-full" />
-
-        <div className="space-y-4">
-          
-          {/* Card Component Item 1 */}
-          <div className="bg-white border border-gray-200/80 rounded-2xl p-5 shadow-sm relative text-left">
-            <span className="absolute top-0 right-4 -translate-y-1/2 bg-black text-white text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              Popular
-            </span>
-            <h4 className="text-sm font-bold text-gray-900">Standard Safe</h4>
-            <p className="text-[11px] text-gray-400 mt-0.5">Ideal for short leisure trips</p>
-            
-            <div className="mt-4 space-y-2">
-              <div className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
-                <CheckCircle2 size={14} className="text-red-700" fill="currentColor" fillOpacity={0.1} />
-                <span>Emergency Medical US$50,000</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
-                <CheckCircle2 size={14} className="text-red-700" fill="currentColor" fillOpacity={0.1} />
-                <span>Trip Cancellation included</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-gray-300 line-through font-medium">
-                <CheckCircle2 size={14} className="text-gray-200" />
-                <span>Adventure Sports Cover</span>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-gray-150 flex items-center justify-between">
-              <div>
-                <span className="text-base font-extrabold text-gray-900">$24</span>
-                <span className="text-[10px] text-gray-400 font-medium ml-0.5">/ Trip</span>
-              </div>
-              <button className="bg-[#0D1B3E] text-white text-xs font-bold px-5 py-2 rounded-xl active:scale-95 transition-transform">
-                View Plan
-              </button>
-            </div>
-          </div>
-
-          {/* Card Component Item 2 */}
-          <div className="bg-white border border-gray-200/80 rounded-2xl p-5 shadow-sm text-left">
-            <h4 className="text-sm font-bold text-gray-900">Premium Plus</h4>
-            <p className="text-[11px] text-gray-400 mt-0.5">For the frequent explorer</p>
-            
-            <div className="mt-4 space-y-2">
-              <div className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
-                <CheckCircle2 size={14} className="text-red-700" fill="currentColor" fillOpacity={0.1} />
-                <span>Emergency Medical US$200,000</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
-                <CheckCircle2 size={14} className="text-red-700" fill="currentColor" fillOpacity={0.1} />
-                <span>Baggage Delay Cover</span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-gray-600 font-medium">
-                <CheckCircle2 size={14} className="text-red-700" fill="currentColor" fillOpacity={0.1} />
-                <span>Adventure Sports Cover</span>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-gray-150 flex items-center justify-between">
-              <div>
-                <span className="text-base font-extrabold text-gray-900">$48</span>
-                <span className="text-[10px] text-gray-400 font-medium ml-0.5">/ Trip</span>
-              </div>
-              <button className="bg-[#0D1B3E] text-white text-xs font-bold px-5 py-2 rounded-xl active:scale-95 transition-transform">
-                View Plan
-              </button>
-            </div>
-          </div>
-
-        </div>
+      {/* Footer Section */}
+      <div className="w-full px-4 mt-6">
+        <InsuranceFooter />
       </div>
 
       {/* Persistent Bottom Tab Bar Navigation Row */}
@@ -743,7 +675,6 @@ const MobileInsuranceSearchSection: React.FC = () => {
           <span className="text-[10px] font-semibold mt-0.5">Profile</span>
         </div>
       </div>
-        <InsuranceFooter />
     </div>
   );
 };

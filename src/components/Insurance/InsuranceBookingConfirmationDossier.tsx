@@ -13,11 +13,44 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
 
   const { bookingDetails: stateDetails, plan: statePlan } = location.state || {};
 
-  const bookingDetails = localBookingData || stateDetails;
+  // Check sessionStorage fallback if location.state is missing (e.g. page refresh)
+  const [sessionBookingData] = useState<any>(() => {
+    try {
+      const cached = sessionStorage.getItem('insurance_confirmation_bookingDetails');
+      if (cached) return JSON.parse(cached);
+      const pendingDossier = sessionStorage.getItem('insurance_pending_dossier_payload');
+      if (pendingDossier) {
+        const payload = JSON.parse(pendingDossier);
+        const reviewDataStr = sessionStorage.getItem('insurance_reviewData');
+        const reviewData = reviewDataStr ? JSON.parse(reviewDataStr) : null;
+        return { bookingPayload: payload, reviewData };
+      }
+    } catch (e) {}
+    return null;
+  });
 
+  const [sessionPlan] = useState<any>(() => {
+    try {
+      const cached = sessionStorage.getItem('insurance_selectedPlan');
+      return cached ? JSON.parse(cached) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  const bookingDetails = localBookingData || stateDetails || sessionBookingData;
+  const currentPlan = statePlan || sessionPlan || bookingDetails?.plan || bookingDetails?.selectedPlan;
 
   const queryParams = new URLSearchParams(location.search);
   const urlBid = queryParams.get('_id');
+
+  useEffect(() => {
+    if (stateDetails) {
+      try {
+        sessionStorage.setItem('insurance_confirmation_bookingDetails', JSON.stringify(stateDetails));
+      } catch (e) {}
+    }
+  }, [stateDetails]);
 
   useEffect(() => {
     const recoverData = async () => {
@@ -25,12 +58,15 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
         setIsLoading(true);
         try {
           const response = await getInsuranceBookingDetails(urlBid);
-
-          if (response && response.body) {
-            setLocalBookingData(response.body);
+          const detailedData = response?.body || response?.data || response;
+          if (detailedData) {
+            setLocalBookingData(detailedData);
+            try {
+              sessionStorage.setItem('insurance_confirmation_bookingDetails', JSON.stringify(detailedData));
+            } catch (e) {}
           }
         } catch (error) {
-
+          console.error("Failed to recover insurance booking details", error);
         } finally {
           setIsLoading(false);
         }
@@ -77,26 +113,81 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
   }
 
   // --- SAFE OBJECT ACCESS EXTRACTION ---
-  const tjDetails = bookingDetails?.tjBookingDetailsResponse || bookingDetails || {};
+  const tjDetails = bookingDetails?.tjBookingDetailsResponse || bookingDetails?.body || bookingDetails || {};
   const insurance = tjDetails?.itemInfos?.INSURANCE || bookingDetails?.itemInfos?.INSURANCE || {};
-  const isq = insurance?.isq || bookingDetails?.isq || {};
-  const iinfo =
-    insurance?.iinfo?.pli?.[0]?.pi?.[0] || bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] || {};
-
-  const travellers = bookingDetails?.travellers || isq?.iti || tjDetails?.order?.iti || [];
+  const isq =
+    insurance?.isq ||
+    bookingDetails?.isq ||
+    bookingDetails?.body?.isq ||
+    bookingDetails?.reviewData?.isq ||
+    bookingDetails?.bookingPayload?.isq ||
+    {};
 
   const insuranceInfo =
-    insurance?.iinfo?.pli?.[0]?.pi?.[0] || bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] || {};
+    insurance?.iinfo?.pli?.[0]?.pi?.[0] ||
+    bookingDetails?.iinfo?.pli?.[0]?.pi?.[0] ||
+    bookingDetails?.body?.iinfo?.pli?.[0]?.pi?.[0] ||
+    bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0] ||
+    {};
+  const iinfo = insuranceInfo;
+
+  const travellers =
+    bookingDetails?.travellers ||
+    bookingDetails?.rawTravellers ||
+    tjDetails?.travellerInfo ||
+    tjDetails?.order?.travellerInfo ||
+    bookingDetails?.order?.travellerInfo ||
+    isq?.iti ||
+    tjDetails?.order?.iti ||
+    bookingDetails?.order?.iti ||
+    insuranceInfo?.iti ||
+    bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.iti ||
+    [];
+
   const fareDataFromTraveller = insuranceInfo?.iti?.[0]?.fd?.ifc;
   const fareDataFromPlan =
     insurance?.iinfo?.pli?.[0]?.tfd?.ifc || bookingDetails?.paymentInfos?.[0];
 
   // Dates
-  const startDate = isq?.sd || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.sd || 'N/A';
-  const endDate = isq?.ed || bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.ed || 'N/A';
+  const startDate =
+    isq?.sd ||
+    bookingDetails?.startDate ||
+    bookingDetails?.sd ||
+    bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.sd ||
+    bookingDetails?.reviewData?.isq?.sd ||
+    'N/A';
+
+  const endDate =
+    isq?.ed ||
+    bookingDetails?.endDate ||
+    bookingDetails?.ed ||
+    bookingDetails?.bookingPayload?.pli?.[0]?.pi?.[0]?.ed ||
+    bookingDetails?.reviewData?.isq?.ed ||
+    'N/A';
 
   // Metadata & Identifiers
-  const region = iinfo?.rname || 'International';
+  const region =
+    insuranceInfo?.rname ||
+    iinfo?.rname ||
+    bookingDetails?.region ||
+    bookingDetails?.ict ||
+    isq?.ict ||
+    'International';
+
+  const planTier =
+    currentPlan?.tier ||
+    insuranceInfo?.pi ||
+    iinfo?.pi ||
+    bookingDetails?.tier ||
+    'PLATINUM';
+
+  const travelCover =
+    currentPlan?.travelCoverAmount ||
+    insuranceInfo?.pn ||
+    iinfo?.pn ||
+    bookingDetails?.travelCoverAmount ||
+    '$250,000';
+
   const totalAmount =
     bookingDetails?.amount || tjDetails?.order?.amount || fareDataFromPlan?.amount || 0;
 
@@ -118,6 +209,7 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
     if (!dateStr || dateStr === 'N/A') return 'N/A';
     try {
       const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return dateStr;
       return date.toLocaleDateString('en-IN', {
         day: '2-digit',
         month: 'short',
@@ -129,10 +221,12 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
   };
 
   const calculateDays = (s: string, e: string) => {
-    if (s === 'N/A' || e === 'N/A') return '--';
+    if (!s || !e || s === 'N/A' || e === 'N/A') return '--';
     const start = new Date(s);
     const end = new Date(e);
-    return Math.ceil(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return '--';
+    const diff = Math.ceil(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    return isNaN(diff) ? '--' : diff;
   };
 
   return (
@@ -227,12 +321,11 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
               <Shield size={14} className="text-blue-500" />
               <span className="uppercase text-[#2044A5]">TripSafe</span>
               <span className="text-amber-600 bg-amber-50 border border-amber-200 text-[10px] px-2 py-0.5 rounded font-black uppercase">
-                {statePlan?.tier || iinfo?.pi || 'GOLD PLUS'}
+                {planTier}
               </span>
             </div>
             <div className="text-[11px] font-bold text-gray-500">
-              24/7 Assistance | {statePlan?.travelCoverAmount || iinfo?.pn || '$100,000'} Travel
-              Cover
+              24/7 Assistance | {travelCover} Travel Cover
             </div>
           </div>
 
@@ -242,37 +335,45 @@ const InsuranceBookingConfirmationDossier: React.FC = () => {
             </h4>
             <div className="space-y-2.5">
               {travellers.length > 0 ? (
-                travellers.map((t: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-[#F8FAFC] rounded-lg border border-gray-200/60 gap-4 text-xs"
-                  >
-                    <div className="space-y-1">
-                      <p className="font-bold text-gray-800 uppercase tracking-wide">
-                        {t.fn || t.firstName} {t.ln || t.lastName}
-                      </p>
-                      <p className="text-[10px] text-gray-400 font-medium uppercase">
-                        {t.gen === 'M' || t.gender === 'Male' ? 'M' : 'F'}{t.age ? ` , ${t.age}` : ''}{' '}
-                        <span className="mx-1">|</span>{' '}
-                        {t.pnum || t.passportNumber || 'XXXXXX XXXXXX'}
-                      </p>
-                    </div>
+                travellers.map((t: any, idx: number) => {
+                  const fn = t.fn || t.firstName || t.first_name || 'TRAVELLER';
+                  const ln = t.ln || t.lastName || t.last_name || `${idx + 1}`;
+                  const gender = t.gen === 'M' || t.gender === 'Male' || t.gender === 'M' ? 'M' : 'F';
+                  const passport = t.pnum || t.passportNumber || t.passport_number || 'XXXXXX XXXXXX';
+                  const age = t.age || (t.dob ? calculateDays(t.dob, startDate) : '');
 
-                    <div className="flex flex-wrap gap-3 items-center">
-                      {(t.passportFile || bookingDetails?.passportFile) && (
-                        <button
-                          onClick={() => handleViewPassport(t || bookingDetails)}
-                          className="text-blue-600 font-bold text-[10px] uppercase flex items-center gap-1 hover:underline bg-white border border-blue-200 px-2.5 py-1 rounded shadow-sm"
-                        >
-                          📄 View Passport
+                  return (
+                    <div
+                      key={idx}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-[#F8FAFC] rounded-lg border border-gray-200/60 gap-4 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <p className="font-bold text-gray-800 uppercase tracking-wide">
+                          {fn} {ln}
+                        </p>
+                        <p className="text-[10px] text-gray-400 font-medium uppercase">
+                          {gender}{age ? ` , ${age}` : ''}{' '}
+                          <span className="mx-1">|</span>{' '}
+                          {passport}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-3 items-center">
+                        {(t.passportFile || bookingDetails?.passportFile) && (
+                          <button
+                            onClick={() => handleViewPassport(t || bookingDetails)}
+                            className="text-blue-600 font-bold text-[10px] uppercase flex items-center gap-1 hover:underline bg-white border border-blue-200 px-2.5 py-1 rounded shadow-sm"
+                          >
+                            📄 View Passport
+                          </button>
+                        )}
+                        <button className="text-orange-500 font-bold text-[10px] uppercase flex items-center gap-1 hover:underline bg-transparent border-0 cursor-pointer">
+                          📂 <span className="underline">TripSafe Document</span>
                         </button>
-                      )}
-                      <button className="text-orange-500 font-bold text-[10px] uppercase flex items-center gap-1 hover:underline bg-transparent border-0 cursor-pointer">
-                        📂 <span className="underline">TripSafe Document</span>
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <p className="text-xs font-medium text-gray-400 p-2">
                   No traveler context located.
