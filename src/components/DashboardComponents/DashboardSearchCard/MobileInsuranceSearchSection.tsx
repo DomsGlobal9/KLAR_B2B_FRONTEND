@@ -55,9 +55,9 @@ interface FormData {
 }
 
 interface FormErrors {
-  startDate?: string;
-  endDate?: string;
-  travellers?: string;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  travellers?: string | undefined;
 }
 
 const fetchCountrySuggestions = async (query: string): Promise<Airport[]> => {
@@ -200,7 +200,7 @@ const MobileInsuranceSearchSection: React.FC = () => {
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   const [formData, setFormData] = useState<FormData>({
     destination: '',
@@ -251,9 +251,12 @@ const MobileInsuranceSearchSection: React.FC = () => {
 
   const updateTraveller = (index: number, field: keyof Traveller, value: string) => {
     const newDetails = [...formData.travellerDetails];
-    newDetails[index][field] = value;
+    const traveller = newDetails[index];
+    if (!traveller) return;
+
+    traveller[field] = value;
     if (field === 'dob' && value) {
-      newDetails[index].age = calculateAge(value, formData.startDate);
+      traveller.age = calculateAge(value, formData.startDate);
       setErrors((prev) => ({ ...prev, travellers: undefined }));
     }
     setFormData((prev) => ({ ...prev, travellerDetails: newDetails }));
