@@ -1,5 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  resolveFlightBookingRequirements,
+  isDobRequired,
+} from '@/utils/flightBookingRequirements';
 import ProgressSteps from './TravellerInfo/ProgressSteps';
 import TimerBanner from './TravellerInfo/TimerBanner';
 import TravellerFormCard from './TravellerInfo/TravellerFormCard';
@@ -29,6 +33,10 @@ interface TravelerFormData {
   passportNationality?: string;
   passportIssueDate?: string;
   passportExpiryDate?: string;
+  /** Student / senior-citizen document id — required when `dc.idm` (H-7). */
+  documentId?: string;
+  /** PAN — collected when `ipa` is set (H-8). */
+  pan?: string;
 }
 
 interface GSTInfo {
@@ -130,7 +138,9 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
   const [priceDetails, setPriceDetails] = useState<any>(null);
   const [activeTravelerTab, setActiveTravelerTab] = useState(0);
   const [showAuthBanner, setShowAuthBanner] = useState(false);
-  const [fareIdentifierType, setFareIdentifierType] = useState<string>('');
+  // Retained for display/telemetry only. It no longer drives GST — that now
+  // comes from the Review conditions (C-5).
+  const [, setFareIdentifierType] = useState<string>('');
 
   const [gstInfo, setGstInfo] = useState<GSTInfo>({
     gstNumber: '',
@@ -155,27 +165,24 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
 
 
 
-  // Helper function to check if GST is mandatory based on fare type
-  const isGSTMandatory = (): boolean => {
+  /**
+   * Field requirements resolved from the TripJack Review conditions (C-4).
+   *
+   * This replaces a set of hardcoded rules — GST inferred by substring-matching
+   * the fare identifier, emergency contact always mandatory — none of which
+   * corresponded to what TripJack actually asks for.
+   */
+  const bookingRequirements = useMemo(
+    () => resolveFlightBookingRequirements(reviewData),
+    [reviewData],
+  );
 
+  // C-5 — GST is mandatory only when the Review says so (conditions.gst.igm),
+  // never because the fare happens to be named "corporate".
+  const isGSTMandatory = (): boolean => bookingRequirements.gst.mandatory;
 
-    if (!fareIdentifierType) {
-
-      return false;
-    }
-
-    const fareType = fareIdentifierType.toLowerCase();
-
-
-    const isMandatory = fareType.includes('sme') ||
-      fareType.includes('corporate') ||
-      fareType.includes('business') ||
-      fareType === 'corporate' ||
-      fareType === 'sme';
-
-
-    return isMandatory;
-  };
+  /** Whether the GST block should be offered at all (conditions.gst.gstappl). */
+  const isGSTApplicable = (): boolean => bookingRequirements.gst.applicable;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -583,6 +590,8 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
             passportNationality: traveler.passportNationality || '',
             passportIssueDate: traveler.passportIssueDate || '',
             passportExpiryDate: traveler.passportExpiryDate || '',
+            documentId: traveler.documentId || '',
+            pan: traveler.pan || '',
           }));
           setTravelers(restoredTravelers);
         }
@@ -1166,33 +1175,44 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         hasErrors = true;
       }
 
+      // C-4 — DOB is demanded only when the Review requires it for this pax
+      // type (conditions.dob.adobr/cdobr/idobr, or pcs.dobe for everyone).
+      // Anything supplied is still range-checked.
       if (!traveler.dateOfBirth) {
-        newErrors[`dob_${index}`] = 'Date of birth is required';
-        hasErrors = true;
+        if (isDobRequired(traveler.type, bookingRequirements)) {
+          newErrors[`dob_${index}`] = 'Date of birth is required';
+          hasErrors = true;
+        }
       } else if (!isDateValidForType(traveler.dateOfBirth, traveler.type)) {
         newErrors[`dob_${index}`] = `Invalid date of birth for ${traveler.type.toLowerCase()}`;
         hasErrors = true;
       }
 
+      // H-6 — each passport field is demanded on its own flag rather than
+      // all-or-nothing, so a fare needing only the number no longer forces the
+      // customer to invent issue and expiry dates.
       const hasAnyPassportField =
         traveler.passportNumber || traveler.passportIssueDate || traveler.passportExpiryDate;
 
+      if (bookingRequirements.passport.required && !traveler.passportNumber) {
+        newErrors[`passport_${index}`] = 'Passport number is required for this fare';
+        hasErrors = true;
+      }
+      if (bookingRequirements.passport.issueDateRequired && !traveler.passportIssueDate) {
+        newErrors[`passport_issue_${index}`] = 'Passport issue date is required for this fare';
+        hasErrors = true;
+      }
+      if (bookingRequirements.passport.expiryRequired && !traveler.passportExpiryDate) {
+        newErrors[`passport_expiry_${index}`] = 'Passport expiry date is required for this fare';
+        hasErrors = true;
+      }
+
       if (hasAnyPassportField) {
-        if (!traveler.passportNumber) {
-          newErrors[`passport_${index}`] = 'Passport number is required when filling passport details';
-          hasErrors = true;
-        } else if (traveler.passportNumber.length < 6 || traveler.passportNumber.length > 9) {
+        if (
+          traveler.passportNumber &&
+          (traveler.passportNumber.length < 6 || traveler.passportNumber.length > 9)
+        ) {
           newErrors[`passport_${index}`] = 'Passport number must be between 6-9 characters';
-          hasErrors = true;
-        }
-
-        if (!traveler.passportIssueDate) {
-          newErrors[`passport_issue_${index}`] = 'Passport issue date is required';
-          hasErrors = true;
-        }
-
-        if (!traveler.passportExpiryDate) {
-          newErrors[`passport_expiry_${index}`] = 'Passport expiry date is required';
           hasErrors = true;
         }
 
@@ -1202,6 +1222,18 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
             hasErrors = true;
           }
         }
+      }
+
+      // H-7 — student / senior-citizen document id.
+      if (bookingRequirements.documentId.mandatory && !traveler.documentId?.trim()) {
+        newErrors[`documentId_${index}`] = 'Document ID is required for this fare';
+        hasErrors = true;
+      }
+
+      // H-8 — PAN.
+      if (traveler.pan?.trim() && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(traveler.pan.trim().toUpperCase())) {
+        newErrors[`pan_${index}`] = 'Please enter a valid PAN (e.g. ABCDE1234F)';
+        hasErrors = true;
       }
     });
 
@@ -1247,7 +1279,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
     }
 
-    // Check if GST is mandatory for corporate/SME fares
+    // C-5 — mandatory strictly per the Review conditions (gst.igm).
     const isGstRequired = isGSTMandatory();
 
     const getDepartureDate = (): string => {
@@ -1268,9 +1300,10 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     // GST validation - mandatory for corporate/SME fares
     if (isGstRequired || (showGST && gstInfo.gstNumber)) {
       if (isGstRequired) {
-        // Mandatory GST fields for corporate/SME bookings
+        // TripJack marked GST mandatory for this fare, so it wants the whole
+        // block — number, name, address and mobile (1.8.2 p. 32).
         if (!gstInfo.gstNumber) {
-          newErrors['gst_number'] = 'GST number is required for corporate/SME bookings';
+          newErrors['gst_number'] = 'GST number is required for this fare';
           hasErrors = true;
         } else if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(gstInfo.gstNumber)) {
           newErrors['gst_number'] = 'Please enter a valid GST number';
@@ -1278,22 +1311,30 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
         }
 
         if (!gstInfo.registeredName) {
-          newErrors['gst_name'] = 'Registered name is required for corporate/SME bookings';
+          newErrors['gst_name'] = 'Registered name is required for this fare';
+          hasErrors = true;
+        } else if (gstInfo.registeredName.trim().length > 35) {
+          // IATA limit, 1.8.2 p. 53
+          newErrors['gst_name'] = 'Registered name must be at most 35 characters';
           hasErrors = true;
         }
 
         if (!gstInfo.email) {
-          newErrors['gst_email'] = 'Email is required for corporate/SME bookings';
+          newErrors['gst_email'] = 'Email is required for this fare';
           hasErrors = true;
         }
 
         if (!gstInfo.mobile) {
-          newErrors['gst_mobile'] = 'Mobile number is required for corporate/SME bookings';
+          newErrors['gst_mobile'] = 'Mobile number is required for this fare';
           hasErrors = true;
         }
 
         if (!gstInfo.address) {
-          newErrors['gst_address'] = 'Address is required for corporate/SME bookings';
+          newErrors['gst_address'] = 'Address is required for this fare';
+          hasErrors = true;
+        } else if (gstInfo.address.trim().length > 70) {
+          // IATA limit, 1.8.2 p. 53
+          newErrors['gst_address'] = 'Address must be at most 70 characters';
           hasErrors = true;
         }
       } else if (showGST && gstInfo.gstNumber) {
@@ -1309,25 +1350,31 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
     }
 
-    if (!emergencyContact.name || !emergencyContact.name.trim()) {
-      newErrors['emergency_name'] = 'Emergency contact name is required';
-      hasErrors = true;
-    }
+    // Emergency contact is mandatory only when the Review sets `iecr`
+    // (Flights 1.8.2 p. 50, Case 4). It used to be demanded of every booking,
+    // which blocked fares TripJack does not ask it for. Partially-filled
+    // details are still validated by the block above.
+    if (bookingRequirements.emergencyContact.required) {
+      if (!emergencyContact.name || !emergencyContact.name.trim()) {
+        newErrors['emergency_name'] = 'Emergency contact name is required for this fare';
+        hasErrors = true;
+      }
 
-    if (!emergencyContact.email || !emergencyContact.email.trim()) {
-      newErrors['emergency_email'] = 'Emergency contact email is required';
-      hasErrors = true;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
-      newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
-      hasErrors = true;
-    }
+      if (!emergencyContact.email || !emergencyContact.email.trim()) {
+        newErrors['emergency_email'] = 'Emergency contact email is required for this fare';
+        hasErrors = true;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emergencyContact.email)) {
+        newErrors['emergency_email'] = 'Please enter a valid emergency contact email';
+        hasErrors = true;
+      }
 
-    if (!emergencyContact.phone || !emergencyContact.phone.trim()) {
-      newErrors['emergency_phone'] = 'Emergency contact phone number is required';
-      hasErrors = true;
-    } else if (!/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
-      newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
-      hasErrors = true;
+      if (!emergencyContact.phone || !emergencyContact.phone.trim()) {
+        newErrors['emergency_phone'] = 'Emergency contact phone number is required for this fare';
+        hasErrors = true;
+      } else if (!/^\d{10}$/.test(emergencyContact.phone.replace(/\s/g, ''))) {
+        newErrors['emergency_phone'] = 'Please enter a valid 10-digit emergency contact number';
+        hasErrors = true;
+      }
     }
 
     if (hasErrors) {
@@ -1364,6 +1411,10 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
             passportIssueDate: traveler.passportIssueDate,
             passportExpiryDate: traveler.passportExpiryDate,
           }),
+          // H-7 / H-8 — only sent when actually collected, so a fare that does
+          // not ask for them is unaffected.
+          ...(traveler.documentId?.trim() && { documentId: traveler.documentId.trim() }),
+          ...(traveler.pan?.trim() && { pan: traveler.pan.trim().toUpperCase() }),
           ssrSeatInfos: [],
           ssrMealInfos: [],
           ssrBaggageInfos: [],
@@ -1379,11 +1430,19 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
           address: gstInfo.address,
         },
       }),
-      emergencyContact: {
-        name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
-        email: emergencyContact.email || email,
-        phone: emergencyContact.phone || `${countryCode}${mobileNumber}`,
-      },
+      // contactInfo is Optional in the Book contract (1.8.2 p. 53) and is only
+      // meaningful when the airline asked for it. Sent when the customer
+      // supplied it, or when the Review requires it (`iecr`) — in which case
+      // validation has already ensured it is present. No longer fabricated
+      // from the lead passenger's own details for every booking.
+      ...((emergencyContact.name || emergencyContact.email || emergencyContact.phone ||
+        bookingRequirements.emergencyContact.required) && {
+        emergencyContact: {
+          name: emergencyContact.name || `${travelers[0]?.firstName} ${travelers[0]?.lastName}`,
+          email: emergencyContact.email || email,
+          phone: emergencyContact.phone || `${countryCode}${mobileNumber}`,
+        },
+      }),
     };
 
     const allTravellerDetails = {
@@ -1638,6 +1697,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                       validateNameInput={validateNameInput}
                       nameErrors={nameErrors}
                       setNameErrors={setNameErrors}
+                      requirements={bookingRequirements}
                     />
                   </div>
                 ))}
@@ -1646,13 +1706,19 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                 {isGSTMandatory() && (
                   <div className="bg-orange-50 border-l-4 border-orange-500 p-4 mb-4 rounded-md">
                     <p className="text-sm text-orange-800 font-medium">
-                      ⚠️ GST details are mandatory for this corporate/SME booking. Please fill in all required fields.
+                      ⚠️ GST details are mandatory for this fare. Please fill in all required fields.
                     </p>
                   </div>
                 )}
 
+                {/*
+                  GST is offered when the Review marks it applicable
+                  (conditions.gst.gstappl / igm). Agents can still add GST on
+                  fares where TripJack reports neither, so the form stays
+                  available in that case rather than disappearing.
+                */}
                 <GSTInfoForm
-                  showGST={showGST}
+                  showGST={showGST || isGSTApplicable()}
                   setShowGST={setShowGST}
                   gstInfo={gstInfo}
                   setGstInfo={setGstInfo}
@@ -1677,6 +1743,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                   setEmergencyContact={setEmergencyContact}
                   nameErrors={nameErrors}
                   setNameErrors={setNameErrors}
+                  isRequired={bookingRequirements.emergencyContact.required}
                 />
               </div>
             </div>

@@ -49,9 +49,9 @@ interface FormData {
 }
 
 interface FormErrors {
-  startDate?: string;
-  endDate?: string;
-  travellers?: string;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  travellers?: string | undefined;
 }
 
 const fetchCountrySuggestions = async (query: string): Promise<Airport[]> => {
@@ -282,7 +282,7 @@ const InsuranceSearchSection: React.FC = () => {
   const [showTravellerDropdown, setShowTravellerDropdown] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   const [formData, setFormData] = useState<FormData>({
     destination: '',
@@ -340,7 +340,11 @@ const InsuranceSearchSection: React.FC = () => {
   };
 
   const updateTraveller = (index: number, field: keyof Traveller, value: string) => {
+    const existing = formData.travellerDetails[index];
+    if (!existing) return;
+
     const newDetails = [...formData.travellerDetails];
+    const target = { ...existing };
 
     if (field === 'dob') {
       if (value) {
@@ -351,11 +355,11 @@ const InsuranceSearchSection: React.FC = () => {
           return;
         }
 
-        newDetails[index].dob = value;
-        newDetails[index].age = calculatedAge.toString();
+        target.dob = value;
+        target.age = calculatedAge.toString();
         setErrors((prev) => ({ ...prev, travellers: undefined }));
       } else {
-        newDetails[index].dob = '';
+        target.dob = '';
       }
     }
 
@@ -364,7 +368,7 @@ const InsuranceSearchSection: React.FC = () => {
         const ageNum = parseInt(value);
         if (ageNum < 18) return;
 
-        newDetails[index].age = value;
+        target.age = value;
 
         const refDate = formData.startDate ? new Date(formData.startDate) : new Date();
         const birthYear = refDate.getFullYear() - ageNum;
@@ -372,14 +376,15 @@ const InsuranceSearchSection: React.FC = () => {
         const month = String(refDate.getMonth() + 1).padStart(2, '0');
         const day = String(refDate.getDate()).padStart(2, '0');
 
-        newDetails[index].dob = `${birthYear}-${month}-${day}`;
+        target.dob = `${birthYear}-${month}-${day}`;
         setErrors((prev) => ({ ...prev, travellers: undefined }));
       } else {
-        newDetails[index].age = '';
-        newDetails[index].dob = '';
+        target.age = '';
+        target.dob = '';
       }
     }
 
+    newDetails[index] = target;
     setFormData((prev) => ({ ...prev, travellerDetails: newDetails }));
   };
 
@@ -895,8 +900,8 @@ const DateInput = ({
 }: {
   label: string;
   value: string;
-  min?: string;
-  error?: string;
+  min?: string | undefined;
+  error?: string | undefined;
   onChange: (v: string) => void;
 }) => (
   <div className="relative group w-full text-left flex flex-col">
@@ -924,9 +929,9 @@ const TravellerSelector: React.FC<{
   onUpdateTraveller: (index: number, field: keyof Traveller, value: string) => void;
   showDropdown: boolean;
   setShowDropdown: (show: boolean) => void;
-  error?: string;
-  label?: string;
-  isDesktopInline?: boolean;
+  error?: string | undefined;
+  label?: string | undefined;
+  isDesktopInline?: boolean | undefined;
 }> = ({
   travellerDetails,
   onTravellerCountChange,

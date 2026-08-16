@@ -10,11 +10,22 @@ interface TravelerFormData {
   passportNationality?: string;
   passportIssueDate?: string;
   passportExpiryDate?: string;
+  documentId?: string;
+  pan?: string;
 }
 
 interface DateRange {
   min: string;
   max: string;
+}
+
+/**
+ * Only the flags this card needs, so it does not have to import the whole
+ * requirements type. Supplied by TravellerInfo from the Review conditions.
+ */
+interface CardRequirements {
+  documentId: { applicable: boolean; mandatory: boolean };
+  pan: { applicable: boolean };
 }
 
 interface TravellerFormCardProps {
@@ -27,6 +38,7 @@ interface TravellerFormCardProps {
   validateNameInput: (value: string, field: string) => string;
   nameErrors: { [key: string]: string };
   setNameErrors: React.Dispatch<React.SetStateAction<{ [key: string]: string }>>;
+  requirements?: CardRequirements;
 }
 
 export default function TravellerFormCard({
@@ -39,6 +51,7 @@ export default function TravellerFormCard({
   validateNameInput,
   nameErrors,
   setNameErrors,
+  requirements,
 }: TravellerFormCardProps) {
 
   const getTravelerTypeLabel = (type: string, idx: number) => {
@@ -402,6 +415,78 @@ export default function TravellerFormCard({
             </p>
           )}
         </div>
+
+        {/*
+          Document ID and PAN are shown only when the TripJack Review marks
+          them applicable (dc.ida / ipa) — H-7, H-8. Both were previously
+          absent from the app entirely, so student and senior-citizen fares
+          failed at booking whenever TripJack required them.
+        */}
+        {(requirements?.documentId.applicable || requirements?.pan.applicable) && (
+          <div className="mt-4 pt-4 border-t border-gray-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              {requirements?.documentId.applicable && (
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Document ID
+                    {requirements.documentId.mandatory && (
+                      <span className="text-red-500"> *</span>
+                    )}
+                  </label>
+                  <input
+                    type="text"
+                    value={traveler.documentId || ''}
+                    onChange={(e) => {
+                      updateTraveler(index, 'documentId', e.target.value.toUpperCase());
+                      if (nameErrors[`documentId_${index}`]) {
+                        setNameErrors((prev) => {
+                          const newErrors = { ...prev };
+                          delete newErrors[`documentId_${index}`];
+                          return newErrors;
+                        });
+                      }
+                    }}
+                    placeholder="Student / senior citizen ID"
+                    className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`documentId_${index}`] ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                  />
+                  {nameErrors[`documentId_${index}`] && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {nameErrors[`documentId_${index}`]}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {requirements?.pan.applicable && (
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">PAN</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={traveler.pan || ''}
+                    onChange={(e) => {
+                      updateTraveler(index, 'pan', e.target.value.toUpperCase());
+                      if (nameErrors[`pan_${index}`]) {
+                        setNameErrors((prev) => {
+                          const newErrors = { ...prev };
+                          delete newErrors[`pan_${index}`];
+                          return newErrors;
+                        });
+                      }
+                    }}
+                    placeholder="ABCDE1234F"
+                    className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${nameErrors[`pan_${index}`] ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                  />
+                  {nameErrors[`pan_${index}`] && (
+                    <p className="text-xs text-red-500 mt-1">{nameErrors[`pan_${index}`]}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
