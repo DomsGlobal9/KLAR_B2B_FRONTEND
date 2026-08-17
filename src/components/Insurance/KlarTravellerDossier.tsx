@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { ChevronLeft, Trash2, Upload, Plus, FileText, Loader2, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, Trash2, Upload, Plus, FileText, Loader2, ArrowLeft, Zap } from 'lucide-react';
 import { bookInsurancePlan } from '@/api/insuranceService.api';
 import { getInsurancePlanPrice } from '@/utils/insuranceUtils';
 import InsuranceNavbar from './InsuranceNavbar';
@@ -232,6 +232,32 @@ const KlarTravellerDossier: React.FC = () => {
         return nextErrors;
       });
     }
+  };
+
+  const handleAutoFill = () => {
+    const mockFirstNames = ['Rahul', 'Priya', 'Amit', 'Neha', 'Vikas'];
+    const mockLastNames = ['Sharma', 'Patel', 'Singh', 'Gupta', 'Kumar'];
+
+    setTravellers((prev) =>
+      prev.map((t, idx) => {
+        const fn = mockFirstNames[idx % mockFirstNames.length] || 'John';
+        const ln = mockLastNames[idx % mockLastNames.length] || 'Doe';
+        const randomPassNum = `Z${Math.floor(1000000 + Math.random() * 9000000)}`;
+
+        return {
+          ...t,
+          firstName: t.firstName || fn,
+          lastName: t.lastName || ln,
+          gender: t.gender || (idx % 2 === 0 ? 'Male' : 'Female'),
+          passportNumber: t.passportNumber || randomPassNum,
+          nomineeName: t.nomineeName || 'Jane Doe',
+          relationship: t.relationship || 'Legal Heir',
+          mobile: t.mobile || '9876543210',
+          email: t.email || 'traveller@example.com',
+        };
+      }),
+    );
+    setErrors({});
   };
 
   const handleFinalSubmit = async () => {
@@ -478,6 +504,23 @@ const KlarTravellerDossier: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
+            {String(import.meta.env.VITE_ENVIRONMENT || '').toLowerCase() === 'development' && (
+              <div className="flex justify-between items-center bg-amber-50 border border-amber-200 px-4 py-3 rounded-xl shadow-sm">
+                <div className="flex items-center gap-2">
+                  <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                    DEV MODE
+                  </span>
+                  <p className="text-xs text-amber-900 font-semibold">Development environment detected</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAutoFill}
+                  className="bg-[#1D2B6B] hover:bg-[#152052] text-white font-bold text-xs px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Zap size={14} className="text-amber-400 fill-amber-400" /> Auto Fill
+                </button>
+              </div>
+            )}
             {travellers.map((traveller, index) => {
               const currentAge = (traveller as any).age || (traveller.dob
                 ? calculateAgeAtEntry(
