@@ -28,6 +28,7 @@ interface MultiFareRuleCardProps {
   fromLocation?: { code: string; city: string };
   toLocation?: { code: string; city: string };
   selectedFareId?: string;
+  optionId?: string;
 }
 
 interface TimeWindow {
@@ -51,6 +52,7 @@ export default function MultiFareRuleCard({
   fromLocation,
   toLocation,
   selectedFareId,
+  optionId,
 }: MultiFareRuleCardProps) {
   const [activeTab, setActiveTab] = useState<'cancellation' | 'dateChange' | 'noShow' | 'seat'>(
     'cancellation',
@@ -393,6 +395,7 @@ export default function MultiFareRuleCard({
                 fromLocation,
                 toLocation,
                 selectedFareId,
+                optionId,
                 fareType,
                 totalFare,
                 currency,

@@ -8,6 +8,7 @@ interface MultiFareDetailsCardProps {
   onClose: () => void;
   flightDetails: any;
   segmentId: string;
+  optionId?: string;
   fromLocation?: { code: string; city: string };
   toLocation?: { code: string; city: string };
   travelDate?: string;
@@ -147,6 +148,7 @@ export default function MultiFareDetailsCard({
   isOpen,
   onClose,
   flightDetails,
+  optionId,
   fromLocation,
   toLocation,
   travelDate,
@@ -788,6 +790,7 @@ export default function MultiFareDetailsCard({
             setFareRuleData(null);
           }}
           selectedFareId={selectedFareId}
+          {...(optionId ? { optionId } : {})}
           {...(fromLocation ? { fromLocation } : {})}
           {...(toLocation ? { toLocation } : {})}
         />

@@ -17,6 +17,7 @@ interface InternationalMultiFareRuleCardProps {
   fromLocation?: { code: string; city: string };
   toLocation?: { code: string; city: string };
   selectedFareId: string;
+  optionId?: string;
   travelDate?: string;
   flightDetails?: any;
 }
@@ -179,6 +180,7 @@ export default function InternationalMultiFareRuleCard({
   fromLocation,
   toLocation,
   selectedFareId,
+  optionId,
   travelDate,
   flightDetails,
 }: InternationalMultiFareRuleCardProps) {
@@ -237,9 +239,12 @@ export default function InternationalMultiFareRuleCard({
     setReviewError(null);
 
     try {
-      const payload = {
-        priceIds: [selectedFareId],
-      };
+      const multiCitySessionId = sessionStorage.getItem('multiCitySessionId');
+
+      const payload =
+        multiCitySessionId && optionId
+          ? { sessionId: multiCitySessionId, selections: [{ optionId, priceId: selectedFareId }] }
+          : { priceIds: [selectedFareId] };
 
 
 

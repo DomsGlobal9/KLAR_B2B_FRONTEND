@@ -52,6 +52,10 @@ export interface FareOption {
 }
 
 export interface FlightOption {
+  optionId?: string;
+  priceId?: string;
+  priceIds?: string[];
+  routeIndex?: number;
   selectedFareIdentifier: string;
   operatingAirline: any;
   id: string;
@@ -141,6 +145,8 @@ export interface MultiCityFlightResponse {
 }
 
 export interface InternationalFlightLeg {
+  optionId?: string;
+  priceId?: string;
   legIndex: number;
   flightKey: string;
   airline: string;
@@ -167,6 +173,10 @@ export interface InternationalFlightLeg {
 }
 
 export interface InternationalItinerary {
+  optionId?: string;
+  priceId?: string;
+  priceIds?: string[];
+  diagnostics?: string[];
   itineraryKey: string;
   totalPrice: number;
   legs: InternationalFlightLeg[];

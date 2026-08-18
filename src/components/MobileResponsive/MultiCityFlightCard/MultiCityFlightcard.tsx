@@ -31,6 +31,10 @@ interface SearchParams {
 }
 
 interface DomesticFlightSegment {
+  optionId?: string;
+  priceId?: string;
+  priceIds?: string[];
+  routeIndex?: number;
   flightKey: string;
   airline: string;
   airlineCode: string;
@@ -69,6 +73,7 @@ interface InternationalCityAirport {
 }
 
 interface InternationalFlightLeg {
+  optionId?: string;
   legIndex: number;
   flightKey: string;
   airline: string;
@@ -83,6 +88,9 @@ interface InternationalFlightLeg {
 }
 
 interface InternationalItinerary {
+  optionId?: string;
+  priceId?: string;
+  priceIds?: string[];
   itineraryKey: string;
   totalPrice: number;
   legs: InternationalFlightLeg[];
@@ -90,6 +98,7 @@ interface InternationalItinerary {
 
 interface RouteSelectionState {
   routeIndex: number;
+  optionId?: string;
   selectedFlight: DomesticFlightSegment | null;
   selectedFareData: any | null;
   fareId: string | null;
@@ -227,10 +236,19 @@ const MultiCityFlightcard: React.FC = () => {
       setIsContinuing(true);
 
       const fareIds: string[] = [];
+      const optionSelections: Array<{ optionId: string; priceId?: string }> = [];
 
       routeStates.forEach(state => {
         if (state.fareId) {
           fareIds.push(state.fareId);
+        }
+
+        const optionId = state.optionId || state.selectedFlight?.optionId;
+        if (optionId) {
+          optionSelections.push({
+            optionId,
+            ...(state.fareId ? { priceId: state.fareId } : {}),
+          });
         }
       });
 
@@ -240,11 +258,16 @@ const MultiCityFlightcard: React.FC = () => {
         return;
       }
 
+      const sessionId = sessionStorage.getItem('multiCityFlightSessionId');
+      const useServerSelection =
+        !!sessionId && optionSelections.length === routeStates.length;
 
-
-      const response = await getReviewDetails({
-        priceIds: fareIds,
-      });
+      const response = useServerSelection
+        ? await getReviewDetails({
+            sessionId: sessionId as string,
+            selections: optionSelections,
+          })
+        : await getReviewDetails({ priceIds: fareIds });
 
 
 
@@ -283,6 +306,9 @@ const MultiCityFlightcard: React.FC = () => {
         };
       }
       updatedStates[routeIndex].selectedFlight = flight;
+      if (flight.optionId) {
+        updatedStates[routeIndex].optionId = flight.optionId;
+      }
       updatedStates[routeIndex].isComplete = false;
       setRouteStates(updatedStates);
       sessionStorage.setItem('multiCityRouteStates', JSON.stringify(updatedStates));
@@ -297,8 +323,8 @@ const MultiCityFlightcard: React.FC = () => {
 
       const payload = {
         sessionId: sessionId,
-        legIndex: [routeIndex],
-        flightKey: flight.flightKey,
+        legIndex: routeIndex,
+        ...(flight.optionId ? { optionId: flight.optionId } : { flightKey: flight.flightKey }),
       };
 
       const response = await getMultiCityFareDetails(payload);
@@ -339,6 +365,9 @@ const MultiCityFlightcard: React.FC = () => {
         };
       }
       updatedStates[routeIndex].selectedFlight = itinerary as any;
+      if (itinerary.optionId) {
+        updatedStates[routeIndex].optionId = itinerary.optionId;
+      }
       updatedStates[routeIndex].isComplete = false;
       setRouteStates(updatedStates);
       sessionStorage.setItem('multiCityRouteStates', JSON.stringify(updatedStates));
@@ -351,13 +380,14 @@ const MultiCityFlightcard: React.FC = () => {
         return;
       }
 
-      const legIndices = itinerary.legs.map((leg) => leg.legIndex);
       const flightKey = itinerary.legs[0]?.flightKey || itinerary.itineraryKey;
 
       const payload = {
         sessionId: sessionId,
-        legIndex: legIndices,
-        flightKey: flightKey,
+        legIndex: itinerary.legs[0]?.legIndex ?? 0,
+        ...(itinerary.optionId
+          ? { optionId: itinerary.optionId }
+          : { flightKey: flightKey, ...(itinerary.priceId ? { priceId: itinerary.priceId } : {}) }),
       };
 
       const response = await getMultiCityFareDetails(payload);

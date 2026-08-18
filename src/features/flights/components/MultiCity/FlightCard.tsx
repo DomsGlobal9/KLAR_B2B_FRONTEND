@@ -305,10 +305,12 @@ export default function FlightCard({
         return;
       }
 
+      const resolvedLegIndex = legIndex ?? flight.legIndex ?? 0;
+
       const fareDetails = await getMultiCityFareDetails({
         sessionId: String(sessionId),
-        legIndex: [legIndex ?? flight.legIndex ?? 0],
-        flightKey: filterSegmentId,
+        legIndex: resolvedLegIndex,
+        ...(flight.optionId ? { optionId: flight.optionId } : { flightKey: filterSegmentId }),
       });
 
 
@@ -397,6 +399,7 @@ export default function FlightCard({
           }}
           flightDetails={selectedFareDetails}
           segmentId={selectedSegmentId}
+          {...(flight.optionId ? { optionId: flight.optionId } : {})}
           fromLocation={{
             code: flight.departure?.airportCode || '',
             city: flight.departure?.city || flight.departure?.airportCode || '',

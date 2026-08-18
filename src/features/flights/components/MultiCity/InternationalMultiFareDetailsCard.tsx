@@ -10,6 +10,7 @@ interface InternationalMultiFareDetailsCardProps {
   fromLocation?: { code: string; city: string };
   toLocation?: { code: string; city: string };
   travelDate?: string;
+  optionId?: string;
   onConfirm: (selectedFareId: string, selectedFareDetails: any) => void;
 }
 
@@ -101,6 +102,7 @@ export default function InternationalMultiFareDetailsCard({
   fromLocation,
   toLocation,
   travelDate,
+  optionId,
   onConfirm,
 }: InternationalMultiFareDetailsCardProps) {
   const [selectedFareId, setSelectedFareId] = useState<string | null>(null);
@@ -753,6 +755,7 @@ export default function InternationalMultiFareDetailsCard({
           toLocation={toLocation}
           selectedFareId={selectedFareId}
           travelDate={travelDate}
+          {...(optionId ? { optionId } : {})}
           flightDetails={flightDetails}
         />
       )}

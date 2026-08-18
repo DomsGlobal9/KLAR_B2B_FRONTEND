@@ -487,13 +487,15 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
           setAirlineStats(stats);
         }
 
+        const multicityMode = response.data?.multicity?.mode;
+
         if (response.success && response.data) {
           if (
             response.data.flights &&
             Array.isArray(response.data.flights) &&
             response.data.flights.length > 0
           ) {
-            if (response.data.flights[0]?.legs) {
+            if (multicityMode === 'INTERNATIONAL' || (!multicityMode && response.data.flights[0]?.legs)) {
               const itineraries: InternationalItinerary[] = response.data.flights;
               setInternationalItineraries(itineraries);
               setIsInternationalFlight(true);
@@ -511,6 +513,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                 const mappedFlights = flightOptions.map((flight: any, idx: number) => ({
                   flightId: `${flight.flightKey}-${idx}`,
                   segmentId: flight.flightKey,
+                  optionId: flight.optionId,
+                  priceId: flight.priceId,
+                  priceIds: flight.priceIds,
+                  routeIndex: flight.routeIndex,
                   searchId: flight.searchId || flight.flightKey,
                   id: flight.id || `${flight.flightKey}-${idx}`,
                   airline: {
@@ -1146,6 +1152,10 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         return {
           flightId: flightId,
           segmentId: flight.flightKey,
+          optionId: flight.optionId,
+          priceId: flight.priceId,
+          priceIds: flight.priceIds,
+          routeIndex: flight.routeIndex,
           searchId: originalFlight?.searchId || flight.searchId || flight.flightKey,
           id: originalFlight?.id || flight.id || `${flight.flightKey}-${idx}`,
           airline: {

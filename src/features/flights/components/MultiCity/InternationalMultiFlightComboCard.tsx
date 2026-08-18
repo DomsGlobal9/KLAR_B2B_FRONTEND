@@ -279,12 +279,13 @@ export default function InternationalMultiFlightComboCard({
         return;
       }
 
-      const legIndices = legs.map((_, idx) => idx);
+      const optionId = (itinerary as any)?.optionId;
 
       const fareDetailsResponse = await getMultiCityFareDetails({
         sessionId,
-        legIndex: legIndices,
-        flightKey: leg.flightKey,
+        legIndex,
+        ...(optionId ? { optionId } : { flightKey: leg.flightKey }),
+        ...(optionId ? {} : { priceId: (itinerary as any)?.priceId }),
       });
 
       if (fareDetailsResponse?.success !== false && fareDetailsResponse?.data) {
@@ -331,6 +332,7 @@ export default function InternationalMultiFlightComboCard({
         selectedFareDetails?.FareDetails?.AdultFare?.FareComponents?.TotalFare || totalPrice,
       currency: 'INR',
       itinerary: itinerary,
+      optionId: (itinerary as any)?.optionId,
       selectedFareDetails: selectedFareDetails,
     };
 
@@ -424,6 +426,7 @@ export default function InternationalMultiFlightComboCard({
           onClose={handleClosePopup}
           flightDetails={flightDetailsData}
           onConfirm={handleConfirmFare}
+          {...((itinerary as any)?.optionId ? { optionId: (itinerary as any).optionId } : {})}
           fromLocation={{
             code: legs[0]?.from?.airportCode || '',
             city: legs[0]?.from?.city || '',

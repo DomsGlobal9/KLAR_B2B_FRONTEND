@@ -16,6 +16,7 @@ interface StoredFareData {
   fromLocation: { code: string; city: string };
   toLocation: { code: string; city: string };
   selectedFareId: string;
+  optionId?: string;
   fareType: string;
   totalFare: number;
   currency: string;
@@ -166,9 +167,10 @@ export default function SelectedFlightsBottomBar({
     try {
       // Collect all fare IDs from stored selections that match current segments
       const fareIds: string[] = [];
+      const optionSelections: Array<{ optionId: string; priceId?: string }> = [];
 
       // Only get fare IDs for current segments from stored selections
-      segments.forEach((segment) => {
+      segments.forEach((segment, segmentIndex) => {
         const fromCode = extractCodeFromLocation(segment.from || '');
         const toCode = extractCodeFromLocation(segment.to || '');
 
@@ -178,11 +180,9 @@ export default function SelectedFlightsBottomBar({
             selection.fromLocation?.code === fromCode && selection.toLocation?.code === toCode,
         );
 
-        if (matchingSelection?.selectedFareId) {
-          fareIds.push(matchingSelection.selectedFareId);
-        } else {
-          // Also check selectedFlights if no stored selection
-          const flightForSegment = Array.from(selectedFlights.entries()).find(
+        const flightForSegment =
+          selectedFlights.get(segmentIndex) ??
+          Array.from(selectedFlights.entries()).find(
             ([index]) =>
               index ===
               segments.findIndex(
@@ -190,10 +190,17 @@ export default function SelectedFlightsBottomBar({
                   extractCodeFromLocation(s.from || '') === fromCode &&
                   extractCodeFromLocation(s.to || '') === toCode,
               ),
-          );
-          if (flightForSegment && flightForSegment[1].id) {
-            fareIds.push(flightForSegment[1].id);
-          }
+          )?.[1];
+
+        const priceId = matchingSelection?.selectedFareId || flightForSegment?.id;
+        const optionId = matchingSelection?.optionId || flightForSegment?.optionId;
+
+        if (priceId) {
+          fareIds.push(priceId);
+        }
+
+        if (optionId) {
+          optionSelections.push({ optionId, ...(priceId ? { priceId } : {}) });
         }
       });
 
@@ -217,8 +224,16 @@ export default function SelectedFlightsBottomBar({
 
 
 
-      // Call the new Review API
-      const reviewResponse = await getReviewDetails({ priceIds: fareIds });
+      const multiCitySessionId = sessionStorage.getItem('multiCitySessionId');
+      const useServerSelection =
+        !!multiCitySessionId && optionSelections.length === segments.length;
+
+      const reviewResponse = useServerSelection
+        ? await getReviewDetails({
+            sessionId: multiCitySessionId as string,
+            selections: optionSelections,
+          })
+        : await getReviewDetails({ priceIds: fareIds });
       if (reviewResponse.data.mappedData.status.success === false) {
 
         alert('ERROR: Not get review data');

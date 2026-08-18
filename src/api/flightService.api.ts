@@ -68,7 +68,11 @@ export const getFareRule = async (payload: { flowType: string; id: string }) => 
   }
 };
 
-export const getReviewDetails = async (payload: { priceIds: string[] }) => {
+export const getReviewDetails = async (payload: {
+  priceIds?: string[];
+  sessionId?: string;
+  selections?: Array<{ optionId: string; priceId?: string }>;
+}) => {
   try {
     const response = await apiClient.post('/review', payload);
     return response.data;
@@ -153,8 +157,10 @@ export const searchMultiCityFlights = async (payload: {
 
 export const getMultiCityFareDetails = async (payload: {
   sessionId: string;
-  legIndex: number[];
-  flightKey: string;
+  optionId?: string;
+  legIndex?: number | number[];
+  flightKey?: string;
+  priceId?: string;
 }) => {
   try {
     const response = await apiClient.post('/fare/multicity', payload);
