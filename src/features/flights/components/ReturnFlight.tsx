@@ -364,6 +364,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       isLoadMore = false,
       onwardCursor?: string | null,
       returnCursor?: string | null,
+      overrideSortBy?: string,
+      overrideSortOrder?: 'asc' | 'desc',
     ) => {
       try {
         if (isLoadMore) {
@@ -390,17 +392,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
           if (returnCursor) requestPayload.returnCursor = returnCursor;
         }
 
-        const sortByField = getSortByField(sortBy);
-        const isSortingApplied = true;
+        const activeSortBy = overrideSortBy || sortBy;
+        const activeSortOrder = overrideSortOrder || sortOrder;
+        const sortByField = getSortByField(activeSortBy);
 
-        let response;
-
-
-        if (isSortingApplied) {
-          response = await searchReturnFilterFlights(requestPayload, sortByField, sortOrder);
-        } else {
-          response = await searchReturnFlights(requestPayload);
-        }
+        const response = await searchReturnFilterFlights(requestPayload, sortByField, activeSortOrder);
 
         sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
 
@@ -492,41 +488,55 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
   );
 
   const handleSortChange = (newSortBy: string) => {
-
     setSortBy(newSortBy);
     if (lastSearchPayload) {
       setSelectedOnwardFlight(null);
       setSelectedReturnFlight(null);
       setSelectedRoundTrip(null);
-      setIsFilterApplied(false);
-      fetchFlights(lastSearchPayload, false, null, null);
+      fetchFlights(lastSearchPayload, false, null, null, newSortBy, sortOrder);
     }
   };
 
   const handleSortOrderChange = (newSortOrder: 'asc' | 'desc') => {
-
     setSortOrder(newSortOrder);
     if (lastSearchPayload) {
       setSelectedOnwardFlight(null);
       setSelectedReturnFlight(null);
       setSelectedRoundTrip(null);
-      setIsFilterApplied(false);
-      fetchFlights(lastSearchPayload, false, null, null);
+      fetchFlights(lastSearchPayload, false, null, null, sortBy, newSortOrder);
     }
   };
 
   const handleFilteredFlights = (filteredFlightsData: any) => {
-
-
-    if (filteredFlightsData?.type === 'international' || filteredFlightsData?.data?.roundTrips) {
+    if (
+      filteredFlightsData?.type === 'international' ||
+      filteredFlightsData?.data?.roundTrips ||
+      filteredFlightsData?.data?.itineraries ||
+      filteredFlightsData?.roundTrips
+    ) {
       const roundTripsData =
         filteredFlightsData.data?.roundTrips || filteredFlightsData?.roundTrips;
+      const itinerariesData =
+        filteredFlightsData.data?.itineraries || filteredFlightsData?.itineraries;
 
       if (roundTripsData && Array.isArray(roundTripsData)) {
         const mappedRoundTrips = roundTripsData.map((trip: any) => ({
           onward: mapFlightData(trip.onward),
           return: mapFlightData(trip.return),
           totalPrice: trip.totalPrice,
+        }));
+        setRoundTrips(mappedRoundTrips);
+        setFlightType('international');
+        setIsFilterApplied(true);
+        success('Filters applied successfully', 'Success');
+        return;
+      }
+
+      if (itinerariesData && Array.isArray(itinerariesData)) {
+        const mappedRoundTrips = itinerariesData.map((trip: any) => ({
+          onward: mapFlightData(trip.onward || trip.flightInfos?.[0] || trip),
+          return: mapFlightData(trip.return || trip.flightInfos?.[1] || trip),
+          totalPrice: trip.totalPrice || trip.price || 0,
         }));
         setRoundTrips(mappedRoundTrips);
         setFlightType('international');
@@ -565,7 +575,6 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       onwardData = filteredFlightsData.onwardFlights || [];
       returnData = filteredFlightsData.returnFlights || [];
     } else {
-
       return;
     }
 
@@ -916,6 +925,8 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
                   onError={(errorMsg) => error(errorMsg, 'Filter Error')}
                   flightType="return"
                   availableAirlines={airlineStats}
+                  currentSortBy={sortBy}
+                  currentSortOrder={sortOrder}
                 />
               </div>
             </div>

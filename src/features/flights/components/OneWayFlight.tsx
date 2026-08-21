@@ -260,7 +260,13 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
     }
   }, []);
 
-  const fetchFlights = async (payload: any, isLoadMore = false, cursor?: string | null) => {
+  const fetchFlights = async (
+    payload: any,
+    isLoadMore = false,
+    cursor?: string | null,
+    overrideSortBy?: string,
+    overrideSortOrder?: 'asc' | 'desc',
+  ) => {
     try {
       if (isLoadMore) {
         setIsLoadingMore(true);
@@ -275,6 +281,9 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
 
       setFetchError('');
 
+      const activeSortBy = overrideSortBy || sortBy;
+      const activeSortOrder = overrideSortOrder || sortOrder;
+
       let requestPayload: any = { ...payload };
 
       if (cursor) {
@@ -285,7 +294,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
         requestPayload.limit = itemsPerPage;
       }
 
-      if (sortBy) {
+      if (activeSortBy) {
         const getSortByField = (sort: string): string => {
           switch (sort) {
             case 'cheapest':
@@ -301,16 +310,20 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
             case 'airline':
               return 'airline';
             default:
-              return 'price';
+              return sort;
           }
         };
-        requestPayload.sortBy = getSortByField(sortBy);
-        requestPayload.sortOrder = sortOrder;
+        requestPayload.sortBy = getSortByField(activeSortBy);
+        requestPayload.sortOrder = activeSortOrder;
       }
 
       SessionStorageService.set('onewaysearchpayload', requestPayload);
 
-      const response = await searchOneWayFlights(requestPayload);
+      const response = await searchOneWayFilterFlights(
+        requestPayload,
+        requestPayload.sortBy,
+        requestPayload.sortOrder,
+      );
 
       if (response.data?.sessionId) {
         sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
@@ -413,8 +426,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setCurrentPage(1);
       setNextCursor(null);
       setHasMore(true);
-      setIsFilterApplied(false);
-      fetchFlights(lastSearchPayload, false, null);
+      fetchFlights(lastSearchPayload, false, null, newSortBy, sortOrder);
     }
   };
 
@@ -424,8 +436,7 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       setCurrentPage(1);
       setNextCursor(null);
       setHasMore(true);
-      setIsFilterApplied(false);
-      fetchFlights(lastSearchPayload, false, null);
+      fetchFlights(lastSearchPayload, false, null, sortBy, newSortOrder);
     }
   };
 
@@ -744,6 +755,8 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
                     onError={(errorMsg) => error(errorMsg, 'Filter Error')}
                     flightType="oneway"
                     availableAirlines={searchMetadata.airlineStats || []}
+                    currentSortBy={sortBy}
+                    currentSortOrder={sortOrder}
                   />
                 </div>
               )}

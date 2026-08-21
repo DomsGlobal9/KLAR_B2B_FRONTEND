@@ -1326,6 +1326,8 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
                   }}
                   flightType="multicity"
                   availableAirlines={airlineStats}
+                  currentSortBy={sortBy}
+                  currentSortOrder={sortOrder}
                 />
               </div>
             </div>

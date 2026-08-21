@@ -5,6 +5,8 @@ export interface FlightFilterSidebarProps {
   onError?: (error: string) => void;
   flightType?: 'oneway' | 'return' | 'multicity';
   availableAirlines?: { airline: string; airlineCode: string; flights: number }[];
+  currentSortBy?: string;
+  currentSortOrder?: 'asc' | 'desc';
 }
 
 export interface FilterState {

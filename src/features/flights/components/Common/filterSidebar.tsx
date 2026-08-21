@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import {
   searchOneWayFilterFlights,
   searchReturnFilterFlights,
@@ -12,6 +12,7 @@ import { PriceRangeSection } from '../FilterSidebar/PriceRangeSection';
 import { StopsSection } from '../FilterSidebar/StopsSection';
 import { AirlinesSection } from '../FilterSidebar/AirlinesSection';
 import { FilterActions } from '../FilterSidebar/FilterActions';
+import { SortBySection } from '../FilterSidebar/SortBySection';
 import { FlightFilterSidebarProps } from '@/types/filterSidebar.types';
 import { useFilters } from '@/hooks/useFilterSidebar.hook';
 import { DepartureTimeFilterSection } from '../FilterSidebar/DepartureTimeFilterSection';
@@ -24,6 +25,8 @@ export default function FlightFilterSidebar({
   onError,
   flightType = 'oneway',
   availableAirlines = [],
+  currentSortBy,
+  currentSortOrder,
 }: FlightFilterSidebarProps) {
   const filterBarRef = useRef<HTMLDivElement>(null);
   const [isApplying, setIsApplying] = useState(false);
@@ -43,70 +46,27 @@ export default function FlightFilterSidebar({
     selectedStops,
     minPrice,
     maxPrice,
+    selectedDepartureTimes,
     selectedArrivalTimes,
     selectedAirlines,
-    hasChanges: hookHasChanges,
+    hasChanges,
     setMinPrice,
     setMaxPrice,
+    handleSortSelect,
+    handleSecondarySortSelect,
     handleStopChange,
     handleAirlineChange,
+    handleDepartureTimeChange,
+    handleArrivalTimeChange,
     resetFilters,
   } = useFilters();
-
-  const [selectedDepartureTimes, setSelectedDepartureTimes] = useState<string[]>([]);
-  const [selectedArrivalTimesState, setSelectedArrivalTimesState] = useState<string[]>([]);
-
-  // Track initial state for change detection
-  const [initialDepartureTimes] = useState<string[]>([]);
-  const [initialArrivalTimes] = useState<string[]>([]);
-
-  // Compute hasChanges including departure and arrival times
-  const hasChanges = hookHasChanges ||
-    selectedDepartureTimes.length !== initialDepartureTimes.length ||
-    selectedDepartureTimes.some((t, i) => t !== initialDepartureTimes[i]) ||
-    selectedArrivalTimesState.length !== initialArrivalTimes.length ||
-    selectedArrivalTimesState.some((t, i) => t !== initialArrivalTimes[i]);
-
-  // Reset initial states when filters are reset
-  useEffect(() => {
-    if (selectedDepartureTimes.length === 0 && selectedArrivalTimesState.length === 0) {
-      // Reset initial states to match
-    }
-  }, [selectedDepartureTimes, selectedArrivalTimesState]);
 
   const toggleSection = (section: keyof typeof openSections) => {
     setOpenSections((prev) => ({ ...prev, [section]: !prev[section] }));
   };
 
-  const resetAllFilters = async () => {
-    resetFilters();
-    setSelectedDepartureTimes([]);
-    setSelectedArrivalTimesState([]);
-    await applyFilterLogic(true);
-  };
-
   const applyFilters = async () => {
     await applyFilterLogic(false);
-  };
-
-  const handleDepartureTimeChange = (timeId: string) => {
-    setSelectedDepartureTimes((prev) => {
-      if (prev.includes(timeId)) {
-        return [];
-      } else {
-        return [timeId];
-      }
-    });
-  };
-
-  const handleArrivalTimeChange = (timeId: string) => {
-    setSelectedArrivalTimesState((prev) => {
-      if (prev.includes(timeId)) {
-        return [];
-      } else {
-        return [timeId];
-      }
-    });
   };
 
   const applyFilterLogic = async (isReset: boolean = false) => {
@@ -141,6 +101,31 @@ export default function FlightFilterSidebar({
         } else if (primarySort === 'AIRLINE') {
           sortBy = 'airline';
           sortOrder = secondarySort === 'A_TO_Z' ? 'asc' : 'desc';
+        } else if (currentSortBy) {
+          switch (currentSortBy) {
+            case 'cheapest':
+              sortBy = 'price';
+              break;
+            case 'quickest':
+              sortBy = 'duration';
+              break;
+            case 'earliest':
+              sortBy = 'departureTime';
+              break;
+            case 'arrival':
+              sortBy = 'arrivalTime';
+              break;
+            case 'stops':
+              sortBy = 'stops';
+              break;
+            case 'airline':
+              sortBy = 'airline';
+              break;
+            default:
+              sortBy = currentSortBy;
+              break;
+          }
+          sortOrder = currentSortOrder || 'asc';
         }
       }
 
@@ -197,8 +182,8 @@ export default function FlightFilterSidebar({
         }
 
         // Arrival time filter
-        if (selectedArrivalTimesState.length > 0) {
-          const timeRange = selectedArrivalTimesState[0];
+        if (selectedArrivalTimes.length > 0) {
+          const timeRange = selectedArrivalTimes[0];
           let arrivalRange = null;
 
           switch (timeRange) {
@@ -230,53 +215,182 @@ export default function FlightFilterSidebar({
       let response;
       if (flightType === 'return') {
         response = await searchReturnFilterFlights(filterPayload, sortBy, sortOrder);
-        sessionStorage.setItem('returnFlightSessionId', response.data.sessionId);
+        sessionStorage.setItem('returnFlightSessionId', response.data?.sessionId || '');
       } else if (flightType === 'multicity') {
         response = await searchMultiCityFilterFlights(filterPayload, sortBy, sortOrder);
-        sessionStorage.setItem('multiCitySessionId', response.data.sessionId);
+        sessionStorage.setItem('multiCitySessionId', response.data?.sessionId || '');
       } else {
         response = await searchOneWayFilterFlights(filterPayload, sortBy, sortOrder);
-        sessionStorage.setItem('onewayFlightSessionId', response.data.sessionId);
+        sessionStorage.setItem('onewayFlightSessionId', response.data?.sessionId || '');
       }
 
-      if (response.success === true) {
-        if (
-          response.data?.flights &&
-          Array.isArray(response.data.flights) &&
-          response.data.flights[0]?.itineraryKey
-        ) {
-          onFilterChange({
-            type: 'international',
-            data: {
-              itineraries: response.data.flights,
-              sessionId: response.data.sessionId,
-            },
-          });
-        } else if (response.data?.flights?.roundTrips) {
-          onFilterChange({
-            type: 'international',
-            data: {
-              roundTrips: response.data.flights.roundTrips,
-              sessionId: response.data.sessionId,
-            },
-          });
-        } else if (flightType === 'return') {
-          onFilterChange({
-            type: 'domestic',
-            data: {
-              onwardFlights: response.data?.flights?.onward || [],
-              returnFlights: response.data?.flights?.return || [],
-            },
-          });
+      if (response && response.success === true) {
+        if (flightType === 'return') {
+          if (
+            response.data?.flights &&
+            Array.isArray(response.data.flights) &&
+            response.data.flights[0]?.itineraryKey
+          ) {
+            onFilterChange({
+              type: 'international',
+              data: {
+                itineraries: response.data.flights,
+                sessionId: response.data.sessionId,
+                appliedFilters: Object.keys(filters).length > 0 ? filters : null,
+              },
+            });
+          } else if (response.data?.flights?.roundTrips) {
+            onFilterChange({
+              type: 'international',
+              data: {
+                roundTrips: response.data.flights.roundTrips,
+                sessionId: response.data.sessionId,
+                appliedFilters: Object.keys(filters).length > 0 ? filters : null,
+              },
+            });
+          } else {
+            onFilterChange({
+              type: 'domestic',
+              data: {
+                onwardFlights: response.data?.flights?.onward || [],
+                returnFlights: response.data?.flights?.return || [],
+                appliedFilters: Object.keys(filters).length > 0 ? filters : null,
+              },
+            });
+          }
+        } else if (flightType === 'multicity') {
+          if (
+            response.data?.flights &&
+            Array.isArray(response.data.flights) &&
+            response.data.flights[0]?.itineraryKey
+          ) {
+            onFilterChange({
+              type: 'international',
+              data: {
+                itineraries: response.data.flights,
+                sessionId: response.data.sessionId,
+                appliedFilters: Object.keys(filters).length > 0 ? filters : null,
+              },
+            });
+          } else {
+            onFilterChange({
+              flights: response.data?.flights || [],
+              appliedFilters: Object.keys(filters).length > 0 ? filters : null,
+            });
+          }
         } else {
-          onFilterChange(response.data?.flights || []);
+          onFilterChange({
+            flights: response.data?.flights || [],
+            appliedFilters: Object.keys(filters).length > 0 ? filters : null,
+          });
         }
       } else {
-        onError?.(response.message || 'Failed to apply filters');
+        onError?.(response?.message || 'Failed to apply filters');
       }
     } catch (error: any) {
-
       onError?.(error.message || 'An error occurred while applying filters');
+    } finally {
+      setIsApplying(false);
+      onLoadingChange?.(false);
+    }
+  };
+
+  const resetAllFilters = async () => {
+    resetFilters();
+    setIsApplying(true);
+    onLoadingChange?.(true);
+
+    try {
+      let response;
+      let sortBy: string | undefined = currentSortBy;
+      let sortOrder: string | undefined = currentSortOrder;
+      if (sortBy) {
+        switch (sortBy) {
+          case 'cheapest':
+            sortBy = 'price';
+            break;
+          case 'quickest':
+            sortBy = 'duration';
+            break;
+          case 'earliest':
+            sortBy = 'departureTime';
+            break;
+          case 'arrival':
+            sortBy = 'arrivalTime';
+            break;
+          case 'stops':
+            sortBy = 'stops';
+            break;
+          case 'airline':
+            sortBy = 'airline';
+            break;
+        }
+      }
+
+      const resetPayload = {
+        ...searchQuery,
+        filters: undefined,
+      };
+
+      if (flightType === 'return') {
+        response = await searchReturnFilterFlights(resetPayload, sortBy, sortOrder);
+        sessionStorage.setItem('returnFlightSessionId', response.data?.sessionId || '');
+      } else if (flightType === 'multicity') {
+        response = await searchMultiCityFilterFlights(resetPayload, sortBy, sortOrder);
+        sessionStorage.setItem('multiCitySessionId', response.data?.sessionId || '');
+      } else {
+        response = await searchOneWayFilterFlights(resetPayload, sortBy, sortOrder);
+        sessionStorage.setItem('onewayFlightSessionId', response.data?.sessionId || '');
+      }
+
+      if (response && response.success === true) {
+        if (flightType === 'return') {
+          if (
+            response.data?.flights &&
+            Array.isArray(response.data.flights) &&
+            response.data.flights[0]?.itineraryKey
+          ) {
+            onFilterChange({
+              type: 'international',
+              data: {
+                itineraries: response.data.flights,
+                sessionId: response.data.sessionId,
+                appliedFilters: null,
+              },
+            });
+          } else if (response.data?.flights?.roundTrips) {
+            onFilterChange({
+              type: 'international',
+              data: {
+                roundTrips: response.data.flights.roundTrips,
+                sessionId: response.data.sessionId,
+                appliedFilters: null,
+              },
+            });
+          } else {
+            onFilterChange({
+              type: 'domestic',
+              data: {
+                onwardFlights: response.data?.flights?.onward || [],
+                returnFlights: response.data?.flights?.return || [],
+                appliedFilters: null,
+              },
+            });
+          }
+        } else if (flightType === 'multicity') {
+          onFilterChange({
+            flights: response.data?.flights || [],
+            appliedFilters: null,
+          });
+        } else {
+          onFilterChange({
+            flights: response.data?.flights || [],
+            appliedFilters: null,
+          });
+        }
+      }
+    } catch (error: any) {
+      onError?.(error.message || 'Failed to reset filters');
     } finally {
       setIsApplying(false);
       onLoadingChange?.(false);
@@ -317,7 +431,6 @@ export default function FlightFilterSidebar({
         onError?.('Failed to generate PDF: Empty response');
       }
     } catch (error: any) {
-
       onError?.(error.message || 'Failed to generate PDF');
     } finally {
       setIsPrinting(false);
@@ -339,6 +452,15 @@ export default function FlightFilterSidebar({
           onPrint={handlePrintData}
         />
 
+        <SortBySection
+          isOpen={openSections.sortBy}
+          onToggle={() => toggleSection('sortBy')}
+          primarySort={primarySort}
+          secondarySort={secondarySort}
+          onSortSelect={handleSortSelect}
+          onSecondarySortSelect={handleSecondarySortSelect}
+        />
+
         <PriceRangeSection
           isOpen={openSections.priceRange}
           onToggle={() => toggleSection('priceRange')}
@@ -358,7 +480,7 @@ export default function FlightFilterSidebar({
         <ArrivalTimeFilterSection
           isOpen={openSections.arrivalTime}
           onToggle={() => toggleSection('arrivalTime')}
-          selectedTimes={selectedArrivalTimesState}
+          selectedTimes={selectedArrivalTimes}
           onTimeChange={handleArrivalTimeChange}
         />
 

@@ -6,6 +6,7 @@ export const useFilters = () => {
   const [selectedStops, setSelectedStops] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState<number>(0);
   const [maxPrice, setMaxPrice] = useState<number>(100000);
+  const [selectedDepartureTimes, setSelectedDepartureTimes] = useState<string[]>([]);
   const [selectedArrivalTimes, setSelectedArrivalTimes] = useState<string[]>([]);
   const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
   const [hasChanges, setHasChanges] = useState(false);
@@ -17,6 +18,7 @@ export const useFilters = () => {
       selectedStops.length > 0 ||
       minPrice > 0 ||
       maxPrice < 100000 ||
+      selectedDepartureTimes.length > 0 ||
       selectedArrivalTimes.length > 0 ||
       selectedAirlines.length > 0;
     setHasChanges(hasActiveFilters);
@@ -26,6 +28,7 @@ export const useFilters = () => {
     selectedStops,
     minPrice,
     maxPrice,
+    selectedDepartureTimes,
     selectedArrivalTimes,
     selectedAirlines,
   ]);
@@ -66,9 +69,15 @@ export const useFilters = () => {
     );
   };
 
+  const handleDepartureTimeChange = (time: string) => {
+    setSelectedDepartureTimes((prev) =>
+      prev.includes(time) ? [] : [time],
+    );
+  };
+
   const handleArrivalTimeChange = (time: string) => {
     setSelectedArrivalTimes((prev) =>
-      prev.includes(time) ? prev.filter((t) => t !== time) : [...prev, time],
+      prev.includes(time) ? [] : [time],
     );
   };
 
@@ -78,6 +87,7 @@ export const useFilters = () => {
     setSelectedStops([]);
     setMinPrice(0);
     setMaxPrice(100000);
+    setSelectedDepartureTimes([]);
     setSelectedArrivalTimes([]);
     setSelectedAirlines([]);
   };
@@ -89,17 +99,21 @@ export const useFilters = () => {
     selectedStops,
     minPrice,
     maxPrice,
+    selectedDepartureTimes,
     selectedArrivalTimes,
     selectedAirlines,
     hasChanges,
     // Setters
     setMinPrice,
     setMaxPrice,
+    setPrimarySort,
+    setSecondarySort,
     // Handlers
     handleSortSelect,
     handleSecondarySortSelect,
     handleStopChange,
     handleAirlineChange,
+    handleDepartureTimeChange,
     handleArrivalTimeChange,
     resetFilters,
   };
