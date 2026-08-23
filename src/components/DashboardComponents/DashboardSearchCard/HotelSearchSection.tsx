@@ -56,17 +56,11 @@ export default function HotelSearchSection() {
   };
 
   const handleHotelSearch = async () => {
-    if (!user) {
-      toast.error('Please login to search hotels');
-      return;
-    }
-
     if (!hotelLocation || !checkIn || !checkOut) {
       alert('Please fill all required fields (City/Location, Check-in, Check-out).');
       return;
     }
 
-    setSearching(true);
     const searchParams = {
       location: hotelLocation,
       destinationCode: hotelDestCode,
@@ -90,28 +84,35 @@ export default function HotelSearchSection() {
     sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
     sessionStorage.removeItem('hotelSearchResults');
 
+    saveRecentSearch({
+      name: hotelLocation,
+      type: hotelId ? 'hotel' : 'city',
+      checkIn,
+      checkOut,
+      rooms: rooms,
+      destCode: hotelDestCode,
+      hotelId: hotelId,
+    });
+
+    const roomsStr = encodeRoomsToUrl(rooms);
+    const searchUrl = hotelId
+      ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
+      : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+
+    if (!user) {
+      sessionStorage.setItem('redirectAfterLogin', searchUrl);
+      navigate('/b2b');
+      return;
+    }
+
+    setSearching(true);
     try {
       // Initiate background search to warm cache
       searchHotels(apiParams).catch((err) => console.error('Early search initiation failed:', err));
-
-      saveRecentSearch({
-        name: hotelLocation,
-        type: hotelId ? 'hotel' : 'city',
-        checkIn,
-        checkOut,
-        rooms: rooms,
-        destCode: hotelDestCode,
-        hotelId: hotelId,
-      });
-
-      const roomsStr = encodeRoomsToUrl(rooms);
-      const searchUrl = hotelId
-        ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
-        : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
-
       navigate(searchUrl, { state: { triggerSearch: true } });
     } catch (error) {
-
+      console.error('Error during hotel search handling:', error);
+    } finally {
       setSearching(false);
     }
   };
