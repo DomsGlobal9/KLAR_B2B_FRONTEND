@@ -31,9 +31,6 @@ export default function ImportantInformationNotice({
             <h3 className="text-base font-bold text-amber-900">
               Important Information — {isSenior ? 'Senior Citizen Special Fare' : 'Student Special Fare'}
             </h3>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-200/80 text-amber-800">
-              {isInternational ? 'International Flight' : 'Domestic Flight'}
-            </span>
           </div>
 
           {/* Guidelines Section */}
@@ -51,39 +48,49 @@ export default function ImportantInformationNotice({
             )}
 
             {/* Mandatory Documentation Proof List */}
-            <div className="mt-3 pt-3 border-t border-amber-200/60">
-              <div className="flex items-center gap-1.5 font-semibold text-amber-950 text-xs uppercase tracking-wide mb-2">
+            <div className="mt-3 pt-3 border-t border-amber-200/60 space-y-3">
+              <div className="flex items-center gap-1.5 font-semibold text-amber-950 text-xs uppercase tracking-wide">
                 <FileCheck size={15} className="text-amber-700" />
                 Mandatory Documents to Carry at Airport:
               </div>
 
-              {isSenior && (
-                <ul className="list-disc list-inside space-y-1 text-sm text-amber-900 font-medium pl-1">
-                  {!isInternational ? (
+              {/* Domestic Guidelines */}
+              <div>
+                <span className="text-xs font-semibold text-amber-950 uppercase tracking-wide block mb-1">
+                  Domestic Flights:
+                </span>
+                {isSenior && (
+                  <ul className="list-disc list-inside space-y-1 text-sm text-amber-900 font-medium pl-1">
                     <li>Aadhaar Card (or valid Govt Photo ID with Date of Birth proof)</li>
-                  ) : (
-                    <>
-                      <li>Aadhaar Card</li>
-                      <li>Original Passport (minimum 6 months validity)</li>
-                      <li>Valid Destination Visa</li>
-                    </>
-                  )}
-                </ul>
-              )}
-
-              {isStudent && (
-                <ul className="list-disc list-inside space-y-1 text-sm text-amber-900 font-medium pl-1">
-                  {!isInternational ? (
+                  </ul>
+                )}
+                {isStudent && (
+                  <ul className="list-disc list-inside space-y-1 text-sm text-amber-900 font-medium pl-1">
                     <li>Valid Student ID Card issued by an official educational institution</li>
-                  ) : (
-                    <>
-                      <li>Valid Student ID Card</li>
-                      <li>Student Visa</li>
-                      <li>Original Passport (minimum 6 months validity)</li>
-                    </>
-                  )}
-                </ul>
-              )}
+                  </ul>
+                )}
+              </div>
+
+              {/* International Guidelines */}
+              <div>
+                <span className="text-xs font-semibold text-amber-950 uppercase tracking-wide block mb-1">
+                  International Flights:
+                </span>
+                {isSenior && (
+                  <ul className="list-disc list-inside space-y-1 text-sm text-amber-900 font-medium pl-1">
+                    <li>Aadhaar Card</li>
+                    <li>Original Passport (minimum 6 months validity)</li>
+                    <li>Valid Destination Visa</li>
+                  </ul>
+                )}
+                {isStudent && (
+                  <ul className="list-disc list-inside space-y-1 text-sm text-amber-900 font-medium pl-1">
+                    <li>Valid Student ID Card</li>
+                    <li>Student Visa</li>
+                    <li>Original Passport (minimum 6 months validity)</li>
+                  </ul>
+                )}
+              </div>
             </div>
           </div>
         </div>
