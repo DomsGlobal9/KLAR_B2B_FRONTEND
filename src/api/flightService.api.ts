@@ -573,3 +573,19 @@ export const downloadFlightVoucher = async (bookingId: string) => {
     throw error;
   }
 };
+
+/**
+ * Search airports using CSV dataset backend API
+ * GET /search/airports-csv?q={query}
+ */
+export const searchAirportsCsv = async (query: string) => {
+  try {
+    const response = await apiClient.get('/search/airports-csv', {
+      params: { q: query },
+    });
+    return response.data;
+  } catch (error: any) {
+    console.error('Airports CSV API call failed:', error?.response || error);
+    throw error;
+  }
+};

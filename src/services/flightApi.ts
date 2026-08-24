@@ -1,4 +1,5 @@
 import airportData from 'airport-codes/airports.json';
+import { searchAirportsCsv } from '../api/flightService.api';
 
 export interface Airport {
   city: string;
@@ -181,12 +182,34 @@ export async function searchAirports(query: string): Promise<Airport[]> {
   const cached = getCachedData<Airport[]>(cacheKey);
   if (cached) return cached;
 
+  // 1. Try Backend Airport-CSV API first
+  try {
+    const apiRes = await searchAirportsCsv(query);
+    if (apiRes && apiRes.success && Array.isArray(apiRes.data) && apiRes.data.length > 0) {
+      const csvAirports: Airport[] = apiRes.data
+        .filter((a: any) => a.iata && a.iata !== '\\N')
+        .map((a: any) => ({
+          city: a.city || '',
+          code: a.iata || a.code || '',
+          country: a.country || '',
+          name: a.name || '',
+        }));
+
+      if (csvAirports.length > 0) {
+        setCachedData(cacheKey, csvAirports);
+        return csvAirports;
+      }
+    }
+  } catch (error) {
+    console.warn('[searchAirports] Backend CSV API unavailable, using local fallback:', error);
+  }
+
   let results: Airport[] = [];
 
-  // 🌍 1. Global dataset (from npm)
+  // 🌍 2. Global dataset (from npm)
   const globalResults = searchGlobalAirports(query);
 
-  // 📁 2. Local fallback
+  // 📁 3. Local fallback
   const lowerQuery = query.toLowerCase();
   const localResults = localAirports.filter(
     (airport) =>
@@ -196,7 +219,7 @@ export async function searchAirports(query: string): Promise<Airport[]> {
       airport.country.toLowerCase().includes(lowerQuery),
   );
 
-  // 🔀 3. Merge + remove duplicates
+  // 🔀 4. Merge + remove duplicates
   const map = new Map<string, Airport>();
 
   [...globalResults, ...localResults].forEach((a) => {
