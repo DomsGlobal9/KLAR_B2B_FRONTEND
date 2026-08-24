@@ -56,6 +56,7 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
   const [infants, setInfants] = useState(0);
   const [travelClass, setTravelClass] = useState('');
   const [fareType, setFareType] = useState('Regular');
+  const [nonStopOnly, setNonStopOnly] = useState(false);
   const [showTravelerCard, setShowTravelerCard] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
@@ -257,6 +258,8 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         'First Class': 'FIRST',
       };
 
+      const pft = fareType === 'Student' ? 'STUDENT' : fareType === 'Senior Citizen' ? 'SENIOR_CITIZEN' : 'REGULAR';
+
       const params = {
         tripType,
         from,
@@ -268,6 +271,10 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         travelers: `${adults + children + infants}`,
         class: travelClass ? cabinClassMap[travelClass] || '' : '',
         fareType,
+        pft,
+        nonStopOnly,
+        isDirectFlight: nonStopOnly,
+        isConnectingFlight: !nonStopOnly,
         travelerDetails: { adults, children, infants, total: adults + children + infants },
         searchQuery: {
           cabinClass: travelClass ? cabinClassMap[travelClass] || '' : '',
@@ -277,6 +284,11 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
             INFANT: infants.toString(),
           },
           routeInfos,
+          searchModifiers: {
+            isDirectFlight: nonStopOnly ? true : true,
+            isConnectingFlight: nonStopOnly ? false : true,
+            pft,
+          },
         },
       };
 
@@ -1327,6 +1339,95 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
     );
   };
 
+  // ============= BOTTOM FARE BAR (SPECIAL FARES & NON-STOP) =============
+  const renderBottomFareBar = () => {
+    const fareOptions = [
+      { id: 'Regular', label: 'Regular', subLabel: 'Regular Fares' },
+      { id: 'Student', label: 'Student', subLabel: 'Extra Baggage' },
+      { id: 'Senior Citizen', label: 'Senior Citizen', subLabel: 'Extra Discount' },
+    ];
+
+    return (
+      <div className="mt-4 pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/60">
+        {/* Special Fares Radio Pills & Non-Stop Checkbox */}
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {fareOptions.map((opt) => {
+            const isSelected = fareType === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setFareType(opt.id);
+                  if (opt.id === 'Student' || opt.id === 'Senior Citizen') {
+                    setChildren(0);
+                    setInfants(0);
+                  }
+                }}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all duration-200 cursor-pointer select-none ${
+                  isSelected
+                    ? 'bg-[#FFF0F0] border-[#E53E3E] shadow-xs'
+                    : 'bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50/50'
+                }`}
+              >
+                <div
+                  className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                    isSelected ? 'border-[#E53E3E] bg-white' : 'border-gray-400 bg-white'
+                  }`}
+                >
+                  {isSelected && <div className="w-1.5 h-1.5 bg-[#E53E3E] rounded-full" />}
+                </div>
+                <div className="flex flex-col text-left leading-tight">
+                  <span className={`text-[12px] font-bold ${isSelected ? 'text-[#C53030]' : 'text-gray-800'}`}>
+                    {opt.label}
+                  </span>
+                  <span className="text-[10px] text-gray-500 font-medium">
+                    {opt.subLabel}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+
+          {/* Non-Stop Flights Checkbox */}
+          <label className="flex items-center gap-2 px-2 py-1.5 cursor-pointer select-none ml-1">
+            <input
+              type="checkbox"
+              checked={nonStopOnly}
+              onChange={(e) => setNonStopOnly(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
+            />
+            <span className="text-xs font-semibold text-gray-700">Non-Stop Flights</span>
+          </label>
+        </div>
+
+        {/* Search Flights Button */}
+        <div className="flex justify-end ml-auto">
+          <button
+            onClick={handleFlightSearch}
+            disabled={isSearching}
+            className="text-white font-semibold flex items-center gap-2 px-8 py-3 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: '#600505',
+            }}
+          >
+            {isSearching ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Searching...
+              </>
+            ) : (
+              <>
+                <Search className="w-4 h-4" />
+                Search Flights
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   if (isMobile) {
     return (
       <div
@@ -1383,29 +1484,8 @@ export default function FlightSearchSection({ onFlightSearch }: FlightSearchSect
         {tripType === 'return' && renderReturnContent()}
       </div>
 
-      {/* Footer - Reduced margin top */}
-      <div className="mt-2 flex justify-center">
-        <button
-          onClick={handleFlightSearch}
-          disabled={isSearching}
-          className="text-white font-semibold flex items-center gap-2 px-8 py-3 rounded-xl shadow-lg transition-all duration-200 whitespace-nowrap disabled:opacity-70 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: '#600505',
-          }}
-        >
-          {isSearching ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Searching...
-            </>
-          ) : (
-            <>
-              <Search className="w-4 h-4" />
-              Search Flights
-            </>
-          )}
-        </button>
-      </div>
+      {/* Bottom Fare Bar with Special Fares & Non-Stop Checkbox */}
+      {renderBottomFareBar()}
     </div>
   );
 }

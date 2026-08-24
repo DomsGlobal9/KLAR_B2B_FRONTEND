@@ -456,7 +456,11 @@ export default function OneWayFlight({ onBack, onBookNow }: OneWayFlightProps) {
       searchModifiers: {
         isDirectFlight: payload.searchQuery.searchModifiers.isDirectFlight,
         isConnectingFlight: payload.searchQuery.searchModifiers.isConnectingFlight,
-        pft: '',
+        pft: payload.searchQuery?.searchModifiers?.pft || payload.pft || (
+          payload.fareType === 'Student' || payload.fareType === 'STUDENT' ? 'STUDENT' :
+          payload.fareType === 'Senior Citizen' || payload.fareType === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+          'REGULAR'
+        ),
       },
     };
 

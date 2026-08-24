@@ -29,9 +29,13 @@ export const buildFlightSearchPayload = (
       },
     ],
     searchModifiers: {
-      isDirectFlight: true,
-      isConnectingFlight: true,
-      pft: '',
+      isDirectFlight: searchParams.searchQuery?.searchModifiers?.isDirectFlight ?? searchParams.isDirectFlight ?? true,
+      isConnectingFlight: searchParams.searchQuery?.searchModifiers?.isConnectingFlight ?? (searchParams.nonStopOnly ? false : (searchParams.isConnectingFlight ?? true)),
+      pft: searchParams.pft || (
+        searchParams.fareType === 'Student' || searchParams.fareType === 'STUDENT' ? 'STUDENT' :
+        searchParams.fareType === 'Senior Citizen' || searchParams.fareType === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+        'REGULAR'
+      ),
     },
   };
 

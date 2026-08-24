@@ -16,6 +16,7 @@ import { initLocalBooking } from '@/api/flightService.api';
 import TravellerInfoCard from './TravellerInfo/TravellerInfoCard';
 import PriceInfoCard from './TravellerInfo/PriceInfoCard';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
+import ImportantInformationNotice from './TravellerInfo/ImportantInformationNotice';
 import { useAuth } from '@/features/authentication/hooks/useAuth';
 
 interface TravellerInfoProps {
@@ -176,6 +177,27 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
     () => resolveFlightBookingRequirements(reviewData),
     [reviewData],
   );
+
+  const getFareType = (): string => {
+    const flightSearchParams = sessionStorage.getItem('flightSearchParams');
+    if (flightSearchParams) {
+      try {
+        const sp = JSON.parse(flightSearchParams);
+        const pft = sp?.searchModifiers?.pft || sp?.pft || sp?.fareType;
+        if (pft) return String(pft).toUpperCase();
+      } catch (e) {}
+    }
+    const onewayReviewData = sessionStorage.getItem('onewayReviewData');
+    if (onewayReviewData) {
+      try {
+        const rd = JSON.parse(onewayReviewData);
+        const mapped = rd?.data?.mappedData || rd?.mappedData || rd;
+        const pft = mapped?.searchQuery?.searchModifiers?.pft;
+        if (pft) return String(pft).toUpperCase();
+      } catch (e) {}
+    }
+    return 'REGULAR';
+  };
 
   // C-5 — GST is mandatory only when the Review says so (conditions.gst.igm),
   // never because the fare happens to be named "corporate".
@@ -1225,8 +1247,21 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
       }
 
       // H-7 — student / senior-citizen document id.
-      if (bookingRequirements.documentId.mandatory && !traveler.documentId?.trim()) {
-        newErrors[`documentId_${index}`] = 'Document ID is required for this fare';
+      const currentFareType = getFareType()?.toUpperCase();
+      const isDocIdMandatory =
+        bookingRequirements.documentId.mandatory ||
+        currentFareType === 'STUDENT' ||
+        currentFareType === 'SENIOR_CITIZEN';
+
+      const docIdLabel =
+        currentFareType === 'STUDENT'
+          ? 'Student ID / Document ID'
+          : currentFareType === 'SENIOR_CITIZEN'
+          ? 'Senior Citizen ID / Document ID'
+          : 'Document ID';
+
+      if (isDocIdMandatory && !traveler.documentId?.trim()) {
+        newErrors[`documentId_${index}`] = `${docIdLabel} is required`;
         hasErrors = true;
       }
 
@@ -1658,6 +1693,11 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
             />
 
             <div className="mt-8">
+              <ImportantInformationNotice
+                fareType={getFareType()}
+                isInternational={Boolean(bookingRequirements?.passport?.required)}
+              />
+
               <h2 className="text-xl font-bold text-gray-900 mb-6">Traveller Information</h2>
 
               <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200">
@@ -1698,6 +1738,7 @@ export default function TravellerInfo({ onContinue }: TravellerInfoProps) {
                       nameErrors={nameErrors}
                       setNameErrors={setNameErrors}
                       requirements={bookingRequirements}
+                      fareType={getFareType()}
                     />
                   </div>
                 ))}

@@ -92,7 +92,11 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
         searchModifiers: {
           isDirectFlight: true,
           isConnectingFlight: true,
-          pft: 'REGULAR',
+          pft: formData.pft || (
+            formData.fareType === 'Student' || formData.fareType === 'STUDENT' ? 'STUDENT' :
+            formData.fareType === 'Senior Citizen' || formData.fareType === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+            'REGULAR'
+          ),
         },
       };
 
@@ -123,7 +127,6 @@ const FlightSearchPage: React.FC<FlightSearchPageProps> = ({ onFlightSearch }) =
           toCityOrAirport: { code: segment.toCode || segment.to },
           travelDate: segment.departureDate,
         }));
-        delete payload.searchModifiers.pft;
       }
 
       const response = await searchOneWayFlights(payload);

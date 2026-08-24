@@ -39,6 +39,7 @@ interface TravellerFormCardProps {
   nameErrors: { [key: string]: string };
   setNameErrors: React.Dispatch<React.SetStateAction<{ [key: string]: string }>>;
   requirements?: CardRequirements;
+  fareType?: string;
 }
 
 export default function TravellerFormCard({
@@ -52,6 +53,7 @@ export default function TravellerFormCard({
   nameErrors,
   setNameErrors,
   requirements,
+  fareType,
 }: TravellerFormCardProps) {
 
   const getTravelerTypeLabel = (type: string, idx: number) => {
@@ -296,6 +298,74 @@ export default function TravellerFormCard({
             <p className="text-xs text-red-500 mt-1">{nameErrors[`dob_${index}`]}</p>
           )}
         </div>
+
+        {(() => {
+          const upperFare = fareType?.toUpperCase();
+          const isDocIdApplicable =
+            requirements?.documentId?.applicable ||
+            requirements?.documentId?.mandatory ||
+            upperFare === 'STUDENT' ||
+            upperFare === 'SENIOR_CITIZEN';
+
+          const isDocIdMandatory =
+            requirements?.documentId?.mandatory ||
+            upperFare === 'STUDENT' ||
+            upperFare === 'SENIOR_CITIZEN';
+
+          const docIdLabel =
+            upperFare === 'STUDENT'
+              ? 'Student ID / Document ID'
+              : upperFare === 'SENIOR_CITIZEN'
+              ? 'Senior Citizen ID / Document ID'
+              : 'Document ID';
+
+          if (!isDocIdApplicable) return null;
+
+          return (
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                {docIdLabel} {isDocIdMandatory && <span className="text-red-500">*</span>}
+              </label>
+              <input
+                type="text"
+                value={traveler.documentId || ''}
+                onChange={(e) => {
+                  const val = e.target.value.toUpperCase();
+                  updateTraveler(index, 'documentId', val);
+                  if (nameErrors[`documentId_${index}`]) {
+                    setNameErrors((prev) => {
+                      const newErrors = { ...prev };
+                      delete newErrors[`documentId_${index}`];
+                      return newErrors;
+                    });
+                  }
+                }}
+                onBlur={(e) => {
+                  if (isDocIdMandatory && !e.target.value.trim()) {
+                    setNameErrors((prev) => ({
+                      ...prev,
+                      [`documentId_${index}`]: `${docIdLabel} is required`,
+                    }));
+                  } else {
+                    setNameErrors((prev) => {
+                      const newErrors = { ...prev };
+                      delete newErrors[`documentId_${index}`];
+                      return newErrors;
+                    });
+                  }
+                }}
+                className={`w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none bg-blue-50 ${
+                  nameErrors[`documentId_${index}`] ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder={`Enter ${docIdLabel.toLowerCase()}`}
+                maxLength={30}
+              />
+              {nameErrors[`documentId_${index}`] && (
+                <p className="text-xs text-red-500 mt-1">{nameErrors[`documentId_${index}`]}</p>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="border-t border-gray-200 pt-4 mt-2">
           <h4 className="text-base font-medium text-gray-900 mb-3">

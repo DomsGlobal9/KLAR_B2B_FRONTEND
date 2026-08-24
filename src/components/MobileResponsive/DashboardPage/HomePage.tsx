@@ -98,7 +98,11 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
         searchModifiers: {
           isDirectFlight: true,
           isConnectingFlight: true,
-          pft: 'REGULAR',
+          pft: formData.pft || (
+            formData.fareType === 'Student' || formData.fareType === 'STUDENT' ? 'STUDENT' :
+            formData.fareType === 'Senior Citizen' || formData.fareType === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+            'REGULAR'
+          ),
         },
       };
 
@@ -130,7 +134,6 @@ const HomePage: React.FC<HomePageProps> = ({ onFlightSearch }) => {
           toCityOrAirport: { code: segment.toCode || segment.to },
           travelDate: segment.departureDate,
         }));
-        delete payload.searchModifiers.pft;
       }
 
 

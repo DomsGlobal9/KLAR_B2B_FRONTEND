@@ -373,6 +373,8 @@ interface PassengerClassFieldProps {
   cabinClass: string;
   onPaxChange: (paxInfo: any) => void;
   onCabinChange: (cabinClass: string) => void;
+  fareType?: string;
+  onFareTypeChange?: (fareType: string) => void;
   className?: string;
   showDropdown?: boolean;
   onDropdownToggle?: (show: boolean) => void;
@@ -387,6 +389,8 @@ export const PassengerClassField = ({
   cabinClass,
   onPaxChange,
   onCabinChange,
+  fareType,
+  onFareTypeChange,
   className = '',
   showDropdown = false,
   onDropdownToggle,
@@ -578,6 +582,33 @@ export const PassengerClassField = ({
                 <option value="FIRST">First Class</option>
               </select>
             </div>
+
+            {onFareTypeChange && (
+              <div className="mt-3 pt-3 border-t">
+                <label className="block text-[11px] font-semibold text-gray-600 uppercase mb-1">Special Fare</label>
+                <select
+                  value={fareType || 'Regular'}
+                  onChange={(e) => {
+                    const selected = e.target.value;
+                    onFareTypeChange(selected);
+                    if (selected === 'Student' || selected === 'Senior Citizen') {
+                      onPaxChange({ ...paxInfo, CHILD: 0, INFANT: 0 });
+                    }
+                  }}
+                  className="w-full border rounded px-2 py-1 text-xs sm:text-sm bg-white cursor-pointer font-medium"
+                  disabled={disabled}
+                >
+                  <option value="Regular">Regular</option>
+                  <option value="Student">Student (Ages 12+)</option>
+                  <option value="Senior Citizen">Senior Citizen (Ages 60+)</option>
+                </select>
+                {(fareType === 'Student' || fareType === 'Senior Citizen') && (
+                  <p className="text-[10px] text-blue-600 mt-1 font-medium">
+                    {fareType} fares are applicable for Adult passengers only.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-3 pt-3 border-t flex justify-end">
               <button
                 type="button"
@@ -699,6 +730,12 @@ export default function CommonSearchBarEnhanced({
     INFANT: initialParams?.paxInfo?.INFANT || 0,
   });
   const [cabinClass, setCabinClass] = useState(initialParams?.cabinClass || 'ECONOMY');
+  const initialFareType = initialParams?.fareType || (
+    initialParams?.pft === 'STUDENT' ? 'Student' :
+    initialParams?.pft === 'SENIOR_CITIZEN' ? 'Senior Citizen' :
+    'Regular'
+  );
+  const [fareType, setFareType] = useState<string>(initialFareType);
 
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editingSegmentIndex, setEditingSegmentIndex] = useState<number | null>(null);
@@ -826,6 +863,8 @@ export default function CommonSearchBarEnhanced({
       }
     }
 
+    const pft = fareType === 'Student' ? 'STUDENT' : fareType === 'Senior Citizen' ? 'SENIOR_CITIZEN' : 'REGULAR';
+
     const payload = {
       searchQuery: {
         cabinClass,
@@ -838,6 +877,7 @@ export default function CommonSearchBarEnhanced({
         searchModifiers: {
           isDirectFlight: true,
           isConnectingFlight: true,
+          pft,
         },
       },
     };
@@ -849,6 +889,8 @@ export default function CommonSearchBarEnhanced({
       departureDate,
       returnDate,
       class: cabinClass,
+      fareType,
+      pft,
       paxInfo: {
         ADULT: paxInfo.ADULT,
         CHILD: paxInfo.CHILD,
@@ -1018,6 +1060,8 @@ export default function CommonSearchBarEnhanced({
               cabinClass={cabinClass}
               onPaxChange={setPaxInfo}
               onCabinChange={setCabinClass}
+              fareType={fareType}
+              onFareTypeChange={setFareType}
               showDropdown={showTravelerDropdown}
               onDropdownToggle={setShowTravelerDropdown}
               editingField={editingField}
@@ -1066,6 +1110,8 @@ export default function CommonSearchBarEnhanced({
             cabinClass={cabinClass}
             onPaxChange={setPaxInfo}
             onCabinChange={setCabinClass}
+            fareType={fareType}
+            onFareTypeChange={setFareType}
             showDropdown={showTravelerDropdown}
             onDropdownToggle={setShowTravelerDropdown}
             editingField={editingField}
@@ -1098,6 +1144,8 @@ export default function CommonSearchBarEnhanced({
             cabinClass={cabinClass}
             onPaxChange={setPaxInfo}
             onCabinChange={setCabinClass}
+            fareType={fareType}
+            onFareTypeChange={setFareType}
             showDropdown={showTravelerDropdown}
             onDropdownToggle={setShowTravelerDropdown}
             editingField={editingField}

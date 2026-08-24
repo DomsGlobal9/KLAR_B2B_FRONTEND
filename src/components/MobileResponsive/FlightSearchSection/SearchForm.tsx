@@ -236,7 +236,9 @@ const SearchForm: React.FC<SearchFormProps> = ({
         searchModifiers: {
           isDirectFlight: true,
           isConnectingFlight: true,
-          pft: 'REGULAR',
+          pft: (fareType as string) === 'Student' || (fareType as string) === 'STUDENT' ? 'STUDENT' :
+               (fareType as string) === 'Senior Citizen' || (fareType as string) === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+               'REGULAR',
         },
       };
 
@@ -267,7 +269,6 @@ const SearchForm: React.FC<SearchFormProps> = ({
           toCityOrAirport: { code: segment.toCode || segment.to },
           travelDate: segment.departureDate,
         }));
-        delete payload.searchModifiers.pft;
       }
 
 

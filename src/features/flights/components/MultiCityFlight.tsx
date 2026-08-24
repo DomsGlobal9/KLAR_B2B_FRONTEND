@@ -654,6 +654,12 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
         travelDate: s.date,
       }));
 
+      const pftVal = parsedParams.pft || (
+        parsedParams.fareType === 'Student' || parsedParams.fareType === 'STUDENT' ? 'STUDENT' :
+        parsedParams.fareType === 'Senior Citizen' || parsedParams.fareType === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+        'REGULAR'
+      );
+
       const payload = {
         searchQuery: {
           cabinClass: parsedParams.class?.toUpperCase() || 'ECONOMY',
@@ -663,7 +669,11 @@ export default function MultiCityFlight({ onBack, onBookNow }: MultiCityFlightPr
             INFANT: travelerDetails?.infants || 0,
           },
           routeInfos: routeInfos,
-          searchModifiers: { isDirectFlight: true, isConnectingFlight: true },
+          searchModifiers: {
+            isDirectFlight: true,
+            isConnectingFlight: true,
+            pft: pftVal,
+          },
         },
       };
 

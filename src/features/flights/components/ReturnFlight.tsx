@@ -630,7 +630,11 @@ export default function ReturnFlight({ searchParams, onBack, onBookNow }: Return
       searchModifiers: {
         isDirectFlight: true,
         isConnectingFlight: true,
-        pft: 'REGULAR',
+        pft: initialParams?.pft || (
+          initialParams?.fareType === 'Student' || initialParams?.fareType === 'STUDENT' ? 'STUDENT' :
+          initialParams?.fareType === 'Senior Citizen' || initialParams?.fareType === 'SENIOR_CITIZEN' ? 'SENIOR_CITIZEN' :
+          'REGULAR'
+        ),
       },
     };
 
