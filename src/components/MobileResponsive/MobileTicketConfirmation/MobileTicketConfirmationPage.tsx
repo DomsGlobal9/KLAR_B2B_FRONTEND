@@ -56,11 +56,17 @@ const MobileTicketConfirmationPage: React.FC<MobileTicketConfirmationPageProps> 
       try {
 
 
-        // Call both APIs in parallel - exactly like BookingConfirmation
-        const [localBooking, tripjackBooking] = await Promise.all([
+        const [localBookingResult, tripjackBookingResult] = await Promise.allSettled([
           getFlightBookingsByBookingId(bookingId),
           getFlightBookingsByBookingIdFromTripjack(bookingId),
         ]);
+
+        const localBooking = localBookingResult.status === 'fulfilled' ? localBookingResult.value : null;
+        const tripjackBooking = tripjackBookingResult.status === 'fulfilled' ? tripjackBookingResult.value : null;
+
+        if (!localBooking && !tripjackBooking) {
+          throw new Error('Failed to fetch booking details');
+        }
 
 
 

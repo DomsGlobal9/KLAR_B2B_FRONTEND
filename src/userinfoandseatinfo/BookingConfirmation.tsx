@@ -12,6 +12,59 @@ import {
 } from '../api/flightService.api';
 import MainNavbar from '@/components/layout/Navbar/MainNavbar';
 
+// Skeleton Components
+const FlightDetailsSkeleton = () => (
+  <div className="space-y-4 animate-pulse">
+    <div className="flex items-center justify-between">
+      <div className="h-6 bg-gray-200 rounded w-1/3"></div>
+      <div className="h-6 bg-gray-200 rounded w-1/4"></div>
+    </div>
+    <div className="border-t border-gray-200 pt-4">
+      <div className="flex justify-between items-center">
+        <div>
+          <div className="h-8 bg-gray-200 rounded w-24 mb-2"></div>
+          <div className="h-4 bg-gray-200 rounded w-32"></div>
+        </div>
+        <div className="text-center">
+          <div className="h-6 bg-gray-200 rounded w-16 mb-2"></div>
+          <div className="h-4 bg-gray-200 rounded w-24"></div>
+        </div>
+        <div className="text-right">
+          <div className="h-8 bg-gray-200 rounded w-24 mb-2"></div>
+          <div className="h-4 bg-gray-200 rounded w-32"></div>
+        </div>
+      </div>
+    </div>
+    <div className="h-px bg-gray-200"></div>
+    <div className="flex justify-between text-sm">
+      <div className="h-4 bg-gray-200 rounded w-20"></div>
+      <div className="h-4 bg-gray-200 rounded w-20"></div>
+      <div className="h-4 bg-gray-200 rounded w-20"></div>
+    </div>
+  </div>
+);
+
+const PriceInformationSkeleton = () => (
+  <div className="p-6 animate-pulse space-y-3">
+    <div className="h-6 bg-gray-200 rounded w-1/4"></div>
+    <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+    <div className="h-4 bg-gray-200 rounded w-1/3"></div>
+    <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+  </div>
+);
+
+const GuestInformationSkeleton = () => (
+  <div className="space-y-4 animate-pulse">
+    <div className="h-6 bg-gray-200 rounded w-1/3"></div>
+    <div className="space-y-3">
+      <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+      <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+      <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+      <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+    </div>
+  </div>
+);
+
 export default function BookingConfirmation() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -37,14 +90,7 @@ export default function BookingConfirmation() {
   const currentStep = 5;
 
   useEffect(() => {
-
-
-
-
-
-
     if (!bookingId) {
-
       setError('No booking ID found. Please provide a valid booking ID.');
       setLoading(false);
       return;
@@ -52,24 +98,22 @@ export default function BookingConfirmation() {
 
     const fetchBookingData = async () => {
       try {
-
-
-        // Call both APIs in parallel
-        const [localBooking, tripjackBooking] = await Promise.all([
+        const [localBookingResult, tripjackBookingResult] = await Promise.allSettled([
           getFlightBookingsByBookingId(bookingId),
           getFlightBookingsByBookingIdFromTripjack(bookingId),
         ]);
 
+        const localBooking = localBookingResult.status === 'fulfilled' ? localBookingResult.value : null;
+        const tripjackBooking = tripjackBookingResult.status === 'fulfilled' ? tripjackBookingResult.value : null;
 
-
+        if (!localBooking && !tripjackBooking) {
+          throw new Error('Failed to fetch booking details');
+        }
 
         setBookingData(localBooking);
         setTripjackData(tripjackBooking);
         setLoading(false);
       } catch (err: any) {
-
-
-
         setError(err?.message || 'Failed to fetch booking details');
         setLoading(false);
       }
@@ -99,19 +143,8 @@ export default function BookingConfirmation() {
     });
   };
 
-  // Handle loading and error states
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading booking details...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
+  // Only show error state if an error occurred and no data is loaded
+  if (error && !bookingData && !tripjackData) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center max-w-md">
@@ -130,12 +163,13 @@ export default function BookingConfirmation() {
     );
   }
 
+  const isDataReady = !loading && (bookingData || tripjackData);
+
   // Get data from tripjack response (which has the full structure)
   const tripjackResponse = tripjackData?.data;
   const localResponse = bookingData?.data;
 
   // Extract trip information from tripjack response
-  // Extract all trip information
   const tripInfoArray = tripjackResponse?.itemInfos?.AIR?.TripInformation || [];
   const travellerInfoArray = tripjackResponse?.itemInfos?.AIR?.TravellerInformation || [];
   const totalPriceInfo = tripjackResponse?.itemInfos?.AIR?.totalPriceInfo;
@@ -144,12 +178,8 @@ export default function BookingConfirmation() {
   const localData = localResponse || {};
 
   // Build flight data for ALL segments
-  // Build flight data for ALL segments
-
-
   const allFlightData = tripInfoArray.flatMap((trip: any, tripIndex: number) => {
     const segments = trip?.SegmentInformation || [];
-
 
     return segments.map((segment: any, segIndex: number) => {
       const flightData = {
@@ -178,8 +208,6 @@ export default function BookingConfirmation() {
     });
   });
 
-
-
   // Build guest data for ALL travelers
   const allGuestData = travellerInfoArray.map((traveller: any, index: number) => ({
     name: localData?.travellers?.[index]?.firstName
@@ -200,22 +228,6 @@ export default function BookingConfirmation() {
     title: traveller?.Title || '',
     dob: traveller?.DateOfBirth || '',
   }));
-
-  // Use first flight for display
-  const flightData = allFlightData[0] || {
-    from: 'N/A',
-    to: 'N/A',
-    airline: 'N/A',
-    flightNo: 'N/A',
-    class: 'ECONOMY',
-    date: '',
-    departure: '',
-    departureDate: '',
-    arrival: '',
-    arrivalDate: '',
-    baggage: '15 Kg',
-    adult: 'Adult x 1',
-  };
 
   // Use first guest for display
   const guestData = allGuestData[0] || {
@@ -284,7 +296,7 @@ export default function BookingConfirmation() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Success Header */}
+        {/* Success Header - Always displays immediately */}
         <div className="mb-8 text-center bg-green-50 rounded-2xl p-8 border border-green-100">
           <div className="flex justify-center mb-4">
             <img src={Success} alt="Success" className="w-20 h-20 object-contain" />
@@ -297,6 +309,12 @@ export default function BookingConfirmation() {
             <p className="text-sm text-gray-500 mt-2">
               Booking ID: <span className="font-semibold">{bookingId}</span>
             </p>
+          )}
+          {loading && (
+            <div className="mt-3 flex items-center justify-center gap-2 text-sm text-gray-500">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+              <span>Loading your booking details...</span>
+            </div>
           )}
         </div>
 
@@ -312,11 +330,12 @@ export default function BookingConfirmation() {
           <div className="space-y-6">
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
               <div className="p-6 space-y-6">
-                <FlightDetails flights={allFlightData} />
+                {isDataReady ? (
+                  <FlightDetails flights={allFlightData} />
+                ) : (
+                  <FlightDetailsSkeleton />
+                )}
               </div>
-              {/* <div>
-                <PriceInformation pricing={pricingData} />
-              </div> */}
             </div>
           </div>
 
@@ -325,18 +344,26 @@ export default function BookingConfirmation() {
             {/* Guest Information Card */}
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
               <div className="p-6 space-y-6">
-                <GuestInformation guest={guestData} />
+                {isDataReady ? (
+                  <GuestInformation guest={guestData} />
+                ) : (
+                  <GuestInformationSkeleton />
+                )}
               </div>
             </div>
 
             {/* Price Card - Separate card below with markup price */}
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
               <div className="p-6">
-                <PriceCard
-                  price={pricingData.commission}
-                  currency="₹"
-                  commissionRate={commissionRate}
-                />
+                {isDataReady ? (
+                  <PriceCard
+                    price={pricingData.commission}
+                    currency="₹"
+                    commissionRate={commissionRate}
+                  />
+                ) : (
+                  <PriceInformationSkeleton />
+                )}
               </div>
             </div>
           </div>
@@ -355,29 +382,7 @@ export default function BookingConfirmation() {
             </div>
           </div>
         </div>
-
-        {/* <div className='pt-4'>
-          <BookingActionButtons bookingId={bookingId} />
-        </div> */}
       </div>
-
-      <style>{`
-        @keyframes blob {
-          0% { transform: translate(0px, 0px) scale(1); }
-          33% { transform: translate(30px, -50px) scale(1.1); }
-          66% { transform: translate(-20px, 20px) scale(0.9); }
-          100% { transform: translate(0px, 0px) scale(1); }
-        }
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-      `}</style>
     </div>
   );
 }
