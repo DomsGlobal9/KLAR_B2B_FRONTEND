@@ -11,6 +11,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/features/authentication/hooks/useAuth';
 import HotelAutocomplete from '@/features/hotels/components/HotelAutocomplete';
 import RoomGuestSelector from '@/features/hotels/components/RoomGuestSelector';
 import type { RoomOccupancy } from '@/features/hotels/types/hotelTypes';
@@ -20,6 +21,7 @@ import HotelDateRangePicker from '@/features/hotels/components/HotelDateRangePic
 
 const SearchForm: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const getTodayStr = () => new Date().toISOString().split('T')[0];
   const getTomorrowStr = () => {
@@ -65,7 +67,6 @@ const SearchForm: React.FC = () => {
       return;
     }
 
-    setSearching(true);
     const searchParams = {
       location: hotelLocation,
       destinationCode: hotelDestCode,
@@ -89,29 +90,36 @@ const SearchForm: React.FC = () => {
     sessionStorage.setItem('hotelSearchParams', JSON.stringify(searchParams));
     sessionStorage.removeItem('hotelSearchResults');
 
+    saveRecentSearch({
+      name: hotelLocation,
+      type: hotelId ? 'hotel' : 'city',
+      checkIn,
+      checkOut,
+      rooms: rooms,
+      destCode: hotelDestCode,
+      hotelId: hotelId,
+    });
+
+    const roomsStr = encodeRoomsToUrl(rooms);
+    const searchUrl = hotelId
+      ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
+      : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
+
+    if (!user) {
+      sessionStorage.setItem('redirectAfterLogin', searchUrl);
+      navigate('/b2b');
+      return;
+    }
+
+    setSearching(true);
     try {
       searchHotels(apiParams).catch((err) => console.error('Early search initiation failed:', err));
-
-      saveRecentSearch({
-        name: hotelLocation,
-        type: hotelId ? 'hotel' : 'city',
-        checkIn,
-        checkOut,
-        rooms: rooms,
-        destCode: hotelDestCode,
-        hotelId: hotelId,
-      });
-
-      const roomsStr = encodeRoomsToUrl(rooms);
-      const searchUrl = hotelId
-        ? `/hotels/${hotelId}?city=${encodeURIComponent(hotelLocation)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`
-        : `/hotels/search?city=${encodeURIComponent(hotelLocation)}&destCode=${encodeURIComponent(hotelDestCode)}&checkin=${checkIn}&checkout=${checkOut}&rooms=${roomsStr}`;
 
       setTimeout(() => {
         navigate(searchUrl, { state: { triggerSearch: true } });
       }, 800);
     } catch (error) {
-
+      console.error('Error during hotel search handling:', error);
       setSearching(false);
     }
   };

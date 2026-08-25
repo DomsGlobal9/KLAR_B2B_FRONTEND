@@ -828,10 +828,12 @@ const HotelSearchPage = () => {
 
   useEffect(() => {
     if (!user) {
-      toast.error('Please login to search hotels');
-      navigate('/login');
+      if (location.pathname && location.pathname.startsWith('/hotels')) {
+        sessionStorage.setItem('redirectAfterLogin', location.pathname + location.search);
+      }
+      navigate('/b2b');
     }
-  }, [user, navigate]);
+  }, [user, navigate, location]);
 
   const resetFilters = useCallback(() => {
     setActiveFilters({
